@@ -1978,10 +1978,9 @@ struct StayOddsTripLiveActivity: Widget {
           StayLockScreen(m: m)
         }
       }
-      .background(PhotoBackdrop(image: hotel || !m.isFlight ? m.photo : nil, soft: hotel))
       // Oliver 10 Dec: no coloured edge. The island can't carry one down its full height, so neither does the card;
       // the status colour stays on the pill and the big number
-      .activityBackgroundTint(LiveBrand.espresso)
+      // (set by LiveFamilySwitch: the watch card has its own colour)
       .activitySystemActionForegroundColor(.white)
       .widgetURL(URL(string: context.attributes.deepLink))
     } dynamicIsland: { context in
@@ -2204,8 +2203,18 @@ private struct LiveFamilySwitch<Full: View>: View {
     if #available(iOS 18.0, *) {
       SmallFamilyReader(m: m, full: full)
     } else {
-      full()
+      full().modifier(LiveGround(m: m))
     }
+  }
+}
+
+/// the phone card's photo and tint. Kept off the watch card, which would send a second, 600 px photo behind its own
+@available(iOS 16.2, *)
+private struct LiveGround: ViewModifier {
+  let m: LiveModel
+  func body(content: Content) -> some View {
+    let hotel = m.phase == "stay" || m.phase == "checkin"
+    content.background(PhotoBackdrop(image: hotel || !m.isFlight ? m.photo : nil, soft: hotel)).activityBackgroundTint(LiveBrand.espresso)
   }
 }
 
@@ -2215,153 +2224,294 @@ private struct SmallFamilyReader<Full: View>: View {
   let m: LiveModel
   @ViewBuilder let full: () -> Full
   var body: some View {
-    if family == .small { WatchSmallLiveView(m: m) } else { full() }
+    if family == .small { WatchSmallLiveView(m: m) } else { full().modifier(LiveGround(m: m)) }
   }
 }
 
-/// The Watch's Smart Stack card (and CarPlay's small one). Oliver, 29 Dec 2026: the counter and the flight's length always; the gate,
-/// terminal and seat at the airport (the gate big in the last 45 minutes); any delay with the new time; where the plane is (ADS-B)
-/// while it is up; the belt after landing. No "UK now": the watch shows the time itself and redraws this too seldom (4 minutes behind).
-/// Apple gives it 152 x 69.5 pt (40 mm) to 198 x 81.5 pt (Ultra 3): the first size that is whole.
+/// The Watch's Smart Stack card (and CarPlay's small one). Oliver, 30 Dec 2026, option B: the place you fly to behind it, softly
+/// blurred, never a black bar; the whole card teal once the gate or the belt is out, the "take care" colour for a changed gate.
+/// The rules of 29 Dec stay: the counter and the flight's length always; gate, terminal and seat at the airport; any delay with the
+/// new time; where the plane is (ADS-B) while it is up; the belt after landing. No "UK now": the watch shows the time itself and
+/// redraws this too seldom (4 minutes behind). Apple gives it 152 x 69.5 pt (40 mm) to 198 x 81.5 pt (Ultra): the first that is whole.
 @available(iOS 16.2, *)
 private struct WatchSmallLiveView: View {
   let m: LiveModel
-  var body: some View { ViewThatFits(in: .vertical) { WatchSmallCard(m: m, tight: 0); WatchSmallCard(m: m, tight: 1); WatchSmallCard(m: m, tight: 2) } }
+  @Environment(\.isLuminanceReduced) private var dim
+  var body: some View {
+    let look = WatchLook(m, dim: dim)
+    ViewThatFits(in: [.horizontal, .vertical]) {
+      // by width first (Ultra, 44 to 46 mm, 41 to 42 mm, 40 mm); the last four leave out the second small line
+      WatchSmallCard(m: m, look: look, tight: 0, more: true).frame(idealWidth: 194, maxWidth: .infinity)
+      WatchSmallCard(m: m, look: look, tight: 1, more: true).frame(idealWidth: 172, maxWidth: .infinity)
+      WatchSmallCard(m: m, look: look, tight: 2, more: true).frame(idealWidth: 160, maxWidth: .infinity)
+      WatchSmallCard(m: m, look: look, tight: 3, more: true).frame(idealWidth: 100, maxWidth: .infinity)
+      WatchSmallCard(m: m, look: look, tight: 0, more: false).frame(idealWidth: 194, maxWidth: .infinity)
+      WatchSmallCard(m: m, look: look, tight: 1, more: false).frame(idealWidth: 172, maxWidth: .infinity)
+      WatchSmallCard(m: m, look: look, tight: 2, more: false).frame(idealWidth: 160, maxWidth: .infinity)
+      WatchSmallCard(m: m, look: look, tight: 3, more: false).frame(idealWidth: 100, maxWidth: .infinity)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .background { WatchGround(look: look, photo: look.colour == nil ? WatchLook.photo(m) : nil, dim: dim) }
+    .activityBackgroundTint(look.colour ?? LiveBrand.espresso)
+  }
+}
+
+/// What the watch card shows and on which colour (lib/palette.ts: travel teal, care)
+@available(iOS 16.2, *)
+private struct WatchLook {
+  static let teal = Color(red: 0.043, green: 0.431, blue: 0.451), care = Color(red: 1.0, green: 0.890, blue: 0.722), careInk = Color(red: 0.353, green: 0.180, blue: 0.020)
+  let gate: String?, was: String?, belt: String?
+  /// nil = the photo
+  let colour: Color?
+  let ink: Color
+  private static func filled(_ s: String?) -> String? { s.flatMap { $0.isEmpty ? nil : $0 } }
+  init(_ m: LiveModel, dim: Bool) {
+    let flying = m.isFlight && !m.isCancelled
+    gate = flying && m.phase != "landed" && m.beforeDeparture ? Self.filled(m.s.gate) : nil
+    belt = flying && m.phase == "landed" ? Self.filled(m.s.baggage) : nil
+    was = gate.flatMap { LiveCardStore.gateWas(m.a.fromCode, m.a.toCode, m.s.departAt, now: $0) }
+    // Always On: a pale card would glare, so a changed gate turns to pale words on the dark card
+    colour = was != nil ? (dim ? LiveBrand.espresso : Self.care) : gate != nil || belt != nil ? Self.teal : nil
+    ink = was != nil ? (dim ? Self.care : Self.careInk) : .white
+  }
+  private static let kept = NSCache<NSString, UIImage>()
+  /// The place, softened here rather than by .blur, so the watch is sent a small finished picture: drawn at 110 px across, then
+  /// smoothly up to 288 x 134 px (under Apple's limit, the smallest card is 304 x 139). No photo at all: the dark card.
+  static func photo(_ m: LiveModel) -> UIImage? {
+    let id = "\(m.a.regionKey ?? "")|\(m.a.imageKey ?? "")|\(m.isFlight)" as NSString
+    if let hit = kept.object(forKey: id) { return hit }
+    // a flight shows the country it lands in; a stay shows its hotel
+    let img = m.isFlight ? liveFit(SharedArtwork.regionPhoto(m.a.regionKey), maxPx: 600) ?? m.photo : m.photo
+    guard let img, img.size.width > 0, img.size.height > 0 else { return nil }
+    let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
+    func draw(_ i: UIImage, _ w: CGFloat, _ h: CGFloat) -> UIImage {
+      UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: f).image { c in
+        c.cgContext.interpolationQuality = .high
+        let k = max(w / i.size.width, h / i.size.height), iw = i.size.width * k, ih = i.size.height * k
+        i.draw(in: CGRect(x: (w - iw) / 2, y: (h - ih) / 2, width: iw, height: ih))
+      }
+    }
+    let out = draw(draw(img, 110, 51), 288, 134)
+    kept.setObject(out, forKey: id)
+    return out
+  }
+}
+
+@available(iOS 16.2, *)
+private struct WatchGround: View {
+  let look: WatchLook
+  let photo: UIImage?
+  let dim: Bool
+  var body: some View {
+    ZStack {
+      look.colour ?? LiveBrand.espresso
+      if let photo {
+        Color.clear.overlay(Image(uiImage: photo).resizable().scaledToFill()).clipped()
+        LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0), .init(color: .black.opacity(0.34), location: 0.55), .init(color: .black.opacity(0.5), location: 1)], startPoint: .leading, endPoint: .trailing)
+      }
+      if dim { Color.black.opacity(0.5) }
+    }
+  }
+}
+
+/// The first of these wordings that is whole at this width, a little smaller before a shorter one. Never empty, never twice the same.
+private struct WatchLine: View {
+  let words: [String], size: CGFloat, weight: Font.Weight
+  /// facts, the most important first: the last ones go when there is no room
+  init(facts: [String?], _ size: CGFloat, _ weight: Font.Weight = .bold) {
+    let f = facts.compactMap { $0 }.filter { !$0.isEmpty }
+    let all = (0..<f.count).reversed().map { f[0...$0].joined(separator: " · ") }
+    // "11h 10m" says enough before a fact has to go
+    self.init(all.flatMap { [$0, $0.replacingOccurrences(of: " flight", with: "")] } + FitWords.shorter(f.first ?? ""), size, weight)
+  }
+  init(_ words: [String], _ size: CGFloat, _ weight: Font.Weight = .bold) {
+    var seen = Set<String>(); self.words = words.filter { !$0.isEmpty && seen.insert($0).inserted }; self.size = size; self.weight = weight
+  }
+  var body: some View {
+    if let first = words.first {
+      ViewThatFits(in: .horizontal) {
+        ForEach(Array(words.flatMap { [($0, size), ($0, max(10, size * 0.9))] }.enumerated()), id: \.offset) { _, o in
+          Text(o.0).font(.system(size: o.1, weight: weight)).monospacedDigit().lineLimit(1).fixedSize()
+        }
+      }
+      .accessibilityElement(children: .ignore).accessibilityLabel(Text(first))
+    }
+  }
 }
 
 @available(iOS 16.2, *)
 private struct WatchSmallCard: View {
   let m: LiveModel
-  /// 0 as drawn, 2 for the smallest watch
+  let look: WatchLook
+  /// 0 for the Ultra, 3 for the smallest watch
   let tight: Int
+  /// the second small line: status, terminal, flight length, flight number
+  let more: Bool
 
   private static func filled(_ s: String?) -> String? { s.flatMap { $0.isEmpty ? nil : $0 } }
-  private var gate: String? { Self.filled(m.s.gate) }
-  /// "A10-A22" is too long to stand big beside the timer: it goes on the line below
-  private var gateBig: Bool { m.phase == "boarding" && (gate.map { $0.count <= 4 } ?? false) }
-  private var small: CGFloat { 11 }
-  private var big: CGFloat { [20, 19, 17][tight] }
+  private var side: CGFloat { [12, 11.5, 11, 11][tight] }
+  private var foot: CGFloat { [13, 12.5, 12, 11.5][tight] }
+  private var small: CGFloat { [11.5, 11, 11, 10.5][tight] }
   /// "10h 50m"
   private var length: String? {
     guard let d = m.depart, let r = m.arrive, r > d else { return nil }
     let min = Int(r.timeIntervalSince(d) / 60)
-    return min >= 60 ? "\(min / 60)h \(min % 60)m" : "\(min)m"
+    return (min >= 60 ? "\(min / 60)h \(min % 60)m" : "\(min)m") + " flight"
   }
-  private var status: String {
-    if m.phase == "air", let l = length { return "\(l) flight" }
-    if m.isDelayed, !m.isCancelled { return "Late \(m.delay >= 60 ? "\(m.delay / 60)h \(m.delay % 60)m" : "\(m.delay)m")" }
-    return m.statusText
+  private var late: String? { m.isDelayed ? (m.delay >= 60 ? "\(m.delay / 60)h \(m.delay % 60)m late" : "\(m.delay) min late") : nil }
+  private var route: String { m.hasRoute ? "\(m.a.fromCode ?? "") to \(m.a.toCode ?? "")" : (m.a.hotelName ?? m.a.tripName) }
+  private func short(_ t: String?) -> String? {
+    Self.filled(t).map { $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "^(Terminal\\s*|T)(?=[0-9])", with: "", options: [.regularExpression, .caseInsensitive]) }
+      .map { $0.first?.isNumber == true || $0.count <= 2 ? "T\($0)" : $0 }
   }
-  /// before take-off: the new time if it is late, the gate, the terminal, the seat
-  private var airport: String {
-    let late = m.isDelayed ? Self.filled(m.leftClock).map { "Now \($0)" } : nil
-    let g = gateBig ? nil : gate.map { "Gate \($0)" } ?? (m.a.mode == "flight" && late == nil ? "Gate to come" : nil)
-    let t = Self.filled(m.a.terminal).map { late == nil ? "Terminal \($0)" : "T\($0)" }
-    let seat = gateBig ? Self.filled(m.a.seat).map { "Seat \($0)" } : nil
-    return [late, g, t, seat].compactMap { $0 }.joined(separator: " · ")
+  private var atHome: String? { m.homeClockIfDifferent.map { "\($0) at home" } }
+  private var clean: Color { m.delay >= 15 ? m.statusColor : look.ink }
+
+  /// the biggest letters that leave the words beside them whole. A running timer cannot be tried for size, so the letters are measured
+  private func size(_ most: CGFloat, _ words: String, beside: [String?]) -> CGFloat {
+    func wide(_ t: String, _ size: CGFloat, _ w: UIFont.Weight, round: Bool) -> CGFloat {
+      let f = UIFont.monospacedDigitSystemFont(ofSize: size, weight: w)
+      return NSString(string: t).size(withAttributes: [.font: round ? f.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? f : f]).width
+    }
+    let right = beside.map { wide($0 ?? "", side, .bold, round: false) }.max() ?? 0
+    let room = [172, 150, 140, 134][tight] - 5 - right
+    return min(most, max(14, (20 * room / max(1, wide(words, 20, .black, round: true)) * 0.97).rounded(.down)))
   }
-  /// both landing times, where there is no word from the plane
-  private var landing: String {
-    guard let at = Self.filled(m.arriveClock) else { return "" }
-    return "Lands \(at)" + (m.homeClock.map { " · \($0) \(m.homeName)" } ?? "")
+  private func word(_ t: String, _ tint: Color? = nil, beside: [String?] = []) -> some View {
+    Text(t).font(.system(size: size([33, 31, 30, 28][tight], t, beside: beside), weight: .black, design: .rounded)).foregroundStyle(tint ?? look.ink).lineLimit(1).minimumScaleFactor(0.45)
   }
-  private var route: String { m.hasRoute ? "\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")" : (m.a.hotelName ?? "StayOdds") }
-  private var statusShort: String { m.phase == "air" ? length ?? status : status }
-  private func head(_ words: String, _ said: String, _ size: CGFloat, icon: Bool, whole: Bool = true) -> some View {
-    HStack(spacing: 4) {
-      if icon { Image(systemName: m.isFlight ? "airplane" : "bed.double.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(LiveBrand.coral) }
-      if whole { Text(words).font(.system(size: size, weight: .black)).foregroundStyle(.white).lineLimit(1).fixedSize() }
-      else { LiveTitle(words, size) } // a long hotel name loses its last words, never a half word
-      Spacer(minLength: 2)
-      Text(said).font(.system(size: 11, weight: .bold)).foregroundStyle(m.statusColor).lineLimit(1).fixedSize()
+  private func timer(_ goal: Date, _ tint: Color, beside: [String?]) -> some View {
+    let h = goal.timeIntervalSinceNow / 3600
+    return FlightCountdown(goal: goal)
+      .font(.system(size: size([29, 28, 27, 26][tight], h > 24 ? farWords(calendarDaysTo(goal)) : h >= 10 ? "00:00:00" : h >= 1 ? "0:00:00" : "00:00", beside: beside), weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
+      .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.5)
+  }
+  private func top<B: View, R: View>(_ big: B, @ViewBuilder _ right: () -> R) -> some View {
+    HStack(alignment: .center, spacing: 4) {
+      big.frame(maxWidth: .infinity, alignment: .leading)
+      VStack(alignment: .trailing, spacing: 0) { right() }
+        .font(.system(size: side, weight: .bold)).lineLimit(1).fixedSize(horizontal: true, vertical: false).layoutPriority(1)
+    }
+    .layoutPriority(1) // or the counter is squeezed to a third of the card's height
+  }
+  /// "Leaves in" over the time left, beside a gate
+  private func leaves(_ goal: Date) -> some View {
+    VStack(alignment: .trailing, spacing: 0) {
+      Text("Leaves in")
+      FlightCountdown(goal: goal).font(.system(size: side + 4, weight: .black, design: .rounded)).monospacedDigit()
+        .multilineTextAlignment(.trailing).minimumScaleFactor(0.7).frame(width: 66, alignment: .trailing)
     }
   }
-  /// "Leaves in" over the flight's length; on the smallest watch a little plane stands for the word
-  private var leaves: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text("Leaves in").foregroundStyle(LiveBrand.sand)
-      if let l = length {
-        ViewThatFits(in: .horizontal) {
-          Text("\(l) flight").fixedSize()
-          (Text(Image(systemName: "airplane")) + Text(" \(l)")).fixedSize()
-        }
-        .foregroundStyle(.white)
-      }
-    }
-    .font(.system(size: small, weight: .semibold)).lineLimit(1)
-  }
-  private func label(_ top: String, _ under: String?) -> some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text(top).foregroundStyle(LiveBrand.sand)
-      if let under { Text(under).foregroundStyle(.white) }
-    }
-    .font(.system(size: small, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-  }
-  private func foot(_ words: String) -> some View {
-    Text(words).font(.system(size: tight == 2 ? 11 : 12, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
-  }
-  private func timer(_ goal: Date, _ tint: Color) -> some View {
-    FlightCountdown(goal: goal)
-      .font(.system(size: big, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
-      .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.6)
-  }
+
   var body: some View {
-    VStack(alignment: .leading, spacing: [3, 2, 1][tight]) {
-      // never cut with dots: smaller, then without the little plane, then only where it goes
-      ViewThatFits(in: .horizontal) {
-        head(route, status, tight == 2 ? 13 : 14, icon: true)
-        head(route, status, 12.5, icon: true)
-        head(route, statusShort, 12, icon: true)
-        head(route, statusShort, 12, icon: false)
-        head(m.hasRoute ? "→ \(m.a.toCode ?? "")" : route, statusShort, 12, icon: false, whole: m.hasRoute)
-      }
-      if m.isFlight, m.phase == "landed" { landed }
-      else if m.isCancelled {
-        Text("Check the airline app").font(.system(size: 14, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-      } else if m.isFlight, m.beforeDeparture { before }
-      else if m.isFlight { air }
-      else { timer(m.s.targetDate, .white) }
+    VStack(alignment: .leading, spacing: 0) {
+      if !m.isFlight { stay }
+      else if m.isCancelled { cancelled }
+      else if m.phase == "landed" { landed }
+      else if m.beforeDeparture { before }
+      else { air }
     }
-    .padding(.horizontal, 10).padding(.vertical, [8, 6, 5][tight])
+    .foregroundStyle(look.ink)
+    .padding(.horizontal, [11, 11, 10, 9][tight]).padding(.vertical, [4, 3, 3, 3][tight])
     .frame(maxWidth: .infinity, alignment: .leading)
   }
+
   @ViewBuilder private var before: some View {
-    HStack(spacing: 4) {
-      if gateBig, let g = gate {
-        Text("Gate \(g)").font(.system(size: big, weight: .black, design: .rounded)).foregroundStyle(m.statusColor).lineLimit(1).minimumScaleFactor(0.6)
+    let goal = m.depart ?? m.s.targetDate
+    let t = short(m.a.terminal), now = late == nil ? nil : Self.filled(m.leftClock).map { "Now \($0)" }
+    let said = m.onlyScheduled || late == nil ? m.statusText : nil
+    if let g = look.gate {
+      top(word(g, beside: ["Leaves in 1"])) { leaves(goal) }
+      if let was = look.was {
+        WatchLine(facts: ["New gate", "was \(was)", Self.filled(m.a.seat)], foot)
+        if more { WatchLine(facts: [late, t, route, length, now], small) }
       } else {
-        leaves
+        WatchLine(facts: ["Gate", route, Self.filled(m.a.seat)], foot)
+        if more { WatchLine(facts: [late, now, t, length, said], small) }
       }
-      Spacer(minLength: 2)
-      timer(m.depart ?? m.s.targetDate, gateBig ? .white : m.statusColor)
+    } else {
+      top(timer(goal, clean, beside: ["Leaves in", late])) {
+        Text("Leaves in")
+        if let late { Text(late).foregroundStyle(clean) } else if let t { Text(t) }
+      }
+      WatchLine(["\(route) · Gate not out yet", "\(route) · No gate yet", route], foot)
+      if more { WatchLine(facts: [now, late == nil ? nil : t, said, length, m.flightNo], small) }
     }
-    if !airport.isEmpty { foot(airport) }
   }
+
   @ViewBuilder private var air: some View {
     let heard = m.plane.flatMap { $0.lines(Date()).isEmpty ? nil : $0 }
-    HStack(spacing: 4) {
-      if heard != nil, let at = Self.filled(m.arriveClock) { label("Lands \(at)", tight == 2 ? nil : m.homeClock.map { "\($0) \(m.homeName)" }) }
-      else { label("Lands in", nil) }
-      Spacer(minLength: 2)
-      timer(m.arrive ?? m.s.targetDate, m.statusColor)
+    let goal = m.arrive ?? m.s.targetDate, lands = Self.filled(m.arriveClock)
+    if tight > 0 {
+      // on all but the Ultra the counter needs the width, so both landing times stand on the line under it
+      let to = m.hasRoute ? "to \(m.a.toCode ?? "")" : "Lands in", long = length?.replacingOccurrences(of: " flight", with: "")
+      top(timer(goal, m.statusColor, beside: [to, long])) {
+        Text(to)
+        if let long { Text(long) }
+      }
+      if let lands { WatchLine(["Lands \(lands)\(atHome.map { " · \($0)" } ?? "")", "\(lands)\(atHome.map { " · \($0)" } ?? "")", "Lands \(lands)"], small) }
+    } else {
+      top(timer(goal, m.statusColor, beside: [lands.map { "Lands \($0)" } ?? "Lands in", atHome])) {
+        if let lands { Text("Lands \(lands)") } else { Text("Lands in") }
+        if let atHome { Text(atHome) }
+      }
     }
-    if let d = m.depart, let r = m.arrive, r > d {
-      ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-        .progressViewStyle(.linear).tint(m.statusColor)
-    }
-    if let heard { PlaneLine(heard, now: Date(), size: tight == 2 ? 11 : 12, weight: .bold).foregroundStyle(.white) }
-    else if !landing.isEmpty { foot(landing) }
+    bar.padding(.vertical, 1)
+    if let heard { PlaneLine(heard, now: Date(), size: tight == 3 ? 10.8 : foot, weight: .bold) } else { WatchLine(facts: [route, length], foot) }
+    if more, heard != nil, tight == 0 { WatchLine(facts: [route, length, m.flightNo], small) }
   }
-  @ViewBuilder private var landed: some View {
-    let belt = Self.filled(m.s.baggage)
-    if let belt {
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
-        Text("Belt \(belt)").font(.system(size: big, weight: .black, design: .rounded)).foregroundStyle(m.statusColor)
-        if let t = Self.filled(m.landTerminal) { Text("Terminal \(t)").font(.system(size: 12, weight: .semibold)).foregroundStyle(LiveBrand.sand) }
-      }.lineLimit(1).minimumScaleFactor(0.7)
+  /// with word in the last 15 minutes, the plane on its line; without, Apple's own bar, which moves by itself
+  @ViewBuilder private var bar: some View {
+    if m.fresh {
+      GeometryReader { g in
+        let x = min(g.size.width - 6, max(6, g.size.width * m.progress))
+        Capsule().fill(Color.white.opacity(0.4)).frame(height: 4).position(x: g.size.width / 2, y: g.size.height / 2)
+        Capsule().fill(m.statusColor).frame(width: x, height: 4).position(x: x / 2, y: g.size.height / 2)
+        Image(systemName: "airplane").font(.system(size: 11, weight: .black)).foregroundStyle(.white).position(x: x, y: g.size.height / 2)
+      }
+      .frame(height: 9)
+    } else if let d = m.depart, let r = m.arrive, r > d {
+      ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+        .progressViewStyle(.linear).tint(m.statusColor).frame(height: 9)
     }
-    LiveTitle(m.a.hotelName ?? "Welcome", belt == nil ? 15 : 13)
-    if belt == nil, let odds = m.s.stayOdds { Text("\(odds)% StayOdds").font(.system(size: 12, weight: .bold)).foregroundStyle(LiveBrand.apricot) }
+  }
+
+  @ViewBuilder private var landed: some View {
+    let at = Self.filled(m.arriveClock), t = short(m.landTerminal), hotel = Self.filled(m.a.hotelName)
+    if let belt = look.belt {
+      top(word(belt, beside: ["Landed"])) {
+        Text("Landed")
+        if let at { Text(at).font(.system(size: side + 4, weight: .black, design: .rounded)) }
+      }
+      WatchLine(["Bags"].flatMap { b in hotel.map { h in ([h] + FitWords.shorter(h)).map { "\(b) · \($0)" } + [b] } ?? ["\(b) · \(route)", b] }, foot)
+      if more { WatchLine(facts: [t, hotel == nil ? nil : route, atHome], small) }
+    } else {
+      top(word("Landed", m.statusColor, beside: [at, atHome])) {
+        if let at { Text(at) }
+        if let atHome { Text(atHome) }
+      }
+      WatchLine(facts: [hotel ?? route], foot)
+      if more { WatchLine(facts: [t, m.s.stayOdds.map { "\($0)% StayOdds" }, hotel == nil ? nil : route], small) }
+    }
+  }
+
+  @ViewBuilder private var cancelled: some View {
+    word("Cancelled", LiveBrand.bad)
+    WatchLine(facts: [route, m.flightNo], foot)
+    WatchLine(["Check the airline app"], small)
+  }
+
+  @ViewBuilder private var stay: some View {
+    let what = m.phase == "stay" ? "Check-out in" : "Check-in in"
+    top(timer(m.s.targetDate, look.ink, beside: [what])) {
+      Text(what)
+      if let odds = m.s.stayOdds {
+        Text("\(odds)%").font(.system(size: side + 1, weight: .black, design: .rounded)).foregroundStyle(LiveBrand.coral)
+          .padding(.horizontal, 5).padding(.vertical, 1).background(Capsule().fill(.white))
+      }
+    }
+    WatchLine(facts: [m.a.hotelName ?? m.a.tripName], foot)
+    if more { WatchLine(facts: [m.s.nightIndex.flatMap { i in m.a.nights.map { "Night \(i) of \($0)" } }, m.a.tripName == m.a.hotelName ? nil : m.a.tripName], small) }
   }
 }
 
@@ -2381,6 +2531,15 @@ enum LiveCardStore {
           let heard = PlaneHeard.read(p), heard.at > dep.timeIntervalSince1970 * 1000 - 15 * 60_000 else { return nil }
     return p
   }
+  private static func sameFlight(_ d: [String: Any], _ from: String, _ to: String, _ dep: Date) -> Bool {
+    d["fromCode"] as? String == from && d["toCode"] as? String == to && abs((d["departAt"] as? Double ?? 0) - dep.timeIntervalSince1970 * 1000) < 12 * 3_600_000
+  }
+  /// the gate this flight had before the one it has now
+  static func gateWas(_ from: String?, _ to: String?, _ dep: Date?, now gate: String) -> String? {
+    guard let from, let to, let dep, let d = UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: "stayodds_live_card_state"),
+          sameFlight(d, from, to, dep), d["gateLast"] as? String == gate, let b = d["gateBefore"] as? String, b != gate else { return nil }
+    return b
+  }
   @discardableResult
   static func save(_ context: ActivityViewContext<StayOddsTripAttributes>) -> Bool {
     let st = context.state
@@ -2398,6 +2557,12 @@ enum LiveCardStore {
     if let v = st.baggage, !v.isEmpty { o["baggage"] = v }
     if st.cancelled == true { o["cancelled"] = true }
     if st.liveKnown == true { o["liveKnown"] = true }
+    // a changed gate, for the watch card's "New gate · was B42" (the pushes only carry the gate as it is now)
+    if let prev = defaults.dictionary(forKey: "stayodds_live_card_state"), sameFlight(prev, from, to, dep) {
+      let now = st.gate.flatMap { $0.isEmpty ? nil : $0 }, last = prev["gateLast"] as? String
+      if let now, let last, now != last { o["gateBefore"] = last } else if let b = prev["gateBefore"] { o["gateBefore"] = b }
+      if let g = now ?? last { o["gateLast"] = g }
+    } else if let g = st.gate, !g.isEmpty { o["gateLast"] = g }
     let sig = "\(from)\(to)\(o["departAt"] ?? "")\(o["arriveAt"] ?? "")\(st.delayMinutes ?? 0)\(st.departNew ?? "")\(st.arriveNew ?? "")\(st.gate ?? "")\(context.attributes.terminal ?? "")\(st.arriveTerminal ?? "")\(st.baggage ?? "")\(st.cancelled == true)\(st.liveKnown == true)"
     if let v = st.plane ?? kept(from, to, dep) { o["plane"] = v }
     if defaults.string(forKey: "stayodds_live_card_sig") == sig {

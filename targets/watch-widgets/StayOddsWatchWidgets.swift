@@ -52,6 +52,26 @@ enum WatchPhotos {
     return fitted(url, maxArea: photoArea)
   }
 
+  /// The place behind a flight, lightly blurred (Oliver, 30 Dec 2026: "slightly lightly blurred, so it's not just a black bar").
+  /// Softened here, not with .blur: a face is saved as pictures, and this one is finished and small (240 x 112 = 26,880 px)
+  static func soft(photoKey: String?, regionKey: String?) -> UIImage? {
+    let id = "soft|\(photoKey ?? "")|\(regionKey ?? "")" as NSString
+    if let hit = cache.object(forKey: id) { return hit }
+    guard let img = image(photoKey: photoKey, regionKey: regionKey), img.size.width > 0, img.size.height > 0 else { return nil }
+    let space = CGColorSpaceCreateDeviceRGB()
+    func draw(_ i: CGImage, _ w: CGFloat, _ h: CGFloat) -> CGImage? {
+      guard let c = CGContext(data: nil, width: Int(w), height: Int(h), bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+      c.interpolationQuality = .high
+      let k = max(w / CGFloat(i.width), h / CGFloat(i.height)), iw = CGFloat(i.width) * k, ih = CGFloat(i.height) * k
+      c.draw(i, in: CGRect(x: (w - iw) / 2, y: (h - ih) / 2, width: iw, height: ih))
+      return c.makeImage()
+    }
+    guard let cg = img.cgImage, let small = draw(cg, 110, 51), let out = draw(small, 240, 112) else { return img }
+    let done = UIImage(cgImage: out)
+    cache.setObject(done, forKey: id)
+    return done
+  }
+
   /// A bundled brand or airline logo, kept under the logo budget
   static func logo(_ key: String?) -> UIImage? {
     guard let key, !key.isEmpty, let url = Bundle.main.url(forResource: key, withExtension: "png") else { return nil }
@@ -142,19 +162,36 @@ struct ComplicationBackdrop: View {
   let photoKey: String?
   /** the destination's bundled photo when the hotel's own photo hasn't reached the Watch */
   var regionKey: String? = nil
+  var ground: FaceGround = .photo
+  @Environment(\.widgetRenderingMode) private var mode
+  @Environment(\.isLuminanceReduced) private var dim
   var body: some View {
     ZStack {
       Color(red: 0.078, green: 0.071, blue: 0.063)
-      if let img = WatchPhotos.image(photoKey: photoKey, regionKey: regionKey) {
+      // a solid colour only where colours are real: on a tinted face it would be a plain block
+      if let c = ground.colour(mode == .fullColor, dim) { c }
+      else if ground != .teal, ground != .care, let img = ground == .soft ? WatchPhotos.soft(photoKey: photoKey, regionKey: regionKey) : WatchPhotos.image(photoKey: photoKey, regionKey: regionKey) {
         // the photo fills the complication's own frame (not its own larger fill size), so a rounded clip shows
         Color.clear
           .overlay(Image(uiImage: img).resizable().scaledToFill())
           .clipped()
-          .opacity(0.9)
-        // brighter photo: only a light shade behind the text so the hotel or destination shows clearly
-        LinearGradient(colors: [Color.black.opacity(0.45), Color.black.opacity(0.08), Color.black.opacity(0.5)], startPoint: .leading, endPoint: .trailing)
+        // darker only where the words are, so the hotel or destination shows clearly
+        LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0), .init(color: .black.opacity(0.4), location: 0.55), .init(color: .black.opacity(0.5), location: 1)], startPoint: .leading, endPoint: .trailing)
       }
+      if dim { Color.black.opacity(0.45) }
     }
+  }
+}
+
+/// What a widget stands on: a photo, the same photo softened behind a flight, travel teal once the gate or the belt is out, or
+/// the "take care" colour for a changed gate (lib/palette.ts)
+enum FaceGround {
+  case photo, soft, teal, care
+  static let careInk = Color(red: 0.353, green: 0.180, blue: 0.020), careFill = Color(red: 1.0, green: 0.890, blue: 0.722)
+  /// Always On: a pale card would glare, so a changed gate stays dark with pale words
+  func colour(_ real: Bool, _ dim: Bool) -> Color? {
+    guard real else { return nil }
+    return self == .teal ? Color(red: 0.043, green: 0.431, blue: 0.451) : self == .care && !dim ? FaceGround.careFill : nil
   }
 }
 
@@ -164,26 +201,34 @@ private struct FacePhoto: ViewModifier {
   @Environment(\.showsWidgetContainerBackground) private var shows
   @Environment(\.widgetRenderingMode) private var mode
   @Environment(\.widgetFamily) private var family
+  @Environment(\.isLuminanceReduced) private var dim
   let photoKey: String?
   let regionKey: String?
+  var ground: FaceGround = .photo
   func body(content: Content) -> some View {
     if !shows && mode == .fullColor && family == .accessoryRectangular {
       // N53 (Oliver 5 Dec): the photo ran square to the slot's edges and looked cut off at the sides, with the text
       // right against them. Rounded like the Smart Stack card, filling the slot, with the logo and text 10 pt in from the
       // sides and 6 pt from top and bottom so nothing sits under the rounded corners.
-      content
+      inked(content)
         .padding(.horizontal, 10).padding(.vertical, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(ComplicationBackdrop(photoKey: photoKey, regionKey: regionKey).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)))
+        .background(ComplicationBackdrop(photoKey: photoKey, regionKey: regionKey, ground: ground).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)))
+    } else if family == .accessoryRectangular && mode == .fullColor {
+      inked(content)
     } else {
       content
     }
   }
+  /// dark words on the care colour, pale ones on everything else
+  private func inked(_ content: Content) -> some View {
+    content.foregroundStyle(ground == .care ? (dim ? FaceGround.careFill : FaceGround.careInk) : .white)
+  }
 }
 
 private extension View {
-  func facePhoto(photoKey: String?, regionKey: String?) -> some View {
-    modifier(FacePhoto(photoKey: photoKey, regionKey: regionKey))
+  func facePhoto(photoKey: String?, regionKey: String?, ground: FaceGround = .photo) -> some View {
+    modifier(FacePhoto(photoKey: photoKey, regionKey: regionKey, ground: ground))
   }
 }
 
@@ -200,8 +245,6 @@ private func tripPhotoKey(_ s: StayOddsWidgetSnapshot?) -> String? {
   guard let stop = s?.upcomingTrip?.stops.first else { return nil }
   return photoKey(id: stop.id, imageKey: stop.imageKey)
 }
-
-private func pct(_ v: Int?) -> String { v.map { "\($0)%" } ?? "—" }
 
 /// N53: a detail line never ends in "…" (Oliver: no cut-offs anywhere). It shows the whole line if it fits, else
 /// drops its last " · " parts one by one ("Check-in 10 Jul · Grand Asia & Maldives" -> "Check-in 10 Jul").
@@ -254,6 +297,119 @@ struct FitChoiceInline: View {
   }
 }
 
+/// The score on its white plate, as on every photo in StayOdds; plain figures where a face repaints colours
+struct ScorePlate: View {
+  @Environment(\.widgetRenderingMode) private var mode
+  let odds: Int
+  var size: CGFloat = 17
+  var body: some View {
+    let t = Text("\(odds)%").font(.system(size: size, weight: .black, design: .rounded)).lineLimit(1).fixedSize()
+    if mode == .fullColor {
+      t.foregroundStyle(brandOrange).padding(.horizontal, 6).padding(.vertical, 1).background(Capsule().fill(.white))
+    } else { t.widgetAccentable() }
+  }
+}
+private let brandOrange = Color(red: 0.910, green: 0.314, blue: 0.102)
+
+/// A hotel on a widget: its score on the plate, its logo (or what the widget is), its name large, one line under it.
+/// The first size that is whole, never empty.
+struct HotelFace: View {
+  @Environment(\.widgetRenderingMode) private var mode
+  let odds: Int?
+  let logo: String?
+  let tag: String
+  var symbol: String? = nil
+  let name: String
+  let detail: String
+  var body: some View {
+    ViewThatFits(in: .vertical) { card(18, 17, 12); card(16, 15, 11.5); card(14, 13.5, 11) }
+  }
+  private func card(_ s: CGFloat, _ n: CGFloat, _ d: CGFloat) -> some View {
+    VStack(alignment: .leading, spacing: 1) {
+      HStack(spacing: 5) {
+        if let odds { ScorePlate(odds: odds, size: s) }
+        if mode == .fullColor, let img = WatchPhotos.logo(logo) {
+          BareMark(image: img, height: 16, onPhoto: true, maxWidthFactor: 4.2)
+        } else {
+          if let symbol { Image(systemName: symbol).font(.system(size: 11, weight: .bold)) }
+          FitChoice([tag, FitWords.shorter(tag).last], 11, .heavy)
+        }
+      }
+      Fit(name, n, .black)
+      FitLine(text: detail, size: d, weight: .semibold)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// A small round widget: one word over one figure
+private struct RoundFace: View {
+  let top: String, value: String
+  var under = false
+  var symbol: String? = nil
+  var body: some View {
+    ZStack {
+      AccessoryWidgetBackground()
+      VStack(spacing: -1) {
+        if !under { label }
+        Text(value).font(.system(size: under ? 18 : 16, weight: .black, design: .rounded)).minimumScaleFactor(0.6).lineLimit(1).padding(.horizontal, 3).widgetAccentable()
+        if under { label }
+      }
+    }
+  }
+  @ViewBuilder private var label: some View {
+    if let symbol { Image(systemName: symbol).font(.system(size: 12, weight: .black)) }
+    else { Text(top).font(.system(size: 10, weight: .heavy)).lineLimit(1).fixedSize() }
+  }
+}
+
+/// A flight on a widget (Oliver, 30 Dec 2026, option B): one big thing, two short lines beside it, then the facts, the most
+/// important first. `mid` is the plane on its line while it is up. The first size that is whole, never empty.
+private struct FlightFace<Big: View, Side: View, Mid: View>: View {
+  let line: [String?], more: [String?]
+  var tz: TimeZone? = nil
+  var home = "Home"
+  @ViewBuilder let big: (CGFloat) -> Big
+  @ViewBuilder let side: (CGFloat) -> Side
+  @ViewBuilder let mid: () -> Mid
+  var body: some View {
+    ViewThatFits(in: .vertical) {
+      card(28, 12, true); card(25, 11.5, true); card(22, 11, true); card(19, 11, true); card(26, 12, false); card(21, 11, false)
+    }
+  }
+  private func card(_ b: CGFloat, _ t: CGFloat, _ all: Bool) -> some View {
+    let l = line.compactMap { $0 }.joined(separator: " · "), m = more.compactMap { $0 }.joined(separator: " · ")
+    return VStack(alignment: .leading, spacing: 0) {
+      HStack(spacing: 4) {
+        big(b).frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .trailing, spacing: 0) { side(t) }
+          .font(.system(size: t, weight: .bold)).lineLimit(1).fixedSize(horizontal: true, vertical: false).layoutPriority(1)
+      }
+      .layoutPriority(1) // or the counter is squeezed to a third of the height
+      mid()
+      let words = FitLine(text: l.isEmpty ? "StayOdds" : l, size: t, weight: .bold)
+      if let tz {
+        // home's clock, live, while away (1.5.3); on the smallest watch without "now", and never in place of the route
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 0) { words; Spacer(minLength: 5); HomeClockNow(tz: tz, name: "\(home) now", size: 13) }
+          HStack(spacing: 0) { words; Spacer(minLength: 5); HomeClockNow(tz: tz, name: home, size: 13) }
+          words
+        }
+      } else { words }
+      if all, !m.isEmpty { FitLine(text: m, size: min(11.5, t), weight: .semibold) }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+/// the big word or figure of a flight widget
+private func big(_ t: String, _ size: CGFloat) -> some View {
+  Text(t).font(.system(size: size, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.5).widgetAccentable()
+}
+private func bigTimer(_ from: Date, _ to: Date, _ size: CGFloat) -> some View {
+  Text(timerInterval: from...max(from, to), countsDown: true).font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
+    .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.5).widgetAccentable()
+}
+
 /// A name for the curved label in a corner or round a bezel, short enough for the smallest watch (Oliver 24 Dec: nothing
 /// cut off, nothing with "…" in it).
 private func curved(_ name: String?, less: Int = 0) -> String? { name.map { FitWords.within($0, 18 - less) } }
@@ -286,17 +442,18 @@ struct TripComplicationView: View {
     let days = trip?.daysUntil
     switch family {
     case .accessoryRectangular:
-      VStack(alignment: .leading, spacing: 1) {
-        HStack {
-          Text("STAYODDS TRIP").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
-          Spacer()
-          if let score = trip?.tripScore {
-            Text("\(score)%").font(.system(size: 12, weight: .black, design: .rounded))
+      let n = days ?? 0
+      let when = trip == nil ? "Plan a trip" : days == nil ? trip!.stopsText : n == 1 ? "Tomorrow" : n > 0 ? farWords(n) : trip!.leavesToday ? "Today" : "Now"
+      let rest = trip.map { [days == nil ? nil : $0.stopsText, $0.tripScore.map { "Trip score \($0)%" }].compactMap { $0 }.joined(separator: " · ") } ?? ""
+      ViewThatFits(in: .vertical) {
+        ForEach([28, 25, 21] as [CGFloat], id: \.self) { size in
+          VStack(alignment: .leading, spacing: 0) {
+            big(when, size)
+            Fit(trip?.name ?? "Open StayOdds on iPhone", 15, .bold)
+            if !rest.isEmpty { FitLine(text: rest, size: 12, weight: .semibold) }
           }
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
-        Fit(trip?.name ?? "Plan a trip", 13, .black)
-        FitLine(text: trip?.whenText ?? "Open StayOdds on iPhone", weight: .semibold)
-          .foregroundStyle(.secondary)
       }
     case .accessoryInline:
       if let d = days {
@@ -305,14 +462,9 @@ struct TripComplicationView: View {
         FitInline(trip?.name ?? "StayOdds", symbol: "suitcase.rolling")
       }
     default:
-      ZStack {
-        AccessoryWidgetBackground()
-        VStack(spacing: 0) {
-          Text(days.map { $0 > 0 ? farShort($0) : "Now" } ?? pct(trip?.tripScore))
-            .font(.system(size: 16, weight: .black, design: .rounded))
-            .minimumScaleFactor(0.6).lineLimit(1).padding(.horizontal, 4)
-          Text(days != nil ? "TRIP" : "SCORE").font(.system(size: 7.5, weight: .heavy))
-        }
+      Group {
+        if let d = days, d > 0 { let f = farOff(d); RoundFace(top: f.unit.uppercased(), value: "\(f.n)", under: true) }
+        else { RoundFace(top: days != nil ? "TRIP" : "SCORE", value: days != nil ? (trip?.leavesToday == true ? "Today" : "Now") : trip?.tripScore.map { "\($0)%" } ?? "-", under: true) }
       }
       .widgetLabel(trip?.tripScore.map { "Trip score \($0)%" } ?? curved(trip?.name) ?? "StayOdds")
     }
@@ -428,34 +580,17 @@ struct HotelScoreComplicationView: View {
     let top = HotelPick.chosen(entry)
     switch family {
     case .accessoryRectangular:
-      VStack(alignment: .leading, spacing: 1) {
-        HStack {
-          // full-colour faces show the hotel's own brand logo (same files as the phone widgets), else the wordmark
-          if renderingMode == .fullColor, let logo = WatchPhotos.logo(top?.logoKey) {
-            // N53: 12 pt drew the hotel logo as a soft smudge; 16 pt keeps it sharp (sources are 46+ px tall = 2x)
-            BareMark(image: logo, height: 16, onPhoto: true, maxWidthFactor: 5)
-          } else {
-            Text("STAYODDS").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
-          }
-          Spacer()
-          if let odds = top?.stayOdds {
-            Text("\(odds)%").font(.system(size: 13, weight: .black, design: .rounded))
-          }
-        }
-        Fit(top?.name ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Save a hotel"), 13, .bold)
-        FitLine(text: top?.detail ?? "Its score shows here")
-          .foregroundStyle(.secondary)
-      }
+      HotelFace(odds: top?.stayOdds, logo: top?.logoKey, tag: "STAYODDS", name: top?.name ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Save a hotel"), detail: top?.detail ?? "Its score shows here")
     case .accessoryInline:
       FitInline(top?.name ?? "StayOdds", head: top?.stayOdds.map { "\($0)% " } ?? "", symbol: "star.fill")
     default:
       Gauge(value: Double(top?.stayOdds ?? 0), in: 0...100) {
         Text("ODDS")
       } currentValueLabel: {
-        Text(top?.stayOdds.map { "\($0)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+        Text(top?.stayOdds.map { "\($0)%" } ?? "-").font(.system(size: 14, weight: .black, design: .rounded)).minimumScaleFactor(0.7).lineLimit(1)
       }
       .gaugeStyle(.accessoryCircularCapacity)
-      .tint(orange)
+      .tint(brandOrange)
       .widgetLabel(curved(top?.name) ?? "StayOdds")
     }
   }
@@ -569,6 +704,15 @@ struct NextLegComplicationView: View {
     return URL(string: "stayodds-watch://flights")
   }
 
+  /// the country you land in behind the flight, then your hotel once you are there
+  static func ground(_ entry: WatchComplicationEntry) -> (photo: String?, region: String?, ground: FaceGround) {
+    let leg = entry.snapshot?.nextLeg, trip = entry.snapshot?.upcomingTrip
+    if let b = entry.snapshot?.flightBoard, entry.date < b.expiresDate, let leg, b.flightCode.replacingOccurrences(of: " ", with: "") == leg.flightCode.replacingOccurrences(of: " ", with: ""),
+       leg.arrivalDate.map({ entry.date < $0.addingTimeInterval(45 * 60) }) ?? true { return (b.imageKey, b.regionKey ?? leg.regionKey ?? trip?.regionKey, b.ground(at: entry.date)) }
+    if let a = leg?.arrivalDate, entry.date >= a, trip?.stops.first != nil { return (tripPhotoKey(entry.snapshot), trip?.regionKey, .photo) }
+    return (nil, leg?.regionKey ?? trip?.regionKey, .soft)
+  }
+
   var body: some View {
     let leg = entry.snapshot?.nextLeg
     let dep = leg?.departureDate, arr = leg?.arrivalDate
@@ -595,42 +739,16 @@ struct NextLegComplicationView: View {
   @ViewBuilder private func beforeView(leg: WidgetFlightSnapshot?, left: String?) -> some View {
     switch family {
     case .accessoryRectangular:
-      VStack(alignment: .leading, spacing: 1) {
-        HStack {
-          // full-colour faces show the airline's own logo; tinted faces keep the plain symbol
-          if renderingMode == .fullColor, let logo = WatchPhotos.logo(leg?.airlineLogoKey) {
-            Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
-              .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
-          } else {
-            Image(systemName: leg?.symbolName ?? "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
-          }
-          Text(leg?.flightCode.isEmpty == false ? leg!.flightCode : (leg?.modeLabel.uppercased() ?? "NEXT LEG"))
-            .font(.system(size: 11, weight: .black))
-            .foregroundStyle(orange)
-            .lineLimit(1)
-          Spacer()
-          if let left = left {
-            Text(left).font(.system(size: 11, weight: .bold, design: .rounded))
-          }
-        }
-        Fit(leg?.route ?? "Add travel in StayOdds", 12.5, .bold)
-        HStack(spacing: 4) {
-          FitLine(text: [leg?.dateLabel, leg?.departTime, leg?.driveMinutes.map { "\($0) min drive" } ?? leg?.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
-            .foregroundStyle(.secondary)
-          // home's clock while away, live (1.5.3)
-          if let tz = leg?.homeZoneIfAway { Spacer(minLength: 2); HomeClockNow(tz: tz, name: leg?.homeName ?? "Home", size: 12.5) }
-        }
-      }
+      let far = (leg?.departureDate).map { $0.timeIntervalSince(entry.date) >= 24 * 3600 } ?? true
+      FlightFace(line: leg.map { [$0.fromCode?.isEmpty == false && $0.toCode?.isEmpty == false ? "\($0.fromCode!) to \($0.toCode!)" : $0.route, $0.terminal.map { terminalShort($0) }] } ?? ["Open StayOdds"],
+                 more: [leg?.driveMinutes.map { "\($0) min drive" }, leg?.dateLabel, leg?.departTime, leg?.seat.map { "Seat \($0)" }, leg?.flightCode].map { $0?.isEmpty == false ? $0 : nil },
+                 tz: leg?.homeZoneIfAway, home: leg?.homeName ?? "Home") { size in
+        if let d = leg?.departureDate, d > entry.date, !far { bigTimer(entry.date, d, size) } else { big(left ?? leg?.modeLabel ?? "Add a flight", size) }
+      } side: { _ in AirlineMark(key: leg?.airlineLogoKey, symbol: leg?.symbolName ?? "airplane") } mid: { EmptyView() }
     case .accessoryInline:
       FitInline(leg?.route ?? "StayOdds", tail: left.map { " · \($0)" } ?? "", symbol: leg?.symbolName ?? "airplane")
     default:
-      ZStack {
-        AccessoryWidgetBackground()
-        VStack(spacing: 1) {
-          Image(systemName: leg?.symbolName ?? "airplane").font(.system(size: 12, weight: .bold))
-          Text(left ?? "—").font(.system(size: 11, weight: .black, design: .rounded)).minimumScaleFactor(0.6)
-        }
-      }
+      RoundFace(top: "", value: left ?? "-", symbol: leg?.symbolName ?? "airplane")
       .widgetLabel(curved(leg?.route) ?? "Next leg")
     }
   }
@@ -674,36 +792,13 @@ struct InAirComplication: View {
     let tint = flightStatusTint(delay: delay)
     switch family {
     case .accessoryRectangular:
-      VStack(alignment: .leading, spacing: 2) {
-        HStack(spacing: 4) {
-          if renderingMode == .fullColor, let logo = WatchPhotos.logo(logoKey) {
-            Image(uiImage: logo).resizable().scaledToFit().frame(height: 10)
-              .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
-          }
-          Text(code.isEmpty ? "IN THE AIR" : code).font(.system(size: 11, weight: .black)).foregroundStyle(tint).lineLimit(1)
-          Spacer(minLength: 2)
-          Text(timerInterval: at...max(at, arrive), countsDown: true).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(tint).multilineTextAlignment(.trailing).frame(maxWidth: 56)
-        }
-        // the plane on the route line, where the flight is now (Oliver 19 Dec: "I don't want it stuck and stationary")
-        // a little clear space above it so the plane's circle never touches the airline logo (Oliver 20 Dec)
-        PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint).frame(height: 13).padding(.top, 3)
-        // both landing times: where you land, in the status colour, and at home (Oliver 19 Dec)
-        HStack(alignment: .firstTextBaseline, spacing: 3) {
-          Text(lands).font(.system(size: 17, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
-          Text(toCode).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
-          Spacer(minLength: 4)
-          // the time at home right now, live (Oliver 20 Dec: "the whole point was for me to know what time it is at home
-          // when crossing time zones and multiple flights"); the landing time at home is in the watch app's flight card
-          if let tz = homeTz {
-            // smaller than the landing time: arriving matters more, home is there for a glance (Oliver 20 Dec)
-            HomeClockNow(tz: tz, name: "\(homeName) now", size: 13).frame(width: 78, alignment: .trailing).layoutPriority(-1)
-          } else if let h = home?.split(separator: " ", maxSplits: 1).map(String.init), h.count == 2 {
-            Text(h[0]).font(.system(size: 17, weight: .black, design: .rounded)).monospacedDigit()
-            Text(h[1]).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
-          }
-        }
-        .lineLimit(1).minimumScaleFactor(0.7)
-      }
+      // both landing times beside the counter, the plane where the flight is now, and the time at home right now
+      FlightFace(line: [fromCode.isEmpty ? (code.isEmpty ? "In the air" : code) : "\(fromCode) to \(toCode)"], more: [], tz: homeTz, home: homeName) { size in
+        bigTimer(at, arrive, size).foregroundStyle(tint)
+      } side: { _ in
+        Text(lands.isEmpty ? "Lands in" : "Lands \(lands)")
+        if let h = home?.split(separator: " ").first { Text("\(String(h)) at home") }
+      } mid: { PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint).frame(height: 12).padding(.vertical, 1) }
     case .accessoryInline:
       FitChoiceInline(["\(code) · lands \(lands)\(home.map { " (\($0))" } ?? "")", "\(code) · lands \(lands)", "Lands \(lands)"], symbol: "airplane")
     case .accessoryCorner:
@@ -713,7 +808,10 @@ struct InAirComplication: View {
       ProgressView(timerInterval: depart...arrive, countsDown: false) {
         Image(systemName: "airplane")
       } currentValueLabel: {
-        Image(systemName: "airplane").font(.system(size: 13, weight: .bold))
+        VStack(spacing: -1) {
+          Image(systemName: "airplane.arrival").font(.system(size: 11, weight: .black))
+          if !lands.isEmpty { Text(lands).font(.system(size: 13, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.75) }
+        }
       }
       .progressViewStyle(.circular).tint(tint)
       .widgetLabel { Text(timerInterval: Date()...max(Date(), arrive), countsDown: true) }
@@ -732,8 +830,8 @@ struct HomeClockNow: View {
         if #available(watchOS 11.0, *) { Text(.currentDate, format: WidgetFlightSnapshot.homeClockStyle(tz)) }
         else { Text(Date(), format: WidgetFlightSnapshot.homeClockStyle(tz)) }
       }
-      .font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
-      Text(name).font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+      .font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit().lineLimit(1).frame(width: size * 2.9, alignment: .trailing)
+      Text(name).font(.system(size: 10.5, weight: .bold)).lineLimit(1).fixedSize()
     }
   }
 }
@@ -749,6 +847,7 @@ func flightProgress(_ depart: Date, _ arrive: Date, at: Date) -> Double {
 struct PlaneTrack: View {
   let progress: Double
   let tint: Color
+  var symbol = "airplane"
   var body: some View {
     GeometryReader { g in
       let w = g.size.width, h = g.size.height, d = h
@@ -758,7 +857,7 @@ struct PlaneTrack: View {
           .stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [2.5, 2.5]))
         Capsule().fill(tint).frame(width: max(0, x), height: 3).offset(y: 0)
         Circle().fill(tint).frame(width: d, height: d)
-          .overlay(Image(systemName: "airplane").font(.system(size: d * 0.6, weight: .black)).foregroundStyle(.black))
+          .overlay(Image(systemName: symbol).font(.system(size: d * 0.6, weight: .black)).foregroundStyle(.black))
           .position(x: x, y: h / 2)
       }
       .widgetAccentable()
@@ -794,11 +893,7 @@ struct LandedHotelComplication: View {
   var body: some View {
     switch family {
     case .accessoryRectangular:
-      VStack(alignment: .leading, spacing: 1) {
-        FitChoice([place.map { "WELCOME TO \($0.uppercased())" }, place?.uppercased(), "YOUR HOTEL"], 10.5, .black).foregroundStyle(orange)
-        Fit(stop.name, 13, .bold)
-        FitLine(text: stop.stayOdds.map { "\($0)% StayOdds · \(stop.nights) night\(stop.nights == 1 ? "" : "s")" } ?? stop.location, weight: .semibold).foregroundStyle(.secondary)
-      }
+      HotelFace(odds: stop.stayOdds, logo: stop.logoKey, tag: place?.uppercased() ?? "YOUR HOTEL", name: stop.name, detail: "\(stop.nights) night\(stop.nights == 1 ? "" : "s")")
     case .accessoryInline:
       FitInline(stop.name, tail: stop.stayOdds.map { " · \($0)%" } ?? "", symbol: "bed.double.fill")
     default:
@@ -818,7 +913,9 @@ struct NextLegComplication: Widget {
   let kind = "StayOddsWatchFlightStarlink"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchComplicationProvider(flight: true)) { entry in
-      NextLegComplicationView(entry: entry).widgetURL(NextLegComplicationView.link(entry)).facePhoto(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey).containerBackground(for: .widget) { ComplicationBackdrop(photoKey: tripPhotoKey(entry.snapshot), regionKey: entry.snapshot?.upcomingTrip?.regionKey) }
+      let g = NextLegComplicationView.ground(entry)
+      NextLegComplicationView(entry: entry).widgetURL(NextLegComplicationView.link(entry)).facePhoto(photoKey: g.photo, regionKey: g.region, ground: g.ground)
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: g.photo, regionKey: g.region, ground: g.ground) }
         .realInPlaceholder()
     }
     .configurationDisplayName("Next leg")
@@ -837,27 +934,17 @@ struct NearMeComplicationView: View {
     let top = entry.snapshot?.nearby?.first
     switch family {
     case .accessoryRectangular:
-      VStack(alignment: .leading, spacing: 1) {
-        HStack {
-          Image(systemName: "location.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
-          Text("BEST NEAR YOU").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
-          Spacer()
-          Text(pct(top?.stayOdds)).font(.system(size: 13, weight: .black, design: .rounded))
-        }
-        Fit(top?.name ?? "Open StayOdds nearby", 13, .bold)
-        Fit(top.map { $0.location } ?? "Turn on location in StayOdds", 11, .regular)
-          .foregroundStyle(.secondary)
-      }
+      HotelFace(odds: top?.stayOdds, logo: nil, tag: "NEAR YOU", symbol: "location.fill", name: top?.name ?? "Open StayOdds nearby", detail: top?.location ?? "Turn on location in StayOdds")
     case .accessoryInline:
       FitInline(top?.name ?? "Best near you", head: top?.stayOdds.map { "\($0)% " } ?? "", symbol: "location.fill")
     default:
       Gauge(value: Double(top?.stayOdds ?? 0), in: 0...100) {
         Image(systemName: "location.fill")
       } currentValueLabel: {
-        Text(top?.stayOdds.map { "\($0)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+        Text(top?.stayOdds.map { "\($0)%" } ?? "-").font(.system(size: 14, weight: .black, design: .rounded)).minimumScaleFactor(0.7).lineLimit(1)
       }
       .gaugeStyle(.accessoryCircularCapacity)
-      .tint(orange)
+      .tint(brandOrange)
       .widgetLabel(curved(top?.name) ?? "Best near you")
     }
   }
@@ -1187,33 +1274,18 @@ struct TopPickComplicationView: View {
     let h = topPick(entry.snapshot)
     switch family {
     case .accessoryRectangular:
-      VStack(alignment: .leading, spacing: 1) {
-        HStack {
-          if renderingMode == .fullColor, let logo = WatchPhotos.logo(h?.logoKey) {
-            BareMark(image: logo, height: 16, onPhoto: true, maxWidthFactor: 5)
-          } else {
-            Image(systemName: "crown.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
-            Text("TOP PICK").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
-          }
-          Spacer()
-          if let odds = h?.stayOdds {
-            Text("\(odds)%").font(.system(size: 13, weight: .black, design: .rounded)).widgetAccentable()
-          }
-        }
-        Fit(h?.name ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Save a hotel"), 13, .bold)
-        FitLine(text: h.map { [$0.location, $0.awardLabel].compactMap { $0 }.joined(separator: " · ") } ?? "Your best one shows here", weight: .semibold)
-          .foregroundStyle(.secondary)
-      }
+      HotelFace(odds: h?.stayOdds, logo: h?.logoKey, tag: "TOP PICK", symbol: "crown.fill", name: h?.name ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Save a hotel"),
+                detail: h.map { [$0.location, $0.awardLabel].compactMap { $0 }.joined(separator: " · ") } ?? "Your best one shows here")
     case .accessoryInline:
       FitInline(h?.name ?? "Top pick", head: h.map { "\(score($0.stayOdds)) " } ?? "", symbol: "crown.fill")
     default:
       Gauge(value: Double(h?.stayOdds ?? 0), in: 0...100) {
         Image(systemName: "crown.fill")
       } currentValueLabel: {
-        Text(h?.stayOdds.map { "\($0)" } ?? "-").font(.system(size: 15, weight: .black, design: .rounded))
+        Text(h?.stayOdds.map { "\($0)%" } ?? "-").font(.system(size: 14, weight: .black, design: .rounded)).minimumScaleFactor(0.7).lineLimit(1)
       }
       .gaugeStyle(.accessoryCircularCapacity)
-      .tint(orange)
+      .tint(brandOrange)
       .widgetLabel(curved(h?.name) ?? "Top pick")
     }
   }
@@ -1240,7 +1312,33 @@ struct TopPickComplication: Widget {
 // MARK: Flight board: gate, delay and status of the next or current flight, as the tent board shows it
 
 private let boardGreen = Color(red: 0.204, green: 0.780, blue: 0.435)
-private let boardRed = Color(red: 1.0, green: 0.27, blue: 0.23)
+private let boardRed = Color(red: 1.0, green: 0.318, blue: 0.278)
+
+/// the airline's own logo on a small white plate; the journey's symbol on tinted faces or without a logo
+private struct AirlineMark: View {
+  @Environment(\.widgetRenderingMode) private var mode
+  let key: String?, symbol: String
+  var body: some View {
+    if mode == .fullColor, let logo = WatchPhotos.logo(key) {
+      Image(uiImage: logo).resizable().scaledToFit().frame(maxWidth: 48, maxHeight: 12).fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 5).padding(.vertical, 1.5).background(Capsule().fill(Color.white))
+    } else {
+      Image(systemName: symbol).font(.system(size: 14, weight: .bold))
+    }
+  }
+}
+
+private extension WidgetFlightBoard {
+  /// the gate it had before, when it was changed
+  var oldGate: String? { gateWas.flatMap { $0.isEmpty || $0 == gate ? nil : $0 } }
+  func ground(at now: Date) -> FaceGround {
+    if cancelled == true { return .soft }
+    let st = stage(at: now)
+    if st == .landed { return baggage == nil ? .soft : .teal }
+    if st == .air || gate == nil { return .soft }
+    return oldGate == nil ? .teal : .care
+  }
+}
 
 /// the board's flight while it is still on the board (until 3 h after landing)
 private func boardFlight(_ entry: WatchComplicationEntry) -> WidgetFlightBoard? {
@@ -1315,45 +1413,45 @@ struct FlightBoardComplicationView: View {
     let gate = b.gate.map { "Gate \($0)" }
     switch family {
     case .accessoryRectangular:
-      VStack(alignment: .leading, spacing: 1) {
-        HStack(spacing: 4) {
-          if renderingMode == .fullColor, let logo = WatchPhotos.logo(b.airlineLogoKey) {
-            Image(uiImage: logo).resizable().scaledToFit().frame(height: 11)
-              .padding(.horizontal, 4).padding(.vertical, 2).background(Capsule().fill(Color.white))
-          } else {
-            Image(systemName: b.symbolName).font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
-          }
-          Text(b.flightCode).font(.system(size: 11, weight: .black)).foregroundStyle(orange).fixedSize()
-          Spacer(minLength: 2)
-          // just "Landed" here: the belt has the line below to itself
-          Text(stage == .landed ? (status.words.components(separatedBy: " · ").first ?? status.words) : status.words).font(.system(size: 11, weight: .heavy)).foregroundStyle(status.color).lineLimit(1).minimumScaleFactor(0.6).widgetAccentable()
+      let route = "\(b.fromCode) to \(b.toCode)", times = [b.departTime, b.arriveTime].compactMap { $0 }.joined(separator: " to ")
+      let late = b.cancelled == true ? nil : b.delayMinutes.flatMap { $0 >= 5 ? ($0 >= 60 ? "\($0 / 60)h \($0 % 60)m late" : "\($0) min late") : nil }
+      let term = b.terminal.map { terminalShort($0) }, seat = b.seat.map { "Seat \($0)" }, drive = b.driveMinutes.flatMap { $0 > 0 ? "\($0) min drive" : nil }
+      let soon = b.departDate.timeIntervalSince(entry.date) < 24 * 3600
+      if b.cancelled == true {
+        FlightFace(line: [route, b.flightCode], more: ["Check the airline app"]) { big("Cancelled", $0).foregroundStyle(boardRed) } side: { _ in EmptyView() } mid: { EmptyView() }
+      } else if stage == .landed {
+        FlightFace(line: b.baggage == nil ? [b.hotelName ?? route] : ["Bags", b.hotelName ?? route],
+                   more: [b.arriveTerminal.map { terminalShort($0) }, b.hotelName == nil ? nil : route, b.flightCode]) { size in
+          if let belt = b.baggage { big(belt, size + 4) } else { big(status.words, size).foregroundStyle(boardGreen) }
+        } side: { size in
+          if b.baggage != nil { Text("Landed") } else { AirlineMark(key: b.airlineLogoKey, symbol: b.symbolName) }
+          if let at = b.arriveTime { Text(at).font(.system(size: size + 3, weight: .black, design: .rounded)) }
+        } mid: { EmptyView() }
+      } else if stage == .air {
+        // a boat, a train or a car on its way: a countdown only when its arrival is known
+        FlightFace(line: [route], more: [b.arriveUnknown == true ? nil : b.arriveTime.map { "Arrives \($0)" }, b.flightCode]) { size in
+          if b.arriveUnknown == true { big(status.words, size) } else { bigTimer(entry.date, b.arriveDate, size) }
+        } side: { _ in AirlineMark(key: b.airlineLogoKey, symbol: b.symbolName) } mid: {
+          if b.arriveUnknown != true { PlaneTrack(progress: b.progress(at: entry.date), tint: boardGreen, symbol: b.symbolName).frame(height: 12).padding(.vertical, 1) }
         }
-        // home's clock is left off here: before take-off it's in the watch app (tap through), and on the in-flight face
-        // (Oliver 20 Dec: "you can drop the local time from the on the way complication ... I do want it to remain on the
-        // in-flight screen")
-        Text("\(b.fromCode) \(b.departTime ?? "")  →  \(b.toCode) \(b.arriveTime ?? "")")
-          .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-        if stage == .air {
-          ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-            .progressViewStyle(.linear).tint(boardGreen)
-        } else if stage != .landed, b.departDate > entry.date, b.departDate.timeIntervalSince(entry.date) < 24 * 3600 {
-          // before take-off: a live ticking "time to departure" stays on the right (Oliver 20 Dec: keep the clock
-          // on there), the drive, gate and terminal on the left
-          HStack(spacing: 4) {
-            // a plain line here: FitLine's ViewThatFits beside the timer dropped the drive
-            // (it takes the room the clock leaves, a little smaller first, and drops its last fact rather than cut a word)
-            FitLine(text: detail(b, stage: stage, gate: gate, withLeft: false), weight: .semibold, steps: [1, 0.88, 0.78])
-              .foregroundStyle(.secondary).layoutPriority(1)
-            Spacer(minLength: 2)
-            Text(timerInterval: entry.date...b.departDate, countsDown: true)
-              .font(.system(size: 12.5, weight: .heavy, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing)
-              // the flight colour: green on time, amber 15+ min late, red 45+ (Oliver 20 Dec)
-              .foregroundStyle(status.color)
-              .frame(width: 54, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.7)
-          }
-        } else {
-          FitLine(text: detail(b, stage: stage, gate: gate), weight: .semibold).foregroundStyle(.secondary)
-        }
+      } else if let g = b.gate {
+        // the gate first and biggest, then the seat; the drive to the airport leads the small line (Oliver 20 Dec)
+        FlightFace(line: b.oldGate.map { ["New gate", "was \($0)", seat] } ?? ["Gate", late, term, seat],
+                   more: [b.oldGate == nil ? nil : late, drive, b.oldGate == nil ? nil : term, route, times, b.flightCode]) { big(g, $0 + 4) } side: { size in
+          Text("Leaves in")
+          if soon {
+            Text(timerInterval: entry.date...b.departDate, countsDown: true).font(.system(size: size + 3, weight: .black, design: .rounded)).monospacedDigit()
+              .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.7).frame(width: 62, alignment: .trailing)
+          } else { Text(countdown(to: b.departDate, from: entry.date) ?? "") }
+        } mid: { EmptyView() }
+      } else {
+        FlightFace(line: [route, term], more: [drive, times, seat, b.flightCode, late == nil ? status.words : nil]) { size in
+          Group { if soon { bigTimer(entry.date, b.departDate, size) } else { big(countdown(to: b.departDate, from: entry.date) ?? status.words, size) } }
+            .foregroundStyle((b.delayMinutes ?? 0) >= 15 ? AnyShapeStyle(flightStatusTint(delay: b.delayMinutes)) : AnyShapeStyle(.primary))
+        } side: { _ in
+          if let late { Text(late).foregroundStyle((b.delayMinutes ?? 0) >= 15 ? AnyShapeStyle(flightStatusTint(delay: b.delayMinutes)) : AnyShapeStyle(.primary)) } else { Text("Leaves in") }
+          AirlineMark(key: b.airlineLogoKey, symbol: b.symbolName)
+        } mid: { EmptyView() }
       }
     case .accessoryInline:
       FitChoiceInline(["\(b.flightCode) · \(gate ?? status.words)", gate ?? status.words, b.flightCode], symbol: status.symbol)
@@ -1367,34 +1465,14 @@ struct FlightBoardComplicationView: View {
         .progressViewStyle(.circular).tint(boardGreen)
         .widgetLabel("\(b.flightCode) \(b.isFlight ? "lands" : "arrives") \(b.arriveTime ?? "")")
       } else {
-        ZStack {
-          AccessoryWidgetBackground()
-          VStack(spacing: 0) {
-            Image(systemName: status.symbol).font(.system(size: 12, weight: .bold)).widgetAccentable()
-            Text(b.gate ?? countdown(to: b.departDate, from: entry.date) ?? "-")
-              .font(.system(size: 14, weight: .black, design: .rounded)).minimumScaleFactor(0.5).lineLimit(1).padding(.horizontal, 5)
-          }
+        Group {
+          if b.cancelled == true { ZStack { AccessoryWidgetBackground(); Image(systemName: status.symbol).font(.system(size: 20, weight: .bold)).foregroundStyle(status.color) } }
+          else if stage == .landed { RoundFace(top: "BAGS", value: b.baggage ?? b.arriveTime ?? "-", symbol: b.baggage == nil ? status.symbol : nil) }
+          else if let g = b.gate, g.count <= 4 { RoundFace(top: "GATE", value: g) }
+          else { RoundFace(top: "", value: countdown(to: b.departDate, from: entry.date) ?? "-", symbol: b.isFlight ? "airplane.departure" : b.symbolName) }
         }
         .widgetLabel("\(b.flightCode) · \(status.words)")
       }
-    }
-  }
-
-  private func detail(_ b: WidgetFlightBoard, stage: WidgetFlightBoard.Stage, gate: String?, withLeft: Bool = true) -> String {
-    switch stage {
-    case .landed:
-      // the baggage belt first and in full: the status chip cut it to "Landed · Be…" (20 Dec watch sim)
-      return [b.baggage.map { "Bags: belt \($0)" }, b.arriveTerminal.map { "Terminal \($0)" }, b.hotelName].compactMap { $0 }.joined(separator: " · ")
-    case .boarding, .before:
-      let left = withLeft ? countdown(to: b.departDate, from: entry.date).map { "Departs in \($0)" } : nil
-      // on the way: the drive to the airport first (Oliver 20 Dec), the seat makes room for it
-      if stage == .before, let d = b.driveMinutes, d > 0 {
-        // gate first (it matters most at the airport), then the drive in short so both fit beside the live timer
-        return [gate, withLeft ? "\(d) min drive" : "\(d)m drive", b.terminal.map { terminalShort($0) }, left].compactMap { $0 }.joined(separator: " · ")
-      }
-      return [gate, b.terminal.map { terminalShort($0) }, left, b.seat.map { "Seat \($0)" }].compactMap { $0 }.joined(separator: " · ")
-    case .air:
-      return ""
     }
   }
 
@@ -1402,12 +1480,8 @@ struct FlightBoardComplicationView: View {
     switch family {
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 1) {
-        HStack(spacing: 4) {
-          Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(orange)
-          Text("FLIGHT BOARD").font(.system(size: 11, weight: .heavy)).foregroundStyle(orange)
-        }
-        Fit("No flights today", 13, .bold)
-        FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Add a flight in StayOdds", weight: .semibold).foregroundStyle(.secondary)
+        big("No flight", 24)
+        FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Add one in StayOdds", size: 12, weight: .semibold)
       }
     case .accessoryInline:
       Label("No flights today", systemImage: "airplane")
@@ -1428,8 +1502,8 @@ struct FlightBoardComplication: Widget {
       let b = boardFlight(entry)
       FlightBoardComplicationView(entry: entry)
         .widgetURL(URL(string: "stayodds-watch://flights"))
-        .facePhoto(photoKey: b?.imageKey, regionKey: b?.regionKey)
-        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: b?.imageKey, regionKey: b?.regionKey) }
+        .facePhoto(photoKey: b?.imageKey, regionKey: b?.regionKey, ground: b?.ground(at: entry.date) ?? .soft)
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: b?.imageKey, regionKey: b?.regionKey, ground: b?.ground(at: entry.date) ?? .soft) }
         .realInPlaceholder()
     }
     .configurationDisplayName("Flight board")
@@ -1574,7 +1648,7 @@ struct PassportComplicationView: View {
         Text(p.map { lapsText($0.laps) } ?? "-").font(.system(size: 15, weight: .black, design: .rounded))
       }
       .gaugeStyle(.accessoryCircularCapacity)
-      .tint(orange)
+      .tint(brandOrange)
       .widgetLabel(p.map { "\($0.flights) flights in \(String($0.year))" } ?? "Passport")
     }
   }
@@ -1764,7 +1838,7 @@ struct PackingComplicationView: View {
         }
       }
       .gaugeStyle(.accessoryCircularCapacity)
-      .tint(orange)
+      .tint(brandOrange)
       .widgetLabel(p.map { "Packing \(whenWords($0.inDays))" } ?? "Packing")
     }
   }
