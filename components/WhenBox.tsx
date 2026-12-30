@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 11,
     paddingVertical: 8,
-    minHeight: 52,
+    minHeight: 60,
     justifyContent: 'center',
   },
   chipOn: { backgroundColor: '#E8501A', borderColor: '#E8501A' },

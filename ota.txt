@@ -1055,3 +1055,5 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-30T03:10Z Flights and Compare on iPhone and iPad: the title is said once, and on the Duo the page starts higher
 2026-12-30T03:10Z The flight card names the flight's own route when its trip was named after another flight
 2026-12-30T04:16Z Hotel Prices: a price fact instead of weather from another country, bigger dates box, level price boxes, the price range said once
+2026-12-30T05:26Z Android: Trips, Explore and Compare open their own pages again (they opened the map)
+2026-12-30T05:26Z Hotel Prices: the More button is as tall as the date buttons
