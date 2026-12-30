@@ -94,14 +94,14 @@ export function onDay<T extends { info: NumberInfo | null }>(got: T, day?: strin
   return { ...got, info: { ...got.info, now: undefined } };
 }
 
-export function NumberFound({ info, looking, ink, sub, tile, line, onPart, onOther }: { /** "Not your route?" */ onOther?: () => void; /** the part chosen, for a number that makes two flights */ onPart?: (part: { from: string; to: string }) => void; info: NumberInfo | null; looking: boolean; ink: string; sub: string; tile: string; line: string }) {
+export function NumberFound({ info, looking, ink, sub, tile, line, onPart, onOther, unpicked }: { /** nobody has chosen yet: none of them is ticked */ unpicked?: boolean; /** "Not your route?" */ onOther?: () => void; /** the part chosen, for a number that makes two flights */ onPart?: (part: { from: string; to: string }) => void; info: NumberInfo | null; looking: boolean; ink: string; sub: string; tile: string; line: string }) {
   if (info?.parts && onPart) {
     return (
       <View style={{ marginTop: 12, borderRadius: 18, padding: 14, backgroundColor: tile, borderWidth: 1, borderColor: line, gap: 9 }}>
         <View style={{ flexDirection: 'row' }}><AirlineBadge carrier={info.flight} height={24} /></View>
         <Text style={{ color: ink, fontSize: 18, fontWeight: '900' }}>{t('Which flight is yours?')}</Text>
         {info.parts.map((x) => {
-          const on = x.from === info.from && x.to === info.to;
+          const on = !unpicked && x.from === info.from && x.to === info.to;
           return (
             <Pressable key={`${x.from}${x.to}`} onPress={() => { lightImpact(); onPart(x); }} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ minHeight: 50, borderRadius: 16, borderWidth: 2, borderColor: on ? '#E8501A' : line, paddingHorizontal: 14, paddingVertical: 9, justifyContent: 'center' }}>
               <Text style={{ color: ink, fontSize: 17, fontWeight: '800' }}>{airportTown(x.from)} {t('to')} {airportTown(x.to)}</Text>

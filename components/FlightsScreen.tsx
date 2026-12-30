@@ -849,7 +849,7 @@ export function FlightPeek({ text, width, scroll, under }: { /** the bar over th
       ) : number.unknown ? (
         <Text style={{ color: p.INK, fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{t('We could not find that flight. Check the number.')}</Text>
       ) : (
-        <NumberFound info={info} looking={loading} ink={p.INK} sub={p.SUB} tile={p.CARD} line={p.LINE} onPart={which ? (x) => setPicked({ flight: flight ?? '', ...x }) : undefined} />
+        <NumberFound info={info} looking={loading} ink={p.INK} sub={p.SUB} tile={p.CARD} line={p.LINE} unpicked={which} onPart={which ? (x) => setPicked({ flight: flight ?? '', ...x }) : undefined} />
       )}
       {item ? null : button}
     </View>
