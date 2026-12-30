@@ -1,3 +1,13 @@
+**30 Dec 2026 02:50 (Mac Claude): 1.8.9 (112) IS WITH APPLE AND WITH GOOGLE**
+
+- iPhone 1.8.9 (112): Waiting for Review at Apple since about 02:45 (submission ce49e418), releases itself when approved. 1.8.7 is on sale. New: the redesigned Apple Watch app (fits at every text size and in bold), Flights in the bar with the map at the top, StandBy in colour. Oliver, 30 Dec: "I give you permission to send 1.88 with a new watch app".
+- Android 1.8.9 (112): in Google's production review in place of 1.8.7 (quick checks passed 02:40, nothing left unsent). New: sharp picture on the gate and belt card (N331). Wear OS 900108071 is in the same review and was not touched (Oliver: "leave the watch app that you've last uploaded alone until that's approved").
+- Store: five new Apple Watch pictures (`app-store-screenshots/watch-ultra-1.8.9`, simulator's no-phone mark painted out beside the clock) and both banners with the new watch app (`promo-artwork/make_header_189.py`, `final-189`). Apple copies the banners to a new version but NOT new pictures of old screens: look at the watch in them every time. The header takes PNG only; the search banner takes JPG too.
+- Tested the finished build on phone, open and closed Duo and iPad, first run, day and night. The simulator copy picks up the over-the-air update by itself: for testing newer code put it in main.jsbundle and set EXUpdatesEnabled to false in Expo.plist.
+- OTA fdb5441a: any link to Flights opens in the bar on iPhone and iPad (`+native-intent.tsx`), so Home is always there.
+- NEXT IPHONE BUILD, to write: the iPad's bar at the top stays light grey at night (also in 1.8.7). `colorScheme` on the bar and `experimental_userInterfaceStyle` on each tab do not reach it.
+- Video masters for Final Cut: `~/Movies/StayOdds app video masters (29 Dec)/`, made with `mk4.py` in the scratch folder from the raw recordings.
+
 **29 Dec 2026 23:20 (Mac Claude): ANDROID WATCH 1.8.7 SENT TO GOOGLE; FLIGHT CARD FIXES OVER THE AIR**
 
 - WATCH (Wear OS) 1.8.7, bundle 900108071: on wear:internal and submitted for production in place of 1.8.1 (Oliver: "make it live as soon as you finish the testing"). Review restarted with phone 1.8.7 (110) and the listings. Google runs quick checks first: read Publishing overview before saying it is in review. NEVER send 900108070 (it can say "TT2" after landing).
