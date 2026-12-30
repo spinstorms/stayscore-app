@@ -8,11 +8,6 @@ import MapKit
 import CoreLocation
 import WatchKit
 
-private func loadWatchImage(_ name: String, ext: String) -> UIImage? {
-  guard let path = Bundle.main.path(forResource: name, ofType: ext) else { return nil }
-  return UIImage(contentsOfFile: path)
-}
-
 private let coral = Color(red: 0.910, green: 0.314, blue: 0.102)
 private let apricot = Color(red: 1.0, green: 0.549, blue: 0.353)
 
@@ -78,9 +73,25 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     try? FileManager.default.removeItem(at: dest)
     do {
       try FileManager.default.copyItem(at: file.fileURL, to: dest)
+      WatchThumb.forget()
       WidgetCenter.shared.reloadAllTimelines()
       DispatchQueue.main.async { self.photoVersion += 1 }
     } catch {}
+  }
+
+  /// N303: a hotel's photo that isn't on this Watch yet: the iPhone is asked for that one again, once each time the app runs.
+  /// (The Watch can't fetch it from stayodds.com itself: those are WebP pictures and watchOS can't open them.)
+  private var asked = Set<String>()
+  func askForPhoto(_ key: String) {
+    guard !WatchThumb.has(key), !asked.contains(key), WCSession.isSupported() else { return }
+    let session = WCSession.default
+    guard session.activationState == .activated else { return }
+    asked.insert(key)
+    let msg: [String: Any] = ["stayodds_action": "photo", "key": key]
+    let later = {
+      if !session.outstandingUserInfoTransfers.contains(where: { $0.userInfo["key"] as? String == key }) { session.transferUserInfo(msg) }
+    }
+    if session.isReachable { session.sendMessage(msg, replyHandler: nil) { _ in later() } } else { later() }
   }
 
   /// N2: the flight timer started on the Watch also puts the flight on the iPhone (Lock Screen + Dynamic Island)
@@ -224,69 +235,28 @@ private func crest(_ logo: UIImage, _ height: CGFloat) -> CGFloat {
 }
 
 struct HotelScoreWatchView: View {
+  @ObservedObject var store: WatchDataStore
   let hotel: WidgetHotelSnapshot
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: 9) {
         // N79: the hotel's own photo with its logo; never its country's (Westminster over Fairmont Windsor Park looked wrong)
-        if let img = WatchThumb.picture(imageKey: hotel.imageKey, regionKey: nil) {
-          Color.clear.frame(height: 78)
-            .overlay(Image(uiImage: img).resizable().aspectRatio(contentMode: .fill))
-            .overlay(alignment: .bottomLeading) {
-              if let logo = SharedArtwork.logo(hotel.logoKey) {
-                BareMark(image: logo, height: 16, onPhoto: true, maxWidthFactor: 6).padding(6)
-              }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        } else if let logo = SharedArtwork.logo(hotel.logoKey) {
-          BareMark(image: logo, height: 18, onPhoto: true, maxWidthFactor: 6)
-        }
-        Text(hotel.name).font(.headline)
-        Text([hotel.location, hotel.country].filter { !$0.isEmpty }.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary)
-        HStack {
-          Text(hotel.stayOdds.map { "\($0)%" } ?? "—")
-            .font(.system(size: 28, weight: .black, design: .rounded))
-            .foregroundStyle(coral)
-          if let gap = hotel.gapLabel {
-            Text(gap)
-              .font(.system(size: 11, weight: .bold))
-              .padding(.horizontal, 6).padding(.vertical, 2)
-              .background(Color.white.opacity(0.16), in: Capsule())
-          }
-        }
-        Divider()
-        HStack {
-          VStack(alignment: .leading) {
-            Text("GUESTS").font(.system(size: 9, weight: .heavy)).foregroundStyle(.secondary)
-            Text(hotel.guestScore.map { "\($0)%" } ?? "—").font(.system(size: 16, weight: .black))
-          }
-          Spacer()
-          // N79: no bare dash when a hotel has no critics' score yet
-          if let critics = hotel.criticScore {
-            VStack(alignment: .trailing) {
-              Text("CRITICS").font(.system(size: 9, weight: .heavy)).foregroundStyle(.secondary)
-              Text("\(critics)%").font(.system(size: 16, weight: .black))
-            }
-          }
-        }
-        if let ours = hotel.ourStay {
-          HStack {
-            Text("OUR STAY").font(.system(size: 9, weight: .heavy)).foregroundStyle(.secondary)
-            Spacer()
-            Text(ours).font(.system(size: 16, weight: .black))
-          }
-        }
-        if let award = hotel.awardLabel {
-          Text(award).font(.caption2).foregroundStyle(apricot)
+        HotelTop(store: store, imageKey: hotel.imageKey, logoKey: hotel.logoKey, score: hotel.stayOdds)
+        Fit(hotel.name, max(16, 19 * scr), .heavy, design: .rounded, lines: 3)
+        Text([hotel.location, hotel.country].filter { !$0.isEmpty }.joined(separator: ", ")).font(.system(size: max(12, 14 * scr), weight: .bold, design: .rounded)).foregroundStyle(Ink.soft)
+        // N79: no bare dash when a hotel has no critics' score yet
+        Figures(all: [hotel.guestScore.map { ("\($0)%", "guests") }, hotel.criticScore.map { ("\($0)%", "critics") }, hotel.ourStay.map { ($0, "our stay") }].compactMap { $0 })
+        if let gap = hotel.gapLabel { line(gap, "arrow.up.right") }
+        if let award = hotel.awardLabel { line(award, "trophy.fill") }
+        if hotel.lat != nil, hotel.lng != nil {
+          Button("Directions") { openDirections(name: hotel.name, lat: hotel.lat, lng: hotel.lng) }.buttonStyle(BigButton())
         }
         Text("Open StayOdds on your iPhone to see more: it appears in the app switcher.")
-          .font(.system(size: 10))
-          .foregroundStyle(.secondary)
+          .font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(Ink.soft)
       }
-      .padding(.horizontal, 4)
+      .padding(.horizontal, 5).padding(.bottom, 14)
     }
-    .navigationTitle("Scorecard")
     .userActivity("com.stayodds.app.hotel") { activity in
       activity.title = hotel.name
       activity.userInfo = ["url": "stayodds://hotel/\(hotel.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? hotel.id)"]
@@ -294,51 +264,51 @@ struct HotelScoreWatchView: View {
       activity.isEligibleForHandoff = true
     }
   }
+  private func line(_ text: String, _ symbol: String) -> some View {
+    Label(text, systemImage: symbol).font(.system(size: max(12, 14 * scr), weight: .bold, design: .rounded)).foregroundStyle(.white)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// the photo at the top of a hotel's page, with its score and its logo
+private struct HotelTop: View {
+  @ObservedObject var store: WatchDataStore
+  let imageKey: String?, logoKey: String?, score: Int?
+  var regionKey: String? = nil
+  var body: some View {
+    WatchPhoto(store: store, imageKey: imageKey, regionKey: regionKey, side: 600)
+      .overlay { LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom) }
+      .frame(height: 104 * scr)
+      .overlay(alignment: .bottomLeading) { if let score { ScorePlate(score: score, size: 24 * scr).padding(8) } }
+      .overlay(alignment: .bottomTrailing) {
+        if let logo = SharedArtwork.logo(logoKey) { BareMark(image: logo, height: crest(logo, 15), onPhoto: true, maxWidthFactor: 4.5).padding(10) }
+      }
+      .clipShape(RoundedRectangle(cornerRadius: 20 * scr, style: .continuous))
+  }
 }
 
 /// One stay in a trip: dates, nights, score, directions, and the full scorecard when we have it.
 struct StopWatchView: View {
+  @ObservedObject var store: WatchDataStore
   let stop: WidgetTripStop
   let number: Int
   let known: WidgetHotelSnapshot?
+  let open: (WatchPage) -> Void
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 8) {
-        Text("STOP \(number)").font(.system(size: 10, weight: .heavy)).foregroundStyle(apricot)
-        // the hotel's own brand logo, the same file the phone shows
-        if let logo = SharedArtwork.logo(stop.logoKey) {
-          BareMark(image: logo, height: 18, onPhoto: true, maxWidthFactor: 6)
-        }
-        Text(stop.name).font(.headline)
-        Text([stop.location, stop.country].filter { !$0.isEmpty }.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary)
-        HStack(alignment: .firstTextBaseline) {
-          Text(stop.stayOdds.map { "\($0)%" } ?? "—")
-            .font(.system(size: 28, weight: .black, design: .rounded))
-            .foregroundStyle(coral)
-          Text("StayOdds").font(.caption2).foregroundStyle(.secondary)
-        }
-        Text([stop.checkInLabel.map { "Check-in \($0)" }, "\(stop.nights) night\(stop.nights == 1 ? "" : "s")"].compactMap { $0 }.joined(separator: " · "))
-          .font(.system(size: 13, weight: .bold))
+      VStack(alignment: .leading, spacing: 9) {
+        HotelTop(store: store, imageKey: stop.imageKey ?? hotelKey(stop.id), logoKey: stop.logoKey, score: stop.stayOdds, regionKey: stop.regionKey)
+        Fit(stop.name, max(16, 19 * scr), .heavy, design: .rounded, lines: 3)
+        Text("Stop \(number), " + [stop.location, stop.country].filter { !$0.isEmpty }.joined(separator: ", ")).font(.system(size: max(12, 14 * scr), weight: .bold, design: .rounded)).foregroundStyle(Ink.soft)
+        Figures(all: [stop.checkInLabel.map { ($0, "check-in") }, ("\(stop.nights)", stop.nights == 1 ? "night" : "nights")].compactMap { $0 })
+        if let h = known { Button("Scores") { open(.hotel(h)) }.buttonStyle(BigButton(fill: Ink.card, ink: Ink.paper)) }
         if stop.lat != nil && stop.lng != nil {
-          Button {
-            openDirections(name: stop.name, lat: stop.lat, lng: stop.lng)
-          } label: {
-            Label("Directions", systemImage: "car.fill")
-          }
-          .tint(coral)
-        }
-        if let h = known {
-          NavigationLink {
-            HotelScoreWatchView(hotel: h)
-          } label: {
-            Label("Guest & critic scores", systemImage: "chart.bar.fill")
-          }
+          Button("Directions") { openDirections(name: stop.name, lat: stop.lat, lng: stop.lng) }.buttonStyle(BigButton())
         }
       }
-      .padding(.horizontal, 4)
+      .padding(.horizontal, 5).padding(.bottom, 14)
     }
-    .navigationTitle(stop.name)
     .userActivity("com.stayodds.app.hotel") { activity in
       activity.title = stop.name
       activity.webpageURL = URL(string: "https://stayodds.com/hotel/\(stop.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? stop.id)/")
@@ -347,257 +317,420 @@ struct StopWatchView: View {
   }
 }
 
-/// A trip header card (photo, name, score, countdown).
-struct TripHeaderCard: View {
-  let trip: WidgetTripSnapshot
+// MARK: - N303 (Oliver, 30 Dec 2026: "big colors and the big buttons"): the new Watch app. A first screen of big buttons, then
+// one big thing on each screen and the Crown for the next. Every colour is one of lib/palette.ts and lib/flightColors.ts.
 
+private enum Ink {
+  static let teal = Color(red: 0.043, green: 0.431, blue: 0.451)      // #0B6E73 flights and getting there
+  static let care = Color(red: 1.0, green: 0.890, blue: 0.722)        // #FFE3B8 take care
+  static let careInk = Color(red: 0.353, green: 0.180, blue: 0.020)   // #5A2E05
+  static let plainInk = Color(red: 0.059, green: 0.169, blue: 0.200)  // #0F2B33
+  static let card = Color(red: 0.149, green: 0.129, blue: 0.114)      // #26211D plain card at night
+  static let paper = Color(red: 0.961, green: 0.949, blue: 0.925)     // #F5F2EC
+  static let soft = Color(red: 0.769, green: 0.725, blue: 0.678)      // #C4B9AD
+  static let onTime = Color(red: 0.204, green: 0.780, blue: 0.435)    // #34C76F
+  static let late = Color(red: 1.0, green: 0.639, blue: 0.102)        // #FFA31A
+  static let bad = Color(red: 1.0, green: 0.318, blue: 0.278)         // #FF5147
+  static func flight(late m: Int) -> Color { m >= 45 ? bad : m >= 15 ? Ink.late : onTime }
+}
+
+/// sizes follow the screen: 1 on a 45 mm Watch, 0.82 on a 40 mm, 1.07 on an Ultra
+private let scr: CGFloat = min(1.08, max(0.8, WKInterfaceDevice.current().screenBounds.width / 198))
+
+/// "25 min", "1h", "1h 15m"
+func watchMins(_ m: Int) -> String {
+  m < 60 ? "\(m) min" : m % 60 == 0 ? "\(m / 60)h" : "\(m / 60)h \(m % 60)m"
+}
+
+/// "38 min", "2h 10m", "2d 10h", "9 days", "6 months": whole words and minutes, no ticking seconds
+func watchGap(_ secs: TimeInterval, from now: Date) -> String {
+  let m = max(1, Int((secs / 60).rounded(.up)))
+  if m < 60 { return "\(m) min" }
+  if m < 1440 { return m % 60 == 0 ? "\(m / 60)h" : "\(m / 60)h \(m % 60)m" }
+  if m < 7 * 1440 { let h = m / 60; return h % 24 == 0 ? "\(h / 24)d" : "\(h / 24)d \(h % 24)h" }
+  let cal = Calendar.current
+  let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: now.addingTimeInterval(secs))).day ?? 1)
+  return farWords(days, from: now)
+}
+
+/// one line, as big as the width allows, never cut
+private struct Big: View {
+  let text: String, size: CGFloat
+  var weight: Font.Weight = .black
+  init(_ text: String, _ size: CGFloat, _ weight: Font.Weight = .black) { self.text = text; self.size = size; self.weight = weight }
   var body: some View {
-    ZStack(alignment: .bottomLeading) {
-      let cover = trip.stops.lazy.compactMap { stop -> UIImage? in
-        let safe = String(stop.id.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(70))
-        return SharedArtwork.cachedPhoto(stop.imageKey ?? "h_\(safe)")
-      }.first
-        ?? SharedArtwork.regionPhoto(trip.regionKey)
-      if let bg = cover {
-        Image(uiImage: bg)
-          .resizable()
-          .aspectRatio(contentMode: .fill)
-          .frame(height: 92)
-          .clipped()
-          .overlay(
-            LinearGradient(colors: [Color.black.opacity(0.25), Color.black.opacity(0.82)], startPoint: .top, endPoint: .bottom)
-          )
-          .clipShape(RoundedRectangle(cornerRadius: 12))
-      } else {
-        RoundedRectangle(cornerRadius: 12)
-          .fill(LinearGradient(colors: [Color(red: 0.16, green: 0.13, blue: 0.11), Color(red: 0.08, green: 0.07, blue: 0.06)], startPoint: .top, endPoint: .bottom))
-          .frame(height: 92)
+    Text(text).font(.system(size: size * scr, weight: weight, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.35)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// the Watch's own clock is always white, so a pale page is shaded where it stands
+private struct ClockShade: View {
+  let colour: Color
+  var body: some View {
+    LinearGradient(stops: [.init(color: colour.opacity(0.72), location: 0), .init(color: colour.opacity(0.6), location: 0.11), .init(color: .clear, location: 0.24)], startPoint: .top, endPoint: .bottom)
+      .ignoresSafeArea()
+  }
+}
+
+private struct BigButton: ButtonStyle {
+  var fill: Color = coral
+  var ink: Color = .white
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: max(15, 18 * scr), weight: .heavy, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
+      .foregroundStyle(ink)
+      .padding(.horizontal, 10)
+      .frame(maxWidth: .infinity, minHeight: max(38, 44 * scr))
+      .background(fill, in: RoundedRectangle(cornerRadius: 20 * scr, style: .continuous))
+      .opacity(configuration.isPressed ? 0.7 : 1)
+      .contentShape(Rectangle())
+  }
+}
+
+/// the one score plate: orange on white, wherever a score stands on a photo
+private struct ScorePlate: View {
+  let score: Int
+  var size: CGFloat = 24
+  var body: some View {
+    Text("\(score)%").font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(coral)
+      .padding(.horizontal, size * 0.4).padding(.vertical, size * 0.08)
+      .background(.white, in: RoundedRectangle(cornerRadius: size * 0.45, style: .continuous))
+      .fixedSize()
+      // one shape, so a shadow falls behind the plate and never behind the figures on it
+      .compositingGroup()
+      .accessibilityLabel("\(score) percent")
+  }
+}
+
+/// A hotel's own photo; then, only where the caller names one, the photo of the country it is in; then a plain card. A photo that isn't here yet is asked for from the iPhone.
+private struct WatchPhoto: View {
+  @ObservedObject var store: WatchDataStore
+  let imageKey: String?
+  var regionKey: String? = nil
+  /// the longest side to decode: a wide photo over the whole screen needs about 920, a button 440
+  var side: Int = 440
+  var body: some View {
+    let own = WatchThumb.picture(imageKey: imageKey, regionKey: nil, side: side)
+    ZStack {
+      Ink.card
+      if let img = own ?? WatchThumb.picture(imageKey: nil, regionKey: regionKey, side: side) {
+        Color.clear.overlay(Image(uiImage: img).resizable().interpolation(.high).aspectRatio(contentMode: .fill)).clipped()
       }
-      VStack(alignment: .leading, spacing: 3) {
-        if let logo = loadWatchImage("stayodds-logo-white", ext: "png") {
-          Image(uiImage: logo).resizable().aspectRatio(contentMode: .fit).frame(height: 11)
-        }
-        HStack(alignment: .firstTextBaseline) {
-          Fit(trip.name, 14, .black, lines: 2).foregroundStyle(.white)
-          Spacer(minLength: 2)
-          if let score = trip.tripScore {
-            Text("\(score)%")
-              .font(.system(size: 15, weight: .black, design: .rounded))
-              .foregroundStyle(apricot)
-              .accessibilityLabel("Trip score \(score) percent")
-          }
-        }
-        Text(trip.whenText)
-          .font(.caption2)
-          .foregroundStyle(apricot)
-      }
-      .padding(8)
+    }
+    .accessibilityHidden(true)
+    .task(id: "\(imageKey ?? "")|\(own == nil)") {
+      guard own == nil, let k = imageKey, !k.isEmpty else { return }
+      try? await Task.sleep(for: .seconds(1.5))
+      if !Task.isCancelled { store.askForPhoto(k) }
     }
   }
 }
 
-/// Every stop of one trip, each tappable, plus the top-rated hotel nearby.
-struct TripDetailWatchView: View {
-  let trip: WidgetTripSnapshot
-  let known: (String) -> WidgetHotelSnapshot?
+private let hotelKey = { (id: String) -> String in
+  "h_" + String(id.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(70))
+}
+
+// MARK: the first screen
+
+struct HomeWatchView: View {
+  @ObservedObject var store: WatchDataStore
+  let open: (WatchPage) -> Void
+
+  private struct Cover { var image: String? = nil; var region: String? = nil }
+  /// a photo for each button, never the same one twice
+  private var covers: (trip: Cover, near: Cover, short: Cover, pair: Cover) {
+    var used = Set<String>()
+    func pick(_ all: [(String?, String?)]) -> Cover {
+      for (k, _) in all { if let k, !used.contains(k), WatchThumb.has(k) { used.insert(k); return Cover(image: k) } }
+      for (_, r) in all { if let r, !used.contains(r) { used.insert(r); return Cover(image: all.first?.0, region: r) } }
+      return Cover()
+    }
+    let s = store.snapshot
+    let t = s.upcomingTrip ?? s.allTrips.first
+    return (
+      pick((t?.stops ?? []).map { ($0.imageKey ?? hotelKey($0.id), $0.regionKey) } + [(nil, t?.regionKey)]),
+      pick((s.nearby ?? []).map { ($0.imageKey, $0.regionKey) }),
+      pick(s.shortlist.map { ($0.imageKey, $0.regionKey) }),
+      pick([s.compare?.b, s.compare?.a].compactMap { $0 }.map { ($0.imageKey, $0.regionKey) })
+    )
+  }
 
   var body: some View {
-    List {
-      Section {
-        TripHeaderCard(trip: trip).listRowInsets(EdgeInsets())
-      }
-      Section("Itinerary") {
-        ForEach(Array(trip.stops.enumerated()), id: \.element.id) { idx, stop in
-          NavigationLink {
-            StopWatchView(stop: stop, number: idx + 1, known: known(stop.id))
-          } label: {
-            HStack {
-              VStack(alignment: .leading, spacing: 2) {
-                if let logo = SharedArtwork.logo(stop.logoKey) {
-                  BareMark(image: logo, height: crest(logo, 14), onPhoto: true, maxWidthFactor: 6)
-                }
-                Fit("\(idx + 1). \(stop.name)", 13, .bold, lines: 3)
-                Text([stop.checkInLabel, "\(stop.nights)n", stop.location].compactMap { $0 }.joined(separator: " · "))
-                  .font(.caption2).foregroundStyle(.secondary)
-              }
-              Spacer()
-              if let odds = stop.stayOdds {
-                Text("\(odds)%").font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(coral)
-              }
-            }
+    let c = covers
+    GeometryReader { geo in
+      let gap: CGFloat = 5
+      // the three rows fill the screen down to its round corners; Shortlist and Compare are one turn of the Crown below
+      let full = geo.size.height + geo.safeAreaInsets.bottom - 8 - gap * 2
+      let top = full * 0.38, row = full * 0.31
+      ScrollView {
+        VStack(spacing: gap) {
+          FlightButton(store: store) { open(.flights) }.frame(height: top)
+          HStack(spacing: gap) {
+            photoButton("My trip", c.trip) { open(.trips) }
+            plainButton("Taxi", fill: .white, ink: Ink.plainInk) { open(.taxi) }
           }
-        }
-      }
-      if let top = trip.topRated {
-        Section("Top-rated in \(top.country)") {
-          NavigationLink {
-            HotelScoreWatchView(hotel: top)
-          } label: {
-            HStack {
-              VStack(alignment: .leading, spacing: 2) {
-                if let logo = SharedArtwork.logo(top.logoKey) {
-                  BareMark(image: logo, height: crest(logo, 14), onPhoto: true, maxWidthFactor: 6)
-                }
-                Fit(top.name, 13, .bold, lines: 2)
-              }
-              Spacer()
-              Text(top.stayOdds.map { "\($0)%" } ?? "—")
-                .font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(coral)
-            }
+          .frame(height: row)
+          HStack(spacing: gap) {
+            photoButton("Near me", c.near) { open(.nearby) }
+            plainButton("Clock", fill: Color(red: 0.071, green: 0.047, blue: 0.024), ink: bedsideAmber, edge: bedsideAmber.opacity(0.35)) { open(.bedside) }
           }
+          .frame(height: row).padding(.horizontal, 7 * scr)
+          HStack(spacing: gap) {
+            photoButton("Shortlist", c.short) { open(.shortlist) }
+            photoButton("Compare", c.pair) { open(.compare) }
+          }
+          .frame(height: row).padding(.top, 3)
         }
+        .padding(.horizontal, 3)
+        .padding(.bottom, 14)
       }
     }
-    // N79: the card above already shows the trip name in full; the title said "Grand Asia & Ma"
-    .navigationTitle("Trip")
-    // N4: open this trip on the iPhone (StayOdds icon in the app switcher / Lock Screen)
-    .userActivity("com.stayodds.app.trip") { activity in
-      activity.title = trip.name
-      activity.userInfo = ["url": "stayodds://my-trips?trip=\(trip.id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? trip.id)"]
-      activity.isEligibleForHandoff = true
+  }
+
+  private func label(_ text: String) -> some View {
+    Text(text).font(.system(size: max(14, 16.5 * scr), weight: .heavy, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 5)
+  }
+  private func photoButton(_ text: String, _ cover: Cover, _ go: @escaping () -> Void) -> some View {
+    Button(action: go) {
+      ZStack {
+        WatchPhoto(store: store, imageKey: cover.image, regionKey: cover.region)
+        LinearGradient(colors: [.black.opacity(0.28), .black.opacity(0.5)], startPoint: .top, endPoint: .bottom)
+        label(text).foregroundStyle(.white).shadow(color: .black.opacity(0.7), radius: 3)
+      }
+      .clipShape(RoundedRectangle(cornerRadius: 20 * scr, style: .continuous))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain).accessibilityLabel(text)
+  }
+  private func plainButton(_ text: String, fill: Color, ink: Color, edge: Color = .clear, _ go: @escaping () -> Void) -> some View {
+    Button(action: go) {
+      let shape = RoundedRectangle(cornerRadius: 20 * scr, style: .continuous)
+      label(text).foregroundStyle(ink).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(fill, in: shape).overlay(shape.strokeBorder(edge, lineWidth: 1)).contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+  }
+}
+
+/// the flight button: the countdown before you even tap it
+private struct FlightButton: View {
+  @ObservedObject var store: WatchDataStore
+  let action: () -> Void
+  var body: some View {
+    Button(action: action) {
+      TimelineView(.everyMinute) { ctx in
+        let w = words(ctx.date)
+        VStack(spacing: 1) {
+          Image(systemName: w.symbol).font(.system(size: 15 * scr, weight: .bold))
+          ViewThatFits(in: .horizontal) {
+            Text(w.big).font(.system(size: 21 * scr, weight: .black, design: .rounded)).fixedSize()
+            Text(w.big).font(.system(size: 18.5 * scr, weight: .black, design: .rounded)).fixedSize()
+            Text(w.big).font(.system(size: 17 * scr, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+          }
+          if let s = w.small { Text(s).font(.system(size: max(12, 13.5 * scr), weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8) }
+        }
+        .foregroundStyle(.white).padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Ink.teal, in: RoundedRectangle(cornerRadius: 24 * scr, style: .continuous))
+        .contentShape(Rectangle())
+      }
+    }
+    .buttonStyle(.plain)
+  }
+  private func words(_ now: Date) -> (big: String, small: String?, symbol: String) {
+    if let f = WatchFlight.now(store.snapshot, now) {
+      let way = f.way
+      if f.cancelled { return ("Cancelled", [f.leg.flightCode, way].compactMap { $0 }.joined(separator: ", "), "airplane") }
+      if let a = f.arr, now >= a { return f.belt.map { ("Bags on belt \($0)", way, "suitcase.rolling.fill") } ?? ("Landed", way, "airplane.arrival") }
+      if let d = f.dep, now >= d { return (f.arr.map { "Lands in \(watchGap($0.timeIntervalSince(now), from: now))" } ?? "In the air", way, "airplane") }
+      if let d = f.dep { return ("Departs in \(watchGap(d.timeIntervalSince(now), from: now))", f.gate.map { "Gate \($0)" } ?? way, "airplane") }
+    }
+    // no flight ahead: the next boat, train or car
+    if let l = (store.snapshot.legs ?? store.snapshot.flights ?? []).first(where: { ($0.departureDate ?? .distantPast) > now }), let d = l.departureDate {
+      return ("\(l.modeLabel) in \(watchGap(d.timeIntervalSince(now), from: now))", l.route, l.symbolName)
+    }
+    return ("Flights", nil, "airplane")
+  }
+}
+
+// MARK: hotels, one a screen
+
+private struct HotelPage: View {
+  @ObservedObject var store: WatchDataStore
+  let name: String
+  let score: Int?
+  var above: String? = nil
+  var line: String? = nil
+  let imageKey: String?
+  var regionKey: String? = nil
+  var logoKey: String? = nil
+  var lat: Double? = nil
+  var lng: Double? = nil
+  var directions = true
+  let open: () -> Void
+  @Environment(\.isLuminanceReduced) private var dim
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 5) {
+      Button(action: open) {
+        // the whole name always; the lines round it go first when a long name needs the room
+        ViewThatFits(in: .vertical) {
+          ForEach(0..<4, id: \.self) { words($0) }
+        }
+        .shadow(color: .black.opacity(0.75), radius: 3)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityHint("Shows its scores")
+      if directions, lat != nil, lng != nil, !dim {
+        Button("Directions") { openDirections(name: name, lat: lat, lng: lng) }.buttonStyle(BigButton())
+      }
+    }
+    .padding(.horizontal, 8 * scr)
+    // words alone at the foot stand clear of the screen's round corners
+    .padding(.top, 2).padding(.bottom, (directions && lat != nil && lng != nil && !dim ? 11 : 24) * scr)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .ignoresSafeArea(.container, edges: .bottom)
+    .containerBackground(for: .tabView) {
+      ZStack {
+        WatchPhoto(store: store, imageKey: imageKey, regionKey: regionKey, side: 920)
+        LinearGradient(stops: [.init(color: .black.opacity(0.35), location: 0), .init(color: .black.opacity(0.05), location: 0.3), .init(color: .black.opacity(0.78), location: 1)], startPoint: .top, endPoint: .bottom)
+        if dim { Color.black.opacity(0.45) }
+      }
+      .ignoresSafeArea()
     }
   }
 }
 
+private extension HotelPage {
+  func words(_ less: Int) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      if let above, less < 2 { Fit(above, max(12, 13.5 * scr), .heavy, design: .rounded, lines: 2).foregroundStyle(.white) }
+      HStack(spacing: 6) {
+        if let score { ScorePlate(score: score, size: (less == 0 ? 25 : 22) * scr) }
+        if let logo = SharedArtwork.logo(logoKey) { BareMark(image: logo, height: crest(logo, 17 * scr), onPhoto: true, maxWidthFactor: 4.2) }
+        Image(systemName: "chevron.right").font(.system(size: 13 * scr, weight: .black)).foregroundStyle(.white).accessibilityHidden(true)
+      }
+      Fit(name, less == 0 ? max(16, 19 * scr) : max(15, 16.5 * scr), .heavy, design: .rounded, lines: 3).foregroundStyle(.white)
+      if let line, !line.isEmpty, less < 3 { Text(line).font(.system(size: max(12, 13.5 * scr), weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.8) }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// a page that only says something: nothing here yet
+private struct EmptyPage: View {
+  let symbol: String, text: String
+  var body: some View {
+    VStack(spacing: 8) {
+      Image(systemName: symbol).font(.system(size: 30 * scr, weight: .bold)).foregroundStyle(apricot)
+      Text(text).font(.system(size: max(13, 15 * scr), weight: .semibold, design: .rounded)).foregroundStyle(Ink.paper).multilineTextAlignment(.center)
+        .minimumScaleFactor(0.8)
+    }
+    .padding(.horizontal, 8)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}
+
+/// A trip: a screen for each hotel, the best hotel near them, then the trip itself and the other trips.
 struct TripsWatchView: View {
   @ObservedObject var store: WatchDataStore
-  /// N148: moves the TabView on to the Flights page (the next-page pill at the foot of the list)
-  var onNext: () -> Void = {}
+  /// one trip, or the next one
+  var tripId: String? = nil
+  let open: (WatchPage) -> Void
 
-  private func known(_ id: String) -> WidgetHotelSnapshot? {
-    let s = store.snapshot
-    let pool = s.shortlist + (s.nearby ?? []) + s.allTrips.compactMap { $0.topRated }
-    return pool.first { $0.id == id }
+  private func nights(_ s: WidgetTripStop) -> String {
+    [s.checkInLabel, "\(s.nights) night\(s.nights == 1 ? "" : "s")"].compactMap { $0 }.joined(separator: ", ")
   }
 
   var body: some View {
-    NavigationStack {
-      List {
-        let trips = store.snapshot.allTrips
-        if trips.isEmpty {
-          Text(store.hasSynced
-               ? "Add a trip on StayOdds iPhone to see your stops here."
-               : "Open StayOdds on your iPhone to send your trips and scores to your Watch.")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        } else {
-          ForEach(trips) { trip in
-            NavigationLink {
-              TripDetailWatchView(trip: trip, known: known)
-            } label: {
-              TripHeaderCard(trip: trip)
-            }
-            .listRowInsets(EdgeInsets())
-          }
+    let trips = store.snapshot.allTrips
+    let trip = trips.first { $0.id == tripId } ?? store.snapshot.upcomingTrip ?? trips.first
+    if let trip {
+      TabView {
+        ForEach(Array(trip.stops.enumerated()), id: \.offset) { i, stop in
+          HotelPage(store: store, name: stop.name, score: stop.stayOdds, above: i == 0 ? trip.whenText.components(separatedBy: " · ").first : nil, line: nights(stop),
+                    imageKey: stop.imageKey ?? hotelKey(stop.id), regionKey: stop.regionKey, logoKey: stop.logoKey, lat: stop.lat, lng: stop.lng) { open(.stop(trip.id, i)) }
         }
-        // N148: last row, so it shows (empty state too) when the Crown reaches the end of the list
-        NextPagePill(title: "Travel", first: true, action: onNext).nextPageRow()
+        if let top = trip.topRated {
+          HotelPage(store: store, name: top.name, score: top.stayOdds, above: "Top-rated in \(top.country)",
+                    imageKey: top.imageKey, regionKey: nil, logoKey: top.logoKey, lat: top.lat, lng: top.lng, directions: false) { open(.hotel(top)) }
+        }
+        ScrollView {
+          VStack(spacing: 6) {
+            TripHeaderCard(store: store, trip: trip)
+            ForEach(tripId == nil ? trips.filter { $0.id != trip.id } : []) { t in
+              Button { open(.trip(t.id)) } label: { TripHeaderCard(store: store, trip: t) }.buttonStyle(.plain)
+            }
+          }
+          .padding(.horizontal, 3).padding(.bottom, 14)
+        }
+        .containerBackground(Color.black, for: .tabView)
       }
-      .navigationTitle("Trips")
+      .tabViewStyle(.verticalPage)
+      // N4: open this trip on the iPhone (StayOdds icon in the app switcher / Lock Screen)
+      .userActivity("com.stayodds.app.trip") { activity in
+        activity.title = trip.name
+        activity.userInfo = ["url": "stayodds://my-trips?trip=\(trip.id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? trip.id)"]
+        activity.isEligibleForHandoff = true
+      }
+    } else {
+      EmptyPage(symbol: "suitcase.fill", text: store.hasSynced
+                ? "Add a trip on your iPhone and its hotels show here."
+                : "Open StayOdds on your iPhone to send your trips to your Watch.")
     }
   }
 }
 
-/// N127: a Near you row's background: the hotel's photo, else its country's, under a dark fade
-private struct NearbyRowPhoto: View {
-  let hotel: WidgetHotelSnapshot
-  /// 1.3.8: the country photo only when no row above already used it, so one photo never repeats down the list
-  var allowRegion: Bool = true
-  static func ownPhoto(_ hotel: WidgetHotelSnapshot) -> UIImage? {
-    let safe = String(hotel.id.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" }.prefix(70))
-    return SharedArtwork.cachedPhoto(hotel.imageKey ?? "h_\(safe)")
-  }
-  var body: some View {
-    let img = Self.ownPhoto(hotel) ?? (allowRegion ? SharedArtwork.regionPhoto(hotel.regionKey) : nil)
-    ZStack {
-      Color(red: 0.13, green: 0.11, blue: 0.10)
-      if let img {
-        Color.clear.overlay(Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)).clipped()
-        LinearGradient(colors: [.black.opacity(0.35), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
-      }
-    }
-    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-  }
-}
-
-/// The best-scoring hotels near where StayOdds last saw you.
-struct NearbyWatchView: View {
+/// a trip's own card: its photo, its name, how long until it starts and its score
+private struct TripHeaderCard: View {
   @ObservedObject var store: WatchDataStore
-  /// N148: moves the TabView on to the Shortlist page
-  var onNext: () -> Void = {}
-
+  let trip: WidgetTripSnapshot
   var body: some View {
-    NavigationStack {
-      List {
-        let near = store.snapshot.nearby ?? []
-        if near.isEmpty {
-          Text("Open StayOdds on your iPhone with location on to see the best hotels near you.")
-            .font(.footnote).foregroundStyle(.secondary)
-        } else {
-          let firstWithoutPhoto = near.firstIndex { NearbyRowPhoto.ownPhoto($0) == nil }
-          ForEach(Array(near.enumerated()), id: \.element.id) { index, hotel in
-            NavigationLink {
-              HotelScoreWatchView(hotel: hotel)
-            } label: {
-              HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                  // N79: the hotel's own or brand logo on each row (the list was plain grey boxes)
-                  if let logo = SharedArtwork.logo(hotel.logoKey) {
-                    BareMark(image: logo, height: crest(logo, 14), onPhoto: true, maxWidthFactor: 6)
-                  }
-                  Fit(hotel.name, 13, .bold, lines: 2)
-                  Text(hotel.location).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer()
-                Text(hotel.stayOdds.map { "\($0)%" } ?? "—")
-                  .font(.system(size: 13, weight: .black, design: .rounded)).foregroundStyle(coral)
-                  .shadow(color: .black.opacity(0.6), radius: 2)
-              }
-              .padding(.vertical, 6)
-            }
-            // N127: each hotel on its own photo (the hotel's saved photo, else its country's bundled one), darkened for
-            // the text, instead of plain grey rows (QA 12 Dec 2026, watch/06)
-            .listRowBackground(NearbyRowPhoto(hotel: hotel, allowRegion: index == firstWithoutPhoto))
-          }
-        }
-        // N148: last row (empty state too); the Shortlist after this is the last page, so it has no pill
-        NextPagePill(title: "Shortlist", action: onNext).nextPageRow()
-      }
-      .navigationTitle("Near you")
+    let key = trip.stops.lazy.map { $0.imageKey ?? hotelKey($0.id) }.first { WatchThumb.has($0) }
+    VStack(alignment: .leading, spacing: 3) {
+      Spacer(minLength: 0)
+      if let s = trip.tripScore { ScorePlate(score: s, size: 18 * scr) }
+      Fit(trip.name, max(15, 17 * scr), .heavy, design: .rounded, lines: 3)
+      Text(trip.whenText).font(.system(size: max(12, 13 * scr), weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8)
     }
+    .foregroundStyle(.white).shadow(color: .black.opacity(0.75), radius: 3)
+    .padding(10)
+    .frame(maxWidth: .infinity, minHeight: 116 * scr, alignment: .leading)
+    .background {
+      ZStack {
+        WatchPhoto(store: store, imageKey: key ?? trip.imageKey, regionKey: trip.regionKey)
+        LinearGradient(colors: [.black.opacity(0.15), .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
+      }
+    }
+    .clipShape(RoundedRectangle(cornerRadius: 20 * scr, style: .continuous))
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
   }
 }
 
-struct ShortlistWatchView: View {
+/// The best-scoring hotels near where StayOdds last saw you, and the shortlist: one hotel a screen.
+struct HotelsWatchView: View {
   @ObservedObject var store: WatchDataStore
-  /// moves the TabView on to the Compare page
-  var onNext: () -> Void = {}
-
+  let hotels: [WidgetHotelSnapshot]
+  let empty: (symbol: String, text: String)
+  let directions: Bool
+  let open: (WatchPage) -> Void
   var body: some View {
-    NavigationStack {
-      List {
-        ForEach(store.snapshot.shortlist) { hotel in
-        NavigationLink {
-          HotelScoreWatchView(hotel: hotel)
-        } label: {
-          HStack {
-            VStack(alignment: .leading, spacing: 2) {
-              if let logo = SharedArtwork.logo(hotel.logoKey) {
-                BareMark(image: logo, height: crest(logo, 14), onPhoto: true, maxWidthFactor: 6)
-              }
-              Fit(hotel.name, 13, .bold, lines: 2)
-              Text(hotel.country).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer()
-            Text(hotel.stayOdds.map { "\($0)%" } ?? "—")
-              .font(.system(size: 13, weight: .black, design: .rounded))
-              .foregroundStyle(coral)
-          }
+    if hotels.isEmpty {
+      EmptyPage(symbol: empty.symbol, text: empty.text)
+    } else {
+      // 1.3.8: the country's photo for one hotel at most, so one photo never repeats down the list
+      let stand = hotels.firstIndex { !WatchThumb.has($0.imageKey) }
+      TabView {
+        ForEach(Array(hotels.enumerated()), id: \.offset) { i, h in
+          HotelPage(store: store, name: h.name, score: h.stayOdds, line: h.location.isEmpty ? h.country : h.location,
+                    imageKey: h.imageKey, regionKey: h.imageKey == nil && i == stand ? h.regionKey : nil, logoKey: h.logoKey, lat: h.lat, lng: h.lng, directions: directions) { open(.hotel(h)) }
         }
-        }
-        NextPagePill(title: "Compare", action: onNext).nextPageRow()
       }
-      .navigationTitle("Shortlist")
+      .tabViewStyle(.verticalPage)
     }
   }
 }
@@ -775,6 +908,7 @@ private struct WatchCompareMap: View {
 
 struct CompareWatchView: View {
   @ObservedObject var store: WatchDataStore
+  let open: (WatchPage) -> Void
 
   private func words(_ pair: WidgetCompareSnapshot) -> (name: String, line: String)? {
     if let c = pair.closest { return ((c.id == pair.a.id ? pair.a : pair.b).name.components(separatedBy: ",")[0], "\(c.label), \(c.detail)") }
@@ -784,7 +918,7 @@ struct CompareWatchView: View {
   }
 
   var body: some View {
-    NavigationStack {
+    Group {
       let pair = store.snapshot.compare
       let screen = WKInterfaceDevice.current().screenBounds.size
       ScrollView {
@@ -798,18 +932,18 @@ struct CompareWatchView: View {
                 if let far = pair.apart(miles: store.snapshot.miles ?? (Locale.current.measurementSystem != .metric)) {
                   VStack(alignment: .leading, spacing: 0) {
                     Text(far).font(.system(size: 17, weight: .black, design: .rounded))
-                    Text("apart").font(.system(size: 12, weight: .bold)).foregroundStyle(.secondary)
+                    Text("apart").font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Ink.soft)
                   }
                   .fixedSize()
                 }
                 if let w = words(pair) {
                   VStack(alignment: .leading, spacing: 1) {
-                    Fit(w.name, 14, .bold, lines: 2)
+                    Fit(w.name, 15, .heavy, design: .rounded, lines: 2)
                     // one row where it fits, else two: never cut short
                     ViewThatFits(in: .horizontal) {
-                      Text(w.line).font(.system(size: 12, weight: .semibold)).fixedSize()
-                      Text(w.line).font(.system(size: 11, weight: .semibold)).fixedSize()
-                      Text(w.line).font(.system(size: 12, weight: .semibold)).lineLimit(2)
+                      Text(w.line).font(.system(size: 13, weight: .bold, design: .rounded)).fixedSize()
+                      Text(w.line).font(.system(size: 12, weight: .bold, design: .rounded)).fixedSize()
+                      Text(w.line).font(.system(size: 13, weight: .bold, design: .rounded)).lineLimit(2)
                     }
                     .foregroundStyle(apricot)
                   }
@@ -819,430 +953,592 @@ struct CompareWatchView: View {
               .accessibilityElement(children: .combine)
             }
             ForEach([pair.a, pair.b]) { hotel in
-              NavigationLink { HotelScoreWatchView(hotel: hotel) } label: { row(hotel) }.buttonStyle(.plain).padding(.horizontal, 6)
+              Button { open(.hotel(hotel)) } label: { row(hotel) }.buttonStyle(.plain).padding(.horizontal, 6)
             }
-            if !pair.pins.isEmpty { Text(WatchSatellite.credit).font(.system(size: 10)).foregroundStyle(.secondary).padding(.horizontal, 10) }
+            if !pair.pins.isEmpty { Text(WatchSatellite.credit).font(.system(size: 11)).foregroundStyle(.secondary).padding(.horizontal, 10) }
           } else {
-            Text("Compare two hotels in StayOdds on your iPhone and they show here on the map.")
-              .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 10)
+            EmptyPage(symbol: "map.fill", text: "Compare two hotels on your iPhone and they show here on the map.").padding(.top, 24)
           }
         }
         .padding(.bottom, 10)
       }
-      .navigationTitle("Compare")
     }
   }
 
   private func row(_ hotel: WidgetHotelSnapshot) -> some View {
-    HStack {
-      VStack(alignment: .leading, spacing: 2) {
-        if let logo = SharedArtwork.logo(hotel.logoKey) { BareMark(image: logo, height: crest(logo, 14), onPhoto: true, maxWidthFactor: 6) }
-        Fit(hotel.name, 13, .bold, lines: 2)
-        Text(hotel.location).font(.caption2).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
-      }
-      Spacer()
-      Text(hotel.stayOdds.map { "\($0)%" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded)).foregroundStyle(apricot)
-        .shadow(color: .black.opacity(0.6), radius: 2)
+    VStack(alignment: .leading, spacing: 4) {
+      if let v = hotel.stayOdds { ScorePlate(score: v, size: 17 * scr) }
+      Fit(hotel.name, max(14, 16 * scr), .heavy, design: .rounded, lines: 3).foregroundStyle(.white)
+      Text(hotel.location.isEmpty ? hotel.country : hotel.location).font(.system(size: max(12, 13 * scr), weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.8)
     }
-    .padding(.horizontal, 11).padding(.vertical, 9)
-    .frame(maxWidth: .infinity, minHeight: 58)
-    .background(NearbyRowPhoto(hotel: hotel))
+    .shadow(color: .black.opacity(0.75), radius: 3)
+    .padding(11)
+    .frame(maxWidth: .infinity, minHeight: 96 * scr, alignment: .bottomLeading)
+    .background {
+      ZStack {
+        WatchPhoto(store: store, imageKey: hotel.imageKey, regionKey: hotel.imageKey == nil ? hotel.regionKey : nil)
+        LinearGradient(colors: [.black.opacity(0.15), .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
+      }
+    }
+    .clipShape(RoundedRectangle(cornerRadius: 20 * scr, style: .continuous))
+    .contentShape(Rectangle())
+  }
+}
+
+// MARK: the flight, one big thing at a time
+
+/// the flight to show and all that is known of it: the leg, and the flight board's gate, belt and hotel when it is the same flight
+struct WatchFlight {
+  let leg: WidgetFlightSnapshot
+  let board: WidgetFlightBoard?
+
+  /// the next flight; one that has landed stays 3 hours for its belt, unless another leaves within 6 hours
+  static func now(_ s: StayOddsWidgetSnapshot, _ now: Date) -> WatchFlight? {
+    let all = (s.legs ?? s.flights ?? []).filter { ($0.mode ?? "flight") == "flight" }
+    let lands = { (l: WidgetFlightSnapshot) -> Date in l.arrivalDate ?? l.departureDate?.addingTimeInterval(4 * 3600) ?? .distantPast }
+    let next = all.filter { lands($0) > now }.min { ($0.departureDate ?? .distantFuture) < ($1.departureDate ?? .distantFuture) }
+    let landed = all.filter { $0.arrivalDate != nil && lands($0) <= now && lands($0) > now.addingTimeInterval(-3 * 3600) }.max { lands($0) < lands($1) }
+    let pick = landed != nil && (next?.departureDate ?? .distantFuture) > now.addingTimeInterval(6 * 3600) ? landed : next
+    guard let leg = pick else { return nil }
+    let norm = { (x: String) in x.replacingOccurrences(of: " ", with: "").uppercased() }
+    let b = s.flightBoard.flatMap { b in
+      norm(b.flightCode) == norm(leg.flightCode) && abs(b.departDate.timeIntervalSince(leg.departureDate ?? b.departDate)) < 12 * 3600 ? b : nil
+    }
+    return WatchFlight(leg: leg, board: b)
+  }
+
+  var dep: Date? { leg.departureDate }
+  var arr: Date? { leg.arrivalDate }
+  var cancelled: Bool { board?.cancelled == true }
+  var gate: String? { board?.gate.flatMap { $0.isEmpty ? nil : $0 } }
+  var gateWas: String? { board?.gateWas.flatMap { $0.isEmpty || $0 == gate ? nil : $0 } }
+  var belt: String? { board?.baggage.flatMap { $0.isEmpty ? nil : $0 } }
+  var seat: String? { leg.seat ?? board?.seat }
+  var lateBy: Int { max(leg.delayMinutes ?? 0, board?.delayMinutes ?? 0) }
+  /// only the timetable so far (N254): never "on time" until live data has said so
+  var timetableOnly: Bool { lateBy < 5 && leg.liveKnown != true && board?.liveKnown != true }
+  var plane: PlaneHeard? { leg.plane ?? board?.plane }
+  var way: String? { leg.fromCode.flatMap { f in leg.toCode.map { "\(f) to \($0)" } } }
+  var place: String { leg.arrivePlace ?? board?.toCity ?? leg.toCode ?? "" }
+  var status: (text: String, colour: Color)? {
+    if lateBy >= 5 { return ("\(watchMins(lateBy)) late", Ink.flight(late: lateBy)) }
+    return timetableOnly ? nil : ("On time", Ink.onTime)
+  }
+  /// a delay can be set from 3 hours before it leaves until it lands, and taken off for as long as one is set
+  func canBeLate(_ now: Date, manual: Int) -> Bool {
+    if manual > 0 { return true }
+    guard let d = dep, !cancelled else { return false }
+    return now > d.addingTimeInterval(-3 * 3600) && now < max(d.addingTimeInterval(3 * 3600), arr ?? d)
+  }
+}
+
+private extension String {
+  /// "16:05 +1d" as its time and its day
+  var timeAndDay: (time: String, day: String?) {
+    let p = split(separator: " ", maxSplits: 1).map(String.init)
+    return (p.first ?? self, p.count > 1 ? p[1] : nil)
   }
 }
 
 struct FlightsWatchView: View {
   @ObservedObject var store: WatchDataStore
-  /// N148: moves the TabView on to the Taxi card page
-  var onNext: () -> Void = {}
-  @State private var timerRunning = false
-  @State private var timerStart = Date()
-  @State private var elapsedSeconds: Int = 0
-  private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-
-  /// the next flight with a departure time, for the plane-on-a-curve card
-  private var nextFlight: WidgetFlightSnapshot? {
-    let all = (store.snapshot.legs ?? store.snapshot.flights ?? []).filter { ($0.mode ?? "flight") == "flight" }
-    let now = Date()
-    return all.filter { ($0.arrivalDate ?? $0.departureDate?.addingTimeInterval(4 * 3600) ?? .distantPast) > now }
-      .sorted { ($0.departureDate ?? .distantFuture) < ($1.departureDate ?? .distantFuture) }
-      .first
-  }
-
-  private var formattedTimer: String {
-    let h = elapsedSeconds / 3600
-    let m = (elapsedSeconds % 3600) / 60
-    let s = elapsedSeconds % 60
-    return String(format: "%02d:%02d:%02d", h, m, s)
-  }
-
-  /// the airline's logo and the flight number, with the flight's length at the end where there is room
-  private func gettingAroundHead(_ fl: WidgetFlightSnapshot, length: Bool) -> some View {
-    HStack(spacing: 6) {
-      if let logo = SharedArtwork.logo(fl.airlineLogoKey) {
-        // N79: logos sized from their own shape, wide ones capped at 52 pt
-        let aspect = logo.size.height > 0 ? logo.size.width / logo.size.height : 1
-        let lw = min(52, 13 * aspect)
-        Image(uiImage: logo).resizable().scaledToFit().frame(width: lw, height: lw / aspect)
-          .padding(.horizontal, 5).padding(.vertical, 3).background(Capsule().fill(Color.white))
-      } else {
-        Image(systemName: fl.symbolName).foregroundStyle(apricot)
-      }
-      Text(fl.flightCode).font(.system(size: 14, weight: .black)).lineLimit(1).fixedSize()
-      Spacer(minLength: 0)
-      if length, let dur = fl.duration { Text(dur).lineLimit(1).fixedSize().font(.caption2).foregroundStyle(.secondary) }
-    }
-  }
+  let open: (WatchPage) -> Void
+  @State private var page = 0
+  @AppStorage("flightTimerAt") private var timerAt: Double = 0
 
   var body: some View {
-    NavigationStack {
-      List {
-        if let next = nextFlight {
-          Section {
-            WatchFlightPath(flight: next, regionKey: next.regionKey)
-              .listRowInsets(EdgeInsets())
+    TimelineView(.everyMinute) { ctx in
+      let now = ctx.date
+      let f = WatchFlight.now(store.snapshot, now)
+      let others = (store.snapshot.legs ?? store.snapshot.flights ?? []).filter { $0.id != f?.leg.id }
+      if f == nil && others.isEmpty {
+        EmptyPage(symbol: "airplane", text: store.hasSynced
+                  ? "Add a flight, boat or transfer on your iPhone and it shows here."
+                  : "Open StayOdds on your iPhone to send your flights to your Watch.")
+      } else {
+        TabView(selection: $page) {
+          if let f {
+            FlightStage(flight: f, now: now, manual: store.manualDelay(for: f.leg), open: open).tag(0)
+            if let d = f.dep, d <= now, (f.arr ?? .distantPast) > now, let p = f.plane?.current(now) { PlanePage(plane: p, now: now).tag(1) }
+            FlightFacts(flight: f, now: now).tag(2)
+            FlightButtons(flight: f, now: now, manual: store.manualDelay(for: f.leg), open: open).tag(3)
           }
+          if !others.isEmpty { OtherLegs(legs: others, title: f == nil ? "Your journeys" : "More journeys").tag(4) }
         }
-        // N170: "We're delayed" on the Watch, until take-off
-        // shown near departure, and always while a delay you set is on, so it can be taken off (Oliver 19 Dec: "no way
-        // to remove the delay on the watch if you hit it by mistake")
-        if let next = nextFlight, let dep = next.departureDate, store.manualDelay(for: next) > 0 || (Date() > dep.addingTimeInterval(-3 * 3600) && Date() < max(dep.addingTimeInterval(3 * 3600), next.arrivalDate ?? dep)) {
-          Section(store.manualDelay(for: next) > 0 ? "Delayed \(store.manualDelay(for: next)) min (yours)" : "Running late? Set a delay") {
-            if store.manualDelay(for: next) > 0 {
-              Button("Remove my delay", role: .destructive) { store.setManualDelay(0, for: next) }
-                .font(.system(size: 15, weight: .heavy))
-            }
-            HStack(spacing: 6) {
-              ForEach([15, 30, 60], id: \.self) { m in
-                // at most 3 hours in all, however often it's tapped (Oliver 19 Dec: LO 1285 ended up "departs 01:30")
-                Button("+\(m)") { store.setManualDelay(min(180, max(store.manualDelay(for: next), next.delayMinutes ?? 0) + m), for: next) }
-                  .font(.system(size: 14, weight: .heavy))
-                  .frame(maxWidth: .infinity)
-                  // a bordered style gives each button its own tap: in a List row plain buttons ALL fire on one tap, so
-                  // "+60" added 15 + 30 + 60 (found 20 Dec on the Ultra simulator; LO 1285's watch said "departs 01:30")
-                  .buttonStyle(.bordered)
-                  .buttonBorderShape(.capsule)
-                  .tint(Color(red: 0.984, green: 0.749, blue: 0.141))
-              }
-            }
-          }
-        }
-        Section("Flight Timer") {
-          VStack(alignment: .leading, spacing: 6) {
-            Text(formattedTimer)
-              .font(.system(size: 24, weight: .black, design: .monospaced))
-              .foregroundStyle(Color(red: 1.0, green: 0.549, blue: 0.353))
-            HStack(spacing: 8) {
-              Button(timerRunning ? "Pause" : "Start") {
-                if !timerRunning {
-                  timerStart = Date().addingTimeInterval(TimeInterval(-elapsedSeconds))
-                  // first start: the flight goes on the iPhone's Lock Screen and Dynamic Island too
-                  if elapsedSeconds == 0 { store.startFlightOnPhone() }
-                }
-                timerRunning.toggle()
-              }
-              .buttonStyle(.bordered) // own tap each: plain buttons in one List row all fire together (20 Dec)
-              .tint(Color(red: 0.910, green: 0.314, blue: 0.102))
-              if elapsedSeconds > 0 {
-                Button("Reset") {
-                  timerRunning = false
-                  elapsedSeconds = 0
-                }
-                .buttonStyle(.bordered)
-              }
-            }
-          }
-          .padding(.vertical, 4)
-        }
-
-        Section("Getting around") {
-          let flights = store.snapshot.legs ?? store.snapshot.flights ?? []
-          if flights.isEmpty {
-            Text("Add flights, seaplanes, boats or transfers in StayOdds Trips (or import a booking) to see them here.")
-              .font(.footnote)
-              .foregroundStyle(.secondary)
-          } else {
-            ForEach(flights) { fl in
-              VStack(alignment: .leading, spacing: 4) {
-                // the flight number is never cut ("TG…"): on a small watch the length goes on its own line
-                ViewThatFits(in: .horizontal) {
-                  gettingAroundHead(fl, length: true)
-                  VStack(alignment: .leading, spacing: 2) {
-                    gettingAroundHead(fl, length: false)
-                    if let dur = fl.duration { Text(dur).font(.caption2).foregroundStyle(.secondary) }
-                  }
-                }
-                Text(fl.route)
-                  .font(.caption)
-                  .foregroundStyle(.white.opacity(0.85))
-                if let departing = fl.departingLine {
-                  Text(departing)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white)
-                }
-                if let landing = fl.arrivingLine {
-                  Text(landing)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(apricot)
-                }
-                if let d = fl.departureDate, d > Date() {
-                  HStack(spacing: 3) { Text("In"); WatchCountdown(to: d, now: Date()) }
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(apricot)
-                } else if fl.dateLabel != nil || fl.departTime != nil {
-                  Text([fl.dateLabel, fl.departTime].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                }
-                if let seat = fl.seat {
-                  Text("Seat \(seat)").font(.caption2).foregroundStyle(.secondary)
-                }
-                if let badge = fl.starlinkBadge {
-                  Text(badge)
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(Color(red: 0.369, green: 0.918, blue: 0.831))
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Color(red: 0.08, green: 0.22, blue: 0.20), in: Capsule())
-                }
-              }
-              .padding(.vertical, 2)
-            }
-          }
-        }
-        // N148: last row, outside the sections, so it reads as the way on rather than another leg
-        NextPagePill(title: "Taxi card", action: onNext).nextPageRow()
+        .tabViewStyle(.verticalPage)
       }
-      .navigationTitle("Travel")
-    .userActivity("com.stayodds.app.flight", isActive: timerRunning) { activity in
+    }
+    .userActivity("com.stayodds.app.flight", isActive: timerAt > 0) { activity in
       activity.title = "Flight"
       activity.userInfo = ["url": "stayodds://live-flight"]
       activity.isEligibleForHandoff = true
     }
-      .onReceive(ticker) { _ in
-        if timerRunning {
-          elapsedSeconds = max(0, Int(Date().timeIntervalSince(timerStart)))
-        }
-      }
-    }
   }
 }
 
-/// N11: the flight as a plane on a straight line (same design as the complications): LHR ⟶ BKK, the flown part in
-/// the flight's colour, departs-in / lands-in countdown. Redraws every 30 seconds.
-struct WatchFlightPath: View {
-  let flight: WidgetFlightSnapshot
-  /// the plane and flown line in the flight's colour, as on the complications and Wear OS (Oliver 19 Dec): green on
-  /// time, amber 15+ min late, red 45+
-  /// only the timetable so far, nothing live (N254). Its countdown is white: the grey vanished on the photo (29 Dec 2026)
-  private var timetableOnly: Bool {
-    (flight.delayMinutes ?? 0) < 5 && flight.liveKnown != true && (flight.mode == nil || flight.mode == "flight") && (flight.departureDate ?? .distantPast) > Date()
-  }
-  private var pathTint: Color {
-    let d = flight.delayMinutes ?? 0
-    // no flight colour until live data has said how it is doing (N254)
-    if timetableOnly { return Color(red: 0.541, green: 0.498, blue: 0.459) }
-    return d >= 45 ? Color(red: 1, green: 0.318, blue: 0.278) : d >= 15 ? Color(red: 1, green: 0.639, blue: 0.102) : Color(red: 0.204, green: 0.780, blue: 0.435)
-  }
-  /** C+: the destination's picture behind the card (bundled region artwork on the Watch) */
-  var regionKey: String? = nil
-
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 30)) { ctx in
-      let now = ctx.date
-      let dep = flight.departureDate
-      let arr = flight.arrivalDate
-      let p: Double = {
-        guard let d = dep, let a = arr, a > d else { return 0 }
-        return min(1, max(0, now.timeIntervalSince(d) / a.timeIntervalSince(d)))
-      }()
-      VStack(alignment: .leading, spacing: 4) {
-        HStack {
-          if SharedArtwork.logo(flight.airlineLogoKey) != nil || SharedArtwork.logo(flight.aircraftLogoKey) != nil {
-            FlightLogoStrip(airlineKey: flight.airlineLogoKey, aircraftKey: flight.aircraftLogoKey, aircraft: nil, height: 11)
-          } else {
-            Image(systemName: "airplane").font(.system(size: 10, weight: .black)).foregroundStyle(apricot)
-          }
-          Text(flight.flightCode).font(.system(size: 11, weight: .heavy)).foregroundStyle(apricot)
-          Spacer()
-          if let badge = flight.starlinkBadge {
-            Text(badge).font(.system(size: 9, weight: .bold)).foregroundStyle(Color(red: 0.369, green: 0.918, blue: 0.831))
-          }
-        }
-        // the complications' straight line, the whole width of the card with the codes under its ends (Oliver 24 Dec, as on
-        // Wear OS): on the old curve the plane sat on the code before take-off
-        GeometryReader { geo in
-          let w = geo.size.width, y = geo.size.height / 2, r: CGFloat = 8.5
-          let x = r + (w - 2 * r) * p
-          ZStack {
-            Path { path in path.move(to: CGPoint(x: x, y: y)); path.addLine(to: CGPoint(x: w, y: y)) }
-              .stroke(Color.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 4]))
-            if p > 0 {
-              Path { path in path.move(to: CGPoint(x: 1.5, y: y)); path.addLine(to: CGPoint(x: x, y: y)) }
-                .stroke(pathTint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            }
-            ZStack {
-              Circle().fill(pathTint).frame(width: 2 * r, height: 2 * r)
-              Image(systemName: "airplane").font(.system(size: 9.5, weight: .black)).foregroundStyle(.white)
-            }
-            .position(x: x, y: y)
-          }
-        }
-        .frame(height: 19)
-        HStack {
-          Text(flight.fromCode ?? "").font(.system(size: 17, weight: .black, design: .rounded))
-          Spacer()
-          Text(flight.toCode ?? "").font(.system(size: 17, weight: .black, design: .rounded))
-        }
-        if let d = dep, d > now {
-          HStack(spacing: 4) {
-            // N127: white with a shadow (grey .secondary vanished on the destination photo, QA 12 Dec 2026)
-            Text("Departs in").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.92)).shadow(color: .black.opacity(0.7), radius: 2)
-            WatchCountdown(to: d, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(timetableOnly ? .white : pathTint).shadow(color: .black.opacity(0.7), radius: 2).monospacedDigit()
-          }
-        } else if let a = arr, a > now {
-          HStack(spacing: 4) {
-            Text("Lands in").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.92)).shadow(color: .black.opacity(0.7), radius: 2)
-            WatchCountdown(to: a, now: now).font(.system(size: 14, weight: .black, design: .rounded)).foregroundStyle(pathTint).monospacedDigit()
-          }
-          // N250: where the plane is, how high and how fast (two short lines on a small screen)
-          if (dep ?? .distantFuture) <= now, let p = flight.plane?.current(now) {
-            VStack(alignment: .leading, spacing: 1) {
-              if let w = p.place(now) { Text(w).font(.system(size: 13, weight: .heavy)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8) }
-              let up = [p.height, p.speed].compactMap { $0 }.joined(separator: " · ")
-              if !up.isEmpty { Text(up).font(.system(size: 12, weight: .bold)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8) }
-              if !p.old(now), let g = p.toGo { Text(g).font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(.white.opacity(0.85)).lineLimit(1) }
-            }
-            .shadow(color: .black.opacity(0.7), radius: 2)
-          }
-        }
-        if let departing = flight.departingLine {
-          Text(departing).font(.system(size: 10, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        if let landing = flight.arrivingLine {
-          Text(landing).font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
-        }
-        // home's clock now, while the flight or the Watch is on another clock (1.5.3, Oliver 20 Dec: "the local time of
-        // the origin of the app remains visible at all times")
-        if let tz = flight.homeZoneIfAway {
-          HStack(spacing: 3) {
-            Text("\(flight.homeName ?? "Home") now").foregroundStyle(.white.opacity(0.8))
-            Text(now, format: WidgetFlightSnapshot.homeClockStyle(tz)).foregroundStyle(apricot).monospacedDigit()
-          }
-          .font(.system(size: 11, weight: .bold)).lineLimit(1)
-        }
-      }
-      .padding(10)
-      .background(
-        ZStack {
-          Color(red: 0.08, green: 0.07, blue: 0.06)
-          // only the destination's own picture (never a stand-in from somewhere else)
-          if let img = SharedArtwork.regionPhoto(regionKey) {
-            Color.clear.overlay(Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)).clipped()
-            LinearGradient(colors: [.black.opacity(0.55), .black.opacity(0.35), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
-          }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-      )
-    }
-  }
-}
-
-/// The pages of the Watch app, top to bottom (the Digital Crown moves between them)
-enum WatchPage: Hashable {
-  case trips, flights, taxi, bedside, nearby, shortlist, compare
-}
-
-/// N148 (Oliver 14 Dec, option A of the mock-up): a small "Flights ⌄" pill at the foot of every page but the last.
-/// Nobody could tell the Watch app has seven pages, and the Crown felt inconsistent: the long pages (Trips, Flights,
-/// Nearby) scroll their own list first and only then move on. As the last row of those lists the pill appears just as
-/// the Crown is about to change page, which explains it; on the fixed pages (taxi, bedside) it sits in the bottom safe
-/// area. Tapping it moves on too. "1 of 7 · " on the first page says how many there are. No permanent page marker of our
-/// own: watchOS already shows its page indicator beside the Crown while it turns, and .verticalPage has no setting to
-/// keep it up (.indexViewStyle only applies to the horizontal .page style), so a second marker would only clash with it.
-struct NextPagePill: View {
-  let title: String
-  /// the first page adds a dim "1 of 7 · "
-  var first: Bool = false
-  /// the bedside clock's own version: dim amber on near-black, so it never lights up a dark room
-  var bedside: Bool = false
-  /// hidden in Always On (bedside: the room is dark; taxi: the card goes white on black for the driver)
-  var hideInAlwaysOn: Bool = false
-  let action: () -> Void
+/// the first screen of a flight: whichever one thing matters now, in its own colour
+private struct FlightStage: View {
+  let flight: WatchFlight
+  let now: Date
+  let manual: Int
+  let open: (WatchPage) -> Void
   @Environment(\.isLuminanceReduced) private var dim
 
+  private enum Kind { case cancelled, wait, gate, newGate, air, belt, landed }
+  private var kind: Kind {
+    if flight.cancelled { return .cancelled }
+    if let a = flight.arr, now >= a { return flight.belt == nil ? .landed : .belt }
+    if let d = flight.dep, now >= d { return .air }
+    return flight.gate == nil ? .wait : flight.gateWas == nil ? .gate : .newGate
+  }
+  private var back: Color {
+    // the wrist down: black, as the rest of Always On
+    if dim { return .black }
+    switch kind { case .gate, .belt: return Ink.teal; case .newGate: return Ink.care; default: return .black }
+  }
+  private var leaves: String { flight.dep.map { "Departs in \(watchGap($0.timeIntervalSince(now), from: now))" } ?? "" }
+
   var body: some View {
-    if !(hideInAlwaysOn && dim) {
-      let ink: Color = bedside ? bedsideAmber : .white
-      Button {
-        withAnimation(.easeInOut(duration: 0.35)) { action() }
-      } label: {
-        HStack(spacing: 0) {
-          if first {
-            Text("1 of 7 · ").foregroundStyle(ink.opacity(0.45))
-          }
-          Text(title).foregroundStyle(ink.opacity(bedside ? 0.8 : 0.92))
-          Image(systemName: "chevron.down")
-            .font(.system(size: 10, weight: .heavy))
-            .foregroundStyle(bedside ? bedsideAmber : apricot)
-            .padding(.leading, 5)
+    Group {
+      switch kind {
+      case .cancelled:
+        sign(flight.leg.flightCode, "Cancelled", flight.way, size: 37, ink: .white, big: Ink.bad)
+      case .gate:
+        sign("Gate", flight.gate ?? "", leaves, size: 88, ink: .white, extra: flight.lateBy >= 5 ? flight.status?.text : nil)
+      case .newGate:
+        sign("New gate", flight.gate ?? "", "was \(flight.gateWas ?? "")", size: 88, ink: dim ? Ink.care : Ink.careInk, extra: leaves)
+      case .belt:
+        sign("Bags on belt", flight.belt ?? "", landedAt, size: 88, ink: .white)
+      case .landed:
+        VStack(spacing: 6) {
+          sign("Landed", landedTime, flight.place, size: 60, ink: .white)
+          if !dim { Button("Taxi card") { open(.taxi) }.buttonStyle(BigButton(fill: .white, ink: Ink.plainInk)) }
         }
-        .font(.system(size: 12, weight: .semibold, design: .rounded))
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(Capsule().fill(bedside ? Color(red: 0.071, green: 0.047, blue: 0.024) : Color(red: 0.122, green: 0.122, blue: 0.133)))
-        .overlay(Capsule().strokeBorder(bedside ? bedsideAmber.opacity(0.2) : Color(white: 0.2), lineWidth: 1))
-        .opacity(bedside ? 0.55 : 1)
-        .contentShape(Capsule())
+      case .wait:
+        VStack(spacing: 6) {
+          VStack(spacing: 0) {
+            Text("Departs in").font(small)
+            Big(flight.dep.map { watchGap($0.timeIntervalSince(now), from: now) } ?? "", 48)
+            if let s = flight.status { Text(s.text).font(small).foregroundStyle(s.colour) }
+            Text("Gate not out yet").font(small).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.8)
+          }
+          .foregroundStyle(.white).frame(maxHeight: .infinity)
+          if !dim, flight.canBeLate(now, manual: manual) { lateButton }
+        }
+      case .air: air
       }
-      .buttonStyle(.plain)
-      .frame(maxWidth: .infinity)
-      .accessibilityLabel("Next page, \(title)")
+    }
+    .padding(.horizontal, 6)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .containerBackground(for: .tabView) {
+      back
+      // the system's clock is always white: the pale page is darker behind it
+      if kind == .newGate, !dim { ClockShade(colour: Ink.careInk) }
+    }
+  }
+
+  private var small: Font { .system(size: max(14, 16 * scr), weight: .heavy, design: .rounded) }
+  private var landedTime: String { flight.board?.arriveTime ?? flight.leg.arriveLocal?.timeAndDay.time ?? "" }
+  private var landedAt: String { landedTime.isEmpty ? "Landed" : "Landed \(landedTime)" }
+
+  @ViewBuilder private var lateButton: some View {
+    if manual > 0 {
+      Button("Change or cancel") { open(.late) }.buttonStyle(BigButton(fill: Ink.care, ink: Ink.careInk))
+    } else {
+      Button("Running late?") { open(.late) }.buttonStyle(BigButton())
+    }
+  }
+
+  private func sign(_ top: String, _ big: String, _ foot: String?, size: CGFloat, ink: Color, big bigInk: Color? = nil, extra: String? = nil) -> some View {
+    VStack(spacing: 0) {
+      Text(top).font(.system(size: 19 * scr, weight: .heavy, design: .rounded))
+      Big(big, size).foregroundStyle(bigInk ?? ink).padding(.vertical, -size * 0.06)
+      if let foot, !foot.isEmpty { Text(foot).font(.system(size: 17 * scr, weight: .heavy, design: .rounded)).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center) }
+      if let extra, !extra.isEmpty { Text(extra).font(.system(size: max(13, 15 * scr), weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8).padding(.top, 2) }
+    }
+    .foregroundStyle(ink)
+    .frame(maxHeight: .infinity)
+    .accessibilityElement(children: .combine)
+  }
+
+  private var air: some View {
+    let tint = flight.timetableOnly ? Color.white : Ink.flight(late: flight.lateBy)
+    let here = flight.leg.arriveLocal?.timeAndDay, home = flight.leg.arriveHome == flight.leg.arriveLocal ? nil : flight.leg.arriveHome?.timeAndDay
+    return VStack(spacing: 4 * scr) {
+      if let a = flight.arr {
+        VStack(spacing: -2) {
+          Text("Lands in").font(.system(size: 17 * scr, weight: .heavy, design: .rounded))
+          Big(watchGap(a.timeIntervalSince(now), from: now), 41)
+        }
+        .foregroundStyle(tint)
+        if let d = flight.dep, a > d { PlaneLineView(p: min(1, max(0, now.timeIntervalSince(d) / a.timeIntervalSince(d))), tint: tint) }
+      } else {
+        Big("In the air", 38).foregroundStyle(tint)
+      }
+      HStack(alignment: .top, spacing: 6) {
+        if let here {
+          clock(here, flight.place, home == nil ? .center : .leading)
+        }
+        if let home { clock(home, "at home", .trailing) }
+      }
+      if let w = flight.plane?.current(now)?.place(now) {
+        Fit(w, max(13, 15.5 * scr), .heavy, design: .rounded, lines: 2, least: 0.9, align: .center).foregroundStyle(.white)
+      }
+    }
+    .padding(.horizontal, 4)
+    .frame(maxHeight: .infinity)
+  }
+  private func clock(_ t: (time: String, day: String?), _ under: String, _ side: HorizontalAlignment) -> some View {
+    VStack(alignment: side, spacing: 0) {
+      HStack(alignment: .firstTextBaseline, spacing: 3) {
+        Text(t.time).font(.system(size: 22 * scr, weight: .heavy, design: .rounded)).monospacedDigit()
+        if let d = t.day { Text(d).font(.system(size: max(11, 12 * scr), weight: .bold, design: .rounded)) }
+      }
+      .foregroundStyle(.white).lineLimit(1).fixedSize()
+      Fit(under, max(12, 13.5 * scr), .bold, design: .rounded, lines: 2, align: side == .trailing ? .trailing : side == .center ? .center : .leading).foregroundStyle(Ink.soft)
+    }
+    .frame(maxWidth: .infinity, alignment: side == .trailing ? .trailing : side == .center ? .center : .leading)
+  }
+}
+
+/// the plane on its line, the flown part in the flight's colour
+private struct PlaneLineView: View {
+  let p: Double, tint: Color
+  var body: some View {
+    GeometryReader { geo in
+      let w = geo.size.width, r: CGFloat = 9, x = r + (w - 2 * r) * p
+      ZStack(alignment: .leading) {
+        Capsule().fill(Color(red: 0.227, green: 0.227, blue: 0.243)).frame(width: max(0, w - x - r - 1), height: 5).offset(x: x + r + 1)
+        Capsule().fill(tint).frame(width: max(0, x - r - 1), height: 5)
+        Image(systemName: "airplane").font(.system(size: 15, weight: .black)).foregroundStyle(tint).frame(width: 2 * r).offset(x: x - r)
+      }
+      .frame(height: geo.size.height)
+    }
+    .frame(height: 18)
+    .accessibilityHidden(true)
+  }
+}
+
+/// two figures side by side, each with its word under it
+private struct Figures: View {
+  let all: [(value: String, word: String)]
+  var body: some View {
+    let rows = stride(from: 0, to: all.count, by: 2).map { Array(all[$0..<min($0 + 2, all.count)]) }
+    VStack(spacing: 8 * scr) {
+      ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+        HStack(alignment: .top, spacing: 8) {
+          ForEach(Array(row.enumerated()), id: \.offset) { _, f in
+            VStack(spacing: 0) {
+              Text(f.value).font(.system(size: 24 * scr, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.55)
+              Text(f.word).font(.system(size: max(12, 13.5 * scr), weight: .bold, design: .rounded)).foregroundStyle(Ink.soft).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+          }
+        }
+      }
     }
   }
 }
 
-extension View {
-  /// N148: the pill as a list's last row, with no row platter behind it
-  func nextPageRow() -> some View {
-    self
-      .listRowBackground(Color.clear)
-      .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 4, trailing: 0))
+/// N250: where the plane was last heard, how high, how fast and how far there is to go
+private struct PlanePage: View {
+  let plane: PlaneHeard, now: Date
+  private func split(_ s: String?, _ word: String? = nil) -> (value: String, word: String)? {
+    guard let s, let i = s.firstIndex(of: " ") else { return nil }
+    let unit = String(s[s.index(after: i)...])
+    return (String(s[..<i]), word ?? ["ft": "feet", "m": "metres", "mi to go": "miles to go"][unit] ?? unit)
   }
+  var body: some View {
+    let m = max(0, Int((now.timeIntervalSince1970 * 1000 - plane.at) / 60_000))
+    let over = plane.place(now).map { String($0.dropFirst(5)).components(separatedBy: " at ")[0] }.map { $0.hasPrefix("the ") ? "The " + $0.dropFirst(4) : $0 }
+    VStack(spacing: 8 * scr) {
+      VStack(spacing: -1) {
+        Text(m < 1 ? "Heard just now" : "Heard \(watchGap(Double(m) * 60, from: now)) ago").font(.system(size: max(13, 15 * scr), weight: .heavy, design: .rounded)).foregroundStyle(Ink.soft)
+        if let over { Fit(over, 30 * scr, .black, design: .rounded, lines: 2, least: 0.6, align: .center).foregroundStyle(.white) }
+      }
+      Figures(all: [split(plane.height), split(plane.speed), plane.old(now) ? nil : split(plane.toGo)].compactMap { $0 })
+    }
+    .padding(.horizontal, 6)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .containerBackground(Color.black, for: .tabView)
+  }
+}
+
+/// everything else about the flight
+private struct FlightFacts: View {
+  let flight: WatchFlight, now: Date
+  private var facts: [(value: String, word: String)] {
+    let l = flight.leg, b = flight.board
+    var out: [(value: String, word: String)] = []
+    let gone = (l.departureDate ?? .distantFuture) <= now
+    if let t = l.departTime, !t.isEmpty { out.append((t, [gone ? "left" : "departs", l.fromCode].compactMap { $0 }.joined(separator: " ") + (b?.departWas.map { $0 == t ? "" : ", was \($0)" } ?? ""))) }
+    if let a = l.arriveLocal?.timeAndDay { out.append((a.time, "lands \(l.toCode ?? flight.place)" + (a.day.map { " \($0)" } ?? ""))) }
+    if let h = l.arriveHome?.timeAndDay, l.arriveHome != l.arriveLocal { out.append((h.time, "lands, home" + (h.day.map { " \($0)" } ?? ""))) }
+    if let tz = l.homeZoneIfAway { out.append((now.formatted(WidgetFlightSnapshot.homeClockStyle(tz)), "home now")) }
+    let term = { (t: String?) -> String? in t.flatMap { $0.isEmpty ? nil : "T" + $0.replacingOccurrences(of: "Terminal ", with: "").replacingOccurrences(of: "T", with: "") } }
+    if let t = term(l.terminal ?? b?.terminal) { out.append((t, "terminal")) }
+    if let g = flight.gate { out.append((g, "gate")) }
+    if let s = flight.seat, !s.isEmpty { out.append((s, "seat")) }
+    if !gone, let d = l.driveMinutes ?? b?.driveMinutes, d > 0 { out.append((watchGap(Double(d) * 60, from: now), "drive there")) }
+    if gone, let t = term(b?.arriveTerminal) { out.append((t, "lands at")) }
+    if let d = l.duration, !d.isEmpty { out.append((d, "flight")) }
+    return out
+  }
+  var body: some View {
+    ScrollView {
+      VStack(spacing: 10 * scr) {
+        LegHead(leg: flight.leg)
+        Figures(all: facts)
+        if let s = flight.leg.starlinkBadge { StarlinkLine(text: s) }
+      }
+      .padding(.horizontal, 6).padding(.bottom, 14)
+    }
+    .containerBackground(Color.black, for: .tabView)
+  }
+}
+
+private struct StarlinkLine: View {
+  let text: String
+  var body: some View {
+    Label(text, systemImage: "wifi").font(.system(size: max(12, 14 * scr), weight: .heavy, design: .rounded)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+  }
+}
+
+/// the airline's logo on white, the flight number and the aircraft
+private struct LegHead: View {
+  let leg: WidgetFlightSnapshot
+  var body: some View {
+    let code = Text(leg.flightCode).font(.system(size: 18 * scr, weight: .black, design: .rounded)).lineLimit(1).fixedSize()
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 7) { mark; code; if let a = leg.aircraft, !a.isEmpty { Text(a).font(.system(size: max(12, 14 * scr), weight: .bold, design: .rounded)).foregroundStyle(Ink.soft).fixedSize() } }
+      HStack(spacing: 7) { mark; code }
+      VStack(spacing: 3) { mark; code }
+    }
+    .foregroundStyle(.white)
+    .accessibilityElement(children: .combine)
+  }
+  @ViewBuilder private var mark: some View {
+    if let logo = SharedArtwork.logo(leg.airlineLogoKey) {
+      let aspect = logo.size.height > 0 ? logo.size.width / logo.size.height : 1
+      let w = min(72 * scr, 18 * scr * aspect)
+      Image(uiImage: logo).resizable().interpolation(.high).scaledToFit().frame(width: w, height: w / aspect)
+        .padding(.horizontal, 7).padding(.vertical, 4).background(Capsule().fill(.white))
+    } else {
+      Image(systemName: leg.symbolName).font(.system(size: 17 * scr, weight: .bold)).foregroundStyle(.white)
+    }
+  }
+}
+
+/// what you can do about the flight: your own delay and the timer
+private struct FlightButtons: View {
+  let flight: WatchFlight, now: Date
+  let manual: Int
+  let open: (WatchPage) -> Void
+  var body: some View {
+    VStack(spacing: 8) {
+      if flight.canBeLate(now, manual: manual) {
+        if manual > 0 {
+          Button("Change or cancel") { open(.late) }.buttonStyle(BigButton(fill: Ink.care, ink: Ink.careInk))
+        } else {
+          Button("Running late?") { open(.late) }.buttonStyle(BigButton())
+        }
+      }
+      Button("Flight timer") { open(.timer) }.buttonStyle(BigButton(fill: Ink.card, ink: Ink.paper))
+      Button("Taxi card") { open(.taxi) }.buttonStyle(BigButton(fill: .white, ink: Ink.plainInk))
+    }
+    .padding(.horizontal, 6)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .containerBackground(Color.black, for: .tabView)
+  }
+}
+
+/// every other flight, seaplane, boat, train and transfer
+private struct OtherLegs: View {
+  let legs: [WidgetFlightSnapshot]
+  let title: String
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 6) {
+        Text(title).font(.system(size: 17 * scr, weight: .heavy, design: .rounded)).padding(.leading, 6)
+        ForEach(legs) { l in
+          VStack(alignment: .leading, spacing: 4) {
+            LegHead(leg: l)
+            Fit(l.route.replacingOccurrences(of: " → ", with: " to "), 16 * scr, .heavy, design: .rounded, lines: 2).foregroundStyle(.white)
+            if let d = l.departureDate, d > Date() {
+              Text("In \(watchGap(d.timeIntervalSinceNow, from: Date()))").font(.system(size: 20 * scr, weight: .black, design: .rounded)).foregroundStyle(.white)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+              if let day = [l.dateLabel, l.departureDate == nil && l.departingLine == nil ? l.departTime : nil].compactMap({ $0 }).first { Text(day) }
+              if let t = l.departingLine { Text(t.replacingOccurrences(of: " · ", with: ", ")) }
+              // the time at home on a line of its own
+              if let t = l.arrivingLine { Text(t.replacingOccurrences(of: " · ", with: "\n")) }
+              if let d = l.duration, !d.isEmpty { Text(l.seat.map { "\(d), seat \($0)" } ?? d) } else if let s = l.seat { Text("Seat \(s)") }
+            }
+            .font(.system(size: max(12, 13.5 * scr), weight: .bold, design: .rounded)).foregroundStyle(Ink.soft)
+            .fixedSize(horizontal: false, vertical: true)
+            if let s = l.starlinkBadge { StarlinkLine(text: s) }
+          }
+          .padding(11).frame(maxWidth: .infinity, alignment: .leading)
+          .background(Ink.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+          .accessibilityElement(children: .combine)
+        }
+      }
+      .padding(.horizontal, 3).padding(.bottom, 14)
+    }
+    .containerBackground(Color.black, for: .tabView)
+  }
+}
+
+// N170: "We're delayed" on the Watch: your own delay on this flight's times, taken off again with one tap (Oliver 19 Dec: "no way
+// to remove the delay on the watch if you hit it by mistake"; 30 Dec: "I can cancel it in the watch app. We don't lose that")
+struct LateWatchView: View {
+  @ObservedObject var store: WatchDataStore
+  @State private var changing = false
+  /// redraws after a tap even before the new times are back
+  @State private var set: Int? = nil
+
+  var body: some View {
+    if let f = WatchFlight.now(store.snapshot, Date()) {
+      let mine = set ?? store.manualDelay(for: f.leg)
+      if mine > 0 && !changing {
+        VStack(spacing: 6) {
+          VStack(spacing: -3) {
+            Text("Your flight is").font(.system(size: 14.5 * scr, weight: .heavy, design: .rounded))
+            Big(watchMins(mine), 40)
+            Text("late").font(.system(size: 14.5 * scr, weight: .heavy, design: .rounded))
+          }
+          .foregroundStyle(.white).padding(.top, 5 * scr).frame(maxHeight: .infinity)
+          if mine < 180 { Button("Change") { changing = true }.buttonStyle(BigButton(fill: Ink.care, ink: Ink.careInk)) }
+          Button("Cancel the delay") { store.setManualDelay(0, for: f.leg); set = 0 }.buttonStyle(BigButton())
+        }
+        .padding(.horizontal, 6)
+      } else {
+        // at most 3 hours in all, however often it's tapped (Oliver 19 Dec: LO 1285 ended up "departs 01:30")
+        let now = max(mine, f.lateBy)
+        VStack(spacing: 6) {
+          Text(now >= 5 ? "Now \(watchMins(now)) late" : "How late?").font(small).foregroundStyle(.white)
+          ForEach([15, 30, 60], id: \.self) { m in
+            Button((now >= 5 ? "+" : "") + (m == 60 ? "1 hour" : "\(m) min")) {
+              let v = min(180, now + m)
+              store.setManualDelay(v, for: f.leg)
+              set = v
+              changing = false
+            }
+            .buttonStyle(BigButton(fill: Ink.care, ink: Ink.careInk))
+          }
+        }
+        .padding(.horizontal, 6)
+      }
+    } else {
+      EmptyPage(symbol: "airplane", text: "No flight to change now.")
+    }
+  }
+  private var small: Font { .system(size: 17 * scr, weight: .heavy, design: .rounded) }
+}
+
+struct TimerWatchView: View {
+  @ObservedObject var store: WatchDataStore
+  /// when it was started (0: not running) and the seconds counted before that; kept, so leaving the page never stops it
+  @AppStorage("flightTimerAt") private var at: Double = 0
+  @AppStorage("flightTimerSaved") private var saved: Double = 0
+
+  private func seconds(_ now: Date) -> Int { max(0, Int(saved + (at > 0 ? now.timeIntervalSince1970 - at : 0))) }
+  var body: some View {
+    VStack(spacing: 6) {
+      TimelineView(.periodic(from: .now, by: 1)) { ctx in
+        let s = seconds(ctx.date)
+        VStack(spacing: 0) {
+          Text("Flight timer").font(.system(size: 17 * scr, weight: .heavy, design: .rounded))
+          Big(String(format: "%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60), 40)
+        }
+        .foregroundStyle(.white).frame(maxHeight: .infinity)
+      }
+      if at == 0 && saved > 0 { Button("Reset") { saved = 0 }.buttonStyle(BigButton(fill: Ink.card, ink: Ink.paper)) }
+      Button(at > 0 ? "Pause" : "Start") {
+        if at > 0 {
+          saved = Double(seconds(Date())); at = 0
+        } else {
+          // first start: the flight goes on the iPhone's Lock Screen and Dynamic Island too
+          if saved == 0 { store.startFlightOnPhone() }
+          at = Date().timeIntervalSince1970
+        }
+      }
+      .buttonStyle(BigButton())
+    }
+    .padding(.horizontal, 6)
+    // one left running from a flight days ago starts again from nothing
+    .onAppear { if at > 0, Date().timeIntervalSince1970 - at > 36 * 3600 { at = 0; saved = 0 } }
+    .userActivity("com.stayodds.app.flight", isActive: at > 0) { activity in
+      activity.title = "Flight"
+      activity.userInfo = ["url": "stayodds://live-flight"]
+      activity.isEligibleForHandoff = true
+    }
+  }
+}
+
+/// where the first screen's buttons, the links and the watch faces lead
+enum WatchPage: Hashable {
+  case trips, flights, taxi, bedside, nearby, shortlist, compare, late, timer
+  case trip(String), stop(String, Int), hotel(WidgetHotelSnapshot)
 }
 
 @main
 struct StayOddsWatchApp: App {
   @StateObject private var store = WatchDataStore()
-  @State private var page: WatchPage = .trips
+  @State private var path: [WatchPage] = []
   /// when a complication last opened a page (that page wins over "open on the flight")
   @State private var linkedAt = Date.distantPast
+  @State private var leftAt = Date.distantPast
   /// open a page now and once more just after, so a cold start can't drop it
   private func go(_ p: WatchPage) {
-    page = p
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { page = p }
+    path = [p]
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { if path != [p] { path = [p] } }
+  }
+  private func open(_ p: WatchPage) { path.append(p) }
+  private func known(_ id: String) -> WidgetHotelSnapshot? {
+    let s = store.snapshot
+    let pool = s.shortlist + (s.nearby ?? []) + s.allTrips.compactMap { $0.topRated } + [s.compare?.a, s.compare?.b].compactMap { $0 }
+    return pool.first { $0.id == id }
+  }
+
+  @ViewBuilder private func screen(_ p: WatchPage) -> some View {
+    switch p {
+    case .trips: TripsWatchView(store: store, open: open)
+    case .trip(let id): TripsWatchView(store: store, tripId: id, open: open)
+    case .flights: FlightsWatchView(store: store, open: open)
+    case .late: LateWatchView(store: store)
+    case .timer: TimerWatchView(store: store)
+    case .taxi: TaxiCardPage(store: store)
+    case .bedside: BedsideClockPage(store: store)
+    case .nearby:
+      HotelsWatchView(store: store, hotels: store.snapshot.nearby ?? [], empty: ("location.fill", "Open StayOdds on your iPhone with location on to see the best hotels near you."), directions: true, open: open)
+    case .shortlist:
+      HotelsWatchView(store: store, hotels: store.snapshot.shortlist, empty: ("heart.fill", "Save a hotel to your shortlist on your iPhone and it shows here."), directions: false, open: open)
+    case .compare: CompareWatchView(store: store, open: open)
+    case .hotel(let h): HotelScoreWatchView(store: store, hotel: h)
+    case .stop(let trip, let i):
+      if let stops = store.snapshot.allTrips.first(where: { $0.id == trip })?.stops ?? store.snapshot.upcomingTrip?.stops, i < stops.count {
+        StopWatchView(store: store, stop: stops[i], number: i + 1, known: known(stops[i].id), open: open)
+      }
+    }
   }
 
   var body: some Scene {
     WindowGroup {
-      // N148: each page but the last gets a closure to the next one, for its next-page pill (the pill animates it)
-      TabView(selection: $page) {
-        TripsWatchView(store: store, onNext: { page = .flights }).tag(WatchPage.trips)
-        FlightsWatchView(store: store, onNext: { page = .taxi }).tag(WatchPage.flights)
-        TaxiCardPage(store: store, onNext: { page = .bedside }).tag(WatchPage.taxi)
-        BedsideClockPage(store: store, onNext: { page = .nearby }).tag(WatchPage.bedside)
-        NearbyWatchView(store: store, onNext: { page = .shortlist }).tag(WatchPage.nearby)
-        ShortlistWatchView(store: store, onNext: { page = .compare }).tag(WatchPage.shortlist)
-        CompareWatchView(store: store).tag(WatchPage.compare)
+      // one NavigationStack for the whole app: a second one inside a page closed the app on the taxi card (1.3.8)
+      NavigationStack(path: $path) {
+        HomeWatchView(store: store, open: open)
+          .navigationDestination(for: WatchPage.self) { screen($0).navigationBarTitleDisplayMode(.inline) }
       }
-      .tabViewStyle(.verticalPage)
       // while you're travelling (3 h before a flight leaves until 1 h after it lands) the app opens on the flight, above
       // the hotel (Oliver 19 Dec: "if you're flying, the flight information should be the top")
-      // set again a moment later: on a cold start the page view ignores a change made as it appears (20 Dec watch sim:
-      // it opened on Trips mid-flight, and a complication's link to the taxi card landed on Trips)
+      // set again a moment later: on a cold start a change made as the page appears can be lost (20 Dec watch sim)
       .onAppear { if travelling(store.snapshot) { go(.flights) } }
+      .onReceive(NotificationCenter.default.publisher(for: WKApplication.willResignActiveNotification)) { _ in leftAt = Date() }
       .onReceive(NotificationCenter.default.publisher(for: WKApplication.didBecomeActiveNotification)) { _ in
-        if travelling(store.snapshot), Date().timeIntervalSince(linkedAt) > 3 { go(.flights) }
+        // a wrist raised again within two minutes stays where it was: the taxi card is still up for the driver
+        if travelling(store.snapshot), Date().timeIntervalSince(linkedAt) > 3, Date().timeIntervalSince(leftAt) > 120 { go(.flights) }
       }
       // 1.3.5: the Taxi card complication opens stayodds-watch://taxi (and the clock stayodds-watch://bedside)
       .onOpenURL { url in
@@ -1262,13 +1558,12 @@ struct StayOddsWatchApp: App {
       }
       // the taxi card turns the right way up for the driver when you turn your wrist to show it (Apple's
       // autorotation, the same thing Wallet does for a boarding pass); everywhere else it stays off
-      .onChange(of: page) { _, now in
-        WKApplication.shared().isAutorotating = (now == .taxi)
+      .onChange(of: path) { _, now in
+        WKApplication.shared().isAutorotating = now.last == .taxi
       }
     }
   }
 }
-
 
 /// from 3 h before a flight leaves until 1 h after it lands
 func travelling(_ snap: StayOddsWidgetSnapshot, now: Date = Date()) -> Bool {
@@ -1279,51 +1574,37 @@ func travelling(_ snap: StayOddsWidgetSnapshot, now: Date = Date()) -> Bool {
   }
 }
 
-/// N79 (Oliver 9 Dec: Watch said "Departs in 5089:54:35"): a ticking timer only inside the last 24 hours;
-/// then "30 h" up to 3 days, then "45 days", then "6 months", so each flight in a list reads differently.
-struct WatchCountdown: View {
-  let to: Date
-  let now: Date
-  var body: some View {
-    let secs = to.timeIntervalSince(now)
-    if secs < 86_400 {
-      Text(to, style: .timer)
-    } else {
-      // calendar days, the same count the trip card uses ("In 213 days")
-      let cal = Calendar.current
-      let days = max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: to)).day ?? 1)
-      if secs >= 7 * 86_400 {
-        // two months or more away: months, then years, as in the app (Oliver, 27 Dec 2026)
-        Text(farWords(days, from: now))
-      } else {
-        // a day to a week: days and hours ("2d 10h"), never "58 h" (Oliver 20 Dec), as the phone's Flights page
-        let h = Int(secs / 3_600)
-        Text(h % 24 == 0 ? "\(h / 24)d" : "\(h / 24)d \(h % 24)h")
-      }
-    }
-  }
-}
-
-
-/// N79: hotel page photo, decoded at Watch size (under 120,000 pixels) so it stays light on memory.
+/// Photos decoded at the size they are shown at, never whole, and the last few kept: a full screen is 1.4 MB in memory, a button 0.4.
 enum WatchThumb {
-  static func picture(imageKey: String?, regionKey: String?) -> UIImage? {
-    var url: URL? = nil
-    if let k = imageKey, !k.isEmpty,
-       let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) {
-      let u = base.appendingPathComponent("widget-images", isDirectory: true).appendingPathComponent("\(k).jpg")
-      if FileManager.default.fileExists(atPath: u.path) { url = u }
-    }
+  private static let cache: NSCache<NSString, UIImage> = { let c = NSCache<NSString, UIImage>(); c.countLimit = 10; return c }()
+  static func file(_ key: String?) -> URL? {
+    guard let k = key, !k.isEmpty, let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) else { return nil }
+    return base.appendingPathComponent("widget-images", isDirectory: true).appendingPathComponent("\(k).jpg")
+  }
+  /// this hotel's photo is on the Watch
+  static func has(_ key: String?) -> Bool { file(key).map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
+  static func forget() { cache.removeAllObjects() }
+
+  static func picture(imageKey: String?, regionKey: String?, side: Int = 440) -> UIImage? {
+    var url: URL? = has(imageKey) ? file(imageKey) : nil
     if url == nil, let r = regionKey, !r.isEmpty {
       let k = r.replacingOccurrences(of: "-", with: "_")
       url = Bundle.main.url(forResource: "region_\(k)", withExtension: "jpg") ?? Bundle.main.url(forResource: "widget_\(k)", withExtension: "jpg")
     }
-    guard let url, let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                 kCGImageSourceThumbnailMaxPixelSize: 440,
-                                 kCGImageSourceCreateThumbnailWithTransform: true]
-    guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
-    return UIImage(cgImage: cg)
+    guard let url else { return nil }
+    let id = "\(url.lastPathComponent)|\(side)" as NSString
+    if let hit = cache.object(forKey: id) { return hit }
+    guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let cg = small(src, side) else { return nil }
+    let img = UIImage(cgImage: cg)
+    cache.setObject(img, forKey: id)
+    return img
+  }
+
+  static func small(_ src: CGImageSource, _ side: Int) -> CGImage? {
+    CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                 kCGImageSourceThumbnailMaxPixelSize: side,
+                                                 kCGImageSourceCreateThumbnailWithTransform: true,
+                                                 kCGImageSourceShouldCacheImmediately: true] as [CFString: Any] as CFDictionary)
   }
 }
 
@@ -1618,15 +1899,13 @@ struct TaxiCardView: View {
         }
         if extra?.translated == true {
           Label("Name translated on iPhone", systemImage: "character.bubble")
-            .font(.system(size: 10, weight: .semibold))
+            .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(ink.opacity(0.5))
         }
       }
       }
     }
-    // clear of the page dots down the right side: the logo and a long name ran into them (29 Dec 2026)
-    .padding(.leading, 6)
-    .padding(.trailing, 15)
+    .padding(.horizontal, 7)
     .padding(.vertical, 2)
   }
 }
@@ -1634,8 +1913,6 @@ struct TaxiCardView: View {
 /// The Taxi page: tonight's hotel straight away, with a button to show another hotel of the trip.
 struct TaxiCardPage: View {
   @ObservedObject var store: WatchDataStore
-  /// N148: moves the TabView on to the Bedside clock page
-  var onNext: () -> Void = {}
   @Environment(\.isLuminanceReduced) private var dim
   @State private var pickedId: String? = nil
   @State private var choosing = false
@@ -1645,36 +1922,17 @@ struct TaxiCardPage: View {
     let stop = pickedId.flatMap { id in trip?.stops.first { $0.id == id } } ?? WatchStay.current(store.snapshot, demo: true)
     let bg: Color = stop != nil && !dim ? .white : .black
 
-    NavigationStack {
       Group {
         if let stop {
           TaxiCardView(stop: stop, extra: store.extras?.stay(stop.id))
-            // 1.3.8: the "another hotel" button sits under the card, not in the toolbar. A toolbar item on
-            // this page (NavigationStack inside the vertical-page TabView) hit a UINavigationBar layout
-            // assertion and closed the app as soon as the page showed a trip with more than one hotel.
-            // N148: the next-page pill shares this bottom inset, so it never covers the card (the card's text just
-            // picks a size that fits above it) and turns with the screen when the wrist turns for the driver. Side by
-            // side with "Other hotels" when both fit, else stacked. Hidden in Always On / wrist down, so the driver
-            // sees only the card.
+            // 1.3.8: the "another hotel" button sits under the card, not in the toolbar: a toolbar item on this page closed
+            // the app. Hidden in Always On and wrist down, so the driver sees only the card. The page's own colour behind
+            // it, so a long card scrolls away under it.
             .safeAreaInset(edge: .bottom, spacing: 2) {
-              let many = (trip?.stops.count ?? 0) > 1
-              let pill = NextPagePill(title: "Bedside clock", hideInAlwaysOn: true, action: onNext)
-              // always one row: stacked, the two buttons lay over the hotel's English name as soon as a card had a local
-              // name and address (Capella Bangkok, 29 Dec 2026). The page's own colour behind them, so a long card
-              // scrolls away under them and never shows through.
-              ViewThatFits(in: .horizontal) {
-                ForEach(["Other hotels", "Hotels", ""], id: \.self) { word in
-                  HStack(spacing: 4) {
-                    if many { otherHotelsButton(word) }
-                    pill
-                  }
-                  .fixedSize(horizontal: true, vertical: false)
-                }
-              }
-              .frame(maxWidth: .infinity)
-              .padding(.top, 2)
-              .background(bg)
+              if (trip?.stops.count ?? 0) > 1, !dim { otherHotelsButton("Other hotels").frame(maxWidth: .infinity).padding(.bottom, 8).background(bg) }
             }
+            // down to the foot of the screen, so the driver's words are as big as they can be
+            .ignoresSafeArea(.container, edges: .bottom)
             .sheet(isPresented: $choosing) {
               List {
                 ForEach(trip?.stops ?? []) { st in
@@ -1686,35 +1944,28 @@ struct TaxiCardPage: View {
                       if let logo = SharedArtwork.logo(st.logoKey) {
                         BareMark(image: logo, height: 13, onPhoto: true, maxWidthFactor: 6)
                       }
-                      Fit(st.name, 14, .bold, lines: 2)
-                      Text([st.checkInLabel, st.location].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.caption2).foregroundStyle(.secondary)
+                      Fit(st.name, 16, .heavy, design: .rounded, lines: 2).foregroundStyle(.white)
+                      Text([st.checkInLabel, st.location].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
+                        .font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Ink.soft)
                     }
                   }
+                  .listRowBackground(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Ink.card))
                 }
               }
               .navigationTitle("Taxi to")
+              // black behind it: the white card showing through made the names hard to read
+              .presentationBackground(.black)
             }
         } else {
-          VStack(spacing: 8) {
-            Image(systemName: "car.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(apricot)
-            Text("Taxi card").font(.headline)
-            Text(store.hasSynced
-                 ? "Add a trip on StayOdds iPhone and your hotel shows here in the local language, ready for the driver."
-                 : "Open StayOdds on your iPhone to send your trip to your Watch.")
-              .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-          }
-          .padding(.horizontal, 6)
-          // N148: the empty state keeps the pill too
-          .frame(maxHeight: .infinity)
-          .safeAreaInset(edge: .bottom, spacing: 2) {
-            NextPagePill(title: "Bedside clock", hideInAlwaysOn: true, action: onNext)
-          }
+          EmptyPage(symbol: "car.fill", text: store.hasSynced
+                    ? "Add a trip on your iPhone and your hotel shows here in the driver's language."
+                    : "Open StayOdds on your iPhone to send your trip to your Watch.")
         }
       }
-      .containerBackground(bg, for: .navigation)
-    }
-    .containerBackground(bg, for: .tabView)
+      .containerBackground(for: .navigation) {
+        bg
+        if stop != nil, !dim { ClockShade(colour: Ink.plainInk) }
+      }
     .userActivity("com.stayodds.app.hotel", isActive: stop != nil) { activity in
       guard let stop else { return }
       activity.title = stop.name
@@ -1723,14 +1974,14 @@ struct TaxiCardPage: View {
     }
   }
 
-  /// "Other hotels" under the card (1.3.8), beside the N148 pill: as many words as the watch has room for, else its icon
+  /// "Other hotels" under the card (1.3.8)
   private func otherHotelsButton(_ word: String) -> some View {
     Button { choosing = true } label: {
       HStack(spacing: 4) {
         Image(systemName: "list.bullet")
         if !word.isEmpty { Text(word) }
       }
-      .font(.system(size: 12, weight: .semibold))
+      .font(.system(size: 14, weight: .heavy, design: .rounded))
       .foregroundStyle(dim ? apricot : taxiCoral)
       .lineLimit(1)
       .padding(.horizontal, 8)
@@ -1850,24 +2101,9 @@ extension WatchDataStore {
 /// light up the room.
 struct BedsideClockPage: View {
   @ObservedObject var store: WatchDataStore
-  /// N148: moves the TabView on to the Nearby page
-  var onNext: () -> Void = {}
   @Environment(\.isLuminanceReduced) private var dim
 
   var body: some View {
-    // 1.3.8: a NavigationStack of its own, so hiding its bar really hides the system time (it repeated the big clock)
-    NavigationStack {
-      clockFace
-        // N148: the pill in dim amber on near-black, pinned to the bottom and gone in Always On / Nightstand dimming,
-        // so it never lights up a dark room. Outside the clock's combined accessibility element, so it stays a button.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-          NextPagePill(title: "Nearby", bedside: true, hideInAlwaysOn: true, action: onNext)
-        }
-    }
-      .containerBackground(Color.black, for: .tabView)
-  }
-
-  private var clockFace: some View {
     // 1.3.8: the demo trip when it is the only trip, the same as the taxi card (said "Add a trip" next to it)
     let stop = WatchStay.current(store.snapshot, demo: true)
     let zone = store.hotelZone(for: stop)
@@ -1882,10 +2118,12 @@ struct BedsideClockPage: View {
       VStack(spacing: 0) {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
           Text(clock.time)
-            .font(.system(size: 64, weight: .light, design: .rounded))
+            .font(.system(size: 56 * scr, weight: .light, design: .rounded))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, -7)
           if let ampm = clock.ampm {
             Text(ampm).font(.system(size: 15, weight: .medium, design: .rounded))
           }
@@ -1895,14 +2133,15 @@ struct BedsideClockPage: View {
           .opacity(0.6)
           .lineLimit(1)
           .minimumScaleFactor(0.7)
+          .padding(.horizontal, 6)
         if awayFromHome, let stop, !stop.location.isEmpty {
           Text("\(stop.location) time")
-            .font(.system(size: 11, weight: .medium))
+            .font(.system(size: 12, weight: .medium))
             .opacity(0.45)
             .lineLimit(1)
         }
 
-        Spacer(minLength: 6)
+        Spacer(minLength: 3)
 
         if day?.sunrise != nil || day?.maxC != nil {
           HStack(alignment: .top, spacing: 14) {
@@ -1910,7 +2149,7 @@ struct BedsideClockPage: View {
               VStack(spacing: 1) {
                 Image(systemName: "sunrise.fill").font(.system(size: 14))
                 Text(sunrise).font(.system(size: 17, weight: .medium, design: .rounded)).monospacedDigit()
-                Text("Sunrise").font(.system(size: 10, weight: .semibold)).opacity(0.6)
+                Text("Sunrise").font(.system(size: 12, weight: .semibold)).opacity(0.6)
               }
             }
             if let temps = WatchTemp.range(max: day?.maxC, min: day?.minC) {
@@ -1919,38 +2158,37 @@ struct BedsideClockPage: View {
                 Image(systemName: words.symbol).font(.system(size: 14))
                 Text(temps).font(.system(size: 17, weight: .medium, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 Text(Self.weatherLine(morning.label, words.label, rain: day?.rainPct))
-                  .font(.system(size: 10, weight: .semibold)).opacity(0.6).lineLimit(1).minimumScaleFactor(0.7)
+                  .font(.system(size: 12, weight: .semibold)).opacity(0.6).lineLimit(2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
               }
             }
           }
           .symbolRenderingMode(.monochrome)
         }
 
-        Spacer(minLength: 6)
+        Spacer(minLength: 3)
 
         if let stop {
           HStack(spacing: 5) {
-            TaxiLogo(key: stop.logoKey, ink: bedsideAmber, height: 11)
-            Fit(stop.name, 11, .semibold)
+            TaxiLogo(key: stop.logoKey, ink: bedsideAmber, height: 13)
+            Fit(stop.name, 13, .semibold)
           }
           .opacity(0.5)
         } else {
           Text("Add a trip on iPhone for your hotel's time and weather")
-            .font(.system(size: 10, weight: .medium)).opacity(0.45)
-            .multilineTextAlignment(.center)
+            .font(.system(size: 12, weight: .medium)).opacity(0.45)
+            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
       }
       .foregroundStyle(bedsideAmber)
       .opacity(dim ? 0.6 : 0.92)
+      .padding(.horizontal, 3).padding(.bottom, 9)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .ignoresSafeArea(.container, edges: .bottom)
       .task(id: "\(stop?.id ?? "")|\(morning.date)") {
         await store.refreshWeatherIfNeeded(stop: stop, morning: morning.date)
       }
     }
     .containerBackground(Color.black, for: .navigation)
-    // N127: the system time repeated the big clock at the top (QA 12 Dec 2026, watch/05)
-    .toolbar(.hidden, for: .navigationBar)
-    .persistentSystemOverlays(.hidden)
     .accessibilityElement(children: .combine)
   }
 

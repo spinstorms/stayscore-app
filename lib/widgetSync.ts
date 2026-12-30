@@ -1546,16 +1546,21 @@ export async function syncWidgetsAndWatch(args: {
         const byId = new Map(args.hotels.map((h) => [h.id, h] as const));
         const ids = new Set<string>();
         for (const st of snapshot.upcomingTrip?.stops ?? []) ids.add(st.id);
-        // N149: a widget can be set to any trip, so every trip's hotels get a photo
-        for (const t of snapshot.trips ?? []) for (const st of t.stops) ids.add(st.id);
         if (snapshot.upcomingTrip?.topRated) ids.add(snapshot.upcomingTrip.topRated.id);
-        for (const h of snapshot.shortlist) ids.add(h.id);
+        // the list is cut at 40 photos: near you, the pair you compared and the shortlist fill the watch's whole screen, so
+        // they come before the hotels of later trips (30 Dec 2026)
+        for (const n of snapshot.nearby ?? []) ids.add(n.id);
         if (snapshot.compare) {
           ids.add(snapshot.compare.a.id);
           ids.add(snapshot.compare.b.id);
         }
+        for (const h of snapshot.shortlist) ids.add(h.id);
+        // N149: a widget can be set to any trip, so every trip's hotels get a photo
+        for (const t of snapshot.trips ?? []) {
+          for (const st of t.stops) ids.add(st.id);
+          if (t.topRated) ids.add(t.topRated.id);
+        }
         if (snapshot.latestFilm?.hotelId) ids.add(snapshot.latestFilm.hotelId);
-        for (const n of snapshot.nearby ?? []) ids.add(n.id);
         for (const id of madeHotelIds) ids.add(id);
         // the Near Me widget ranks hotels itself (top 3 within the first radius holding 3), so cache those too
         if (here) for (const n of findNearby(args.hotels, here, 3, 3)) ids.add(n.hotel.id);
@@ -2263,7 +2268,10 @@ export async function healAndroidFlightCard(): Promise<void> {
     // swiped away stays away
     if (!cur || cur.hidden || !(Number(cur.arriveAtMs) > Date.now() - 6 * 3600000)) return;
     const right = await onDataClock(cur);
-    if (right.schedArriveAtMs === cur.schedArriveAtMs) return;
+    // a card put up before 30 Dec 2026 opened the Flights page, not its own flight
+    const link = cur.flightNumber ? flightLink({ carrier: String(cur.flightNumber), date: cur.flightDate ? String(cur.flightDate) : undefined }) : cur.deepLink;
+    if (right.schedArriveAtMs === cur.schedArriveAtMs && link === cur.deepLink) return;
+    right.deepLink = link;
     delete right.register;
     await startAndroidLiveFlightNotification(right as Parameters<typeof startAndroidLiveFlightNotification>[0]);
   } catch {

@@ -79,39 +79,74 @@ final class StayOddsWatchLink: NSObject, WCSessionDelegate {
     }
   }
 
-  /// N1/N6: small copies of the hotel photos for the Watch app and its complications (the Watch can't read the
-  /// iPhone's App Group). Each photo is sent once per change.
+  /// N303: which photos this Watch has. Kept in the folder iOS deletes with the Watch app, so a Watch app installed again
+  /// gets every photo again (the old list in UserDefaults said "sent" for ever).
+  private func sentPhotosFile(_ session: WCSession) -> URL? {
+    session.watchDirectoryURL?.appendingPathComponent("photos-sent-v2.plist")
+  }
+  private func sentPhotos(_ session: WCSession) -> [String: Double] {
+    sentPhotosFile(session).flatMap { NSDictionary(contentsOf: $0) as? [String: Double] } ?? [:]
+  }
+  private var pendingPhotos: (keys: [String], appGroup: String)?
+  private let photoQueue = DispatchQueue(label: "stayodds.watch.photos", qos: .utility)
+
+  /// N1/N6: copies of the hotel photos for the Watch app and its complications (the Watch can't read the iPhone's App
+  /// Group). Each photo is sent once per change. N303: the Watch app shows a photo over its whole upright screen (up to 422 x
+  /// 514 pixels), so it is the height that counts: 420 pixels on the long side (236 tall) came out blurred there. It stays
+  /// wide for the complications.
   func sendPhotos(keys: [String], appGroup: String) {
     guard WCSession.isSupported() else { return }
+    lock.lock(); pendingPhotos = (keys, appGroup); lock.unlock()
+    flushPhotos()
+  }
+
+  private func flushPhotos() {
     let session = WCSession.default
-    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
-          let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return }
+    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+    lock.lock(); let p = pendingPhotos; pendingPhotos = nil; lock.unlock()
+    guard let p, let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: p.appGroup) else { return }
     let dir = base.appendingPathComponent("widget-images", isDirectory: true)
-    let sentKey = "stayodds_watch_photos_sent_v1"
-    var sent = UserDefaults.standard.dictionary(forKey: sentKey) as? [String: Double] ?? [:]
-    for key in keys.prefix(30) {
-      let file = dir.appendingPathComponent("\(key).jpg")
-      guard let attrs = try? FileManager.default.attributesOfItem(atPath: file.path),
-            let modified = (attrs[.modificationDate] as? Date)?.timeIntervalSince1970 else { continue }
-      if sent[key] == modified { continue }
-      guard let img = UIImage(contentsOfFile: file.path) else { continue }
-      let maxSide: CGFloat = 420
-      let scale = min(1, maxSide / max(img.size.width, img.size.height))
-      let size = CGSize(width: max(1, img.size.width * scale), height: max(1, img.size.height * scale))
-      let format = UIGraphicsImageRendererFormat()
-      format.scale = 1
-      let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
-      guard let jpg = small.jpegData(compressionQuality: 0.8) else { continue }
-      let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("watch-\(key).jpg")
-      do {
-        try jpg.write(to: tmp, options: .atomic)
-        session.transferFile(tmp, metadata: ["stayodds_photo": key])
-        sent[key] = modified
-      } catch {
-        continue
+    photoQueue.async {
+      var sent = self.sentPhotos(session)
+      for key in p.keys.prefix(40) {
+        autoreleasepool {
+          let file = dir.appendingPathComponent("\(key).jpg")
+          // by its size, not its date: small photos are saved again at every sync, and went to the Watch again every time
+          guard let attrs = try? FileManager.default.attributesOfItem(atPath: file.path),
+                let bytes = (attrs[.size] as? NSNumber)?.doubleValue, sent[key] != bytes,
+                let img = UIImage(contentsOfFile: file.path), let jpg = Self.watchPhoto(img) else { return }
+          let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("watch-\(key).jpg")
+          guard (try? jpg.write(to: tmp, options: .atomic)) != nil else { return }
+          session.transferFile(tmp, metadata: ["stayodds_photo": key])
+          sent[key] = bytes
+        }
       }
+      if let f = self.sentPhotosFile(session) { (sent as NSDictionary).write(to: f, atomically: true) }
     }
-    UserDefaults.standard.set(sent, forKey: sentKey)
+  }
+
+  /// at most 560 pixels tall and 1000 wide (about 60 to 130 KB), never made bigger
+  static func watchPhoto(_ img: UIImage) -> Data? {
+    let s = img.size
+    guard s.width > 0, s.height > 0 else { return nil }
+    let k = min(1, 560 / s.height, 1000 / s.width)
+    let size = CGSize(width: max(1, (s.width * k).rounded()), height: max(1, (s.height * k).rounded()))
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = true
+    return UIGraphicsImageRenderer(size: size, format: format)
+      .image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+      .jpegData(compressionQuality: 0.8)
+  }
+
+  /// a photo that never arrived is sent again next time
+  func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+    guard error != nil, let key = fileTransfer.file.metadata?["stayodds_photo"] as? String else { return }
+    photoQueue.async {
+      var sent = self.sentPhotos(session)
+      sent.removeValue(forKey: key)
+      if let f = self.sentPhotosFile(session) { (sent as NSDictionary).write(to: f, atomically: true) }
+    }
   }
 
   /// N2: the Watch's flight timer was started. Apple only lets an app start a Live Activity while it's open, so:
@@ -127,6 +162,17 @@ final class StayOddsWatchLink: NSObject, WCSessionDelegate {
     if (message["stayodds_action"] as? String) == "delay" {
       if let data = try? JSONSerialization.data(withJSONObject: message), let s = String(data: data, encoding: .utf8) {
         UserDefaults.standard.set(s, forKey: "stayodds_watch_delay")
+      }
+      return
+    }
+    // N303: the Watch shows a hotel whose photo never reached it: that one is sent again
+    if (message["stayodds_action"] as? String) == "photo" {
+      if let key = message["key"] as? String {
+        photoQueue.async {
+          var sent = self.sentPhotos(.default)
+          if sent.removeValue(forKey: key) != nil, let f = self.sentPhotosFile(.default) { (sent as NSDictionary).write(to: f, atomically: true) }
+          self.sendPhotos(keys: [key], appGroup: "group.com.stayodds.app")
+        }
       }
       return
     }
@@ -146,9 +192,9 @@ final class StayOddsWatchLink: NSObject, WCSessionDelegate {
   }
 
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-    if activationState == .activated { flush() }
+    if activationState == .activated { flush(); flushPhotos() }
   }
-  func sessionWatchStateDidChange(_ session: WCSession) { flush() }
+  func sessionWatchStateDidChange(_ session: WCSession) { flush(); flushPhotos() }
   func sessionReachabilityDidChange(_ session: WCSession) { flush() }
   func sessionDidBecomeInactive(_ session: WCSession) {}
   func sessionDidDeactivate(_ session: WCSession) { session.activate() }
