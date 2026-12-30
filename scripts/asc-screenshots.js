@@ -83,6 +83,33 @@ async function writeTitles(app, file) {
     console.log(`title ${l.attributes.locale}: "${a.name}" / "${a.subtitle}" ${a.name === x.title && a.subtitle === x.subtitle ? 'ok' : 'DIFFERENT'}`);
   }
 }
+// The App Clip card's picture, the same in every language (cfg.clipImage: 1800 x 1200, a photo with no words and no app
+// screens, Apple's rule): the photo behind the header and search banners, so the listing is one design (Oliver, 30 Dec 2026).
+async function writeClipImage(v, file) {
+  const x = (await api('GET', `/v1/appStoreVersions/${v.id}/appClipDefaultExperience`)).data;
+  const buf = fs.readFileSync(file), md5 = crypto.createHash('md5').update(buf).digest('hex');
+  const locs = (await api('GET', `/v1/appClipDefaultExperiences/${x.id}/appClipDefaultExperienceLocalizations?limit=50`)).data;
+  if (!locs.length) throw new Error('the app clip card has no languages');
+  for (const l of locs) {
+    const old = (await api('GET', `/v1/appClipDefaultExperienceLocalizations/${l.id}/appClipHeaderImage`).catch(() => ({}))).data;
+    if (old?.attributes?.sourceFileChecksum === md5) { console.log('app clip picture already right', l.attributes.locale); continue; }
+    if (old) await api('DELETE', `/v1/appClipHeaderImages/${old.id}`);
+    const im = (await api('POST', '/v1/appClipHeaderImages', { data: { type: 'appClipHeaderImages', attributes: { fileName: path.basename(file), fileSize: buf.length }, relationships: { appClipDefaultExperienceLocalization: { data: { type: 'appClipDefaultExperienceLocalizations', id: l.id } } } } })).data;
+    for (const op of im.attributes.uploadOperations) {
+      const r = await fetch(op.url, { method: op.method, headers: Object.fromEntries((op.requestHeaders || []).map((h) => [h.name, h.value])), body: buf.subarray(op.offset, op.offset + op.length) });
+      if (!r.ok) throw new Error(`app clip picture part -> ${r.status}`);
+    }
+    await api('PATCH', `/v1/appClipHeaderImages/${im.id}`, { data: { type: 'appClipHeaderImages', id: im.id, attributes: { uploaded: true, sourceFileChecksum: md5 } } });
+    let st = '';
+    for (let i = 0; i < 30 && st !== 'COMPLETE'; i++) {
+      await new Promise((r) => setTimeout(r, 4000));
+      st = (await api('GET', `/v1/appClipHeaderImages/${im.id}`)).data.attributes.assetDeliveryState?.state;
+      if (st === 'FAILED') throw new Error('Apple refused the app clip picture');
+    }
+    if (st !== 'COMPLETE') throw new Error(`app clip picture still ${st}`);
+    console.log('app clip picture replaced', l.attributes.locale);
+  }
+}
 async function writeReview(v, file) {
   const d = (await api('GET', `/v1/appStoreVersions/${v.id}/appStoreReviewDetail`)).data;
   if (!d) throw new Error('no review contact on this version');
@@ -196,9 +223,9 @@ async function main() {
     }
     if (cfg.reviewNotes) await writeReview(v, cfg.reviewNotes);
     if (cfg.build) {
-      // wait up to 40 min for Apple to finish processing a build uploaded just before this run
+      // wait up to 2 hours for Apple (30 Dec 2026: 1.8.10 took over an hour) to finish processing a build uploaded just before this run
       let b;
-      for (let i = 0; i < 80 && !b; i++) {
+      for (let i = 0; i < 240 && !b; i++) {
         const builds = (await api('GET', `/v1/builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${cfg.version}&sort=-uploadedDate&limit=10`)).data;
         console.log('builds', builds.map((x) => `${x.attributes.version}:${x.attributes.processingState}`).join(', '));
         b = builds.find((x) => x.attributes.version === String(cfg.build) && x.attributes.processingState === 'VALID');
@@ -223,6 +250,7 @@ async function main() {
         await new Promise((r) => setTimeout(r, 10000));
       }
     }
+    if (cfg.clipImage) await writeClipImage(v, cfg.clipImage);
     if (cfg.submit) {
       const open = subs.find((x) => x.attributes.state === 'READY_FOR_REVIEW');  // reuse a draft left by a failed run
       const rs = open || (await api('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
