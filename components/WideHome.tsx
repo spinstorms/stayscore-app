@@ -31,7 +31,7 @@ import { useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
 import { aircraftName } from '../lib/aircraft';
 import { airportByCode, airportCountry } from '../lib/airports';
-import { airportTown } from '../lib/legSlots';
+import { airportTown, tripNameFor } from '../lib/legSlots';
 import { countryPhoto } from '../lib/countryPhotos';
 import { planePhotos } from '../lib/planePhotos';
 import { AirlineBadge } from './AirlineBadge';
@@ -234,7 +234,7 @@ export function NextFlightCard({ hotels, trips, onOpen, fill = false }: { hotels
           </Text>
           {trip ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', borderTopWidth: 1, borderTopColor: '#3A332D', marginTop: 12, paddingTop: 10 }}>
-              <FlightHotelLine dest={dest} trip={trip.name} />
+              <FlightHotelLine dest={dest} trip={tripNameFor(trip.name, next.leg, t('to'))} />
               <ShareFlightChip leg={next.leg} stayHotel={dest ?? null} demo={next.demo} />
             </View>
           ) : null}
@@ -596,7 +596,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         onOpen();
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${trip.name}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${dest ? `${dest.name}${computeStayOdds(dest).greatStayOdds != null ? `, ${computeStayOdds(dest).greatStayOdds}% StayOdds` : ''}` : ''}`}
+      accessibilityLabel={`${tripNameFor(trip.name, leg, t('to'))}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${dest ? `${dest.name}${computeStayOdds(dest).greatStayOdds != null ? `, ${computeStayOdds(dest).greatStayOdds}% StayOdds` : ''}` : ''}`}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
       style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, overflow: 'hidden', flex: fill ? 1 : undefined }}
     >
@@ -704,7 +704,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       </View>
       {/* row 3: the hotel it takes you to and its score, like the hotel line under the island, and Share (Oliver 11 Dec) */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <FlightHotelLine dest={dest} trip={trip.name} />
+        <FlightHotelLine dest={dest} trip={tripNameFor(trip.name, leg, t('to'))} />
         <ShareFlightChip leg={leg} stayHotel={dest ?? null} demo={demo} />
       </View>
     </PressableBounce>

@@ -1052,3 +1052,5 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-30T02:54Z iPhone Duo: the YouTube button moves onto the page beside Quick view on Home and Explore; with two live cards at the top it slid under the tab bar (Oliver)
 2026-12-30T02:58Z A flight added while the plane is over the sea shows its live landing time, not the timetable
 2026-12-30T02:59Z Flight board on an Android foldable stood like a tent: the title no longer covers the plane
+2026-12-30T03:10Z Flights and Compare on iPhone and iPad: the title is said once, and on the Duo the page starts higher
+2026-12-30T03:10Z The flight card names the flight's own route when its trip was named after another flight

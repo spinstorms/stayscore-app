@@ -9,7 +9,8 @@
  * A journey in the wrong place moves to the right one (joining a journey already there when they connect) and is never
  * dropped. Pure functions: no storage, so readTripMeta, the planner and the Add a flight sheet all share them.
  */
-import { airportByCode } from './airports';
+import { airportByCode, airportCodes } from './airports';
+import { flightTripName } from './flightTripName';
 import { addDaysIso, chainLegs, legFlights, type TransportLeg, type TripPlanMeta } from './tripExport';
 
 export type LatLng = { lat: number; lng: number };
@@ -136,3 +137,13 @@ export function airportTown(code?: string): string {
   if (multi) return name.slice(0, multi.length);
   return name.split(/\s+/)[0] || name;
 }
+
+let towns: Set<string> | null = null;
+/** what to write under a flight, when its trip was named after another one (lib/flightTripName.ts) */
+export const tripNameFor = (name: string, leg: { fromCode?: string; toCode?: string }, to: string): string =>
+  flightTripName(
+    name,
+    airportByCode(leg.fromCode) && airportByCode(leg.toCode) ? [airportTown(leg.fromCode), airportTown(leg.toCode)] : null,
+    (x) => (towns ??= new Set(airportCodes().map((c) => airportTown(c)))).has(x),
+    to,
+  );

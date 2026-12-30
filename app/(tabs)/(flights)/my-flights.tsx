@@ -3,9 +3,10 @@ import React from 'react';
 import FlightsScreen from '../../../components/FlightsScreen';
 import { lazyTab } from '../../../components/LazyTab';
 import { withRailShortcuts } from '../../../components/RailShortcuts';
-import { withSimple } from '../../../components/SimplePages';
+import { duoColumn, withSimple } from '../../../components/SimplePages';
 import { SimpleFlights } from '../../../components/SimplePagesMore';
 import { useTabFrame } from '../../../components/TabStack';
+import { useSafeAreaInsets } from '../../../lib/safeArea';
 import { useThemeColors } from '../../../lib/theme';
 
 const IOS = process.env.EXPO_OS === 'ios';
@@ -32,9 +33,10 @@ function MyFlights() {
 /** the full page lets its map run under the bar: Quick view takes the tab's own frame back */
 function QuickFlights() {
   const { options } = useTabFrame({ tone: 'sand' });
+  const insets = useSafeAreaInsets();
   return (
     <>
-      <Stack.Screen options={{ ...options, ...(IOS ? { scrollEdgeEffects: undefined } : null) }} />
+      <Stack.Screen options={{ ...options, ...(IOS ? { scrollEdgeEffects: undefined, title: '', headerTitle: '', headerTransparent: duoColumn(insets) } : null) }} />
       <SimpleFlights />
     </>
   );

@@ -211,6 +211,9 @@ export interface Airport {
   name: string;
 }
 
+/** every airport we know */
+export const airportCodes = (): string[] => Object.keys(A);
+
 export function airportByCode(code?: string | null): Airport | null {
   if (!code) return null;
   const c = code.trim().toUpperCase();

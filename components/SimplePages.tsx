@@ -120,10 +120,17 @@ export const asTop = (card: React.ReactElement<{ big?: boolean }>) => React.clon
 /** The question, the Watch button, whatever goes between, photos that fill the room, and the way to the full page. */
 /** a full page changes its tab's header (components/FullPage.tsx): these put it back */
 const TAB_HEADS: Partial<Record<SimplePageKey, string>> = { compare: 'Compare', flights: 'Flights', insights: 'Insights', explore: 'StayOdds' };
+/** the Duo keeps its clock and buttons down one side */
+export const duoColumn = (i: { left: number; right: number }) => i.left > 40 || i.right > 40;
 function TabHead({ page }: { page: SimplePageKey }) {
   const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const name = TAB_HEADS[page];
   if (!name) return null;
+  // iPhone and iPad: the page's own big words say it ("Your next flight"), so not "Flights" above them as well. On the Duo
+  // the buttons are in the side column, so the empty line goes too, as on Trips (30 Dec 2026)
+  if (Platform.OS === 'ios' && (page === 'flights' || page === 'compare'))
+    return <Stack.Screen options={{ title: '', headerTitle: '', headerTransparent: duoColumn(insets), ...noWatchHeader }} />;
   return (
     <Stack.Screen
       options={{
