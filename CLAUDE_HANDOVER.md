@@ -1,3 +1,10 @@
+**30 Dec 2026 07:02 (Mac Claude): ANDROID 1.8.10 (113) SENT TO GOOGLE IN PLACE OF 1.8.9; IPHONE STAYS ON 1.8.9 (112) WITH APPLE**
+
+- Why: in Android 1.8.9 the Trips, Explore and Compare buttons opened the Map (shared `map.tsx` route came first in each preloaded stack). Fixed by `unstable_settings.anchor` in each tab layout (997bba0d, guarded by `lib/__tests__/tabAnchor.test.ts`). Android only. Oliver, 30 Dec: "If you need a new build then build and submit".
+- Tested before sending: installed on three test phones (one wiped first), no internet so no update could hide a fault; every tab tapped on phone, open fold and closed fold, and folding with the app open; no crashes. TAP the tabs on every finished build, links alone missed this.
+- Wear OS 900108071 is in the same review, untouched. Nothing left unsent.
+- Numbers: Android is at 113, iOS at 112. Before the next iPhone build raise iOS with `build:version:set` so both match again. N332 (the iPad's bar at night) must be written before that build.
+
 **30 Dec 2026 02:50 (Mac Claude): 1.8.9 (112) IS WITH APPLE AND WITH GOOGLE**
 
 - iPhone 1.8.9 (112): Waiting for Review at Apple since about 02:45 (submission ce49e418), releases itself when approved. 1.8.7 is on sale. New: the redesigned Apple Watch app (fits at every text size and in bold), Flights in the bar with the map at the top, StandBy in colour. Oliver, 30 Dec: "I give you permission to send 1.88 with a new watch app".
