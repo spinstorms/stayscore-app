@@ -13,6 +13,7 @@ import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
+import { useDarkFoot } from '../lib/navButtons';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { visitFullPage } from '../lib/simpleHome';
@@ -790,6 +791,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   }, [mapFull]);
   const barStyle = isDark || mapAll ? 'light' : journalOn && !bookOff ? 'dark' : activeTrip && !underClock && !creamClock ? 'light' : 'dark';
   useScreenStatusBar(barStyle);
+  useDarkFoot(mapAll);
   // under the page's own buttons, which the Duo keeps down its side
   const clearTop = Math.max(insets.top, 12) + (process.env.EXPO_OS === 'ios' && Math.max(insets.left, insets.right) > 40 ? 8 : 54);
   // built when it is first wanted, then kept behind the other tabs so it never loads twice

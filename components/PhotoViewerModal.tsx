@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, Modal, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Image } from './SafeImage';
+import { useDarkFootInPopUp } from '../lib/navButtons';
 import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from '../lib/safeArea';
@@ -38,6 +39,7 @@ export function PhotoViewerModal({
 
   // iOS asks the page under the viewer for the clock's colour, so the page goes white while the black gallery is open
   useOverlayStatusBar(start != null, 'light');
+  useDarkFootInPopUp(start != null);
 
   const go = (k: number) => {
     const n = (k + photos.length) % photos.length;

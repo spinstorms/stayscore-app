@@ -5,6 +5,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
+import { useDarkFootInPopUp } from '../../lib/navButtons';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 
@@ -37,6 +38,7 @@ export function FullMap({ open, onClose, title, children }: { open: boolean; onC
 function Inside({ onClose, title, children }: { onClose: () => void; title?: string; children: (w: number, h: number) => React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const [box, setBox] = useState({ w: 0, h: 0 });
+  useDarkFootInPopUp(true, box.w);
   return (
     <View
       style={{ flex: 1, backgroundColor: '#000' }}

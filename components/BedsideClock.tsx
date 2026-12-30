@@ -1,3 +1,4 @@
+import { useDarkFootInPopUp } from '../lib/navButtons';
 import { Ionicons } from '../lib/SystemIcon';
 import { StatusBar } from 'expo-status-bar';
 import { showTemp } from '../lib/temperature';
@@ -54,6 +55,7 @@ export function BedsideClock(props: { hotel: Hotel; zone: string; checkoutTomorr
 function ClockFace({ hotel, zone, checkoutTomorrow, onClose, modeSwitch }: { hotel: Hotel; zone: string; checkoutTomorrow?: string | null; onClose: () => void; modeSwitch?: boolean }) {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
+  useDarkFootInPopUp(true, win.width);
   const [now, setNow] = useState(new Date());
   const [tm, setTm] = useState<Tomorrow | null>(null);
   // 1.3.6: a clock that stays on all night, dimmed low so it doesn't light up the room (put back on close)

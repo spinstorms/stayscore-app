@@ -37,6 +37,7 @@ import { BRAND } from '../../../lib/brand';
 import { resolveHotelPhotoSource } from '../../../lib/bundledMedia';
 import { ScorePlate } from '../../../components/GapChip';
 import { facePhoto } from '../../../lib/photoSharp';
+import { useDarkFoot } from '../../../lib/navButtons';
 import { useScreenStatusBar } from '../../../lib/useScreenStatusBar';
 import {
   getBestMonths,
@@ -267,6 +268,7 @@ function CompareScreen() {
   const phoneTop = !mapWide;
   const tabTop = IOS ? Math.max(pageInsets.top, 12) + (rail.right > 40 ? 8 : 56) : pageInsets.top + 10;
   useScreenStatusBar(isDark || (mapPage && !mapWide) ? 'light' : 'dark');
+  useDarkFoot(mapPage && !mapWide);
   // new hotels picked: clear the old insights
   useEffect(() => setGenInsights(null), [hotelA?.id, hotelB?.id, hotelC?.id]);
 

@@ -21,6 +21,7 @@ import type { MapBounds, MapCameraState, MapPlace, MapStyleMode, NativeHotelMapH
 import { mx, my } from './types';
 import type { NearPlace } from '../../lib/aroundYou';
 import { directionsToPlace } from '../../lib/directionsSheet';
+import { useDarkFoot } from '../../lib/navButtons';
 import { useScreenStatusBar } from '../../lib/useScreenStatusBar';
 import { RailShortcuts } from '../RailShortcuts';
 import { ShortlistModal } from '../ShortlistModal';
@@ -354,6 +355,7 @@ function WorldMap() {
   // the laptop pose has the page's cream behind the clock, not the map
   const barStyle: 'light' | 'dark' = isTabletop && Math.min(winW, winH) >= 560 ? (uiDarkForBar ? 'light' : 'dark') : mapStyle === 'standard' && !uiDarkForBar ? 'dark' : 'light';
   useScreenStatusBar(barStyle);
+  useDarkFoot(barStyle === 'light' && !uiDarkForBar, winW);
   // Android keeps every tab mounted and the last <StatusBar> mounted wins, so the map's white clock stayed on Compare
   // and Hub (white on cream, Material 3 audit 21 Dec). Only the focused map sets it.
   const mapFocused = useIsFocused();

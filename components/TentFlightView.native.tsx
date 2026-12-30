@@ -8,6 +8,7 @@ import { isLive, LiveDot } from './flights/LivePanel';
 import { WayLeft } from './flights/MapPlanePanel';
 import Rolls from './flights/Rolls';
 import { planeLastHeard, useLivePlane, usePlanePosition } from '../lib/planePosition';
+import { useDarkFootOver } from '../lib/navButtons';
 import { useBoardStatusBar } from '../lib/useScreenStatusBar';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
 import { fmtNum } from '../lib/format';
@@ -812,6 +813,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   // (Oliver, 29 Dec 2026: "that should be the other side of the screen")
   const toolsOver = toolsLeft - insets.left > 40;
   useBoardStatusBar('light');
+  useDarkFootOver();
   const win = useWindowDimensions();
   // the board stays on for the flight, like a seat-back screen, instead of locking with Auto-Lock. Keeping the screen on
   // drains the battery (Oliver 13 Dec), so every 45 minutes a card asks; with no answer in 2 minutes the screen goes
@@ -1815,6 +1817,7 @@ function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atH
   // (Oliver, 29 Dec 2026: "that should be the other side of the screen")
   const toolsOver = toolsLeft - insets.left > 40;
   useBoardStatusBar('light');
+  useDarkFootOver();
   const win = useWindowDimensions();
   const [mapSize, setMapSize] = useState({ w: 0, h: 0 });
   const [bandH, setBandH] = useState(0);

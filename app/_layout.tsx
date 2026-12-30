@@ -25,6 +25,7 @@ import { StayOddsSplashOverlay } from '../components/StayOddsSplashOverlay';
 import { SupportHost } from '../components/SupportModals';
 import { DirectionsHost } from '../components/DirectionsSheet';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
+import { useNavButtonsLook } from '../lib/navButtons';
 import { useStatusBarLook } from '../lib/useScreenStatusBar';
 import { restoreAppearance } from '../lib/appearance';
 import { noteAppOpened } from '../lib/storeReview';
@@ -159,6 +160,7 @@ function RootStack() {
   const { colors, isDark } = useThemeColors();
   // the clock and Wi-Fi follow StayOdds' own look on every page (lib/useScreenStatusBar.ts)
   const statusBarStyle = useStatusBarLook(isDark);
+  useNavButtonsLook(isDark);
   // Android draws edge to edge: keep pushed screens (hotel pages, award lists) above the navigation bar
   const bottomPad = process.env.EXPO_OS === 'android' ? { paddingBottom: insets.bottom } : null;
 

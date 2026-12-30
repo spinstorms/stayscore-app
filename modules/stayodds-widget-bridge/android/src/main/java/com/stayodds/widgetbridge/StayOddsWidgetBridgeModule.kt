@@ -20,8 +20,11 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Handler
 import android.os.Looper
+import android.view.WindowInsetsController
+import android.view.inspector.WindowInspector
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.play.core.review.ReviewManagerFactory
 import expo.modules.kotlin.Promise
 import com.google.mlkit.vision.common.InputImage
@@ -347,6 +350,32 @@ class StayOddsWidgetBridgeModule : Module() {
       } catch (_: Throwable) {
         false
       }
+    }
+
+    // N333: Android's own back, home and recent buttons, white over a map or dark picture and dark again after (lib/navButtons.ts)
+    Function("navButtonsWhite") { white: Boolean ->
+      val activity = appContext.currentActivity
+      activity?.runOnUiThread {
+        try {
+          val window = activity.window
+          WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightNavigationBars = !white
+        } catch (_: Throwable) {}
+      }
+      Unit
+    }
+    // a full-screen pop-up is a window of its own, over the app's: the newest one that fills the screen
+    Function("navButtonsWhiteOnTop") {
+      val activity = appContext.currentActivity
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) activity?.runOnUiThread {
+        try {
+          val own = activity.window.decorView
+          WindowInspector.getGlobalWindowViews()
+            .lastOrNull { it !== own && it.isShown && it.width >= own.width && it.height >= own.height * 0.8 }
+            ?.windowInsetsController
+            ?.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
+        } catch (_: Throwable) {}
+      }
+      Unit
     }
 
     // 1.3.0+: cacheWidgetImages also takes file:// photos from the app's own bundle

@@ -89,6 +89,7 @@ import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { tripStartDate, tripStopDates } from '../lib/packing';
 import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
 import { useStayOdds } from '../lib/store';
+import { useDarkFoot } from '../lib/navButtons';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from 'expo-router';
@@ -3453,6 +3454,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const pageLight = layer || phoneMap || isDark || (wide && IOS && insets.right > 40);
   // the clock, signal and battery: white over the night map and at night, dark on the cream page
   useScreenStatusBar(pageLight ? 'light' : 'dark');
+  useDarkFoot(layer || phoneMap);
   const canBack = layer && cardOpen && tapped && !duoRail;
   useEffect(() => {
     if (Platform.OS !== 'android' || !pageFocused || !cardOpen || !tapped) return;

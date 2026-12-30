@@ -19,6 +19,7 @@ import { HEAVY, STRONG } from '../../lib/theme';
 import { usesFahrenheit, useTempUnit } from '../../lib/temperature';
 import { brandLogoSource } from '../../lib/widgetSync';
 import { BrandPlate } from '../BrandPlate';
+import { useDarkFoot } from '../../lib/navButtons';
 import { useScreenStatusBar } from '../../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
@@ -312,6 +313,7 @@ export default function TripWeatherScreen() {
   }, [stops, details]);
   // the sky is dark enough everywhere for white status bar text
   useScreenStatusBar('light');
+  useDarkFoot(true);
 
   useEffect(() => {
     let live = true;
