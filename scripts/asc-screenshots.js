@@ -96,6 +96,15 @@ async function main() {
   const vers = (await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).data;
   for (const v of vers) console.log('version', v.attributes.versionString, v.attributes.appStoreState || v.attributes.appVersionState, v.id);
 
+  if (cfg.mode === 'uploads') {
+    // read-only: what Apple says about the newest uploads (still working, failed and why), before a build is listed at all
+    const ups = (await api('GET', `/v1/apps/${app.id}/buildUploads?sort=-uploadedDate&limit=5`)).data;
+    for (const u of ups) console.log('== upload', JSON.stringify(u.attributes));
+    const bs = (await api('GET', `/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=5`)).data;
+    for (const b of bs) console.log('== build', b.attributes.version, b.attributes.processingState, b.attributes.uploadedDate);
+    return;
+  }
+
   if (cfg.mode === 'status') {
     // read-only: the app name/subtitle, and each of the newest versions' build, text and screenshots
     const infos = (await api('GET', `/v1/apps/${app.id}/appInfos`)).data;
