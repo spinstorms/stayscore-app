@@ -200,11 +200,13 @@ export default function SettingsScreen() {
         <View style={{ flexDirection: 'row', gap: 10 }} accessibilityRole="radiogroup">
           {DAYS.map((o) => (
             <PressableBounce key={o.k} scaleTo={0.96} wrapStyle={{ flex: 1 }} onPress={() => { lightImpact(); if (!o.on) setAppearance(o.k); }} accessibilityRole="radio" accessibilityState={{ checked: o.on }} accessibilityLabel={o.label} style={{ gap: 8 }}>
-              <View style={[st.look, { borderColor: o.on ? ORANGE : 'transparent' }]}>
+              <View style={st.look}>
                 <Image source={LOOK_PHOTO} style={StyleSheet.absoluteFill} contentFit="cover" />
                 {o.k === 'light' ? null : <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(6,14,40,0.74)' }, o.k === 'system' ? { left: '50%' } : null]} />}
                 {o.k === 'light' ? null : <Ionicons name="moon" size={20} color="#FFFFFF" style={{ position: 'absolute', top: 10, right: 10 }} />}
                 {o.k === 'dark' ? null : <Ionicons name="sunny" size={22} color="#FFFFFF" style={{ position: 'absolute', top: 10, left: 10 }} />}
+                {/* over the photo: a clear border on the others cut their corners straight and set them in from the edge */}
+                {o.on ? <View style={[StyleSheet.absoluteFill, { borderRadius: 20, borderWidth: 3, borderColor: ORANGE }]} /> : null}
               </View>
               <Text style={{ textAlign: 'center', fontSize: 16, fontWeight: o.on ? '800' : '600', color: c.label }} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit>{o.label}</Text>
             </PressableBounce>
@@ -437,7 +439,7 @@ export default function SettingsScreen() {
 }
 
 const st = StyleSheet.create({
-  look: { height: 104, borderRadius: 20, overflow: 'hidden', borderWidth: 3 },
+  look: { height: 104, borderRadius: 20, overflow: 'hidden' },
   foot: { textAlign: 'center', fontSize: 13 },
 });
 

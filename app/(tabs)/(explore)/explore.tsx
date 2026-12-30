@@ -48,7 +48,6 @@ import type { Hotel } from '../../../lib/types';
 import { suggestSearches } from '../../../lib/searchSuggest';
 import { SearchSuggestions } from '../../../components/SearchSuggestions';
 import { AskStayOdds } from '../../../components/AskStayOdds';
-import { useOnDeviceAI } from '../../../lib/onDeviceAI';
 import { dkTone } from '../../../lib/appearance';
 import { clearDatePrices, PRICE_LIMIT, priceable, priceHotels, setMaxPerNight, setPriceDates, shortMoney, underCap, useDatePrices, datesShort } from '../../../lib/datePrices';
 import { shortDate } from '../../../lib/dates';
@@ -234,14 +233,14 @@ function StayOddsHomeScreen() {
   useEffect(() => () => {
     if (blurTimer.current) clearTimeout(blurTimer.current);
   }, []);
-  // Ask StayOdds (on-device AI): a sentence in the search box becomes a ranked list of real StayOdds hotels
-  const ai = useOnDeviceAI();
+  // Ask StayOdds: a sentence in the search box becomes a ranked list of real StayOdds hotels. On every phone: with no AI of
+  // its own the plain-words rules answer (most Android phones found nothing for "quiet beach hotel in the maldives", 30 Dec 2026)
   const [askOpen, setAskOpen] = useState(false);
-  const askable = ai.available && search.trim().split(/\s+/).length >= 3;
+  const askable = search.trim().split(/\s+/).length >= 3;
   // Siri "Ask StayOdds" (N70) opens stayodds://explore?q=…&ask=1
   useEffect(() => {
-    if (params.ask === '1' && typeof params.q === 'string' && params.q.trim() && ai.available) setAskOpen(true);
-  }, [params.ask, params.q, ai.available]);
+    if (params.ask === '1' && typeof params.q === 'string' && params.q.trim()) setAskOpen(true);
+  }, [params.ask, params.q]);
   const [requestOpen, setRequestOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sharedShortlistToast, setSharedShortlistToast] = useState(false);

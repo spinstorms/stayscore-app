@@ -210,3 +210,16 @@ test('adults only never means a hotel families love', () => {
     for (const h of ask(q).list) assert.ok(!rules.unpackFacts(saved.facts[h.id]).likes.family, `${q}: ${h.name}`);
   }
 });
+
+test('hotels you filmed or stayed in are only ever our own stays', () => {
+  const { weStayed } = load('scoreLogo');
+  for (const q of ['hotels you filmed in bali', 'hotels you have stayed in', 'where in indonesia have you filmed']) {
+    const { list, names } = ask(q);
+    assert.ok(list.length, q);
+    assert.ok(list.every((h) => weStayed(h)), `${q}: ${names}`);
+  }
+  // nowhere we have been: better no answer than hotels we never went to
+  assert.equal(ask('hotels you filmed in mexico').list.length, 0);
+  // a question without those words changes nothing
+  assert.ok(ask('quiet beach hotel in bali').list.some((h) => !weStayed(h)));
+});

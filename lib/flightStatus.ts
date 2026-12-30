@@ -385,12 +385,17 @@ export function cachedLiveFlight(carrier?: string, date?: string, ends?: string)
 }
 
 export function useLiveFlight(carrier?: string, date?: string, depart?: Date, arrive?: Date, ends?: string): LiveFlight | null {
-  const [live, setLive] = useState<LiveFlight | null>(null);
+  // the answer already saved on the phone shows at once, while a newer one is asked for: a page opened on slow Wi-Fi said
+  // "Landed 06:15" from the timetable while another said 05:56 (30 Dec 2026). Kept with its flight, so a page that moves on
+  // to another flight never shows the last one's times
+  const key = `${carrier ?? ''}|${date ?? ''}|${ends ?? ''}`;
+  const [got, setGot] = useState(() => ({ key, live: cachedLiveFlight(carrier, date, ends) }));
   const t = depart?.getTime();
   const ta = arrive?.getTime();
   useEffect(() => {
     let on = true;
-    const run = () => fetchLiveFlight(carrier, date, t ? new Date(t) : undefined, ta ? new Date(ta) : undefined, false, ends).then((d) => on && setLive(d));
+    Promise.all([load(), loadManual()]).then(() => on && setGot((o) => (o.key === key && o.live ? o : { key, live: cachedLiveFlight(carrier, date, ends) }))).catch(() => undefined);
+    const run = () => fetchLiveFlight(carrier, date, t ? new Date(t) : undefined, ta ? new Date(ta) : undefined, false, ends).then((d) => on && setGot({ key, live: d }));
     run();
     // re-check every 10 min while the screen is open (the cache means this only calls out when a window opens),
     // and at once when the traveller enters a delay
@@ -406,8 +411,8 @@ export function useLiveFlight(carrier?: string, date?: string, depart?: Date, ar
       manualListeners.delete(run);
       sub.remove();
     };
-  }, [carrier, date, t, ta, ends]);
-  return live;
+  }, [carrier, date, t, ta, ends, key]);
+  return got.key === key ? got.live : cachedLiveFlight(carrier, date, ends);
 }
 
 const hhmm = (s: string | null) => (s && s.length >= 16 ? s.slice(11, 16) : null);

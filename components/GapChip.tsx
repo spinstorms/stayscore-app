@@ -57,7 +57,7 @@ export function GapChip({ hotel, small, wrap }: { hotel: Hotel; small?: boolean;
 }
 
 /** "Guests agree" or "Guests −6": the StayOdds verdict in two words, in its own colour. Goes wherever the % goes. */
-const shortGap = (g: GapInfo) => (g.tone === 'eq' ? t('Guests agree') : `${t('Guests')} ${g.guestsMinus > 0 ? '+' : '−'}${Math.abs(Math.round(g.guestsMinus))}`);
+export const shortGap = (g: GapInfo) => (g.tone === 'eq' ? t('Guests agree') : `${t('Guests')} ${g.guestsMinus > 0 ? '+' : '−'}${Math.abs(Math.round(g.guestsMinus))}`);
 
 export function GapTag({ hotel, size = 13 }: { hotel: Hotel; size?: number }) {
   const g = gapInfo(hotel);

@@ -19,6 +19,7 @@ import { Platform } from 'react-native';
 import { getLanguage, LANGUAGES, t } from './i18n';
 import { getBestMonths, getGuestProfile, getPartnerPrograms, getRoomTipInfo } from './insights';
 import { loadGuestRanks, ordinal } from './ranks';
+import { weStayed } from './scoreLogo';
 import { computeStayOdds } from './scoring';
 import type { Hotel } from './types';
 
@@ -564,7 +565,7 @@ export function applyFilters(hotels: Hotel[], f: AskFilters, limit = 8, part = f
       if (country && !norm(`${h.country} ${h.location}`).includes(country)) return null;
       if (f.countries?.length && !f.countries.some((c) => norm(h.country).includes(norm(c)))) return null;
       if (brand && !norm(`${h.brand} ${h.name}`).includes(brand)) return null;
-      if (f.firstHandOnly && !o.firstHand) return null;
+      if (f.firstHandOnly && !weStayed(h)) return null;
       if (f.guestsAboveCritics && !(o.guest100 != null && o.critic100 != null && o.guest100 > o.critic100)) return null;
       if (f.aurora === 'north' && !(typeof h.lat === 'number' && h.lat >= AURORA_LAT)) return null;
       if (f.aurora === 'south' && !(typeof h.lat === 'number' && h.lat <= -42)) return null;
@@ -753,8 +754,11 @@ const FOLLOW_UP = / (more|other|others|another|else|next|similar|alternatives?|c
 const MORE = / (more|other|others|another|else|next|alternatives?) /;
 
 /** Hard rules read from the request's own words (any step keeps them). */
-function askMust(q: string): Pick<AskFilters, 'beach' | 'ski' | 'month' | 'aurora'> {
-  const out: Pick<AskFilters, 'beach' | 'ski' | 'month' | 'aurora'> = {};
+const OURS_QUERY = / (?:filmed|(?:you|stayodds)(?: have| ve)?(?: actually)? (?:stayed|visited|been to|reviewed)|your own (?:stays?|hotels?)|first.?hand) /;
+function askMust(q: string): Pick<AskFilters, 'beach' | 'ski' | 'month' | 'aurora' | 'firstHandOnly'> {
+  const out: Pick<AskFilters, 'beach' | 'ski' | 'month' | 'aurora' | 'firstHandOnly'> = {};
+  // "hotels you filmed in the Maldives" listed hotels we never went to, on every phone with no AI (30 Dec 2026)
+  if (OURS_QUERY.test(q)) out.firstHandOnly = true;
   if (BEACH_QUERY.test(q)) out.beach = true;
   if (SOUTH_AURORA_QUERY.test(q)) out.aurora = 'south';
   else if (AURORA_QUERY.test(q)) out.aurora = 'north';

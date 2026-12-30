@@ -10,6 +10,7 @@ import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
+import { gapInfo, shortGap } from './GapChip';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
@@ -22,10 +23,11 @@ export function HotelPhotoCard({ h, width, ratio, onPress, note }: { h: Hotel; w
   const { colors } = useThemeColors();
   const o = computeStayOdds(h);
   const odds = o.greatStayOdds ?? h.verifiedGuest?.licensed?.normalized100 ?? 0;
-  const gapDelta = o.opinionGap.delta100;
+  // in the same words as every other card ("-6 Gap" said nothing, 30 Dec 2026)
+  const gap = gapInfo(h);
   const extras = [
     `☀ ${monthsLabel(getBestMonths(h).shortLabel)}`,
-    gapDelta != null && Math.abs(gapDelta) > 3 ? (gapDelta < 0 ? t('+{0} Guests', { 0: Math.abs(gapDelta) }) : t('-{0} Gap', { 0: gapDelta })) : null,
+    gap && gap.tone !== 'eq' ? shortGap(gap) : null,
     weStayed(h) ? `▶ ${t('Filmed stay')}` : null,
   ].filter(Boolean) as string[];
   return (
