@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useNavigation } from 'expo-router';
 import { FullMap, MapSizeButton } from './map/FullMap';
 import { ScorePlate } from './GapChip';
 import { CompareActions, type CompareAction } from './CompareActions';
@@ -150,6 +150,9 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onOpen, onChange, 
   // phones: the box is open on the distances
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
+  // small again once another tab is opened: Compare came back as a bare map, with no hotels on it. A hotel opened from it keeps it.
+  const navigation = useNavigation();
+  useEffect(() => navigation.getParent()?.addListener('blur' as never, (() => setFull(false)) as never), [navigation]);
   const [boxH, setBoxH] = useState(0);
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
   const placed = useMemo(() => hotels.filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng) && (h.lat || h.lng)), [hotels]);

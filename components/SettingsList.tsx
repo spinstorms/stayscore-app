@@ -95,6 +95,8 @@ export function SettingsItem(p: ItemProps) {
     <Pressable
       onPress={p.onPress}
       disabled={!p.onPress}
+      // a row that only holds a switch lets a screen reader reach the switch itself
+      accessible={Boolean(p.onPress)}
       accessibilityRole={p.onPress ? 'button' : undefined}
       accessibilityState={p.option ? { selected: !!p.checked } : undefined}
       accessibilityLabel={p.value ? `${p.title}, ${p.value}` : p.title}
