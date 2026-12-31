@@ -18,7 +18,7 @@ import ApplePinMap from './map/ApplePinMap';
  * open up with a globe with all of the places that you've flown to ... that should be a live map"). Satellite
  * globe, one line per route, a code on each airport. Follows the year picked in the Passport.
  */
-export default function PassportGlobe({ flights, dark, height, edge, covered = 0, beside = 0, onNear, onTap }: { /** a tap on the empty map */ onTap?: () => void; /** true while the map is flown in to one country */ onNear?: (near: boolean) => void; flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; /** Android: how much of the bottom a card hides, so the map centres above it */ covered?: number; /** Android, open screens: how much of the left a list hides */ beside?: number }) {
+export default function PassportGlobe({ flights, dark, height, edge, covered = 0, beside = 0, onNear, onTap, onFreeCorner }: { /** which top corner has no flag in it, for the full-screen button */ onFreeCorner?: (side: 'left' | 'right') => void; /** a tap on the empty map */ onTap?: () => void; /** true while the map is flown in to one country */ onNear?: (near: boolean) => void; flights: FlightItem[]; dark: boolean; height?: number; edge?: boolean; /** Android: how much of the bottom a card hides, so the map centres above it */ covered?: number; /** Android, open screens: how much of the left a list hides */ beside?: number }) {
   const [landscape, setLandscape] = useState<boolean | null>(null);
   const { width: winW, height: winH } = useWindowDimensions();
   const { lines, airports, cam } = useMemo(() => {
@@ -191,6 +191,21 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
   const flagMarkers = flagged
     .filter((c) => tagIcons[`pp:fl:${c.iso}`])
     .map((c) => { const ic = tagIcons[`pp:fl:${c.iso}`]; return { id: `pp:fl:${c.iso}`, coordinates: { latitude: c.lat, longitude: c.lng }, title: countryName(c.iso), icon: ic.ref, anchor: ic.anchor, showCallout: false }; });
+  // the full-screen button stood on the United States' flag: it takes the top corner with no flag in it
+  const freeCorner = useMemo(() => {
+    const R = Math.PI / 180;
+    const { latitude: la, longitude: lo } = cam.coordinates;
+    const taken = { left: 0, right: 0 };
+    for (const c of flagged) {
+      const d = (c.lng - lo) * R;
+      if (Math.sin(la * R) * Math.sin(c.lat * R) + Math.cos(la * R) * Math.cos(c.lat * R) * Math.cos(d) < 0) continue; // round the back
+      const x = Math.cos(c.lat * R) * Math.sin(d);
+      const y = Math.cos(la * R) * Math.sin(c.lat * R) - Math.sin(la * R) * Math.cos(c.lat * R) * Math.cos(d);
+      if (y > 0.1 && Math.abs(x) > 0.25) taken[x > 0 ? 'right' : 'left'] = Math.max(taken[x > 0 ? 'right' : 'left'], Math.abs(x) + y);
+    }
+    return taken.right > 0 && taken.left < taken.right ? 'left' : 'right';
+  }, [flagged, cam]);
+  useEffect(() => { onFreeCorner?.(freeCorner); }, [freeCorner, onFreeCorner]);
   // tap a flag and the globe flies in to that country, tap it again and it flies back out (Oliver, 27 Dec 2026)
   const map = useRef<{ setCameraPosition: (c: object) => Promise<void> } | null>(null);
   const near = useRef<string | null>(null);

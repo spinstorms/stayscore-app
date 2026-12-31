@@ -2752,6 +2752,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // the Map tab: every route, or the one you chose; and only one year of them when the Passport sent you
   const [allRoutes, setAllRoutes] = useState(true);
   const [mapYear, setMapYear] = useState<number | null>(null);
+  const [globeCorner, setGlobeCorner] = useState<'left' | 'right'>('right');
   // the card only shows once you tap a flight, then slides away again (Oliver 14 Dec)
   const [cardOpen, setCardOpen] = useState(false);
   // the card and its map stay up until the card has slid away
@@ -3229,8 +3230,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       accessibilityLabel={t('See it on the map')}
       style={{ borderRadius: 26, overflow: 'hidden' }}
     >
-      <View pointerEvents="none"><PassportGlobe flights={yearList} dark={p.dark} height={Math.round(Math.min(340, Math.max(230, rightW * 0.66)))} /></View>
-      <View pointerEvents="none" style={{ position: 'absolute', right: 12, top: 12 }}><MapSizeButton onPress={() => undefined} /></View>
+      <View pointerEvents="none"><PassportGlobe flights={yearList} dark={p.dark} height={Math.round(Math.min(340, Math.max(230, rightW * 0.66)))} onFreeCorner={setGlobeCorner} /></View>
+      <View pointerEvents="none" style={{ position: 'absolute', [globeCorner]: 12, top: 12 }}><MapSizeButton onPress={() => undefined} /></View>
     </PressableBounce>
   );
 
