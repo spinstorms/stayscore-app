@@ -3,7 +3,6 @@ package com.stayodds.app.wear
 import android.content.Context
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders.argb
-import androidx.wear.protolayout.DimensionBuilders.degrees
 import androidx.wear.protolayout.DimensionBuilders.dp
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.DimensionBuilders.sp
@@ -13,10 +12,6 @@ import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
 import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.ResourceBuilders
 import androidx.wear.protolayout.TimelineBuilders
-import androidx.wear.protolayout.TypeBuilders
-import androidx.wear.protolayout.expression.DynamicBuilders.DynamicInstant
-import androidx.wear.protolayout.expression.DynamicBuilders.DynamicInt32
-import androidx.wear.protolayout.expression.DynamicBuilders.DynamicString
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
@@ -24,70 +19,79 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
 /**
- * Tiles: Wear's version of the Apple Watch Smart Stack widgets. Each sits on the hotel's (or destination's) own photo,
- * cropped square to 256 x 256 and darkened top and bottom so the text reads (ComplicationBackdrop), with a ring round the
- * edge where the Apple Watch shows a gauge. With no photo, the dark StayOdds card. A tap opens the matching page.
+ * Tiles: Wear's version of the Apple Watch Smart Stack widgets, in the watch app's own look (Oliver, 31 Dec 2026): the hotel's or
+ * destination's photo over the whole round screen with the words at its foot, or one full-screen colour (Sign.kt). With no photo,
+ * black. A tap opens the matching page.
  *
- * The photo goes to the tile as JPEG bytes (about 15 KB), well inside the tile renderer's resource limits; logos are
- * the bundled 48 px drawables, referenced by resource id.
+ * Google's checklist says a tile's background is black (WO-V13); Oliver chose the full photo, as other apps' tiles have it. To go
+ * back, let [ground] answer BLACK: every sign stands on black as it is.
+ *
+ * The photo goes to the tile as JPEG bytes (about 60 KB), well inside the tile renderer's limits; logos are the bundled 48 px
+ * drawables, referenced by resource id.
  */
-data class TileFace(
-    val kicker: String,
-    val kickerColor: Long = APRICOT,
-    val title: String,
-    val titleSize: Float = 19f,
-    val big: String? = null,
-    val bigColor: Long = 0xFFFFFFFFL,
-    val sub: String? = null,
-    val foot: String? = null,
-    val chips: List<Pair<String, String>> = emptyList(),
-    val days: List<Triple<String, Int, String>> = emptyList(),
-    val pic: Pic? = null,
-    val ring: Float? = null,
-    val ringColor: Long = CORAL,
-    val icon: Int? = null,
-    val logoKey: String? = null,
+class TileFace(
     val page: String,
     val description: String,
+    /** what to say, the fullest first: the first that stands whole inside the circle is drawn */
+    val recipes: List<List<Part>>,
+    val ground: Ground = Ground.BLACK,
+    val pic: Pic? = null,
+    val icon: Int? = null,
+    val logoKey: String? = null,
+    val days: List<Int> = emptyList(),
     val freshMs: Long = 30 * 60_000L,
-    /** the taxi card: black on white, with the photo as a band at the top */
-    val light: Boolean = false,
-    /** `big` counts up from this moment */
-    val ticking: Long? = null,
     /** the comparison map: its finished picture fills the tile, the words sit at its foot */
     val map: Compare? = null,
-    /** a widget the person made: its own column of words (MyWidget.kt) */
-    val made: MyFace? = null,
+    val apart: String? = null,
 )
 
 /** Wear OS's largest text setting */
 private const val MAX_FONT = 1.24f
 
+/** the width inside the round screen this far above or below its middle */
+fun chord(radius: Float, away: Float): Float = if (away >= radius) 0f else 2 * kotlin.math.sqrt(radius * radius - away * away)
+/** how tall a line really stands, as a share of its text size: Arabic, Farsi and Thai letters stand taller than ours */
+fun rise(s: String, pen: android.graphics.Paint): Float = maxOf(1.22f, android.text.StaticLayout.Builder.obtain(s, 0, s.length, android.text.TextPaint(pen), 100_000)
+    .setIncludePad(false).setUseLineSpacingFromFallbacks(true).build().height / pen.textSize)
+/** the widest word: no word is ever broken in two, so it must fit a row by itself */
+fun longest(words: List<String>, width: (String) -> Float): Float = words.maxOfOrNull { width(it.trim()) } ?: 0f
+
+/** leaves out what there is nothing of */
+fun recipe(vararg p: Part?): List<Part> = p.filterNotNull()
+fun say(s: String?, size: Float, rows: Int = 2, color: Long = INK, min: Float = 12f): Part? =
+    s?.takeIf { it.isNotBlank() }?.let { Say((1..rows).map { n -> s to n }, size, min, color) }
+fun name(s: String, shorter: Boolean = false, size: Float = 18f): Part = Say(nameWords(s, shorter), size, 13f)
+
+/** nothing to show yet: as the app's own empty pages */
+fun emptyFace(page: String, title: String, sub: String?, icon: Int, description: String = title): TileFace {
+    val mark = Beside(listOf(listOf(Mark("icon", 30f, 30f, APRICOT))))
+    return TileFace(page, description, listOf(recipe(mark, say(title, 20f, 3), say(sub, 14f, 4, 0xFFF5F2ECL)), recipe(say(title, 20f, 3), say(sub, 14f, 4, 0xFFF5F2ECL)), recipe(say(title, 20f, 3))), icon = icon)
+}
+
 abstract class StayTile : TileService() {
     abstract fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace
-    /** how sharp the photo is sent to the tile */
-    protected open val photoSide get() = PhotoStore.TILE_SIDE
-    /** a tile that lays out its own words; null for the usual column */
-    protected open fun column(f: TileFace, screenDp: Float, fontScale: Float): LayoutElement? = null
 
-    private fun current(): TileFace {
-        val snap = SnapshotStore.load(this)
-        return face(this, snap, System.currentTimeMillis())
-    }
+    private fun current(): TileFace = face(this, SnapshotStore.load(this), System.currentTimeMillis())
 
-    private fun version(f: TileFace): String =
-        listOf(PhotoStore.version(this, f.pic), f.logoKey ?: "", f.icon?.toString() ?: "", f.days.joinToString { it.second.toString() }, f.light.toString(), f.map?.let { CompareMap.version(this, it) } ?: "").joinToString("|").hashCode().toString()
+    /** what the words stand on: with no photo to show, black */
+    private fun ground(f: TileFace) = if (f.ground == Ground.PHOTO && PhotoStore.bitmap(this, f.pic, PhotoStore.FULL_AREA) == null) Ground.BLACK else f.ground
+    /** the words are always sized for the largest text setting too, because a tile already drawn is not asked for again when the text
+     *  size changes */
+    private fun drawn(f: TileFace, screenDp: Float): Drawn = SignFit(screenDp, maxOf(resources.configuration.fontScale, MAX_FONT), ground(f)).find(f.recipes, this)
+    private fun screen(dc: androidx.wear.protolayout.DeviceParametersBuilders.DeviceParameters): Float = (dc.screenHeightDp.takeIf { it > 0 } ?: resources.configuration.screenHeightDp).toFloat()
+
+    private fun version(f: TileFace, top: Float): String =
+        listOf("s2", PhotoStore.version(this, f.pic), ground(f).name, (top * 50).toInt(), f.logoKey ?: "", f.icon?.toString() ?: "", f.days.joinToString(), f.recipes.flatten().firstNotNullOfOrNull { (it as? Flown)?.tint }?.toString() ?: "", f.map?.let { CompareMap.version(this, it) } ?: "").joinToString("|").hashCode().toString()
 
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         val f = current()
-        val dc = requestParams.deviceConfiguration
-        val cfg = resources.configuration
-        val layout = layout(f, (dc.screenHeightDp.takeIf { it > 0 } ?: cfg.screenHeightDp).toFloat(), maxOf(dc.fontScale, cfg.fontScale, MAX_FONT))
+        val wide = screen(requestParams.deviceConfiguration)
+        val sign = drawn(f, wide)
         return Futures.immediateFuture(
             TileBuilders.Tile.Builder()
-                .setResourcesVersion(version(f))
+                .setResourcesVersion(version(f, sign.top))
                 .setFreshnessIntervalMillis(f.freshMs)
-                .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout))
+                .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout(f, sign, wide)))
                 .build()
         )
     }
@@ -95,74 +99,40 @@ abstract class StayTile : TileService() {
     override fun onTileResourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> {
         val f = current()
         val b = ResourceBuilders.Resources.Builder().setVersion(requestParams.version)
-        val map = f.map?.let { CompareMap.draw(this, it, false, box = true) }?.let { PhotoStore.jpeg(it, 82) }
-        if (map != null) {
-            b.addIdToImageMapping("map", ResourceBuilders.ImageResource.Builder().setInlineResource(
-                ResourceBuilders.InlineImageResource.Builder().setData(map).setWidthPx(CompareMap.SIDE).setHeightPx(CompareMap.SIDE)
-                    .setFormat(ResourceBuilders.IMAGE_FORMAT_UNDEFINED).build()
-            ).build())
-        }
-        // WO-V13: a tile's background is black. The photo is a picture on it (a rounded band above the words), never behind them
-        val bg = PhotoStore.tileBackground(this, f.pic, darkness = 0.25f, side = photoSide)
-        if (bg != null) {
-            b.addIdToImageMapping("bg", ResourceBuilders.ImageResource.Builder().setInlineResource(
-                ResourceBuilders.InlineImageResource.Builder().setData(bg).setWidthPx(photoSide).setHeightPx(photoSide)
-                    .setFormat(ResourceBuilders.IMAGE_FORMAT_UNDEFINED).build()
-            ).build())
-        }
+        fun bytes(id: String, data: ByteArray, side: Int) = b.addIdToImageMapping(id, ResourceBuilders.ImageResource.Builder().setInlineResource(
+            ResourceBuilders.InlineImageResource.Builder().setData(data).setWidthPx(side).setHeightPx(side).setFormat(ResourceBuilders.IMAGE_FORMAT_UNDEFINED).build()).build())
+        f.map?.let { CompareMap.draw(this, it, false, box = true) }?.let { PhotoStore.jpeg(it, 82) }?.let { bytes("map", it, CompareMap.SIDE) }
+        if (f.ground == Ground.PHOTO) PhotoStore.tileBackground(this, f.pic, drawn(f, screen(requestParams.deviceConfiguration)).top)?.let { bytes("bg", it, PhotoStore.PHOTO_IMAGE_SIDE) }
         Logos.res(this, f.logoKey)?.let { id -> b.addIdToImageMapping("logo", resImage(id)) }
         f.icon?.let { b.addIdToImageMapping("icon", resImage(it)) }
-        f.days.forEachIndexed { i, d -> b.addIdToImageMapping("wx$i", resImage(d.second)) }
+        f.days.forEachIndexed { i, d -> b.addIdToImageMapping("wx$i", resImage(d)) }
+        f.recipes.firstNotNullOfOrNull { r -> r.firstNotNullOfOrNull { it as? Flown } }?.let { bytes("plane", sideways(f.icon ?: R.drawable.ic_plane, it.tint), 64) }
         return Futures.immediateFuture(b.build())
     }
 
     private fun resImage(id: Int) = ResourceBuilders.ImageResource.Builder()
         .setAndroidResourceByResId(ResourceBuilders.AndroidImageResourceByResId.Builder().setResourceId(id).build()).build()
 
-    /** never "…" and never a cut word (Wear quality WO-V1, rejected 23 Dec): the caller sizes each line to the room it
-     *  has ([fit]); should a line still be longer than measured, it wraps onto another line instead of being cut */
-    protected fun text(s: String, size: Float, color: Long, bold: Int = LayoutElementBuilders.FONT_WEIGHT_BOLD, lines: Int = 1): LayoutElement =
-        LayoutElementBuilders.Text.Builder().setText(s).setMaxLines(lines + 2)
-            .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_TRUNCATE)
-            .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
-            .setFontStyle(LayoutElementBuilders.FontStyle.Builder().setSize(sp(size)).setWeight(bold).setColor(argb(color.toInt())).build())
-            .build()
-
-    private fun ticker(start: Long, color: Long): LayoutElement {
-        val run = DynamicInstant.withSecondsPrecision(java.time.Instant.ofEpochMilli(start)).durationUntil(DynamicInstant.platformTimeWithSecondsPrecision())
-        val two = DynamicInt32.IntFormatter.Builder().setMinIntegerDigits(2).build()
-        val clock = run.toIntHours().format().concat(DynamicString.constant(":")).concat(run.minutesPart.format(two)).concat(DynamicString.constant(":")).concat(run.secondsPart.format(two))
-        return LayoutElementBuilders.Text.Builder()
-            .setText(TypeBuilders.StringProp.Builder("0:00:00").setDynamicValue(clock).build())
-            .setLayoutConstraintsForDynamicText(TypeBuilders.StringLayoutConstraint.Builder("00:00:00").build())
-            .setFontStyle(LayoutElementBuilders.FontStyle.Builder().setSize(sp(30f)).setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD).setColor(argb(color.toInt())).build())
-            .build()
+    /** the plane flying along its line, the way the words run; a boat or a train as it is */
+    private fun sideways(icon: Int, tint: Long): ByteArray {
+        val out = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        val rtl = android.text.TextUtils.getLayoutDirectionFromLocale(appLocale()) == android.view.View.LAYOUT_DIRECTION_RTL
+        if (rtl) c.scale(-1f, 1f, 32f, 32f)
+        if (icon == R.drawable.ic_plane) c.rotate(90f, 32f, 32f)
+        getDrawable(icon)?.apply { setBounds(0, 0, 64, 64); setTint(tint.toInt()); draw(c) }
+        return java.io.ByteArrayOutputStream().use { o -> out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); o.toByteArray() }
     }
 
-    protected fun spacer(h: Float): LayoutElement = LayoutElementBuilders.Spacer.Builder().setHeight(dp(h)).build()
+    private fun full(id: String): LayoutElement = LayoutElementBuilders.Image.Builder().setResourceId(id).setWidth(expand()).setHeight(expand())
+        .setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP).build()
 
-    private fun ring(fraction: Float, color: Long, track: Long): LayoutElement {
-        fun arc(len: Float, c: Long) = LayoutElementBuilders.Arc.Builder()
-            .setAnchorAngle(degrees(0f)).setAnchorType(LayoutElementBuilders.ARC_ANCHOR_START)
-            .addContent(LayoutElementBuilders.ArcLine.Builder().setLength(degrees(len)).setThickness(dp(6f)).setColor(argb(c.toInt()))
-                .setStrokeCap(LayoutElementBuilders.STROKE_CAP_ROUND).build())
-            .build()
-        val box = LayoutElementBuilders.Box.Builder().setWidth(expand()).setHeight(expand())
-            .setModifiers(ModifiersBuilders.Modifiers.Builder().setPadding(ModifiersBuilders.Padding.Builder().setAll(dp(3f)).build()).build())
-            .addContent(arc(359.9f, track))
-        if (fraction > 0.005f) box.addContent(arc(360f * fraction.coerceIn(0f, 1f), color))
-        return box.build()
-    }
-
-    /** the watch's own size (the app's configuration can be out of date). The words are always sized for the largest text
-     *  setting, because a tile already drawn is not asked for again when the text size changes */
-    private fun layout(f: TileFace, screenDp: Float, fontScale: Float): LayoutElement {
-        val ink = if (f.light) 0xFF000000L else 0xFFFFFFFFL
-        val subInk = if (f.light) 0xFF555555L else 0xFFD9D2CAL
+    private fun layout(f: TileFace, sign: Drawn, screenDp: Float): LayoutElement {
+        val ground = ground(f)
         val root = LayoutElementBuilders.Box.Builder().setWidth(expand()).setHeight(expand())
             .setModifiers(
                 ModifiersBuilders.Modifiers.Builder()
-                    .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(if (f.light) 0xFFFFFFFF.toInt() else 0xFF000000.toInt())).build())
+                    .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(ground.back.toInt())).build())
                     .setClickable(
                         ModifiersBuilders.Clickable.Builder().setId("open").setOnClick(
                             ActionBuilders.LaunchAction.Builder().setAndroidActivity(
@@ -176,274 +146,129 @@ abstract class StayTile : TileService() {
                     .build()
             )
         if (f.map != null && CompareMap.draw(this, f.map, false, box = true) != null) {
-            root.addContent(LayoutElementBuilders.Image.Builder().setResourceId("map").setWidth(expand()).setHeight(expand())
-                .setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP).build())
+            root.addContent(full("map"))
             // the circle narrows towards the foot: CompareMap.foot sizes every line to the width it has there
             val foot = LayoutElementBuilders.Column.Builder().setWidth(expand()).setHeight(expand()).setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                .addContent(spacer(screenDp * CompareMap.WORDS_TOP))
-            CompareMap.foot(f.map, f.big?.takeIf { !it.endsWith("%") }, screenDp, fontScale).forEach { foot.addContent(text(it.text, it.sp, if (it.gold) APRICOT else 0xFFFFFFFFL)) }
+                .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(screenDp * CompareMap.WORDS_TOP)).build())
+            CompareMap.foot(f.map, f.apart, screenDp, maxOf(resources.configuration.fontScale, MAX_FONT)).forEach { l ->
+                foot.addContent(LayoutElementBuilders.Text.Builder().setText(l.text).setMaxLines(3).setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_TRUNCATE).setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
+                    .setFontStyle(LayoutElementBuilders.FontStyle.Builder().setSize(sp(l.sp)).setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD).setColor(argb((if (l.gold) APRICOT else 0xFFFFFFFFL).toInt())).build()).build())
+            }
             return root.addContent(foot.build()).build()
         }
-        column(f, screenDp, fontScale)?.let { own ->
-            f.ring?.let { root.addContent(ring(it, f.ringColor, 0x40FFFFFFL)) }
-            return root.addContent(own).build()
-        }
-        val hasBg = PhotoStore.bitmap(this, f.pic, 1000) != null
-        val logo = Logos.get(this, f.logoKey)
-        // WO-V16: the height the words need at the largest text size. The last line, then the taxi card's photo, are
-        // left out when they can't be shown whole (they are on the page a tap opens)
-        val wide = screenDp - 52f
-        val pen = android.graphics.Paint().apply { typeface = android.graphics.Typeface.DEFAULT_BOLD; textSize = 100f }
-        // the pen's own width, with nothing taken off: at 0.9 "CHECK-IN TOMORROW" took a second line nobody had counted on
-        // a small watch at the largest text, and the column ran over the ring (28 Dec 2026)
-        fun width(s: String, size: Float) = pen.measureText(s) / 100f * size * fontScale * 1.02f
-        /** lines the words take at this size, wrapped word by word as the watch does (a word wider than the line breaks) */
-        fun linesOf(s: String, size: Float): Int {
-            var n = 1; var x = 0f; val gap = width(" ", size)
-            for (w in s.split(' ').filter { it.isNotEmpty() }) {
-                val ww = width(w, size)
-                if (x > 0f && x + gap + ww > wide) { n++; x = 0f }
-                if (ww > wide) { n += (ww / wide).toInt(); x = ww % wide } else x += (if (x > 0f) gap else 0f) + ww
-            }
-            return n
-        }
-        /** the largest size, from [from] down to [min], at which the words take no more than [max] lines */
-        fun longest(s: String, size: Float) = s.split(' ').maxOf { width(it, size) }
-        fun fit(s: String, from: Float, max: Int, min: Float = 12f): Float { var z = from; while (z > min && (linesOf(s, z) > max || longest(s, z) > wide)) z -= 1f; return z }
-        /** how tall a line of these words really is, as a share of its size: Arabic, Farsi and Thai letters come from taller fonts
-         *  than ours, and at 1.22 for all the Arabic Trips tile ran onto its ring at the largest text (29 Dec 2026) */
-        fun rise(s: String): Float = if (s.isEmpty()) 1.22f else maxOf(1.22f, 0.01f * android.text.StaticLayout.Builder
-            .obtain(s, 0, s.length, android.text.TextPaint(pen), 100_000).setIncludePad(false).setUseLineSpacingFromFallbacks(true).build().height)
-        fun tall(s: String, size: Float) = size * fontScale * rise(s) * linesOf(s, size)
-        val chipWords = f.chips.maxOfOrNull { (k, v) -> 12f * rise(k) + 14f * rise(v) } ?: 0f
-        // capitals, unless one long word ("PREDOMINANTEMENTE") would break in the middle or touch the round edge at the largest text
-        val kicker = f.kicker.uppercase(appLocale()).let { if (longest(it, 12f) > wide * 0.92f) f.kicker else it }
-        val kickerSize = fit(kicker, 12f, 1, 12f)
-        val bigSize = f.big?.let { fit(it, 30f, 1, 16f) } ?: 30f
-        fun wordsFor(titleSize: Float, sub: Boolean, chips: Boolean) = 18f + tall(kicker, kickerSize) + 1f + tall(f.title, titleSize) + (f.big?.let { tall(it, bigSize) } ?: 0f) +
-            (if (sub && f.sub != null) 1f + tall(f.sub, 13f) else 0f) + (if (!chips) 0f else 11f + chipWords * fontScale) + (if (f.days.isEmpty()) 0f else 21f + 25f * fontScale * 1.22f)
-        // the column must stand inside the circle with every line whole: the name takes two lines at its own size, then
-        // gets smaller (never under 12sp, WO-V14), then takes a third line, and last the small line under it is left out
-        val room = screenDp - (if (f.ring != null) 30f else 20f)
-        var titleSize = f.titleSize; var showSub = f.sub != null
-        run {
-            // first with the name near its own size (one line, then more), and only then smaller
-            for (sub in listOf(true, false)) for (floor in listOf(maxOf(12f, f.titleSize * 0.8f), 12f)) for (max in listOf(1, 2, 3, 4)) {
-                val z = fit(f.title, f.titleSize, max, floor)
-                if (linesOf(f.title, z) <= max && wordsFor(z, sub, f.chips.isNotEmpty()) <= room) { titleSize = z; showSub = sub && f.sub != null; return@run }
-            }
-            titleSize = 12f; showSub = false
-        }
-        // the chips (terminal, gate, seat) stand low in the circle, where it is narrower: each is as wide as the circle
-        // allows there, and the last one is left out when its words would not fit whole (it is on the page a tap opens)
-        var chips = f.chips; var chipW = 0f
-        while (chips.isNotEmpty()) {
-            val r = screenDp / 2 - (if (f.ring != null) 10f else 4f); val d = wordsFor(titleSize, showSub, true) / 2
-            val across = if (d >= r) 0f else 2 * kotlin.math.sqrt(r * r - d * d)
-            chipW = minOf(if (chips.size > 2) 48f else 60f, (minOf(wide, across - 6f) - 4f * (chips.size - 1)) / chips.size)
-            if (chipW >= chips.maxOf { (k, v) -> maxOf(width(k, 12f), width(v, 14f)) } * 1.06f + 8f) break
-            chips = chips.dropLast(1)
-        }
-        val words = wordsFor(titleSize, showSub, chips.isNotEmpty())
-        val footTall = 3f + 12f * fontScale * rise(f.foot ?: "")
-        // the column stands in the middle, so its lowest line meets the circle at half its height
-        fun chord(total: Float): Float { val r = screenDp / 2 - (if (f.ring != null) 8f else 3f); val d = total / 2; return if (d >= r) 0f else 2 * kotlin.math.sqrt(r * r - d * d) }
-        // Every tile with a photo shows it, as a picture in its own box on the black tile (WO-V13: never behind the words).
-        // To make room the last line (trip name, date) goes first, then the small line under the name; a flight keeps its
-        // "lands in" line. The photo is left out only when the words alone fill the circle
-        val footOk = f.foot?.takeIf { chord(words + footTall) >= width(it, 12f) }
-        var foot = footOk; var band = 0f
-        if (hasBg) run {
-            val tries = buildList { add(true to showSub); if (footOk != null && f.chips.isEmpty()) add(false to showSub); if (showSub && f.chips.isEmpty()) add(false to false) }
-            for ((keepFoot, sub) in tries) for (h in listOf(52f, 44f, 36f, 30f)) {
-                val ft = footOk?.takeIf { keepFoot }
-                val total = wordsFor(titleSize, sub, chips.isNotEmpty()) + (if (ft != null) footTall else 0f) + h + 6f
-                // the lowest line of the column, which meets the circle where it is narrowest
-                val low = when {
-                    ft != null -> width(ft, 12f)
-                    f.days.isNotEmpty() -> 44f * f.days.size
-                    chips.isNotEmpty() -> chipW * chips.size + 4f * (chips.size - 1)
-                    sub && f.sub != null -> minOf(width(f.sub, 13f), wide)
-                    f.big != null -> width(f.big, bigSize)
-                    else -> minOf(width(f.title, titleSize), wide)
-                }
-                // the photo's corners stay well clear of the ring and the round edge
-                val clear = if (f.ring != null) 14f else 6f
-                if (total + clear <= room && chord(total + clear) >= maxOf(low + 6f, 96f + clear)) { band = h; foot = ft; showSub = sub; return@run }
-            }
-        }
-        val showBand = band > 0f
-        val said = wordsFor(titleSize, showSub, chips.isNotEmpty()) + (if (foot != null) footTall else 0f)
-        val tallest = said + (if (showBand) band + 6f else 0f)
-        f.ring?.let { root.addContent(ring(it, f.ringColor, if (f.light) 0x22000000L else 0x40FFFFFFL)) }
-
-        val col = LayoutElementBuilders.Column.Builder().setWidth(expand()).setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-            .setModifiers(ModifiersBuilders.Modifiers.Builder().setPadding(ModifiersBuilders.Padding.Builder().setStart(dp(26f)).setEnd(dp(26f)).build()).build())
-        if (showBand) {
-            col.addContent(LayoutElementBuilders.Image.Builder().setResourceId("bg").setWidth(dp(minOf(150f, chord(tallest + (if (f.ring != null) 14f else 6f)) - 8f))).setHeight(dp(band))
-                .setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP)
-                .setModifiers(ModifiersBuilders.Modifiers.Builder().setBackground(ModifiersBuilders.Background.Builder()
-                    .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(14f)).build()).build()).build())
-                .build())
-            col.addContent(spacer(6f))
-        }
-        // the hotel's or airline's logo, else the feature's icon
-        if (logo != null) {
-            val aspect = logo.first.width.toFloat() / maxOf(1, logo.first.height)
-            val h = 15f * minOf(1.35f, Logos.taller(aspect))
-            val img = LayoutElementBuilders.Image.Builder().setResourceId("logo").setWidth(dp(minOf(h * aspect, h * 5f))).setHeight(dp(minOf(h * aspect, h * 5f) / aspect))
-            if (!logo.second) img.setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(ink.toInt())).build())
-            col.addContent(img.build())
-            col.addContent(spacer(3f))
-        } else if (f.icon != null) {
-            col.addContent(LayoutElementBuilders.Image.Builder().setResourceId("icon").setWidth(dp(18f)).setHeight(dp(18f))
-                .setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(f.kickerColor.toInt())).build()).build())
-            col.addContent(spacer(2f))
-        }
-        col.addContent(text(kicker, kickerSize, if (f.light) 0xFFE5532EL else f.kickerColor, LayoutElementBuilders.FONT_WEIGHT_BOLD, 1))
-        col.addContent(spacer(1f))
-        col.addContent(text(f.title, titleSize, ink, LayoutElementBuilders.FONT_WEIGHT_BOLD, linesOf(f.title, titleSize)))
-        f.big?.takeIf { f.ticking != null }?.let { col.addContent(ticker(f.ticking!!, f.bigColor)) }
-        f.big?.takeIf { f.ticking == null }?.let { col.addContent(text(it, bigSize, f.bigColor, LayoutElementBuilders.FONT_WEIGHT_BOLD, 1)) }
-        f.sub?.takeIf { showSub }?.let { col.addContent(spacer(1f)); col.addContent(text(it, 13f, subInk, LayoutElementBuilders.FONT_WEIGHT_MEDIUM, linesOf(it, 13f))) }
-        if (chips.isNotEmpty()) {
-            col.addContent(spacer(5f))
-            val row = LayoutElementBuilders.Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-            chips.forEachIndexed { i, (k, v) ->
-                if (i > 0) row.addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(4f)).build())
-                row.addContent(
-                    LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                        .setWidth(dp(chipW))
-                        .setModifiers(ModifiersBuilders.Modifiers.Builder()
-                            .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(0x33FFFFFF)).setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(9f)).build()).build())
-                            .setPadding(ModifiersBuilders.Padding.Builder().setTop(dp(3f)).setBottom(dp(3f)).build()).build())
-                        .addContent(text(k, 12f, 0xFFD9D2CAL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
-                        .addContent(text(v, 14f, 0xFFFFFFFFL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
-                        .build()
-                )
-            }
-            col.addContent(row.build())
-        }
-        if (f.days.isNotEmpty()) {
-            col.addContent(spacer(5f))
-            val row = LayoutElementBuilders.Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-            f.days.forEachIndexed { i, (day, _, temp) ->
-                if (i > 0) row.addContent(LayoutElementBuilders.Spacer.Builder().setWidth(dp(10f)).build())
-                row.addContent(
-                    LayoutElementBuilders.Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                        .addContent(text(day, 12f, 0xFFD9D2CAL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
-                        .addContent(LayoutElementBuilders.Image.Builder().setResourceId("wx$i").setWidth(dp(16f)).setHeight(dp(16f))
-                            .setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb(0xFFFFFFFF.toInt())).build()).build())
-                        .addContent(text(temp, 13f, 0xFFFFFFFFL, LayoutElementBuilders.FONT_WEIGHT_BOLD))
-                        .build()
-                )
-            }
-            col.addContent(row.build())
-        }
-        foot?.let { col.addContent(spacer(3f)); col.addContent(text(it, 12f, if (f.light) 0xFF777777L else 0xFFFF8C5AL, LayoutElementBuilders.FONT_WEIGHT_MEDIUM, 1)) }
-        root.addContent(col.build())
-        return root.build()
+        if (ground == Ground.PHOTO) root.addContent(full("bg"))
+        return root.addContent(sign.element).build()
     }
 }
 
+/** a hotel on its own photo, as the app's hotel pages: a word above, its score and logo, its name, a line */
+fun hotelRecipes(ctx: Context, above: String?, score: Int?, logoKey: String?, title: String, line: String?, last: String? = null): List<List<Part>> {
+    val plate = plateRow(score, logoMark(ctx, logoKey)); val top = say(above, 13f, 1); val low = say(line, 13f, 2); val end = say(last, 13f, 2)
+    return listOf(recipe(top, plate, name(title), low, end), recipe(top, plate, name(title), low), recipe(plate, name(title), low), recipe(plate, name(title)), recipe(plate, name(title, true)))
+}
 
-/** Trip countdown: your next trip on its photo, the ring filling over the last month */
+/** Trip countdown: your next trip on its photo */
 class TripTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         // travelling: the flight's Ongoing Activity is what's on, so the trip tile shows it (and opens on it)
-        if (snap?.ongoing(now) != null) return flightFace(snap, now)
+        if (snap?.ongoing(now) != null) return flightFace(ctx, snap, now)
         timerFace(ctx)?.let { return it }
         val trip = snap?.upcomingTrip
-            ?: return TileFace("StayOdds", title = t(if (snap == null) R.string.open_the_app else R.string.no_trip_yet), sub = t(if (snap == null) R.string.no_phone else R.string.plan_on_phone),
-                icon = R.drawable.ic_suitcase, page = "trips", description = t(R.string.no_trip_planned))
+            ?: return emptyFace("trips", t(if (snap == null) R.string.open_the_app else R.string.no_trip_yet), t(if (snap == null) R.string.no_phone else R.string.plan_on_phone), R.drawable.ic_suitcase, t(R.string.no_trip_planned))
         val start = trip.startMs()
         val big = when {
             start != null && start > now -> countdownText(start - now).let { if (start - now > 36 * 3_600_000L) it else t(R.string.in_x, it) }
             trip.daysUntil != null -> farWords(trip.daysUntil)
             else -> null
         }
-        return TileFace(
-            kicker = t(if (trip.isDemo) R.string.example_trip else if (start != null && start <= now) R.string.on_your_trip else R.string.next_trip), title = trip.name, big = big,
-            sub = listOfNotNull(tq(R.plurals.stops, trip.stopCount), trip.tripScore?.let { "$it% StayOdds" }).joinToString(" · "),
-            foot = trip.startLabel, pic = trip.cover,
-            ring = start?.let { if (it > now) 1f - ((it - now).toFloat() / (30 * 86_400_000f)).coerceIn(0f, 1f) else 1f },
-            icon = R.drawable.ic_suitcase, page = "trips", description = "${trip.name}, ${big ?: ""}", freshMs = 60 * 60_000L,
-        )
+        val top = say(t(if (trip.isDemo) R.string.example_trip else if (start != null && start <= now) R.string.on_your_trip else R.string.next_trip), 13f, 1)
+        val plate = plateRow(trip.tripScore, null); val count = say(big, 34f, 1, min = 20f)
+        val line = say(listOfNotNull(trip.startLabel, tq(R.plurals.stops, trip.stopCount)).joinToString(" · "), 13f, 2)
+        return TileFace("trips", "${trip.name}, ${big ?: ""}", listOf(
+            recipe(top, plate, count, name(trip.name), line), recipe(plate, count, name(trip.name), line), recipe(plate, count, name(trip.name)), recipe(plate, count, name(trip.name, true)), recipe(count, name(trip.name, true)), recipe(name(trip.name, true)),
+        ), Ground.PHOTO, trip.cover, R.drawable.ic_suitcase, freshMs = 60 * 60_000L)
     }
 }
 
-/** Tonight's stay: the Hotel score pick (tonight's or next hotel, swapping with the best near you) with its score ring */
+/** Tonight's stay: the Hotel score pick (tonight's or next hotel, swapping with the best near you) with its score */
 class StayTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         val h = snap?.hotelPick(now, ((now / 1_800_000L) % 2).toInt())
-            ?: return TileFace("StayOdds", title = t(if (snap == null) R.string.open_the_app else R.string.save_a_hotel), sub = t(if (snap == null) R.string.no_phone else R.string.its_score_here),
-                icon = R.drawable.ic_bed, page = "trips", description = t(R.string.no_hotel_yet))
+            ?: return emptyFace("trips", t(if (snap == null) R.string.open_the_app else R.string.save_a_hotel), t(if (snap == null) R.string.no_phone else R.string.its_score_here), R.drawable.ic_bed, t(R.string.no_hotel_yet))
         val parts = h.detail.split(" · ")
-        return TileFace(
-            kicker = parts.first(), title = h.name, titleSize = 17f, big = pct(h.stayOdds), bigColor = APRICOT,
-            sub = "StayOdds", foot = parts.drop(1).joinToString(" · ").ifBlank { null },
-            pic = h.pic, ring = (h.stayOdds ?: 0) / 100f, logoKey = h.logoKey, icon = R.drawable.ic_bed,
-            page = h.id?.let { if (snap.known(it) != null) "hotel:$it" else "trips" } ?: "trips",
-            description = "${h.name}, " + (h.stayOdds?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score)), freshMs = 30 * 60_000L,
-        )
+        return TileFace(h.id?.let { if (snap.known(it) != null) "hotel:$it" else "trips" } ?: "trips",
+            "${h.name}, " + (h.stayOdds?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score)),
+            hotelRecipes(ctx, parts.first(), h.stayOdds, h.logoKey, h.name, parts.drop(1).joinToString(" · ").ifBlank { null }),
+            Ground.PHOTO, h.pic, R.drawable.ic_bed, h.logoKey)
     }
 }
 
-/** Flight board: status, route, times, gate, terminal and seat (belt after landing), progress round the edge */
+/** Flight board: the app's flight page, one big thing at a time, with the flight's code, terminal and seat */
 class FlightTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace =
-        if (snap?.ongoing(now) == null) timerFace(ctx) ?: flightFace(snap, now) else flightFace(snap, now)
+        if (snap?.ongoing(now) == null) timerFace(ctx) ?: flightFace(ctx, snap, now) else flightFace(ctx, snap, now)
 }
 
 /** the flight timer while it runs, ticking on the tile, so the tile points at that Ongoing Activity too */
 fun timerFace(ctx: Context): TileFace? {
     val start = FlightTimer.startedAt(ctx).takeIf { it > 0 } ?: return null
-    return TileFace(kicker = "StayOdds", title = t(R.string.flight_timer), titleSize = 17f, big = "0:00:00", ticking = start, icon = R.drawable.ic_plane,
-        page = "flights", description = t(R.string.flight_timer), freshMs = 60 * 60_000L)
+    return TileFace("flights", t(R.string.flight_timer), listOf(recipe(say(t(R.string.flight_timer), 16f), Ticking(start, 36f))), icon = R.drawable.ic_plane, freshMs = 60 * 60_000L)
 }
 
 /** the flight tile's face; the Trips tile shows it too while you're travelling, so the tile in the carousel points at
- *  the flight's Ongoing Activity (Wear quality, 1.4.9 rejected 21 Dec) */
-fun flightFace(snap: Snapshot?, now: Long): TileFace {
-    run {
-        val b = snap?.boardNow(now)
-            ?: return TileFace(t(R.string.flight_board), title = t(R.string.no_flights_today), sub = t(if (snap == null) R.string.no_phone else R.string.add_a_flight), icon = R.drawable.ic_plane,
-                page = "flights", description = t(R.string.no_flights_today))
-        val st = boardStatus(b, now)
-        val stage = b.stage(now)
-        val line = when (stage) {
-            Stage.BEFORE, Stage.BOARDING -> t(R.string.departs_in_x, countdownText(b.departMs - now))
-            Stage.AIR -> t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now))
-            Stage.LANDED -> b.hotelName?.let { t(R.string.next_x, it) } ?: t(R.string.st_arrived)
+ *  the flight's Ongoing Activity (Wear quality, 1.4.9 rejected 21 Dec). The colours are FlightStage's in BigPages.kt */
+fun flightFace(ctx: Context, snap: Snapshot?, now: Long): TileFace {
+    val b = snap?.boardNow(now)
+        ?: return emptyFace("flights", t(R.string.no_flights_today), t(if (snap == null) R.string.no_phone else R.string.add_a_flight), R.drawable.ic_plane)
+    val f = Flying.now(snap, now)!!
+    val stage = b.stage(now); val st = boardStatus(b, now)
+    val leaves = t(R.string.departs_in_x, gap(b.departMs - now, now))
+    val code = codeRow(ctx, b.airlineLogoKey, b.flightCode, modeIcon(b.mode))
+    val gate = b.gate?.takeIf { it.isNotBlank() }
+    fun seat() = b.seat?.takeIf { it.isNotBlank() }?.let { t(R.string.f_seat) + " " + it }
+    // the word for how it is going, only once it says more than the big number does
+    val going = if (b.liveKnown || (b.delayMinutes ?: 0) >= 5 || stage == Stage.BOARDING) st else null
+    val before = listOfNotNull(b.terminal?.takeIf { it.isNotBlank() }?.let(::terminalShort), seat()).joinToString(" · ").ifBlank { null }
+    val time = clock24(b.arriveTime)?.substringBefore(" ")?.ifBlank { null }
+    val said = "${b.flightCode} ${st.words}, " + t(R.string.a_to_b, b.fromCode, b.toCode)
+    fun face(ground: Ground, line: String, recipes: List<List<Part>>) = TileFace("flights", "$said. $line", recipes, ground, icon = modeIcon(b.mode), logoKey = b.airlineLogoKey, freshMs = 5 * 60_000L)
+    fun sign(ground: Ground, top: String, big: String, size: Float, foot: String?, extra: String?, extraColor: Long = INK, last: String? = null, color: Long = INK): TileFace {
+        val a = say(top, 18f, 2); val g = say(big, size, 1, color, 22f); val c = say(foot, 16f, 2); val d = say(extra, 14f, 2, extraColor); val e = say(last, 14f, 1, SOFT)
+        return face(ground, foot ?: "", listOf(recipe(code, a, g, c, d, e), recipe(code, a, g, c, d), recipe(a, g, c, d, e), recipe(code, a, g, c), recipe(a, g, c, d), recipe(a, g, c), recipe(a, g), recipe(g)))
+    }
+    return when {
+        b.cancelled -> sign(Ground.BLACK, f.way ?: "", t(R.string.st_cancelled), 34f, null, null, color = RED)
+        stage == Stage.LANDED && !b.baggage.isNullOrBlank() -> sign(Ground.TEAL, t(R.string.fl_belt), b.baggage, 78f, time?.let { t(R.string.fl_landed_x, it) }, b.hotelName?.let { t(R.string.next_x, it) })
+        stage == Stage.LANDED -> sign(Ground.BLACK, t(if (b.isFlight) R.string.st_landed else R.string.st_arrived), time ?: "", 52f, f.place, b.hotelName?.let { t(R.string.next_x, it) }, SOFT)
+        stage == Stage.AIR -> {
+            val tint = if (f.timetableOnly) INK else flightTint(b.delayMinutes)
+            val top = say(t(if (f.flies) R.string.lands_in else R.string.arrives_in), 16f, 1, tint); val big = say(gap(b.arriveMs - now, now), 40f, 1, tint, 22f)
+            val fly = Flown(b.progress(now), if (tint == INK) 0xFFFFFFFFL else tint)
+            fun stamp(c: Pair<String, String?>?, w: String) = c?.let { listOfNotNull(it.first, it.second).joinToString(" ") + " " + w }
+            val here = say(stamp(f.here, f.place), 15f, 2); val home = say(stamp(f.home, t(R.string.at_home)), 14f, 1, SOFT)
+            face(Ground.BLACK, t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now)),
+                listOf(recipe(code, top, big, fly, here, home), recipe(top, big, fly, here, home), recipe(top, big, fly, here), recipe(top, big, here), recipe(top, big)))
         }
-        val chips = when (stage) {
-            // a boat, a train or a car has no gate and no baggage belt to wait for
-            Stage.LANDED -> listOfNotNull((b.baggage ?: t(R.string.tbc).takeIf { b.isFlight })?.let { t(R.string.belt_caps) to it }, b.arriveTerminal?.let { t(R.string.term_caps) to it })
-            else -> listOfNotNull(b.terminal?.let { t(R.string.term_caps) to it }, (b.gate ?: t(R.string.tbc).takeIf { b.isFlight })?.let { t(R.string.gate_caps) to it }, b.seat?.let { t(R.string.seat_caps) to it })
+        gate != null && f.gateWas != null -> sign(Ground.CARE, t(R.string.fl_gate_new), gate, 78f, t(R.string.fl_was, f.gateWas!!), leaves, last = before)
+        gate != null -> sign(Ground.TEAL, t(R.string.fl_gate), gate, 78f, leaves, going?.words ?: before, last = before.takeIf { going != null })
+        else -> {
+            val wait = say(if (b.isFlight) t(R.string.fl_gate_wait) else f.way ?: f.place, 14f, 2, SOFT)
+            val top = say(t(R.string.departs_in), 16f, 1); val big = say(gap(b.departMs - now, now), 42f, 1, min = 22f)
+            val how = going?.let { say(it.words, 14f, 2, if (it.color == PLAIN) INK else it.color) }; val facts = say(before, 14f, 1, SOFT)
+            face(Ground.BLACK, leaves, listOf(recipe(code, top, big, how, wait, facts), recipe(code, top, big, how, wait), recipe(top, big, how, wait), recipe(top, big, how), recipe(top, big)))
         }
-        return TileFace(
-            kicker = "${b.flightCode} · ${st.words}", kickerColor = st.color, title = "${b.fromCode} → ${b.toCode}", titleSize = 24f,
-            sub = "${b.departTime ?: ""} → ${b.arriveTime ?: ""}".trim(), chips = chips, foot = line,
-            pic = b.pic, ring = when (stage) { Stage.AIR -> b.progress(now); Stage.LANDED -> 1f; else -> 1f - ((b.departMs - now).toFloat() / 86_400_000f).coerceIn(0f, 1f) },
-            ringColor = st.color, logoKey = b.airlineLogoKey, icon = modeIcon(b.mode), page = "flights",
-            description = "${b.flightCode} ${st.words}, " + t(R.string.a_to_b, b.fromCode, b.toCode) + ". $line", freshMs = 5 * 60_000L,
-        )
     }
 }
 
-/** Best near you: the highest-scoring hotel close by, on its photo, with its score ring */
+/** Best near you: the highest-scoring hotel close by, on its photo */
 class NearYouTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         val near = snap?.nearby.orEmpty()
         val h = near.firstOrNull()
-            ?: return TileFace(t(R.string.best_near_you), title = t(R.string.nothing_near), sub = t(if (snap == null) R.string.no_phone else R.string.turn_on_location),
-                icon = R.drawable.ic_near, page = "nearby", description = t(R.string.no_near_yet))
-        return TileFace(
-            kicker = t(R.string.best_near_you), title = h.name, titleSize = 17f, big = pct(h.stayOdds), bigColor = APRICOT,
-            sub = h.location.ifBlank { h.country }, foot = near.getOrNull(1)?.let { t(R.string.then_x, "${shortName(it.name)} ${pct(it.stayOdds)}") },
-            pic = h.pic, ring = (h.stayOdds ?: 0) / 100f, logoKey = h.logoKey, icon = R.drawable.ic_near, page = "nearby",
-            description = t(R.string.best_near_you) + ": ${h.name}, " + (h.stayOdds?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score)),
-        )
+            ?: return emptyFace("nearby", t(R.string.nothing_near), t(if (snap == null) R.string.no_phone else R.string.turn_on_location), R.drawable.ic_near, t(R.string.no_near_yet))
+        return TileFace("nearby", t(R.string.best_near_you) + ": ${h.name}, " + (h.stayOdds?.let { t(R.string.a11y_score, it) } ?: t(R.string.a11y_no_score)),
+            hotelRecipes(ctx, t(R.string.best_near_you), h.stayOdds, h.logoKey, h.name, h.location.ifBlank { h.country }, near.getOrNull(1)?.let { t(R.string.then_x, "${shortName(it.name)} ${pct(it.stayOdds)}") }),
+            Ground.PHOTO, h.pic, R.drawable.ic_near, h.logoKey)
     }
 }
 
@@ -454,33 +279,31 @@ class WeatherTileService : StayTile() {
         val s = wx?.current(now)
         val days = if (wx != null && s != null) wx.daysAhead(s, now) else emptyList()
         val d = days.firstOrNull()
-        if (wx == null || s == null || d == null) return TileFace(t(R.string.trip_weather), title = t(R.string.no_forecast), sub = t(if (snap == null) R.string.no_phone else R.string.add_dates),
-            icon = R.drawable.ic_wx_partly, page = "weather", description = t(R.string.no_trip_weather))
-        return TileFace(
-            kicker = Wx.words(d.code), title = s.place, titleSize = 17f, big = wx.temp(d.hi),
-            sub = t(R.string.low_x, wx.temp(d.lo)) + (if (d.rain >= 30) " · " + t(R.string.rain_pct, d.rain) else "") + (s.sea?.let { " · " + t(R.string.sea_x, wx.temp(it)) } ?: ""),
-            days = days.drop(1).take(3).map { Triple(dayLetter(it.date), Wx.icon(it.code), wx.temp(it.hi)) },
-            pic = s.pic, icon = Wx.icon(d.code), logoKey = null, page = "weather",
-            description = "${s.place}: ${Wx.words(d.code)}, ${wx.temp(d.hi)}", freshMs = 60 * 60_000L,
-        )
+        if (wx == null || s == null || d == null) return emptyFace("weather", t(R.string.no_forecast), t(if (snap == null) R.string.no_phone else R.string.add_dates), R.drawable.ic_wx_partly, t(R.string.no_trip_weather))
+        val sky = Beside(listOf(listOf(Mark("icon", 28f, 28f, INK), Word(wx.temp(d.hi), 36f, 22f))), 6f)
+        val low = say(t(R.string.low_x, wx.temp(d.lo)) + (if (d.rain >= 30) " · " + t(R.string.rain_pct, d.rain) else "") + (s.sea?.let { " · " + t(R.string.sea_x, wx.temp(it)) } ?: ""), 13f, 1)
+        val next = days.drop(1).take(3); val ahead = next.takeIf { it.isNotEmpty() }?.let { l -> Days(l.map { dayLetter(it.date) to wx.temp(it.hi) }) }
+        return TileFace("weather", "${s.place}: ${Wx.words(d.code)}, ${wx.temp(d.hi)}", listOf(
+            recipe(sky, name(s.place), low, ahead), recipe(sky, name(s.place), ahead), recipe(sky, name(s.place, true), ahead), recipe(sky, name(s.place), low), recipe(sky, name(s.place, true)),
+        ), Ground.PHOTO, s.pic, Wx.icon(d.code), days = next.map { Wx.icon(it.code) }, freshMs = 60 * 60_000L)
     }
 }
 
-/** Taxi card: tonight's hotel in the local script, black on white with its photo on top, one tap to the full card */
+/** Taxi card: tonight's hotel in the local script, black on white for the driver, one tap to the full card */
 class TaxiTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         val stop = snap?.currentStop(now, demo = true)
-            ?: return TileFace(t(R.string.page_taxi), title = t(R.string.hotel_shows_here), sub = t(if (snap == null) R.string.no_phone else R.string.add_trip_on_phone), icon = R.drawable.ic_car,
-                page = "taxi", description = t(R.string.page_taxi))
+            ?: return emptyFace("taxi", t(R.string.page_taxi), t(if (snap == null) R.string.no_phone else R.string.add_trip_on_phone), R.drawable.ic_car)
         val ex = snap.extras?.stay(stop.id)
         val lang = ex?.lang ?: TaxiWords.lang(stop.country)
         val local = ex?.localName?.takeIf { it.isNotBlank() && it != stop.name }
-        return TileFace(
-            kicker = ex?.head ?: TaxiWords.head(lang, stop.country) ?: "Please take me to", title = local ?: stop.name, titleSize = if ((local ?: stop.name).length > 22) 17f else 21f,
-            sub = if (local != null) stop.name else stop.place, foot = t(R.string.tap_show_driver),
-            pic = stop.pic, icon = R.drawable.ic_car, logoKey = stop.logoKey, page = "taxi",   // dark like every tile (Wear quality WO-V13: black background for all apps and tiles)
-            description = t(R.string.taxi_card_for, stop.name), freshMs = 3 * 3_600_000L,
-        )
+        val accent = 0xFFC2410CL
+        val head = ex?.head ?: TaxiWords.head(lang, stop.country) ?: "Please take me to"
+        val ask = Beside(listOf(listOf(Mark("icon", 13f, 13f, accent), Word(head, 13f, 12f, accent)), listOf(Word(head, 13f, 12f, accent))), 4f)
+        val big = Say(nameWords(local ?: stop.name, false), 28f, 14f); val mark = logoMark(ctx, stop.logoKey, 13f, 6f)?.let { Beside(listOf(listOf(it))) }
+        val also = say(if (local != null) stop.name else stop.place, 13f, 2, SOFT); val tap = say(t(R.string.tap_show_driver), 12f, 2, SOFT)
+        return TileFace("taxi", t(R.string.taxi_card_for, stop.name), listOf(recipe(ask, big, mark, also, tap), recipe(ask, big, mark, also), recipe(ask, big, also), recipe(ask, big), recipe(big)),
+            Ground.PAPER, icon = R.drawable.ic_car, logoKey = stop.logoKey, freshMs = 3 * 3_600_000L)
     }
 }
 
@@ -488,18 +311,15 @@ class TaxiTileService : StayTile() {
 class CompareTileService : StayTile() {
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         val c = snap?.compare
-            ?: return TileFace("StayOdds", title = t(R.string.compare_two), sub = t(if (snap == null) R.string.no_phone else R.string.tap_compare),
-                icon = R.drawable.ic_compare, page = "compare", description = t(R.string.no_comparison))
+            ?: return emptyFace("compare", t(R.string.compare_two), t(if (snap == null) R.string.no_phone else R.string.tap_compare), R.drawable.ic_compare, t(R.string.no_comparison))
         val sa = c.a.stayOdds ?: 0; val sb = c.b.stayOdds ?: 0
         val far = CompareMap.apart(c, snap.miles)?.let { t(R.string.x_apart, it) }
         // no picture yet (offline, or no positions): the leader on its own photo
         val lead = if (sb > sa) c.b else c.a; val other = if (sb > sa) c.a else c.b
-        return TileFace(
-            kicker = t(R.string.head_to_head), title = lead.name, titleSize = 17f, big = far ?: pct(lead.stayOdds), bigColor = APRICOT,
-            foot = "${shortName(other.name)} ${pct(other.stayOdds)}", pic = lead.pic, icon = R.drawable.ic_compare, logoKey = lead.logoKey, page = "compare", map = c,
-            description = "${c.a.name} ${pct(c.a.stayOdds)}, ${c.b.name} ${pct(c.b.stayOdds)}" + (far?.let { ", $it" } ?: "") + (CompareMap.words(c)?.let { (n, l) -> ". $n: $l" } ?: ""),
-            freshMs = 6 * 3_600_000L,
-        )
+        return TileFace("compare",
+            "${c.a.name} ${pct(c.a.stayOdds)}, ${c.b.name} ${pct(c.b.stayOdds)}" + (far?.let { ", $it" } ?: "") + (CompareMap.words(c)?.let { (n, l) -> ". $n: $l" } ?: ""),
+            hotelRecipes(ctx, t(R.string.head_to_head), lead.stayOdds, lead.logoKey, lead.name, "${shortName(other.name)} ${pct(other.stayOdds)}", far),
+            Ground.PHOTO, lead.pic, R.drawable.ic_compare, lead.logoKey, freshMs = 6 * 3_600_000L, map = c, apart = far)
     }
 }
 

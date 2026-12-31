@@ -1,22 +1,10 @@
 package com.stayodds.app.wear
 
 import android.content.Context
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.icu.text.BreakIterator
-import android.icu.util.ULocale
-import android.text.StaticLayout
-import android.text.TextPaint
-import androidx.wear.protolayout.ColorBuilders.argb
-import androidx.wear.protolayout.DimensionBuilders.dp
-import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.LayoutElementBuilders
-import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
-import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.watchface.complications.data.TimeDifferenceStyle
 import org.json.JSONObject
 import kotlin.math.abs
-import kotlin.math.sqrt
 
 // My Widget (Oliver, 31 Dec 2026): the widgets a person makes in StayOdds on the phone ("Make a widget"), on the watch too. The
 // phone sends the finished cards (snapshot.customWidgets, lib/widgetMaker.ts); the first block is the big one and the next two are
@@ -42,11 +30,6 @@ data class Made(
     }
 }
 
-private const val SUN = 0xFFF9C74FL
-/** the teal of "getting there" (lib/palette.ts), light enough to read on black */
-private const val TEAL = 0xFF45C4C9L
-private const val WARM = 0xFFFFD9A8L
-
 /** What a made widget says at one moment. Each line comes with its shorter wordings, the longest first */
 class MyFace(w: Made?, snap: Snapshot?, now: Long) {
     var kicker = ""; private set
@@ -55,8 +38,20 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
     var icon = R.drawable.ic_star; private set
     var logoKey: String? = null; private set
     var pic: Pic? = null; private set
-    var color = 0xFFFFFFFFL; private set
+    /** the big words' own colour; only a cancelled flight has one */
+    var color = INK; private set
+    /** the score as a share, for a ring slot on a watch face */
     var ring: Float? = null; private set
+    // the tile (Sign.kt): what it stands on, and the app's own way of saying a gate, a belt or a score
+    var ground = Ground.BLACK; private set
+    var score: Int? = null; private set
+    var top: String? = null; private set
+    var huge: String? = null; private set
+    var code: String? = null; private set
+    var tile: List<List<String>>? = null; private set
+    /** the lines under a flight whose code already stands beside the airline's logo */
+    var besideCode: List<List<String>>? = null; private set
+    var empty = false; private set
     var page = "trips"; private set
     var photoOnly = false; private set
     // for a small slot on a watch face
@@ -77,7 +72,7 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
             kicker = "StayOdds"
             big = t(if (snap == null) R.string.open_the_app else R.string.my_make)
             lines = listOf(listOf(t(if (snap == null) R.string.no_phone else R.string.my_make_sub)))
-            icon = R.drawable.ic_phone
+            icon = R.drawable.ic_phone; empty = true
         } else fill(w, snap, now)
     }
 
@@ -106,9 +101,13 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
     }
 
     private fun fill(w: Made, snap: Snapshot?, now: Long) {
-        // the map and the light look have no place on a black watch screen (WO-V13): the photo and the dark one stand in for them
+        // the map and the light look are the phone's: the photo and the dark one stand in for them
         pic = if (w.look == "photo" || w.look == "map") w.pic.takeIf { it.imageKey != null || it.regionKey != null } else null
         val colour = w.look == "colour"
+        ground = if (pic != null) Ground.PHOTO else if (colour) Ground.TEAL else Ground.BLACK
+        /** the gate or the belt is out: the app's own page for it, unless the person chose the dark look */
+        fun sign(word: String, what: String, on: Ground, vararg l: List<String>) { top = word; huge = what; tile = l.toList().filter { it.isNotEmpty() && it[0].isNotBlank() }; if (w.look != "dark" || on == Ground.CARE) ground = on }
+        var onTile: List<String>? = null
         var must = emptyList<List<String>>(); var extra = emptyList<List<String>>()
         val h = w.hero; val row = w.rows.firstOrNull()
         val compare = w.deepLink?.contains("compare") == true
@@ -116,8 +115,7 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
             ?: w.deepLink?.substringAfter("://hotel/", "")?.ifBlank { null }?.substringBefore("?")?.let { android.net.Uri.decode(it) }
         page = if (compare) (if (snap?.compare != null) "compare" else "shortlist") else if (hotel != null && snap?.known(hotel) != null) "hotel:$hotel" else "trips"
         logoKey = w.logoKey
-        var tint = TEAL
-        fun score(v: String) { v.dropLast(1).toIntOrNull()?.let { ring = it / 100f }; color = APRICOT; tint = APRICOT; unit = t(R.string.c_odds) }
+        fun score(v: String) { v.dropLast(1).toIntOrNull()?.let { ring = it / 100f; score = it }; if (colour) ground = Ground.OURS; unit = t(R.string.c_odds) }
 
         if (h != null && !(w.rowsFirst && row != null)) {
             icon = symbol(h.symbol)
@@ -128,14 +126,15 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
             val far = days(h, now)
             val at = h.countdownMs
             if (l != null && dep != null) {
-                page = "flights"; logoKey = h.airlineLogoKey ?: l.airlineLogoKey; icon = modeIcon(l.mode)
+                page = "flights"; code = l.flightCode; logoKey = h.airlineLogoKey ?: l.airlineLogoKey; icon = modeIcon(l.mode)
                 val to = l.arrivePlace ?: l.toCode ?: ""
                 val name = listOfNotNull(to.ifBlank { null }?.let { t(R.string.a_to_b, l.flightCode, it) }, l.toCode?.let { t(R.string.a_to_b, l.flightCode, it) }, l.flightCode).distinct()
                 val board = snap?.board?.takeIf { bare(it.flightCode) == bare(l.flightCode) && abs(it.departMs - dep) < 12 * 3_600_000L }
                 turns = listOfNotNull(dep, dep - 86_400_000L, l.arriveMs)
                 unit = FitWords.tiny(l.toCode ?: "", t(R.string.c_flight))
-                if (board?.cancelled == true) { big = t(R.string.st_cancelled); kicker = l.flightCode; short = "✕"; tint = RED; color = RED; must = listOf(listOf(to)) }
-                else if (l.arriveMs != null && l.arriveMs <= now) { big = t(R.string.st_landed); kicker = l.flightCode; short = "✓"; icon = R.drawable.ic_landing; must = listOf(listOf(to)) }
+                if (board?.cancelled == true) { big = t(R.string.st_cancelled); kicker = l.flightCode; short = "✕"; color = RED; must = listOf(listOf(to)); ground = Ground.BLACK; top = "" }
+                else if (l.arriveMs != null && l.arriveMs <= now) { big = t(R.string.st_landed); kicker = l.flightCode; short = "✓"; icon = R.drawable.ic_landing; must = listOf(listOf(to)); top = ""
+                    board?.baggage?.takeIf { it.isNotBlank() }?.let { b -> sign(t(R.string.fl_belt), b, Ground.TEAL, listOfNotNull(l.arriveLocal?.substringBefore(" ")?.ifBlank { null }?.let { t(R.string.fl_landed_x, it) }), listOf(to)) } }
                 else if (dep <= now) {
                     val lands = l.arriveLocal?.substringBefore(" ")?.ifBlank { null }
                     kicker = t(if (lands == null) R.string.st_in_air else R.string.f_lands); big = lands ?: l.flightCode; short = lands ?: "-"; unit = t(R.string.c_lands)
@@ -143,12 +142,17 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
                 } else if (!board?.gate.isNullOrBlank()) {
                     big = t(R.string.gate_x, board!!.gate!!); kicker = l.flightCode; short = board.gate!!.take(FitWords.TINY); unit = t(R.string.c_gate)
                     must = listOf(listOfNotNull(l.departTime?.let { t(R.string.departs_x, it) }, l.departTime)); extra = listOf(listOf(to))
+                    val was = board.gateWas?.takeIf { it.isNotBlank() && it != board.gate }
+                    val leaves = few(l.departTime?.let { t(R.string.departs_x, it) }, l.departTime)
+                    if (was != null) sign(t(R.string.fl_gate_new), board.gate, Ground.CARE, listOf(t(R.string.fl_was, was)), leaves) else sign(t(R.string.fl_gate), board.gate, Ground.TEAL, leaves, listOf(to))
                 } else {
                     big = l.departTime ?: l.flightCode
                     // a time alone reads as tonight: more than a day away it says the day
                     val day = l.dateLabel?.takeIf { dep - now > 86_400_000L }
                     must = listOf(if (day != null) few("${l.flightCode} · $day", day) else name)
                     extra = listOf(listOf(to))
+                    // its code already stands beside the airline's logo on the tile
+                    if (day != null) onTile = listOf(day)
                     short = if (day != null) shortLeft(dep, now) ?: big else big
                 }
             } else if (far != null) {
@@ -161,7 +165,7 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
                 unit = t(if (h.symbol == "key.fill") R.string.c_hotel else R.string.c_trip)
                 extra = listOfNotNull(parts(h.detail), names(w.title))
             } else if (weather(h)) {
-                big = h.value.substringBefore(" "); short = big; page = "weather"; tint = SUN
+                big = h.value.substringBefore(" "); short = big; page = "weather"; if (colour) ground = Ground.SUN
                 val where = place(h, snap)
                 unit = FitWords.tiny(where ?: "", t(R.string.c_wx))
                 val words = h.value.substringAfter(" ", "")
@@ -179,7 +183,7 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
                 extra = listOfNotNull(parts(h.detail), names(w.title))
                 if (h.symbol == "suitcase" || h.symbol == "sparkles") {
                     // nothing to show yet: what is missing big, what to do under it
-                    kicker = "StayOdds"; logoKey = null; must = listOfNotNull(h.label.takeIf { it != "StayOdds" }?.let { listOf(it) }, h.detail?.let { listOf(it) }); extra = emptyList(); short = "-"; unit = t(R.string.c_plan)
+                    kicker = "StayOdds"; logoKey = null; must = listOfNotNull(h.label.takeIf { it != "StayOdds" }?.let { listOf(it) }, h.detail?.let { listOf(it) }); extra = emptyList(); short = "-"; unit = t(R.string.c_plan); empty = true
                 }
             }
         } else if (row != null) {
@@ -196,9 +200,9 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
             short = next?.let { shortLeft(it, now) } ?: "-"
             icon = R.drawable.ic_suitcase
         }
-        if (colour) { color = tint; ring = ring ?: 1f }
         val said = hashSetOf(big.lowercase(), kicker.lowercase())
         lines = (must + w.tiles.map { line(it, snap, now) } + extra).filter { l -> l.firstOrNull()?.isNotBlank() == true && said.add(l[0].lowercase()) }.take(2)
+        if (onTile != null) besideCode = listOf(onTile!!) + lines.drop(1)
     }
 
     val said: String get() = (listOf(kicker, big) + lines.map { it.first() }).filter { it.isNotBlank() }.joinToString(", ")
@@ -225,159 +229,49 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
     }
 }
 
-/**
- * Finds the biggest picture and words that stand whole inside the round screen. Every row of words is measured against the width
- * the circle really has at its height, so nothing meets the round edge and nothing is ever cut (Wear quality WO-V1).
- */
-class MyFit(private val screen: Float, private val scale: Float, private val f: MyFace, private val hasPhoto: Boolean, private val logoAspect: Float?) {
-    class Row(val text: String, val sp: Float, val color: Long, val height: Float)
-    class Fitted(val photo: Pair<Float, Float>?, val top: Float, val rows: List<Row>)
-
-    private val pen = Paint().apply { typeface = Typeface.DEFAULT_BOLD; textSize = 100f }
-    private val widths = HashMap<String, Float>()
-    private val rises = HashMap<String, Float>()
-    /** 5% over the pen's own width: a watch maker's letters can be a little wider than ours */
-    private fun width(s: String, sp: Float) = widths.getOrPut(s) { pen.measureText(s) / 100f } * sp * scale * 1.05f
-    /** Arabic, Farsi and Thai letters stand taller than ours */
-    private fun rise(s: String) = rises.getOrPut(s) {
-        maxOf(1.22f, 0.01f * StaticLayout.Builder.obtain(s, 0, s.length, TextPaint(pen), 100_000).setIncludePad(false).setUseLineSpacingFromFallbacks(true).build().height)
-    }
-    private val radius = screen / 2 - (if (f.ring != null) 13f else 6f)
-    /** the room between the round edges for something standing from y to y + h, counted from the top of the screen */
-    private fun room(y: Float, h: Float): Float {
-        val c = screen / 2; val d = maxOf(abs(y - c), abs(y + h - c))
-        return if (d >= radius) 0f else 2 * sqrt(radius * radius - d * d)
-    }
-
-    /** where a line may be broken: between words, and between phrases in Japanese */
-    private val pieces = HashMap<String, List<String>>()
-    private fun pieces(s: String) = pieces.getOrPut(s) {
-        val b = BreakIterator.getLineInstance(ULocale(appLocale().language + "@lw=phrase")).apply { setText(s) }
-        val out = ArrayList<String>(); var from = b.first(); var to = b.next()
-        while (to != BreakIterator.DONE) { out += s.substring(from, to); from = to; to = b.next() }
-        out
-    }
-
-    /** the words in exactly as many rows as there are widths, or null when they do not fit whole */
-    private fun wrap(s: String, sp: Float, rooms: List<Float>): List<String>? {
-        if (rooms.size == 1) return if (width(s, sp) <= rooms[0]) listOf(s) else null
-        val out = ArrayList<String>(); var row = ""
-        for (p in pieces(s)) {
-            if (row.isNotEmpty() && width((row + p).trim(), sp) > rooms.getOrElse(out.size) { 0f }) { out += row.trim(); row = "" }
-            row += p
-            if (out.size >= rooms.size || width(row.trim(), sp) > rooms[out.size]) return null
-        }
-        out += row.trim()
-        // never a single Japanese or Chinese character left alone on the last row
-        return out.takeIf { it.size == rooms.size && (it.last().length > 1 || it.last()[0].code < 0x2E80) }
-    }
-
-    /** one part of the column: its wordings, and how many rows it may take */
-    private class Part(val words: List<Pair<String, Int>>, val sp: Float, val color: Long)
-
-    private fun place(head: Float, wide: (Float) -> Float?, parts: List<Part>): Fitted? {
-        val pick = IntArray(parts.size)
-        while (true) {
-            val chosen = parts.mapIndexed { i, p -> p.words[pick[i]] }
-            val tall = parts.mapIndexed { i, p -> p.sp * scale * rise(chosen[i].first) }
-            val all = head + chosen.indices.sumOf { (tall[it] * chosen[it].second).toDouble() }.toFloat()
-            var y = (screen - all) / 2; val top = y
-            val headWide = if (head > 0) wide(y) else 0f
-            if (y >= screen / 2 - radius && headWide != null) {
-                y += head
-                val rows = ArrayList<Row>(); var bad = -1
-                for (i in parts.indices) {
-                    val n = chosen[i].second
-                    val said = wrap(chosen[i].first, parts[i].sp, (0 until n).map { room(y + it * tall[i], tall[i]) })
-                    if (said == null) { bad = i; break }
-                    said.forEach { rows += Row(it, parts[i].sp, parts[i].color, tall[i]) }
-                    y += n * tall[i]
-                }
-                if (bad < 0) return Fitted(if (head > 0) headWide to head else null, top, rows)
-            }
-            // the next set of wordings
-            var i = parts.size - 1
-            while (i >= 0) { if (++pick[i] < parts[i].words.size) break; pick[i] = 0; i-- }
-            if (i < 0) return null
-        }
-    }
-
-    private fun parts(bigSp: Float, bigRows: Int, sp: Float, lines: Int, shorter: Boolean): List<Part> {
-        val out = ArrayList<Part>()
-        if (f.kicker.isNotBlank()) {
-            val caps = f.kicker.uppercase(appLocale())
-            out += Part(listOf(caps to 1, f.kicker to 1, f.kicker to 2) + (if (shorter) listOfNotNull(FitWords.within(f.kicker, 14)?.let { it to 1 }) else emptyList()), 12f, APRICOT)
-        }
-        val short = FitWords.within(f.big, FitWords.TITLE)
-        out += Part(listOf(f.big to bigRows) + (if (shorter && short != null && short != f.big) listOf(short to bigRows) else emptyList()), bigSp, f.color)
-        f.lines.take(lines).forEachIndexed { i, l ->
-            // a name is given a second and a third row before it is shortened; anything else says less instead
-            val less = l.drop(1).filter { shorter || it !in f.bareWords }.map { it to 1 }
-            out += Part(if (l[0] in f.whole) listOf(l[0] to 1, l[0] to 2, l[0] to 3) + (if (shorter) less else emptyList()) else listOf(l[0] to 1) + less + (l[0] to 2) + (l[0] to 3), sp, if (i == 0) 0xFFFFFFFFL else WARM)
-        }
-        return out
-    }
-
-    fun find(): Fitted {
-        val photos = if (!hasPhoto) emptyList() else if (f.photoOnly) listOf(112f, 100f, 88f, 76f, 64f, 52f, 40f) else listOf(64f, 56f, 48f, 40f, 34f)
-        val bigs = if (f.photoOnly) listOf(24f, 21f, 18f, 16f, 14f) else listOf(40f, 36f, 32f, 28f, 25f, 22f, 19f, 16f)
-        val sizes = listOf(15f, 14f, 13f, 12f)
-        // the photo's rounded corners may stand a little further out than words can
-        val across: (Float) -> (Float) -> Float? = { h -> { y -> minOf(172f, room(y + 7f, h - 7f)).takeIf { it >= 84f } } }
-        val mark = logoAspect?.let { a -> val h = 16f * minOf(1.35f, Logos.taller(a)); minOf(h * a, h * 5f) to minOf(h * a, h * 5f) / a } ?: (20f to 20f)
-        // the big words on one row while they are still big, only then on two or three
-        val shapes = bigs.filter { it >= (if (f.photoOnly) 18f else 22f) }.map { it to 1 } + bigs.filter { it <= 32f }.map { it to 2 } + bigs.filter { it <= 25f }.map { it to 3 } + bigs.filter { it < 22f }.map { it to 1 }
-        fun tries(lines: Int, shorter: Boolean): Fitted? {
-            for ((b, n) in shapes) {
-                if (hasPhoto) for (p in photos) for (s in sizes) place(p + 6f, across(p), parts(b, n, s, lines, shorter))?.let { return Fitted(it.photo!!.first to p, it.top, it.rows) }
-                else for (s in sizes) place(mark.second + 5f, { y -> mark.first.takeIf { room(y, mark.second) >= it } }, parts(b, n, s, lines, shorter))?.let { return Fitted(mark, it.top, it.rows) }
-            }
-            return null
-        }
-        // both lines first, in full, then in fewer words; then one line; and last the words without a picture
-        val order = ArrayList<Pair<Int, Boolean>>()
-        for (n in f.lines.size downTo 0) { order += n to false; order += n to true }
-        // a hotel's whole name says more than half of it with a second line
-        if (f.lines.size == 2 && (f.lines[0][0] in f.whole || (FitWords.within(f.big, FitWords.TITLE) ?: "") != f.big)) { order.remove(1 to false); order.add(1, 1 to false) }
-        for ((n, shorter) in order) {
-            tries(n, shorter)?.let { return it }
-            // a picture with its name in fewer words is still a picture
-            if (n <= minOf(1, f.lines.size) && !(n == 1 && f.lines.size == 2 && !shorter) && !(f.photoOnly && hasPhoto && !shorter)) for ((b, rows) in shapes) for (s in sizes) place(0f, { 0f }, parts(b, rows, s, n, shorter))?.let { return it }
-        }
-        for ((b, n) in shapes) place(0f, { 0f }, parts(b, n, 12f, 0, true).takeLast(1))?.let { return it }
-        return Fitted(null, 0f, listOf(Row(FitWords.within(f.big, 14) ?: "StayOdds", 16f, f.color, 16f * scale * 1.22f)))
-    }
-}
-
 /** My Widget: the newest widget made in StayOdds on the phone, its first block big with the next two under it */
 class MyWidgetTileService : StayTile() {
-    override val photoSide get() = 400
-
     override fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         val m = MyFace(snap?.made?.firstOrNull(), snap, now)
-        return TileFace(kicker = m.kicker, title = m.big, pic = m.pic, ring = m.ring, ringColor = if (m.color == 0xFFFFFFFFL) CORAL else m.color, icon = m.icon, logoKey = m.logoKey,
-            page = m.page, description = m.said, made = m, freshMs = if (m.timer != null) 60_000L else if (m.page == "flights") 5 * 60_000L else 30 * 60_000L)
+        val fresh = if (m.timer != null) 60_000L else if (m.page == "flights") 5 * 60_000L else 30 * 60_000L
+        if (m.empty) return emptyFace(m.page, m.big, m.lines.joinToString(". ") { it.first() }.ifBlank { null }, m.icon, m.said)
+        return TileFace(m.page, m.said, recipes(ctx, m), m.ground, m.pic, m.icon, m.logoKey, freshMs = fresh)
     }
 
-    override fun column(f: TileFace, screenDp: Float, fontScale: Float): LayoutElement? {
-        val m = f.made ?: return null
-        val photo = PhotoStore.bitmap(this, f.pic, 1000) != null
-        val logo = Logos.get(this, f.logoKey)
-        val fit = MyFit(screenDp, fontScale, m, photo, logo?.let { it.first.width.toFloat() / maxOf(1, it.first.height) }).find()
-        val col = LayoutElementBuilders.Column.Builder().setWidth(expand()).setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-        fit.photo?.let { (w, h) ->
-            val img = LayoutElementBuilders.Image.Builder().setWidth(dp(w)).setHeight(dp(h))
-            if (photo) img.setResourceId("bg").setContentScaleMode(LayoutElementBuilders.CONTENT_SCALE_MODE_CROP)
-                .setModifiers(ModifiersBuilders.Modifiers.Builder().setBackground(ModifiersBuilders.Background.Builder().setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(14f)).build()).build()).build())
-            else {
-                img.setResourceId(if (logo != null) "logo" else "icon")
-                // a see-through logo is drawn white, a badge keeps its own colours
-                if (logo?.second != true) img.setColorFilter(LayoutElementBuilders.ColorFilter.Builder().setTint(argb((if (logo != null) 0xFFFFFFFFL else if (m.color == 0xFFFFFFFFL) APRICOT else m.color).toInt())).build())
-            }
-            col.addContent(img.build()).addContent(spacer(if (photo) 6f else 5f))
+    private fun recipes(ctx: Context, m: MyFace): List<List<Part>> {
+        // a flight wears its airline's logo and code as in the app; anything else its hotel's logo
+        val mark = if (m.code != null) codeRow(ctx, m.logoKey, m.code!!, m.icon) else logoMark(ctx, m.logoKey)?.let { Beside(listOf(listOf(it))) }
+        if (m.photoOnly) return listOf(recipe(mark, name(m.big, size = 24f)), recipe(name(m.big, size = 24f)), recipe(Say((2..5).map { m.big to it }, 17f)), recipe(name(m.big, true, 24f)))
+        val said = m.tile ?: m.lines
+        fun line(i: Int, shorter: Boolean, from: List<List<String>> = said): Part? = from.getOrNull(i)?.let { l ->
+            // a name is given a second and a third row before it is shortened; anything else says less instead
+            val less = l.drop(1).filter { shorter || it !in m.bareWords }.map { it to 1 }
+            Say(if (l[0] in m.whole) listOf(l[0] to 1, l[0] to 2, l[0] to 3) + (if (shorter) less else emptyList()) else listOf(l[0] to 1) + less + (l[0] to 2) + (l[0] to 3),
+                if (m.score != null) (if (i == 0) 18f else 13f) else if (i == 0) 15f else 14f, color = if (i == 0) INK else SOFT)
         }
-        fit.rows.forEach { col.addContent(text(it.text, it.sp, it.color)) }
-        return col.build()
+        val out = ArrayList<List<Part>>()
+        if (m.score != null) {
+            val plate = plateRow(m.score, logoMark(ctx, m.logoKey)); val top = say(m.kicker.takeIf { it != "StayOdds" && it != t(R.string.c_odds) }, 13f, 2)
+            for (n in minOf(2, said.size) downTo 1) for (s in listOf(false, true)) { if (n == 2 || said.size == 1) out += recipe(top, plate, line(0, s), if (n > 1) line(1, s) else null); out += recipe(plate, line(0, s), if (n > 1) line(1, s) else null) }
+            return out + listOf(recipe(plate))
+        }
+        val head = m.huge ?: m.big
+        // a countdown ("4 hr 59 min") never breaks over two rows; a long name may
+        val long = m.timer == null && head.length > 14
+        fun big(s: Boolean) = Say(listOf(head to 1) + (if (m.huge != null) emptyList() else (if (long || (head.length > 9 && head.none { it.isDigit() })) (2..(if (long) 4 else 3)).map { head to it } else emptyList()) + (FitWords.within(head, FitWords.TITLE)?.takeIf { s && it != head }?.let { listOf(it to 1, it to 2) } ?: emptyList())),
+            if (m.huge != null) 78f else if (long) 24f else 40f, if (head.length > 9) 15f else 20f, m.color)
+        val top = say(m.top ?: m.kicker, if (m.ground == Ground.PHOTO || m.kicker.length > 14) 14f else 16f, 2)
+        val most = minOf(2, said.size)
+        // a name is said in full, with fewer lines under it, before it loses a word
+        val order = if (long || said.firstOrNull()?.firstOrNull() in m.whole) (most downTo 1).map { it to false } + (most downTo 1).map { it to true } + listOf(0 to false, 0 to true)
+            else (most downTo 0).flatMap { listOf(it to false, it to true) }
+        for ((n, s) in order) {
+            if (long && s && out.none { it.size == 2 }) { if (said.size > 1) out += recipe(top, big(false), line(1, false)); out += recipe(top, big(false)) }
+            val a = if (n > 0) line(0, s) else null; val b = if (n > 1) line(1, s) else null
+            if (mark != null && n > 0) { val l = m.besideCode ?: said; out += recipe(mark, top, big(s), line(0, s, l), if (n > 1) line(1, s, l) else null) }
+            out += recipe(top, big(s), a, b)
+        }
+        return out + listOf(recipe(big(true)))
     }
 }
 

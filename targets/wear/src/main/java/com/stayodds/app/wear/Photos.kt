@@ -29,7 +29,7 @@ import kotlin.math.sqrt
  * - saved on the watch: at most 960 px on the long side, JPEG 85 (about 90 KB each)
  * - complication photos (SMALL_IMAGE and the photo beside text): 36,000 px, as the Apple Watch
  * - PHOTO_IMAGE complications (full-slot or background photos): 454 x 454, sent as JPEG bytes (about 40 KB)
- * - tile backgrounds: 256 x 256 JPEG, darkened, sent to the tile as encoded bytes (about 15 KB)
+ * - tiles: the photo fills the screen, 454 x 454 JPEG, darkened at the foot, sent as encoded bytes (about 60 KB)
  * - in-app headers and rows: 120,000 px (the Apple Watch app's WatchThumb budget)
  *
  * With no photo of the hotel's own it falls back to the destination's bundled photo (region_<key>, 77 of them),
@@ -42,7 +42,6 @@ object PhotoStore {
     const val APP_AREA = 120_000
     /** a photo over the whole screen: 454 px tall and as wide as the photo is */
     const val FULL_AREA = 640_000
-    const val TILE_SIDE = 256
     private const val SAVED_SIDE = 960
     private const val OLD_SIDE = 640
     private const val REFRESH_MS = 14 * 86_400_000L
@@ -141,7 +140,7 @@ object PhotoStore {
         return region(ctx, pic.regionKey, maxArea)
     }
 
-    /** the destination's own bundled photo (region_<key>, 320 x 200) */
+    /** the destination's own bundled photo (region_<key>, 640 x 455: it can fill a tile) */
     fun region(ctx: Context, regionKey: String?, maxArea: Int): Bitmap? {
         val res = regionRes(ctx, regionKey) ?: return null
         val id = "r|$res|$maxArea"
@@ -201,21 +200,29 @@ object PhotoStore {
     }
 
     /**
-     * The tile background (ComplicationBackdrop on the Apple Watch): the photo cropped square, darkened top and bottom
-     * so white text reads, as JPEG bytes. Null when there's no photo (the tile draws the dark card).
+     * A tile's photo: it fills the whole round screen, with the watch app's own shade over it (HotelPage: light at the top,
+     * dark at the foot). `words` is where the words begin, as a share of the height: from there down it is dark enough for
+     * white words on any picture. JPEG bytes, about 60 KB. Null when there's no photo (the tile stays black).
      */
-    fun tileBackground(ctx: Context, pic: Pic?, darkness: Float = 1f, side: Int = TILE_SIDE): ByteArray? {
-        val src = bitmap(ctx, pic, 200_000) ?: return null
+    fun tileBackground(ctx: Context, pic: Pic?, words: Float, side: Int = PHOTO_IMAGE_SIDE): ByteArray? {
+        val src = bitmap(ctx, pic, FULL_AREA) ?: return null
         val sq = cover(src, side, side)
-        val c = Canvas(sq)
-        c.drawColor(android.graphics.Color.argb((70 * darkness).toInt(), 0, 0, 0))
+        fun black(a: Float) = android.graphics.Color.argb((255 * a).toInt(), 0, 0, 0)
+        val w = words.coerceIn(0.14f, 0.8f)
         val p = Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, side.toFloat(),
-                intArrayOf(android.graphics.Color.argb((150 * darkness).toInt(), 0, 0, 0), android.graphics.Color.argb((60 * darkness).toInt(), 0, 0, 0), android.graphics.Color.argb((215 * darkness).toInt(), 0, 0, 0)),
-                floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            // eased between these, so no edge of the shade shows across a plain sky
+            val at = floatArrayOf(0f, w * 0.25f, w, w + (1f - w) * 0.45f, 1f); val dark = floatArrayOf(0.24f, 0.16f, 0.54f, 0.66f, 0.82f)
+            val n = 32
+            val steps = FloatArray(n + 1) { it / n.toFloat() }
+            val shades = IntArray(n + 1) { i ->
+                val y = steps[i]; val j = (1 until at.size).first { y <= at[it] || it == at.size - 1 }
+                val u = ((y - at[j - 1]) / (at[j] - at[j - 1])).coerceIn(0f, 1f); val e = (u + u * u * (3 - 2 * u)) / 2
+                black(dark[j - 1] + (dark[j] - dark[j - 1]) * e)
+            }
+            shader = LinearGradient(0f, 0f, 0f, side.toFloat(), shades, steps, Shader.TileMode.CLAMP)
         }
-        c.drawRect(0f, 0f, side.toFloat(), side.toFloat(), p)
-        return ByteArrayOutputStream().use { o -> sq.compress(Bitmap.CompressFormat.JPEG, 82, o); o.toByteArray() }
+        Canvas(sq).drawRect(0f, 0f, side.toFloat(), side.toFloat(), p)
+        return jpeg(sq, 84)
     }
 
     /** a stamp of which photo a surface shows, so tiles reload their images only when it changes */
