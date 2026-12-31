@@ -5,6 +5,8 @@ import base64, io, json, os, re, sys, urllib.request
 from PIL import Image
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 big = set(re.findall(r"^  '([^']+)':", open(f'{R}/lib/placePhotos.ts').read(), re.M))
+# Cloudflare turns away Python's own name, so say who we are
+_o = urllib.request.build_opener(); _o.addheaders = [('User-Agent', 'StayOdds-scripts/1.0')]; urllib.request.install_opener(_o)
 html = urllib.request.urlopen('https://stayodds.com/insights/', timeout=30).read().decode()
 d, _ = json.JSONDecoder().raw_decode(html[html.index('const D = ') + 10:])
 ids = set()

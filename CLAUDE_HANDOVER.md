@@ -1,3 +1,10 @@
+**31 Dec 2026 19:45 (Mac Claude): stayodds.com IS NOW BEHIND CLOUDFLARE (free)**
+- Why: GitHub Pages refused Oliver's phone on 5G ("Rate limit exceeded"). The files still live on GitHub Pages.
+- Cloudflare zone stayodds.com: the 4 A records and www are "Proxied"; encryption is fixed at **Full** (never Full (strict) or automatic: GitHub's own certificate cannot renew behind Cloudflare, and Full does not mind). Cache rule "Keep copies of the website and app pictures" for stayodds.com and www only (never trip-mail or boards); 10 minutes, as GitHub says. Undo: set those 5 records to "DNS only".
+- Cloudflare answers 403 to Python's default name: send a User-Agent in any script that reads stayodds.com.
+- gazedice.com is added at Cloudflare but NOT switched; techinthecar.com not added. Both have DNSSEC ON at Squarespace: changing nameservers before DNSSEC is off for 24 hours breaks the site and the email. Records in ~/website-moves/dns-before-cloudflare/ (Cloudflare's scan misses the Google CNAMEs).
+- Daily watch: site-watch.yml in uncharted-itinerary-live (07:20 UTC).
+
 **31 Dec 2026 14:40 (Mac Claude): TIPS SET UP IN BOTH STORES, AIRPORT BOARDS, VERSION 1.8.12**
 - Tips (Oliver, 31 Dec: "set up the payments ... in both of them"): `com.stayodds.app.tip.small|medium|large`, 1.99 / 4.99 / 9.99 in pounds and dollars, one-off, unlock nothing. App Store Connect: READY_TO_SUBMIT, 13 languages, 175 places (made by `scripts/asc-screenshots.js` mode `tips`, `store/tips/`). Google Play: three one-time products, purchase option `tip`, active, 174 places, English only. Apple wants the first in-app products sent for review TOGETHER with an app version: attach all three to 1.8.12. Always call it a tip or "support", never "donate" (both stores keep that word for charities), and never link to PayPal or similar.
 - Tips do not work on Android before 1.8.12 (N336). The button (Settings, "Support StayOdds") shows by itself once the store lists the products.
