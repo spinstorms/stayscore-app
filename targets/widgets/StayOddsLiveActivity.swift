@@ -28,6 +28,17 @@ func liveFill(_ img: UIImage?, minPx: CGFloat) -> UIImage? {
   let k = minPx / short
   return img.preparingThumbnail(of: CGSize(width: max(1, w * k), height: max(1, h * k))) ?? img
 }
+/// A photo that fills a whole card, sharp: cut to the card's own shape first, so it can be as wide as the card in pixels and
+/// still never bigger than it (600 px across a 371 pt card was soft without the old blur). Oliver chose the clear photo, 31 Dec 2026.
+func liveWide(_ img: UIImage?, aspect: CGFloat, widthPt: CGFloat) -> UIImage? {
+  guard let img, let cg = img.cgImage else { return img.flatMap { liveFit($0, maxPx: 600) } }
+  let w = CGFloat(cg.width), h = CGFloat(cg.height)
+  let cw = min(w, h * aspect), ch = min(h, w / aspect)
+  // a little below the middle: the hotel, not the sky
+  let box = CGRect(x: (w - cw) / 2, y: (h - ch) * 0.56, width: cw, height: ch).integral
+  guard let cut = cg.cropping(to: box) else { return liveFit(img, maxPx: 600) }
+  return liveFit(UIImage(cgImage: cut, scale: 1, orientation: img.imageOrientation), maxPx: widthPt * max(1, UITraitCollection.current.displayScale))
+}
 func liveLogo(_ key: String?) -> UIImage? { liveFit(SharedArtwork.logo(key), maxPx: 150) }
 /// For the two wide presentations only (Lock Screen 371 pt, held-open island 360 pt): the logo at full size. At 150 px it was
 /// stretched to two and a half times its size, and the Raffles tree went to pieces (Oliver, 28 Dec 2026).
@@ -283,6 +294,10 @@ private struct LiveModel {
   }
   // Live Activities don't draw a picture bigger than their frame (build 32's Lock Screen and island were blank with
   // the 1200 px widget photo), so every photo is shrunk to 600 px on its long side first
+  /// the hotel card's photo, filling the card or the strip in the held-open island
+  func widePhoto(aspect: CGFloat, widthPt: CGFloat) -> UIImage? {
+    liveWide(SharedArtwork.picture(imageKey: a.imageKey, regionKey: a.regionKey), aspect: aspect, widthPt: widthPt)
+  }
   var photo: UIImage? { liveFit(SharedArtwork.picture(imageKey: a.imageKey, regionKey: a.regionKey), maxPx: 600) }
   /** boarding (last 45 min before departure), air, landed (stale after landing), stay (at the hotel) */
   var phase: String {
@@ -476,7 +491,7 @@ private struct PhotoBackdrop: View {
   let image: UIImage?
   /** C+: the whole photo, darkened only at the top and bottom so the text reads */
   var full: Bool = false
-  /** N84 hotel card: the photo shows through more (Oliver 9 Dec liked the blurred photo), darker only where text sits */
+  /** the hotel card: the whole photo, clear, darker only where the words stand (Oliver, 31 Dec 2026) */
   var soft: Bool = false
   var body: some View {
     ZStack {
@@ -485,16 +500,17 @@ private struct PhotoBackdrop: View {
         Image(uiImage: image)
           .resizable()
           .scaledToFill()
-          .blur(radius: 6, opaque: true)
+          .accessibilityHidden(true)
+        // clear at the top, dark only where the words stand
         LinearGradient(
           stops: [
-            .init(color: LiveBrand.card.opacity(0.72), location: 0),
-            .init(color: LiveBrand.card.opacity(0.22), location: 0.55),
-            .init(color: LiveBrand.card.opacity(0.55), location: 1),
+            .init(color: LiveBrand.card.opacity(0.14), location: 0),
+            .init(color: LiveBrand.card.opacity(0.12), location: 0.26),
+            .init(color: LiveBrand.card.opacity(0.80), location: 0.70),
+            .init(color: LiveBrand.card.opacity(0.92), location: 1),
           ],
-          startPoint: .leading, endPoint: .trailing
+          startPoint: .top, endPoint: .bottom
         )
-        LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .center, endPoint: .bottom)
       } else if full, let image {
         // softly blurred so the board and text sit on calm colour, not a busy scene (Oliver 4 Dec)
         Image(uiImage: image)
@@ -1584,12 +1600,27 @@ private struct FlightJourneyLockScreen: View {
   }
 }
 
-/// The hotel (check-in day and each night): a blurred photo behind (Oliver 9 Dec: "I do like the blurred behind the
-/// live activity"), the photo sharp in a tile, the hotel's own logo, its score, and the same tiles as the flight.
+/// The one score plate: orange on white, the same as ScorePlate in the app and on the watches.
+@available(iOS 16.2, *)
+private struct LiveScore: View {
+  let odds: Int
+  var size: CGFloat = 21
+  var body: some View {
+    Text("\(odds)%").font(.system(size: size, weight: .black, design: .rounded)).kerning(-0.4)
+      .foregroundStyle(Color(red: 0.910, green: 0.314, blue: 0.102)).lineLimit(1)
+      .padding(.horizontal, 8).padding(.vertical, 2)
+      .background(Color.white.opacity(0.97), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+      .fixedSize().layoutPriority(2)
+      .accessibilityLabel("StayOdds \(odds)%")
+  }
+}
+
+/// The hotel (check-in day and each night), in the app's own look: the whole photo, the logo and the score plate at the
+/// top, the name and three facts at the foot (Oliver chose it on 31 Dec 2026: "They're really good").
 @available(iOS 16.2, *)
 private struct HotelJourneyLockScreen: View {
   let m: LiveModel
-  /// Oliver 10 Dec: the held-open island shows this same card; the logo and score pill sit beside the camera there
+  /// the held-open island: the logo and the score plate sit beside the camera there, the photo is a strip under it
   var island = false
   /// check-in and check-out on the hotel's own clock
   private var goalTime: String {
@@ -1597,91 +1628,85 @@ private struct HotelJourneyLockScreen: View {
     if let z = m.s.stayTz.flatMap({ TimeZone(identifier: $0) }) { f.timeZone = z }
     return f.string(from: m.s.targetDate)
   }
+  private var checkIn: String { LiveModel.clock(m.a.arriveTime).isEmpty ? goalTime : LiveModel.clock(m.a.arriveTime) }
   private var stay: Bool { m.phase == "stay" }
+  private var nights: Int { max(1, m.a.nights ?? 1) }
+  private var night: Int { min(nights, max(1, m.s.nightIndex ?? 1)) }
   private var place: String? {
     let city = m.s.subtitle.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
     return city.isEmpty ? nil : city
   }
-  private var countdown: some View {
-    HStack(spacing: 4) {
-      Text(stay ? "Check-out in" : "Check-in in").foregroundStyle(LiveBrand.sand)
-      StayCountdown(goal: m.s.targetDate).foregroundStyle(.white).fontWeight(.bold)
+  private func fact<V: View>(_ label: String, _ align: HorizontalAlignment, @ViewBuilder _ value: () -> V) -> some View {
+    VStack(alignment: align, spacing: 0) {
+      Text(label).font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 0.914, green: 0.886, blue: 0.839)).lineLimit(1).minimumScaleFactor(0.8)
+      value().font(.system(size: 18, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+        .multilineTextAlignment(align == .trailing ? .trailing : align == .center ? .center : .leading)
+        .lineLimit(1).minimumScaleFactor(0.65)
     }
-    .font(.system(size: island ? 13 : 13.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
   }
-  @ViewBuilder private var tiles: some View {
-    let n = max(1, m.a.nights ?? 1)
-    let i = min(n, max(1, m.s.nightIndex ?? 1))
-    HStack(alignment: .top, spacing: 12) {
+  private var facts: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 10) {
       if stay {
-        JTile("Tonight") { JText("Night \(i) of \(n)") }
-        JTile("Check-out") { JText(goalTime) }
-      } else {
-        JTile("Check-in") { JText(LiveModel.clock(m.a.arriveTime).isEmpty ? goalTime : LiveModel.clock(m.a.arriveTime)) }
-        JTile("Stay") { JText("\(n) \(n == 1 ? "night" : "nights")") }
-      }
-      if m.hasWx { JTile(place ?? "Today") { m.wxValue } }
-      else if let place { JTile("Where") { JText(place) } }
-    }
-  }
-  var body: some View {
-    if island {
-      VStack(alignment: .leading, spacing: 4) {
-        HStack(alignment: .center, spacing: 11) {
-          if let img = liveFill(m.photo, minPx: 150) {
-            Image(uiImage: img).resizable().scaledToFill()
-              .frame(width: 40, height: 40)
-              .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-              .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
-          }
-          VStack(alignment: .leading, spacing: 1) {
-            LiveTitle(m.a.title, 17)
-            countdown
-          }
+        fact("Tonight", .leading) { Text("Night \(night) of \(nights)") }.layoutPriority(1)
+        Spacer(minLength: 0)
+        fact("Check-out", .center) { Text(goalTime) }.layoutPriority(1)
+        if m.hasWx {
           Spacer(minLength: 0)
+          fact(place ?? "Today", .trailing) { m.wxValue }
+        } else if let place {
+          Spacer(minLength: 0)
+          fact("Where", .trailing) { Text(place) }
         }
-        tiles
+      } else {
+        fact("Check-in", .leading) { Text(checkIn) }.layoutPriority(1)
+        Spacer(minLength: 0)
+        fact("In", .center) { StayCountdown(goal: m.s.targetDate) }
+        Spacer(minLength: 0)
+        fact("Stay", .trailing) { Text("\(nights) \(nights == 1 ? "night" : "nights")") }.layoutPriority(1)
       }
-      .environment(\.jIsland, true)
-    } else {
-      lockBody
     }
   }
+  var body: some View { if island { islandBody } else { lockBody } }
+
+  private var islandBody: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      ZStack(alignment: .leading) {
+        if let img = m.widePhoto(aspect: 6.4, widthPt: 320) {
+          Color.clear.overlay { Image(uiImage: img).resizable().scaledToFill() }.clipped()
+          LinearGradient(colors: [LiveBrand.card.opacity(0.72), LiveBrand.card.opacity(0.05)], startPoint: .leading, endPoint: .trailing)
+        }
+        LiveTitle(m.a.title, 19).shadow(color: .black.opacity(0.5), radius: 3).padding(.horizontal, 13)
+      }
+      .frame(height: 50)
+      .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+      HStack(alignment: .firstTextBaseline, spacing: 10) {
+        Group {
+          if stay { Text("Night \(night) of \(nights)") } else { Text("\(nights) \(nights == 1 ? "night" : "nights")") }
+        }
+        .font(.system(size: 17, weight: .black, design: .rounded)).foregroundStyle(.white).lineLimit(1).fixedSize()
+        Spacer(minLength: 4)
+        Text(stay ? "Check-out" : "Check-in").font(.system(size: 13, weight: .bold)).foregroundStyle(LiveBrand.sand).lineLimit(1)
+        Text(stay ? goalTime : checkIn).font(.system(size: 17, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(.white).fixedSize()
+      }
+      .padding(.horizontal, 4)
+    }
+  }
+
   private var lockBody: some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack(alignment: .center, spacing: 12) {
-        if let img = liveFill(m.photo, minPx: 200) {
-          Image(uiImage: img).resizable().scaledToFill()
-            .frame(width: 64, height: 64)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
-            .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+      HStack(alignment: .top, spacing: 8) {
+        if let logo = liveWideLogo(m.a.hotelLogoKey) {
+          HotelPlate(key: m.a.hotelLogoKey, logo: logo, height: 23, maxWidth: 124)
         }
-        VStack(alignment: .leading, spacing: 2) {
-          HStack(spacing: 6) {
-            if let logo = liveWideLogo(m.a.hotelLogoKey) {
-              // big enough to read as the hotel's own mark over the blurred photo (Oliver 9 Dec: logo + photo)
-              HotelPlate(key: m.a.hotelLogoKey, logo: logo, height: 21, maxWidth: 104)
-            } else {
-              Image(systemName: stay ? "moon.stars.fill" : "key.fill").font(.system(size: 13, weight: .black)).foregroundStyle(LiveBrand.apricot)
-            }
-            Spacer(minLength: 4)
-            if let odds = m.s.stayOdds {
-              ViewThatFits(in: .horizontal) {
-                JStatus(text: "\(odds)% StayOdds", color: LiveBrand.apricot)
-                JStatus(text: "\(odds)%", color: LiveBrand.apricot)
-              }
-            }
-          }
-          LiveTitle(m.a.title, 19)
-            .shadow(color: .black.opacity(0.4), radius: 3)
-          countdown
-        }
+        Spacer(minLength: 4)
+        if let odds = m.s.stayOdds { LiveScore(odds: odds) }
       }
-      Spacer(minLength: 8)
-      tiles
+      Spacer(minLength: 16)
+      LiveTitle(m.a.title, 21).shadow(color: .black.opacity(0.5), radius: 4)
+      facts.padding(.top, 3)
     }
-    .padding(.horizontal, 15).padding(.vertical, 13)
+    .padding(.horizontal, 15).padding(.vertical, 12)
+    .frame(minHeight: 152)
   }
 }
 
@@ -2037,7 +2062,7 @@ struct StayOddsTripLiveActivity: Widget {
               .padding(.trailing, 6)
           } else if hotelCard {
             if let odds = m.s.stayOdds {
-              JStatus(text: "\(odds)% StayOdds", color: LiveBrand.apricot).padding(.trailing, 6).padding(.top, 6)
+              LiveScore(odds: odds, size: 20).padding(.trailing, 8).padding(.top, 5)
             }
           } else if !m.isFlight, let logo = liveWideLogo(m.a.hotelLogoKey) {
             // hotel cards: the brand logo, big, in the space right of the island (Oliver 4 Dec: "the hotel logos
@@ -2225,7 +2250,7 @@ private struct LiveGround: ViewModifier {
   let m: LiveModel
   func body(content: Content) -> some View {
     let hotel = m.phase == "stay" || m.phase == "checkin"
-    content.background(PhotoBackdrop(image: hotel || !m.isFlight ? m.photo : nil, soft: hotel)).activityBackgroundTint(LiveBrand.espresso)
+    content.background(PhotoBackdrop(image: hotel ? m.widePhoto(aspect: 2.4, widthPt: 360) : !m.isFlight ? m.photo : nil, soft: hotel)).activityBackgroundTint(LiveBrand.espresso)
   }
 }
 

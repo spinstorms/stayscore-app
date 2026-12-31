@@ -65,3 +65,15 @@ test('no two labels touch, and what does not fit is a dot', () => {
   assert.equal(a.spotAt(m, 21, 26, 1, 'f', 10).name, 'Café One');
   assert.equal(a.spotAt(m, 61, 26, 1, 'f', 3), null); // the toilets are on the other floor
 });
+
+test('Bali: the domestic and the international hall both have a gate 2, and flight news says D or I', () => {
+  const b = a.readAirportMap({ ...file, names: ['Domestic Terminal', 'International Terminal'], g: [['2', 10, 5, 0], ['2', 310, 5, 1], ['1A/1B', 330, 5, 1]] });
+  const halls = (t?: string) => a.findGates(b, '2', t).map((g: { hall: number }) => g.hall);
+  assert.deepEqual(halls('I'), [1]);
+  assert.deepEqual(halls('International'), [1]);
+  assert.deepEqual(halls('D'), [0]);
+  assert.deepEqual(halls('Domestic Terminal'), [0]);
+  assert.equal(halls().length, 2);
+  assert.equal(halls('T1').length, 2);
+  assert.equal(a.findGates(b, '1B', 'I').length, 1);
+});

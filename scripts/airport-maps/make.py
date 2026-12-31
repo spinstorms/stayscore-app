@@ -43,6 +43,23 @@ CLOSED = {('LHR', 'Terminal 1'), ('JFK', 'Terminal 7'), ('FRA', 'Terminal 2')}
 # not good enough to show: Male's shops and gates are still in the building that international flights left for the new Terminal 1 in
 # 2025, which is an empty outline, and only 6 gates have a number (31 Dec 2026). Look again now and then
 TOO_POOR = {'MLE'}
+# Gates kept by hand, where the map service has no gate with a proper number (ref). One is left out by itself once the map has a numbered
+# gate in the same spot, so asking again never loses or doubles them. (number on the sign, latitude, longitude)
+# Bali, looked up 31 Dec 2026. Where: OpenStreetMap's own gate points, which carry the number as a name instead of a ref.
+# Checked against, facts only: the airport's two departure plans shown at ontheworldmap.com/indonesia/city/denpasar/ (same order, same
+# terminals), id.wikipedia.org and catperku.com (domestic: 1A 1B 1C 2 3 4 5 6), and the gates given to real flights at
+# dailyindonesia.com/airports/bali-airport/departures/ (international: 1A 1B 2 to 8 9A 9B).
+# International 1 and 9 are each one waiting room signed A and B today, so one sign for both: which door is which is not known.
+# Left out: 6A 6B 6C (a floor below, somewhere by 6 and 7, exact place not known) and the map's "10" (on no plan and no flight).
+BY_HAND = dict(DPS=[
+    # Domestic Terminal, from the east end round to the west side
+    ('1A', -8.74525, 115.16511), ('1B', -8.74534, 115.16445), ('1C', -8.74534, 115.16381), ('2', -8.74536, 115.16316),
+    ('3', -8.74539, 115.16253), ('4', -8.74504, 115.16158), ('5', -8.74453, 115.16157), ('6', -8.74399, 115.16155),
+    # International Terminal, from the west end to the east
+    ('1A/1B', -8.74502, 115.16589), ('2', -8.74498, 115.16642), ('3', -8.74495, 115.16706), ('4', -8.74492, 115.16776),
+    ('5', -8.74490, 115.16842), ('6', -8.74487, 115.16905), ('7', -8.74485, 115.16970), ('8', -8.74481, 115.17042),
+    ('9A/9B', -8.74478, 115.17104),
+])
 # slips of the pen in the map's own names
 SPELL = {'Terminl': 'Terminal', 'Termnial': 'Terminal', 'Prenium': 'Premium', 'Flugsteig': 'Pier'}
 # the map's long names, as the signs and tickets say them
@@ -325,6 +342,11 @@ def build(code, els):
             if any(edge(p, r) < 15 for r in away) and near(p, halls)[0] > 15:
                 continue
             gates.setdefault(ref.replace(';', '/').replace(',', '/'), []).append((p, levels(t)))
+    found = [p for v in gates.values() for p, _ in v]
+    for ref, lat, lon in BY_HAND.get(code, []):
+        p = xy(dict(lat=lat, lon=lon))
+        if not any(math.dist(p, q) < 30 for q in found):
+            gates.setdefault(ref, []).append((p, []))
     # a building with gates that nobody marked as a terminal, and a shopping hall joined to one (Jewel in Singapore)
     named = [(e, spot(e), kind_of(e.get('tags', {}), name_of(e.get('tags', {})))) for e in els]
     shops = [p for e, p, k in named if p and k in ('f', 'p', 'l') and name_of(e['tags'])]

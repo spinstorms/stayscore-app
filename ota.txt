@@ -1125,3 +1125,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-31 17:05 animations: every main tab opens the same way each time you come back, box by box, with no flash first; tabs inside a page (Costs, Tools and the rest) too; iPhone and Android
 2026-12-31 17:35 Compare opens softly the first time: the map fades in once it is drawn, no black and no labels in the corner; iPhone and Android
 2026-12-31 18:10 airport maps: 16 airports with your gate flagged, food, shops, lounges and toilets, from the flight card; a booking with a flight and a hotel no longer adds an extra night; iPhone and Android
+2026-12-31 18:40 Bali's airport map now has its gates, domestic and international told apart; the sample hotel card stays on the Lock Screen; iPhone and Android

@@ -1950,7 +1950,8 @@ async function startStayLiveIfDue(): Promise<void> {
   // Mexico City, from London, 29 Dec 2026)
   try {
     const cur = JSON.parse((await AsyncStorage.getItem(LIVE_PAYLOAD_KEY)) || 'null') as LiveActivityPayload | null;
-    if (cur?.mode === 'checkin' && liveActivityRunningNow() === true) {
+    // the sample card from Settings plays anywhere: it was taken down on every lock (31 Dec 2026)
+    if (cur?.mode === 'checkin' && !/· demo$/.test(cur.tripName || '') && liveActivityRunningNow() === true) {
       for (const [tripId, trip] of Object.entries(all)) {
         const r = trip.rows.find((x) => cur.deepLink === `stayodds://hotel/${encodeURIComponent(x.hotelId)}`);
         if (!r || onHotelsClock(r, now)) continue;

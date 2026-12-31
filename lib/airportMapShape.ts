@@ -61,8 +61,14 @@ export function findGates(m: AirportMap, gate?: string | null, terminal?: string
   const want = gateKey(gate ?? '');
   if (!want) return [];
   const all = m.gates.filter((g) => gateNumbers(g.name).includes(want));
+  if (all.length < 2) return all;
+  // Bali numbers its gates again in the domestic and the international hall, and flight news calls them "D" and "I"
+  const side = (v?: string | null) => (/^(d|dom|domestic)\b/i.test((v ?? '').trim()) ? 'd' : /^(i|int|intl|international)\b/i.test((v ?? '').trim()) ? 'i' : '');
+  const S = side(terminal);
+  const inHall = S ? all.filter((g) => side(m.names[g.hall]) === S) : [];
+  if (inHall.length) return inHall;
   const T = terminalNo(terminal);
-  if (all.length < 2 || !T) return all;
+  if (!T) return all;
   const there = all.filter((g) => { const n = terminalNo(m.names[g.hall]); return n === T || n.replace(/[^\d].*$/, '') === T; });
   return there.length ? there : all;
 }
