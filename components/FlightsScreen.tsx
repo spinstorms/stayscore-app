@@ -52,7 +52,7 @@ import { countryName, flagEmoji } from '../lib/regionFlags';
 import { useReduceMotion } from '../lib/reduceMotion';
 import { allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
-import { BoardLink, BoardsCard } from './flights/AirportBoardScreen';
+import { BoardLink } from './flights/AirportBoardScreen';
 import { AirportInside } from './flights/AirportSheet';
 import { DelayRights } from './flights/DelayRights';
 import { sharedFlightFree } from '../lib/flightPlus';
@@ -2717,9 +2717,10 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
 }
 
 type FlightsTab = 'flights' | 'map' | 'family' | 'passport';
-const FLIGHT_TABS: readonly PageTab<FlightsTab>[] = [
+/** 'boards' opens the airports' own page (Oliver, 31 Dec 2026: "how would you find it?") */
+const FLIGHT_TABS: readonly PageTab<FlightsTab | 'boards'>[] = [
   { k: 'flights', n: 'Coming up' },
-  ...(WEB ? [] : [{ k: 'map' as const, n: 'Map' }]),
+  ...(WEB ? [] : [{ k: 'map' as const, n: 'Map' }, { k: 'boards' as const, n: 'Boards' }]),
   { k: 'family', n: 'Family' },
   { k: 'passport', n: 'Passport' },
 ];
@@ -3089,7 +3090,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // the big card is at the top of the list: bring it into view
   useEffect(() => { if (beside && pick) pageScroll.current?.scrollTo({ y: 0, animated: true }); }, [beside, pick]);
 
-  const chooseTab = (k: FlightsTab) => {
+  const chooseTab = (k: FlightsTab | 'boards') => {
+    if (k === 'boards') { router.push('/airport-board' as never); return; }
     if (cardOpen) showCard(false);
     setOver(false);
     setMapYear(null);
@@ -3114,7 +3116,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       <Ionicons name="add" size={28} color="#FFFFFF" />
     </PressableBounce>
   ) : undefined;
-  const pageHead = <FullTop page="flights" title="My Flights" right={addRound} tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} tab={inTab} noPlane={IOS || !inTab} noWatch header={!bare} fitTabs={wide && !WEB} lead={bare && !inTab ? <PressableBounce scaleTo={0.9} hitSlop={10} onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else router.replace('/'); }} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 34, height: 44, justifyContent: 'center' }}><Ionicons name="arrow-back" size={26} color={colors.inkPrimary} /></PressableBounce> : undefined} bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
+  const pageHead = <FullTop page="flights" title="My Flights" right={addRound} tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} tab={inTab} noPlane={IOS || !inTab} noWatch header={!bare} fitTabs={!WEB} lead={bare && !inTab ? <PressableBounce scaleTo={0.9} hitSlop={10} onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else router.replace('/'); }} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 34, height: 44, justifyContent: 'center' }}><Ionicons name="arrow-back" size={26} color={colors.inkPrimary} /></PressableBounce> : undefined} bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
 
   // the card is the button too, so the row above it only shows on the map
   const empty = list.length || tab === 'map' ? null : tab === 'family' ? (
@@ -3597,7 +3599,6 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       ) : null}
       {tab === 'map' ? addBar : empty}
       {listsFor(tab !== 'map')}
-      {tab === 'flights' && !WEB ? <BoardsCard /> : null}
     </View>
   );
 

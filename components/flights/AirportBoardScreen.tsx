@@ -336,15 +336,3 @@ export function BoardLink({ code, mine, color }: { code?: string | null; mine?: 
   );
 }
 
-/** on the Flights page: every airport's board behind one picture */
-export function BoardsCard() {
-  const router = useRouter();
-  return (
-    <PressableBounce scaleTo={0.98} onPress={() => { lightImpact(); router.push('/airport-board' as never); }} accessibilityRole="button" accessibilityLabel={`${t('Airport boards')}. ${t('See every flight leaving and landing')}`} style={{ height: 132, borderRadius: 26, overflow: 'hidden', justifyContent: 'flex-end', padding: 16, backgroundColor: '#1D3557' }}>
-      <ExpoImage source={countryPhoto('NO')} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="disk" transition={200} />
-      <SmoothShade stops={[[0, 0], [0.3, 0.05], [0.8, 0.66], [1, 0.72]]} />
-      <Text style={{ color: '#FFFFFF', fontSize: 24, lineHeight: 29, fontWeight: '900', letterSpacing: -0.4 }} maxFontSizeMultiplier={1.3}>{t('Airport boards')}</Text>
-      <Text style={{ color: '#FFFFFF', fontSize: 15.5, lineHeight: 20 }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{t('See every flight leaving and landing')}</Text>
-    </PressableBounce>
-  );
-}

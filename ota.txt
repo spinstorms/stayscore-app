@@ -1118,3 +1118,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-31 14:10 airport boards list: full rows on Android folds, laptop mode shows the first airport large on top and not twice
 2026-12-31 14:40 crash reports say which pages came before, the screen's shape and the memory, and tell us when the phone closed the app by itself
 2026-12-31 14:45 airport boards: says so when your own phone has no internet, and the flights come in by themselves when it is back
+2026-12-31 15:22 airport boards: a Boards button in the row at the top of Flights, and a photo of its own in Quick view

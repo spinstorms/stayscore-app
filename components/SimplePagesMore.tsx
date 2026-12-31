@@ -134,6 +134,7 @@ export function SimpleFlights() {
   const flight = () => next && open({ carrier: next.leg.carrier || '', date: next.leg.date || '' });
   const family = <Choice key="fam" title={t("Family's flights")} sub={t('Follow someone home')} {...pick('indonesia', 'thailand')} onPress={() => open({ tab: 'family' })} />;
   const passport = <Choice key="pass" title={t('Passport')} sub={t('Everywhere you have flown')} {...pick('japan', 'greece')} onPress={() => open({ tab: 'passport' })} />;
+  const boards = <Choice key="boards" title={t('Airport boards')} sub={t('See every flight leaving and landing')} {...region('norway')} onPress={() => router.push('/airport-board' as never)} />;
   const card = (/** as tall as its room */ fill: boolean, w: number) => soon ? (
     <FlightIslandCard hotels={hotels} trip={tripCollections.find((x) => x.id === soon.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={soon} onOpen={flight} fill={fill} hideRing={w < 600} marginBottom={0} />
   ) : next ? (
@@ -146,16 +147,16 @@ export function SimpleFlights() {
       {inTab ? null : <PushedHead />}
       <SimplePage page="flights" pushed={!inTab} noWatch question={next ? t('Your next flight') : t('Where are you flying?')} hero={({ w }) => (soon ? <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000000' }}>{card(false, w)}</View> : card(true, w))} below={<BigButton icon="add" title={t('Add a flight')} onPress={add} />}>
         {({ w, room, lap }) => {
-          // half folded like a laptop: the flight stands in the top half, these two side by side in the lower one
-          if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}><View style={{ flex: 1 }}>{family}</View><View style={{ flex: 1 }}>{passport}</View></View>;
+          // half folded like a laptop: the flight stands in the top half, these three side by side in the lower one
+          if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}><View style={{ flex: 1 }}>{family}</View><View style={{ flex: 1 }}>{boards}</View><View style={{ flex: 1 }}>{passport}</View></View>;
           const side = w >= 600 && w > room * 1.1;
-          const h = Math.max(side ? 340 : 440, room);
+          const h = Math.max(side ? 340 : 520, room);
           const big = card(side, w);
           return (
             <View style={{ minHeight: h, height: soon && !side ? undefined : h, flexDirection: side ? 'row' : 'column', gap: GAP }}>
               <View style={soon && !side ? undefined : { flex: side ? 1.3 : 1.4 }}>{big}</View>
               {/* one above the other, so both photos stay wide */}
-              <View style={{ flex: side ? 1 : 1.5, minHeight: side ? undefined : 240, gap: GAP }}>{family}{passport}</View>
+              <View style={{ flex: side ? 1 : 1.5, minHeight: side ? undefined : 320, gap: GAP }}>{family}{boards}{passport}</View>
             </View>
           );
         }}
