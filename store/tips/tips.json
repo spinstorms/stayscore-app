@@ -1,0 +1,23 @@
+{
+ "tips": [
+  { "id": "com.stayodds.app.tip.small", "ref": "Tip small", "usd": "1.99", "name": "small" },
+  { "id": "com.stayodds.app.tip.medium", "ref": "Tip medium", "usd": "4.99", "name": "medium" },
+  { "id": "com.stayodds.app.tip.large", "ref": "Tip large", "usd": "9.99", "name": "large" }
+ ],
+ "note": "A tip for the makers of StayOdds. It unlocks nothing: every feature is free with or without it. To see it: Settings, then Support StayOdds.",
+ "names": {
+  "en-GB": { "small": "Small tip", "medium": "Medium tip", "large": "Big tip", "line": "Thank you for keeping StayOdds going" },
+  "en-US": { "small": "Small tip", "medium": "Medium tip", "large": "Big tip", "line": "Thank you for keeping StayOdds going" },
+  "es-ES": { "small": "Propina pequeña", "medium": "Propina mediana", "large": "Propina grande", "line": "Gracias por ayudar a que StayOdds siga" },
+  "es-MX": { "small": "Propina pequeña", "medium": "Propina mediana", "large": "Propina grande", "line": "Gracias por ayudar a que StayOdds siga" },
+  "pt-BR": { "small": "Gorjeta pequena", "medium": "Gorjeta média", "large": "Gorjeta grande", "line": "Obrigado por ajudar o StayOdds" },
+  "fr-FR": { "small": "Petit pourboire", "medium": "Pourboire moyen", "large": "Grand pourboire", "line": "Merci de soutenir StayOdds" },
+  "de-DE": { "small": "Kleines Trinkgeld", "medium": "Mittleres Trinkgeld", "large": "Großes Trinkgeld", "line": "Danke, dass du StayOdds unterstützt" },
+  "it": { "small": "Mancia piccola", "medium": "Mancia media", "large": "Mancia grande", "line": "Grazie per il sostegno a StayOdds" },
+  "ar-SA": { "small": "إكرامية صغيرة", "medium": "إكرامية متوسطة", "large": "إكرامية كبيرة", "line": "شكرًا لدعمك StayOdds" },
+  "ja": { "small": "小さなチップ", "medium": "中くらいのチップ", "large": "大きなチップ", "line": "StayOddsの応援ありがとうございます" },
+  "id": { "small": "Tip kecil", "medium": "Tip sedang", "large": "Tip besar", "line": "Terima kasih telah mendukung StayOdds" },
+  "zh-Hans": { "small": "小额打赏", "medium": "中额打赏", "large": "大额打赏", "line": "感谢你支持 StayOdds" },
+  "ko": { "small": "작은 팁", "medium": "중간 팁", "large": "큰 팁", "line": "StayOdds를 응원해 주셔서 감사합니다" }
+ }
+}

@@ -132,6 +132,49 @@ async function main() {
     return;
   }
 
+  if (cfg.mode === 'tips') {
+    // the three tips (Oliver, 31 Dec 2026: "set up the payments … in both of them"). Safe to run again: it only adds what is missing.
+    // It never sends anything to App Review: the first in-app purchases go with an app version
+    const { tips, note, names } = JSON.parse(fs.readFileSync(cfg.tips, 'utf8'));
+    const lands = (await api('GET', '/v1/territories?limit=200')).data.map((x) => ({ type: 'territories', id: x.id }));
+    const have = (await api('GET', `/v1/apps/${app.id}/inAppPurchasesV2?limit=50`)).data;
+    for (const tip of tips) {
+      let p = have.find((x) => x.attributes.productId === tip.id);
+      if (!p) p = (await api('POST', '/v2/inAppPurchases', { data: { type: 'inAppPurchases', attributes: { name: tip.ref, productId: tip.id, inAppPurchaseType: 'CONSUMABLE', reviewNote: note }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+      const locs = (await api('GET', `/v2/inAppPurchases/${p.id}/inAppPurchaseLocalizations?limit=50`)).data;
+      for (const [locale, w] of Object.entries(names)) {
+        if (locs.some((l) => l.attributes.locale === locale)) continue;
+        await api('POST', '/v1/inAppPurchaseLocalizations', { data: { type: 'inAppPurchaseLocalizations', attributes: { locale, name: w[tip.name], description: w.line }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: p.id } } } } });
+      }
+      const priced = await api('GET', `/v1/inAppPurchasePriceSchedules/${p.id}/manualPrices?limit=5`).then((r) => r.data.length, () => 0);
+      if (!priced) {
+        const pt = (await api('GET', `/v2/inAppPurchases/${p.id}/pricePoints?filter[territory]=USA&limit=8000`)).data.find((x) => Number(x.attributes.customerPrice) === Number(tip.usd));
+        if (!pt) throw new Error(`no price ${tip.usd}`);
+        await api('POST', '/v1/inAppPurchasePriceSchedules', {
+          data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id: p.id } }, baseTerritory: { data: { type: 'territories', id: 'USA' } }, manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${p}' }] } } },
+          included: [{ type: 'inAppPurchasePrices', id: '${p}', attributes: { startDate: null }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: p.id } }, inAppPurchasePricePoint: { data: { type: 'inAppPurchasePricePoints', id: pt.id } } } }],
+        });
+      }
+      if (!(await api('GET', `/v2/inAppPurchases/${p.id}/inAppPurchaseAvailability`).then((r) => r.data, () => null))) {
+        await api('POST', '/v1/inAppPurchaseAvailabilities', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id: p.id } }, availableTerritories: { data: lands } } } });
+      }
+      if (!(await api('GET', `/v2/inAppPurchases/${p.id}/appStoreReviewScreenshot`).then((r) => r.data, () => null))) {
+        const buf = fs.readFileSync(cfg.picture);
+        const im = (await api('POST', '/v1/inAppPurchaseAppStoreReviewScreenshots', { data: { type: 'inAppPurchaseAppStoreReviewScreenshots', attributes: { fileName: path.basename(cfg.picture), fileSize: buf.length }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: p.id } } } } })).data;
+        for (const op of im.attributes.uploadOperations) {
+          const r = await fetch(op.url, { method: op.method, headers: Object.fromEntries((op.requestHeaders || []).map((h) => [h.name, h.value])), body: buf.subarray(op.offset, op.offset + op.length) });
+          if (!r.ok) throw new Error(`tip picture part -> ${r.status}`);
+        }
+        await api('PATCH', `/v1/inAppPurchaseAppStoreReviewScreenshots/${im.id}`, { data: { type: 'inAppPurchaseAppStoreReviewScreenshots', id: im.id, attributes: { uploaded: true, sourceFileChecksum: crypto.createHash('md5').update(buf).digest('hex') } } });
+      }
+      const now = (await api('GET', `/v2/inAppPurchases/${p.id}`)).data.attributes;
+      const all = await api('GET', `/v1/inAppPurchasePriceSchedules/${p.id}/automaticPrices?include=inAppPurchasePricePoint,territory&limit=200`).catch(() => ({ data: [] }));
+      const gb = all.data.find((x) => x.relationships?.territory?.data?.id === 'GBR'), at = all.included?.find((x) => x.id === gb?.relationships?.inAppPurchasePricePoint?.data?.id)?.attributes;
+      console.log(`TIP ${now.productId} ${now.state} languages=${Object.keys(names).length} usd=${tip.usd} gbp=${at?.customerPrice} you keep gbp=${at?.proceeds} places=${lands.length}`);
+    }
+    return;
+  }
+
   if (cfg.mode === 'status') {
     // read-only: the app name/subtitle, and each of the newest versions' build, text and screenshots
     const infos = (await api('GET', `/v1/apps/${app.id}/appInfos`)).data;
