@@ -50,7 +50,7 @@ export default function PlaneFacts({ pos, p, width, now, lands }: { pos: PlaneNo
             <>
               <Text style={{ fontSize: 14, fontWeight: '700', color: p.SUB }}>{t('Flown over so far')}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, marginVertical: 3 }}>
-                {over.map((c) => <Text key={c} style={{ fontSize: 15, fontWeight: '700', color: p.INK }}>{`${flagEmoji(c)} ${t(countryName(c))}`}</Text>)}
+                {over.map((c) => <Text key={c} style={{ fontSize: 15, fontWeight: '700', color: p.INK, paddingRight: 3 }}>{`${flagEmoji(c)}\u00A0${t(countryName(c)).replace(/ /g, '\u00A0')}`}</Text>)}
               </View>
             </>
           ) : null}

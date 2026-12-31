@@ -52,6 +52,7 @@ import { countryName, flagEmoji } from '../lib/regionFlags';
 import { useReduceMotion } from '../lib/reduceMotion';
 import { allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
+import { BoardLink, BoardsCard } from './flights/AirportBoardScreen';
 import { AirportInside } from './flights/AirportSheet';
 import { DelayRights } from './flights/DelayRights';
 import { sharedFlightFree } from '../lib/flightPlus';
@@ -731,8 +732,8 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
         />
         {old ? null : (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 6 }}>
-            <View style={{ flex: 1, alignItems: 'flex-start' }}><AirportInside link code={f.leg.fromCode} terminal={terminal} /></View>
-            <View style={{ flex: 1, alignItems: 'flex-end' }}><AirportInside link code={f.leg.toCode} terminal={live?.arrive.terminal} /></View>
+            <View style={{ flex: 1, alignItems: 'flex-start' }}><AirportInside link code={f.leg.fromCode} terminal={terminal} />{noActions ? null : <BoardLink code={f.leg.fromCode} mine={f.leg.carrier} color={p.CORAL} />}</View>
+            <View style={{ flex: 1, alignItems: 'flex-end' }}><AirportInside link code={f.leg.toCode} terminal={live?.arrive.terminal} />{noActions ? null : <BoardLink code={f.leg.toCode} mine={f.leg.carrier} color={p.CORAL} />}</View>
           </View>
         )}
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
@@ -1483,6 +1484,7 @@ const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: str
   { icon: 'share-social-outline', title: 'Share live tracking', body: "Send a free link. Friends and family can see your flight live on a map and when you land, in their own time. They don't need the app.", tint: '#0369A1' },
   { icon: 'cloud-offline-outline', title: 'With no internet', body: 'The map of your route is saved on this phone before you fly. Higher or Lower, hotel scores, comparisons and your trip work too.', tint: '#0F766E' },
   { icon: 'tv-outline', title: 'Flight board', body: 'A full-screen departures board for your flight, with the flip clock.', tint: '#E8501A' },
+  { icon: 'list-outline', title: 'Airport boards', body: 'Every flight leaving and landing, with gates and delays, at airports in Norway, Sweden, Finland, Taiwan and more.', tint: '#0B6E73' },
   { icon: 'mail-outline', title: 'Add from email, screenshot or calendar', body: 'Import a booking and the flight lands in your trip and here, with times in local and home time.', tint: '#C2410C' },
   { icon: 'swap-vertical-outline', title: 'Connections', body: 'Time on the ground between flights, marked when it is tight or long.', tint: '#DC2626' },
   { icon: 'globe-outline', title: 'Passport', body: 'A passport to leaf through: a map of the world, and a page for each country with your hotels, flights and stamps. By year or for life, and any page can be shared.', tint: '#B9400F' },
@@ -3595,6 +3597,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       ) : null}
       {tab === 'map' ? addBar : empty}
       {listsFor(tab !== 'map')}
+      {tab === 'flights' && !WEB ? <BoardsCard /> : null}
     </View>
   );
 

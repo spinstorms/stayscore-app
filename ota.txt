@@ -1114,3 +1114,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 31 Dec 2026: a Support StayOdds button in Settings, hidden until the App Store or Google Play lists the tips
 31 Dec 2026: "Read this text" always sits above the keyboard when you paste a booking
 31 Dec 2026: "What I paid" on a trip now reads fully in every language, and long lines are never cut off
+31 Dec 2026: airport boards: every flight leaving and landing, with gates and belts, at the airports that share theirs free (Norway, Finland, Sweden, Amsterdam, Geneva, Lyon, Hamburg, Tel Aviv, Taiwan)

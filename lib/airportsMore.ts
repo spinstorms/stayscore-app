@@ -53,6 +53,7 @@ export const MORE_AIRPORTS: Record<string, [number, number, string, string]> = {
   AES: [62.5625, 6.1197, 'Ålesund', 'Europe/Oslo'],
   KRS: [58.2042, 8.0854, 'Kristiansand', 'Europe/Oslo'],
   HAU: [59.3453, 5.2084, 'Haugesund', 'Europe/Oslo'],
+  VRY: [67.6545, 12.7272, 'Værøy', 'Europe/Oslo'],
   LKN: [68.1525, 13.6094, 'Leknes Lofoten', 'Europe/Oslo'],
   SVJ: [68.2433, 14.6692, 'Svolvær Lofoten', 'Europe/Oslo'],
   HFT: [70.6797, 23.6686, 'Hammerfest', 'Europe/Oslo'],

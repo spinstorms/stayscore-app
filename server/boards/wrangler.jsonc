@@ -1,0 +1,14 @@
+{
+  "$schema": "../trip-mail/node_modules/wrangler/config-schema.json",
+  "name": "stayodds-boards",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  // One small store per airport: it holds the last board and nothing else, so an airport is asked once for everybody.
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "BoardKeeper" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BoardKeeper"] }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1011", "simple": { "limit": 60, "period": 60 } }],
+  "observability": { "enabled": false, "logs": { "enabled": false }, "traces": { "enabled": false } },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "boards.stayodds.com", "custom_domain": true }]
+}

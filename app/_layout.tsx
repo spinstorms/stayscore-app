@@ -229,6 +229,7 @@ function RootStack() {
       <Stack.Screen name="join" options={{ title: '', headerBackTitle: t('Back') }} />
       <Stack.Screen name="link" options={{ title: '', headerBackTitle: t('Back') }} />
       <Stack.Screen name="awards" options={{ title: t('Award Lists'), headerBackTitle: t('Back') }} />
+      <Stack.Screen name="airport-board" options={{ title: t('Airport boards'), headerTitle: '', headerBackTitle: t('Back') }} />
       <Stack.Screen name="where-cheap" options={{ title: t('Where is cheap'), headerTitle: '', headerBackTitle: t('Back') }} />
       <Stack.Screen name="brand-prices" options={{ title: t('What each brand costs'), headerTitle: '', headerBackTitle: t('Back') }} />
       <Stack.Screen name="collections" options={{ title: t('Collections'), headerBackTitle: t('Back') }} />

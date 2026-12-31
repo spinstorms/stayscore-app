@@ -1,3 +1,8 @@
+**31 Dec 2026 14:40 (Mac Claude): TIPS SET UP IN BOTH STORES, AIRPORT BOARDS, VERSION 1.8.12**
+- Tips (Oliver, 31 Dec: "set up the payments ... in both of them"): `com.stayodds.app.tip.small|medium|large`, 1.99 / 4.99 / 9.99 in pounds and dollars, one-off, unlock nothing. App Store Connect: READY_TO_SUBMIT, 13 languages, 175 places (made by `scripts/asc-screenshots.js` mode `tips`, `store/tips/`). Google Play: three one-time products, purchase option `tip`, active, 174 places, English only. Apple wants the first in-app products sent for review TOGETHER with an app version: attach all three to 1.8.12. Always call it a tip or "support", never "donate" (both stores keep that word for charities), and never link to PayPal or similar.
+- Tips do not work on Android before 1.8.12 (N336). The button (Settings, "Support StayOdds") shows by itself once the store lists the products.
+- Airport boards: `components/flights/AirportBoardScreen.tsx`, `lib/airportBoard.ts`, our Cloudflare service `server/boards` (https://boards.stayodds.com, README there says how to switch an airport off), Supabase function `airport-board`. Free airport feeds only, no paid look. The airport's name with its link must stay beside the flights: it is their condition. If an airport objects: add its code to `OFF` in `_shared/board.ts` and to the list in `server/boards/src/rules.ts`, deploy both.
+
 **31 Dec 2026 13:00 (Mac Claude, Gemini chat): NEW APP STORE PROMO LINE WRITTEN TO THE LIVE 1.8.11; GOOGLE TEXT WAITS ON AN HOURLY CHECK**
 
 - Oliver, 31 Dec: "Send it to the App Store now and change it". The promotional text (13 languages, `store/i18n-promo-31dec`) went on 1.8.11 without a new version. The full description (`store/i18n-next`) needs the next iPhone version.
