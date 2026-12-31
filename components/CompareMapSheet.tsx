@@ -265,7 +265,7 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onOpen, onChange, 
         onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width - left - right), h = Math.round(e.nativeEvent.layout.height); setArea((o) => (o && Math.abs(o.w - w) < 2 && Math.abs(o.h - h) < 2 ? o : { w, h })); }}
       >
         {area ? list : null}
-        <View key={beside ? 'beside' : 'above'} style={[{ borderRadius: 26, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#0B0F14' }, beside ? { flex: 1 } : { height: Math.round((area?.h ?? 0) * 0.46) }]}>
+        <View key={beside ? 'beside' : 'above'} style={[{ borderRadius: 26, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: isDark ? '#141312' : '#F7F0E3' }, beside ? { flex: 1 } : { height: Math.round((area?.h ?? 0) * 0.46) }]}>
           {area && !full ? <CompareMap key={mapKey} hotels={pins} places={places} lines={lines} fit={fit} isDark={isDark} coverTop={0} coverBottom={0} coverLeft={0} onTap={() => setFull(true)} /> : null}
           <MapSizeButton onPress={() => setFull(true)} style={{ position: 'absolute', top: 12, right: 12 }} />
         </View>
@@ -276,7 +276,7 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onOpen, onChange, 
     );
   }
   return (
-    <View style={{ flex: 1, backgroundColor: '#0B0F14', overflow: 'hidden' }}>
+    <View style={{ flex: 1, backgroundColor: isDark ? '#141312' : '#F7F0E3', overflow: 'hidden' }}>
       {boxH ? <CompareMap key={mapKey} hotels={pins} places={places} lines={lines} fit={fit} isDark={isDark} coverTop={top + (together ? 60 : 130)} coverBottom={full ? bottom + 8 + fullH : bottom + boxH} coverLeft={left} coverRight={right + 40} onTap={() => { if (open) setOpen(false); else setFull((v) => !v); }} /> : null}
       <SlideIn from="top" pointerEvents={full ? 'none' : 'auto'} style={{ position: 'absolute', top, left: left + 16, right: right + 16, opacity: full ? 0 : 1 }}>{tabs}</SlideIn>
       <MapSizeButton full={full} onPress={() => setFull((v) => !v)} style={{ position: 'absolute', top: full ? top : top + 56, right: right + 14, width: 44, height: 44, borderRadius: 22 }} />

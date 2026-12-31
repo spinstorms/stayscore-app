@@ -1,6 +1,7 @@
 import { AppleMaps, GoogleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import Animated, { FadeOut } from 'react-native-reanimated';
 import { GoogleMapView } from './map/GoogleMap';
 import { boundsOf } from '../lib/roadTrip';
 import type { CompareMapProps } from './CompareMap.types';
@@ -187,6 +188,14 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, ready, still]);
 
+  // the page's own colour lies over the map until it is drawn, then fades: it opened black, with the hotels' labels in a corner (31 Dec 2026)
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (!ready || drawn) return undefined;
+    const id = setTimeout(() => setDrawn(true), IOS ? 1000 : 2200);
+    return () => clearTimeout(id);
+  }, [ready, drawn]);
+
   const at = (p: { lat: number; lng: number }) => ({ latitude: p.lat, longitude: p.lng });
   const polylines = lines.map((l) => ({ id: l.id, coordinates: l.path.map(at), color: l.color, width: IOS ? 2 : 10 }));
 
@@ -246,9 +255,11 @@ export default function CompareMap({ hotels, places, lines, fit, isDark, coverTo
           ]}
           polylines={polylines}
           properties={{ mapType: 'HYBRID' as never }}
+          onMapLoaded={() => setDrawn(true)}
           uiSettings={{ compassEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false, myLocationButtonEnabled: false }}
         />
       )}
+      {drawn || still ? null : <Animated.View pointerEvents="none" exiting={FadeOut.duration(420)} style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#141312' : '#F7F0E3' }]} />}
     </View>
   );
 }
