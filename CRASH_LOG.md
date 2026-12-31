@@ -25,6 +25,16 @@ simulators, with the watch and the widgets).
   code (b5e0b321) was checked at 14:15 with the keyboard up and a booking typed in: memory level at 16 MB for 30 seconds.
 - **1.8.12 (115):** opened on an Android phone and an open fold from the finished store file: no crash.
 
+## 31 Dec 2026, 22:43: Oliver's iPhone Duo, 1.8.16 (119), while restarting into an update. FIXED by update
+
+- EXC_BAD_ACCESS in `Scheduler::uiManagerDidFinishTransaction` (React Native 0.88.1). On a restart iOS frees the drawing part on the
+  main thread a few milliseconds before the JavaScript thread stops; a page drawn in between uses what is gone. No "EndedSuddenly" note
+  followed, so the app was restarting on purpose (UpdateReadyBanner).
+- SEEN AGAIN on the test phones: restarted every few seconds with a page that keeps drawing and `MallocScribble=1`: 3 crashes, two on
+  exactly this line, one in the worklets library's own tidying up. With the fix: none in three minutes on three phones.
+- FIX: `lib/restart.ts` takes every page down, waits 450 ms, then restarts. Always restart through `restartInto`.
+- The restart that brings this fix in is still the old kind.
+
 ## 31 Dec 2026: everything read up to 00:10
 
 - **Apple (tool and App Store Connect's own pages):** nothing newer than 28 Dec 15:51, no screenshot feedback. The three on the Duo are still

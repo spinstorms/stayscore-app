@@ -5,10 +5,10 @@ import { planeBelongs } from '../lib/watchPlaces';
 import { ScreenEnter } from '../components/Motion';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useSyncExternalStore } from 'react';
 import { startSendingLandings } from '../lib/flightShareBack';
 import { watchFlightLive } from '../lib/liveFlight';
-import { Alert, BackHandler, LogBox, Platform } from 'react-native';
+import { Alert, BackHandler, Image, LogBox, Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { enableFreeze } from 'react-native-screens';
 import { BRAND } from '../lib/brand';
@@ -27,6 +27,7 @@ import { SupportHost } from '../components/SupportModals';
 import { DirectionsHost } from '../components/DirectionsSheet';
 import { FoundTripHost } from '../components/FoundTripHost';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
+import { isClearing, onClearing } from '../lib/restart';
 import { useNavButtonsLook } from '../lib/navButtons';
 import { useStatusBarLook } from '../lib/useScreenStatusBar';
 import { restoreAppearance } from '../lib/appearance';
@@ -67,7 +68,10 @@ function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const fontsDone = !CUSTOM_FONTS || fontsLoaded || Boolean(fontError);
   if (fontsDone && CUSTOM_FONTS && fontsLoaded) markFontsReady();
+  // restarting into an update: every page goes first (lib/restart.ts). The same dark page and icon as when the app opens
+  const clearing = useSyncExternalStore(onClearing, isClearing, isClearing);
   if (!fontsDone) return null;
+  if (clearing) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B1720' }}><Image source={require('../assets/images/splash-icon.png')} style={{ width: 170, height: 170 }} resizeMode="contain" fadeDuration={0} /></View>;
 
   return (
     <SafeAreaProvider {...tapAwayFromKeyboard}>

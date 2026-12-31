@@ -11,6 +11,7 @@ import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact } from '../lib/haptics';
+import { restartInto } from '../lib/restart';
 import { t } from '../lib/i18n';
 
 // Oliver 14 Dec: "I don't have these new designs on any of my devices" (updates go out every few minutes, so a
@@ -82,7 +83,7 @@ export function UpdateReadyBanner() {
       const away = leftAt ? Date.now() - leftAt : 0;
       leftAt = 0;
       if (away >= AWAY_RELOAD_MS && pendingRef.current) {
-        void closeTrail().then(() => Updates.reloadAsync()).catch(() => undefined);
+        void closeTrail().then(() => restartInto(() => Updates.reloadAsync())).catch(() => undefined);
         return;
       }
       void check();
@@ -111,7 +112,7 @@ export function UpdateReadyBanner() {
         <Pressable
           onPress={() => {
             lightImpact();
-            closeTrail().then(() => Updates.reloadAsync()).catch(() => setHidden(true));
+            closeTrail().then(() => restartInto(() => Updates.reloadAsync())).catch(() => setHidden(true));
           }}
           style={styles.btn}
           accessibilityRole="button"

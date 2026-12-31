@@ -1379,6 +1379,7 @@ export async function syncWidgetsAndWatch(args: {
   try {
     lastArgs = args;
     void saveAllStays(args).catch(() => undefined);
+    (require('./liveFlight') as typeof import('./liveFlight')).cardsAfterChange();
     // widgets, Watch and Siri show the trip coming up next (by its start date), not the newest trip
     let ordered = args.tripCollections;
     const landings: Record<string, string> = {};

@@ -21,7 +21,15 @@ const COLLECTIONS_KEYS = ['stayodds_trip_collections_v1', 'stayodds_trip_collect
  * Puts the next real flight on the Lock Screen / Dynamic Island (used when the Watch's flight timer is started:
  * stayodds://live-flight). Picks the soonest flight that hasn't landed yet across all trips.
  */
-export async function startNextFlightLive(opts: { auto?: boolean } = {}): Promise<boolean> {
+export function startNextFlightLive(opts: { auto?: boolean } = {}): Promise<boolean> {
+  if (!opts.auto) return nextFlightLive(opts);
+  // one at a time: opening the app and a trip being saved can ask at the same moment, and two askings put up two cards
+  const run = autoQueue.then(() => nextFlightLive(opts));
+  autoQueue = run.catch(() => false);
+  return run;
+}
+let autoQueue: Promise<unknown> = Promise.resolve();
+async function nextFlightLive(opts: { auto?: boolean }): Promise<boolean> {
   try {
     const raw = await AsyncStorage.getItem(META_KEY);
     const meta: Record<string, { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg; legsByPair?: Record<string, TransportLeg>; order?: string[] }> = raw ? JSON.parse(raw) : {};
@@ -237,6 +245,21 @@ export function cardStartsAt(departMs: number, now: number): Date | null {
   return at > now ? new Date(at) : null;
 }
 
+function putUpCards(): void {
+  void autoLiveEnabled().then((on) => (on ? startNextFlightLive({ auto: true }) : false)).catch(() => false);
+  void autoLiveEnabled().then((on) => (on ? registerFlightPushToStart() : undefined)).catch(() => undefined);
+  void autoLiveEnabled().then(syncAndroidCards).catch(() => undefined);
+}
+let tripsSaved: ReturnType<typeof setTimeout> | undefined;
+/** a trip was just saved: a flight added within 12 hours of take-off gets its card at once. It waited until StayOdds was opened
+ *  again, so the button was needed (Oliver, 31 Dec 2026) */
+export function cardsAfterChange(): void {
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return;
+  clearTimeout(tripsSaved);
+  // (iOS only lets a card start while the app is on screen)
+  tripsSaved = setTimeout(() => { if (AppState.currentState === 'active') putUpCards(); }, 2500);
+}
+
 /** Start the next real flight's Live Activity (iPhone) or live flight notification (Android) by itself when the app
  *  opens or comes back to the front. */
 export function watchFlightLive(): () => void {
@@ -245,9 +268,7 @@ export function watchFlightLive(): () => void {
     const { endFarOffFlightLive, healAndroidFlightCard } = require('./widgetSync') as typeof import('./widgetSync');
     void endFarOffFlightLive();
     void healAndroidFlightCard();
-    void autoLiveEnabled().then((on) => (on ? startNextFlightLive({ auto: true }) : false)).catch(() => false);
-    void autoLiveEnabled().then((on) => (on ? registerFlightPushToStart() : undefined)).catch(() => undefined);
-    void autoLiveEnabled().then(syncAndroidCards).catch(() => undefined);
+    putUpCards();
   };
   const t = setTimeout(run, 2500);
   const sub = AppState.addEventListener('change', (st) => {
