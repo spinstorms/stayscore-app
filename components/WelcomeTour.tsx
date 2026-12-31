@@ -10,6 +10,7 @@ import { openExternalUrl } from '../lib/api';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { requestLocation } from '../lib/nearby';
+import { useFootInPopUp } from '../lib/navButtons';
 import { useThemeColors } from '../lib/theme';
 import { useStayOdds } from '../lib/store';
 import { aiSelfTest, useOnDeviceAI } from '../lib/onDeviceAI';
@@ -362,6 +363,7 @@ export function WelcomeTour() {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
+  useFootInPopUp(visible);
   // never over the loading screen: it opens as that leaves (25 Dec 2026, seen on iPad)
   const splash = useSplashVisible();
   const [mode, setMode] = useState<'welcome' | 'new' | 'ai' | 'scout' | 'tour'>('welcome');

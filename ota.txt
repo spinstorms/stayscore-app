@@ -1129,3 +1129,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-31 19:55 Lock Screen cards come up again for hotels and flights (waiting hotel cards had taken every place); a trip opens on its cover; change a hotel's dates on a calendar; a hotel you add goes last; airport boards try twice; iPhone and Android
 2026-12-31 20:00 a Lock Screen button on today's hotel (Live alert on Android); the trip map no longer guesses a flight home beside a real flight out; iPhone and Android
 2026-12-31 21:05 move a flight to another trip, or to a new one, whole; a flight from home no longer joins a trip on the other side of the world; the airline logo on the open Duo no longer blinks; iPhone and Android
+2026-12-31 21:10 the shared sheets and pop-ups tell Android to colour its three buttons by StayOdds' own look (works from Android 1.8.17); iPhone and Android

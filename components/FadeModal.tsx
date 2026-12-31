@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Modal as RNModal, Platform, type ModalProps } from 'react-native';
+import { useFootInPopUp } from '../lib/navButtons';
 import { Modal as SheetModal } from './SheetModal';
 
 /**
@@ -20,6 +21,7 @@ function FadeInModal({ visible, children, animationType: _a, reachesClock, ...re
   const opacity = useRef(new Animated.Value(0)).current;
   // the sheet modal looks after the clock on a folded iPhone Duo; every other fading window stays React Native's own
   const Host = reachesClock ? SheetModal : RNModal;
+  useFootInPopUp(Boolean(visible) && !reachesClock);
   useEffect(() => {
     if (visible) {
       opacity.setValue(0);

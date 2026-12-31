@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal as RNModal, Platform, StatusBar as RNStatusBar, StyleSheet, useWindowDimensions, View, type ModalProps } from 'react-native';
 import { hingeIsShut, useFoldablePosture } from '../lib/layout';
 import { noteStep } from '../lib/crashTrail';
+import { useFootInPopUp } from '../lib/navButtons';
 import { useReduceMotion } from '../lib/reduceMotion';
 import { useThemeColors } from '../lib/theme';
 import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
@@ -57,6 +58,7 @@ export function Modal({ bar, reachesClock, dims, children, ...props }: ModalProp
   const visible = Boolean(props.visible);
   const style = bar ?? (isDark ? 'light' : 'dark');
   const clock = visible && covers && Platform.OS === 'ios';
+  useFootInPopUp(visible, style === 'light');
   // for a crash report: that a sheet was open, not which (lib/crashTrail.ts)
   useEffect(() => { if (!visible) return undefined; noteStep('sheet'); return () => noteStep('sheet shut'); }, [visible]);
   const [ready, setReady] = useState(false);

@@ -5,6 +5,7 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { Ionicons } from '../lib/SystemIcon';
+import { useFootInPopUp } from '../lib/navButtons';
 import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
 
@@ -37,6 +38,7 @@ export function FitRow<K extends string>({ items, value, onPick, more, gap = 8, 
   const [box, setAt] = useState<{ x: number; y: number; w: number; h: number; path: string } | null>(null);
   const at = box?.path === path ? box : null;
   if (box && !at) setAt(null); // and it stays shut when you come back
+  useFootInPopUp(Boolean(at));
   const end = useRef<React.ComponentRef<typeof View>>(null);
   const note = (k: string, v: number) => setW((o) => (Math.abs((o[k] ?? 0) - v) < 1 ? o : { ...o, [k]: Math.ceil(v) }));
   const known = room > 0 && items.every((i) => w[`i:${i.k}`]) && !!w.more;

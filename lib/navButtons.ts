@@ -7,7 +7,7 @@ import { useCallback, useEffect } from 'react';
  * Android offers; every other page keeps them as they were. Never a box or a bar behind them: Oliver said no.
  * A phone with an older StayOdds from the store has no switch for it, and nothing changes there. iPhones have no such buttons.
  */
-type Bridge = { navButtonsWhite?: (white: boolean) => void; navButtonsWhiteOnTop?: () => void };
+type Bridge = { navButtonsWhite?: (white: boolean) => void; navButtonsWhiteOnTop?: () => void; navButtonsOnTop?: (white: boolean) => void };
 let bridge: Bridge | null | undefined;
 function native(): Bridge | null {
   if (bridge !== undefined) return bridge;
@@ -73,4 +73,21 @@ export function useDarkFootInPopUp(on = true, size = 0) {
     const later = [0, 120, 500].map((ms) => setTimeout(now, ms));
     return () => later.forEach(clearTimeout);
   }, [on, size]);
+}
+
+/**
+ * A sheet or a small pop-up: its buttons follow StayOdds' own look. Android colours them by the phone's dark mode, so with
+ * the phone on dark and StayOdds on Day they were white on a cream sheet (Oliver's Pixel, 31 Dec 2026). 1.8.17 and later.
+ */
+export function useFootInPopUp(open: boolean, /** a sheet that is always dark or always light */ white?: boolean) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const now = () => {
+      try {
+        native()?.navButtonsOnTop?.(white ?? night);
+      } catch {}
+    };
+    const later = [0, 120, 500].map((ms) => setTimeout(now, ms));
+    return () => later.forEach(clearTimeout);
+  }, [open, white]);
 }

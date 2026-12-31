@@ -1,3 +1,4 @@
+import { useFootInPopUp } from '../../lib/navButtons';
 import { Ionicons } from '../../lib/SystemIcon';
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -93,6 +94,7 @@ function ShortPlayer({ shorts, at, setAt }: { shorts: HotelShortItem[]; at: numb
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const s = at != null ? shorts[at] : null;
+  useFootInPopUp(s != null, true);
   // the tallest upright 9:16 frame that fits, under the close row and above the next/previous row
   const h = Math.min(height - insets.top - insets.bottom - 140, ((width - 32) * 16) / 9);
   const w = (h * 9) / 16;

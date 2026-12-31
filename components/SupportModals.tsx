@@ -4,6 +4,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, St
 import { swipeKeyboardAway } from '../lib/swipeKeyboard';
 import { Text, TextInput } from '../lib/TText';
 import { BRAND } from '../lib/brand';
+import { useFootInPopUp } from '../lib/navButtons';
 import { Colors, useThemeColors } from '../lib/theme';
 import { t } from '../lib/i18n';
 import { useSafeAreaInsets } from '../lib/safeArea';
@@ -60,6 +61,7 @@ interface RequestResortModalProps {
 }
 
 export function RequestResortModal({ visible, onClose }: RequestResortModalProps) {
+  useFootInPopUp(visible);
   const pad = useBackdropInsets();
   const dk = useFormDark();
   const [resortName, setResortName] = useState('');
@@ -204,6 +206,7 @@ interface QuickFeedbackModalProps {
 }
 
 export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps) {
+  useFootInPopUp(visible);
   const pad = useBackdropInsets();
   const dk = useFormDark();
   const [useful, setUseful] = useState<'Feature idea' | "Something's wrong" | 'Other' | null>(null);

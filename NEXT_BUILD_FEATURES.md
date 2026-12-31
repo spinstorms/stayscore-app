@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 31 Dec 2026, 20:59 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 31 Dec 2026, 21:07 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**326 of 326 ready**
+**327 of 327 ready**
 
-## For the next build (193)
+## For the next build (194)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -202,6 +202,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N345** ✓ code written · Both: Android watch tiles and My Widget in the watch app's own look: the photo fills the round screen, a gate is a full teal screen, weather yellow, the taxi card white, scores orange on the white plate, no rings or capitals; sharper country photos; new pictures in the watch's own list (Oliver, 31 Dec 2026: 'follows the same path'; Google's WO-V13 asks for black, Oliver chose to try it, as Spotify does)
 - **N346** ✓ code written · iPhone / Watch: Apple Watch flight box in the air: 'Lands in' over the countdown so it never reads as a time of day, the landing time with its airport, and room for the whole home clock (Oliver's yes, 31 Dec 2026)
 - **N347** ✓ code written · iPhone + Android: Lines that run from edge to edge: every Apple Watch box (date, time and flight number; gate, terminal and seat; trip, passport, weather, packing, price), the terminal, gate and seat on the iPhone and Android flight widget, and the passport numbers; the smallest watch keeps home's clock; Packing's line can be read over a pale photo (Oliver, 31 Dec 2026: 'why is the time and the flight number left aligned instead of being spread out')
+- **N348** ✓ code written · Android: Android with three buttons (back, home, recent): on every sheet and pop-up they follow StayOdds' own day or night look, not the phone's dark mode, so they are never white on a cream sheet (Oliver's Pixel, 31 Dec 2026)
 
 ## Every item, with what is already built
 
@@ -533,6 +534,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N345 | Android watch tiles and My Widget in the watch app's own look: the photo fills the round screen, a gate is a full teal screen, weather yellow, the taxi card white, scores orange on the white plate, no rings or capitals; sharper country photos; new pictures in the watch's own list (Oliver, 31 Dec 2026: 'follows the same path'; Google's WO-V13 asks for black, Oliver chose to try it, as Spotify does) | Both | ✓ | **new** |
 | N346 | Apple Watch flight box in the air: 'Lands in' over the countdown so it never reads as a time of day, the landing time with its airport, and room for the whole home clock (Oliver's yes, 31 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N347 | Lines that run from edge to edge: every Apple Watch box (date, time and flight number; gate, terminal and seat; trip, passport, weather, packing, price), the terminal, gate and seat on the iPhone and Android flight widget, and the passport numbers; the smallest watch keeps home's clock; Packing's line can be read over a pale photo (Oliver, 31 Dec 2026: 'why is the time and the flight number left aligned instead of being spread out') | iPhone + Android | ✓ | **new** |
+| N348 | Android with three buttons (back, home, recent): on every sheet and pop-up they follow StayOdds' own day or night look, not the phone's dark mode, so they are never white on a cream sheet (Oliver's Pixel, 31 Dec 2026) | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

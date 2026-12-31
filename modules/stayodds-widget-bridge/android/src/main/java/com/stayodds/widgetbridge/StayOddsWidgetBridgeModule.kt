@@ -363,20 +363,23 @@ class StayOddsWidgetBridgeModule : Module() {
       }
       Unit
     }
-    // a full-screen pop-up is a window of its own, over the app's: the newest one that fills the screen
-    Function("navButtonsWhiteOnTop") {
+    // a pop-up is a window of its own, over the app's: the newest one that fills the screen. Android colours its buttons by
+    // the PHONE's dark mode, so with StayOdds on Day they were white on a cream sheet (N348, Oliver's Pixel, 31 Dec 2026)
+    fun buttonsOnTop(white: Boolean) {
       val activity = appContext.currentActivity
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) activity?.runOnUiThread {
         try {
           val own = activity.window.decorView
+          val light = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
           WindowInspector.getGlobalWindowViews()
             .lastOrNull { it !== own && it.isShown && it.width >= own.width && it.height >= own.height * 0.8 }
             ?.windowInsetsController
-            ?.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
+            ?.setSystemBarsAppearance(if (white) 0 else light, light)
         } catch (_: Throwable) {}
       }
-      Unit
     }
+    Function("navButtonsWhiteOnTop") { buttonsOnTop(true) }
+    Function("navButtonsOnTop") { white: Boolean -> buttonsOnTop(white) }
 
     // 1.3.0+: cacheWidgetImages also takes file:// photos from the app's own bundle
     Function("cachesLocalImages") { true }
