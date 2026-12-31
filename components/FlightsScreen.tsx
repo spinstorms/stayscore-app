@@ -11,9 +11,9 @@ import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, BackHandler, Easing, I18nManager, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
-import { addFamilyFlight, changeFamilyFlight, loadFamilyFlights, parseFlightDate, removeFamilyFlight } from '../lib/familyFlights';
+import { addFamilyFlight, changeFamilyFlight, loadFamilyFlights, parseFlightDate } from '../lib/familyFlights';
 import { townName } from '../lib/townName';
-import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type FlightLookup, type TripMatch } from '../lib/flightTrips';
+import { addFlightToTrip, lookupMyFlight, matchTrip, type FlightLookup, type TripMatch } from '../lib/flightTrips';
 import { parseBoardingPass, type PassLeg } from '../lib/boardingPass';
 import { canReadBoardingPass, canScanBoardingPass, pickBoardingPassCodes, scanBoardingPass } from '../lib/bookingImportNative';
 import { airportTown, tripNameAfter } from '../lib/legSlots';
@@ -50,7 +50,7 @@ import { Text } from '../lib/TText';
 import { FLAG_IMAGES } from '../lib/flagImages';
 import { countryName, flagEmoji } from '../lib/regionFlags';
 import { useReduceMotion } from '../lib/reduceMotion';
-import { legFlights, allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
+import { allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import { AirportInside } from './flights/AirportSheet';
 import { DelayRights } from './flights/DelayRights';
@@ -77,7 +77,7 @@ import PlaneBefore from './flights/PlaneBefore';
 import type { MapSpots } from '../lib/mapCorner';
 import { FlightLine, NextFlightCard, RouteStrip } from './flights/ComingUp';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
-import { addPastFlights, changePastFlight, loadPastFlights, onPastFlights, removePastFlight } from '../lib/pastFlights';
+import { addPastFlights, changePastFlight, loadPastFlights, onPastFlights } from '../lib/pastFlights';
 import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { placeName as placeUnder, planeOver } from '../lib/planeOver';
@@ -88,7 +88,8 @@ import { usesMiles } from '../lib/units';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
 import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { tripStartDate, tripStopDates } from '../lib/packing';
-import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
+import { askDelete, useDeleteFlight } from './FlightHold';
+import { archivedFlights, archiveFlight, onHomeFlights } from '../lib/homeArchive';
 import { useStayOdds } from '../lib/store';
 import { useDarkFoot } from '../lib/navButtons';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
@@ -781,6 +782,7 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
         />
         {/* the last thing on the page: our own answer comes first (Oliver, 29 Dec 2026: "not so in your face as it seems like we lack confidence") */}
         {!old && !f.demo && !cancelled && f.leg.carrier && dep - now < 24 * 3600000 && now - arr < 6 * 3600000 ? <OtherTrackers carrier={f.leg.carrier} /> : null}
+        {f.demo || noActions || f.familyId ? null : <BackOnHomeButton k={flightLegKey(f.leg)} />}
         {f.demo || noActions || (!f.familyId && !f.logId && !f.tripId) ? null : <DeleteFlightButton f={f} onDeleted={() => onRemoved?.()} />}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
@@ -1836,26 +1838,24 @@ function EditFlightSheet({ f, onClose, onSaved, onDeleted }: { f: FlightItem; on
   );
 }
 
-/** web has no Alert buttons: the browser's own confirm */
-/** the one way a flight is deleted: the swipe, the button on its card and the one under Edit all ask the same thing */
-function useDeleteFlight() {
-  const { tripCollections, deleteTripCollection } = useStayOdds();
-  return async (f: FlightItem, done: () => void) => {
-    const no = (f.leg.carrier || t('This flight')).toUpperCase();
-    const ask = (why: string, go: () => void) => askDelete(t('Delete {flight}?', { flight: no }), why, t('Delete'), go);
-    if (f.familyId) return ask(t('{flight} comes off your Family flights and the widget.', { flight: no }), () => void removeFamilyFlight(f.familyId!).then(done));
-    if (f.logId) return ask(t('It comes off your flights and your Passport.'), () => void removePastFlight(f.logId!).then(done));
-    // a trip that was only ever this flight goes with it, and the question says so
-    const trip = tripCollections.find((c) => c.id === f.tripId);
-    const meta = readTripMeta(await AsyncStorage.getItem('stayodds_trip_plan_meta_v2').catch(() => null));
-    const alone = !!trip && isOnlyThisFlight(trip, meta[trip.id], f.key, airportTown(f.leg.fromCode), airportTown(f.leg.toCode), (l) => legFlights(l).map(flightLegKey));
-    ask(alone ? t('The trip {trip} goes too, as nothing else is in it.', { trip: f.tripName }) : t('It comes off {trip} too.', { trip: f.tripName }), () => {
-      void removeFlightFromTrips(f.key).then(() => {
-        if (alone) deleteTripCollection(trip.id);
-        done();
-      });
-    });
-  };
+/** a flight archived from Home (press and hold there) comes back from its own page */
+function BackOnHomeButton({ k }: { k: string }) {
+  const { p } = useFS();
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    let on = true;
+    const read = () => void archivedFlights().then((a) => on && setAway(!!a[k]));
+    read();
+    const off = onHomeFlights(read);
+    return () => { on = false; off(); };
+  }, [k]);
+  if (!away) return null;
+  return (
+    <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); void archiveFlight(k, false); }} accessibilityRole="button" style={{ marginTop: 14, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.TILE }}>
+      <Ionicons name="home-outline" size={19} color={p.INK} />
+      <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: p.INK }} maxFontSizeMultiplier={1.3}>{t('Show on Home again')}</Text>
+    </PressableBounce>
+  );
 }
 
 function DeleteFlightButton({ f, onDeleted }: { f: FlightItem; onDeleted: () => void }) {
@@ -1868,17 +1868,6 @@ function DeleteFlightButton({ f, onDeleted }: { f: FlightItem; onDeleted: () => 
       <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: red }} maxFontSizeMultiplier={1.3}>{t('Delete this flight')}</Text>
     </PressableBounce>
   );
-}
-
-function askDelete(title: string, body: string, yes: string, onYes: () => void) {
-  if (WEB) {
-    if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${body}`)) onYes();
-    return;
-  }
-  Alert.alert(title, body, [
-    { text: t('Cancel'), style: 'cancel' },
-    { text: yes, style: 'destructive', onPress: onYes },
-  ]);
 }
 
 /** swipe a flight left for Delete (Oliver 17 Dec); a long swipe asks straight away */
@@ -2935,7 +2924,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     const hit = flights.find(match) ?? famHit;
     if (!hit) return;
     opened.current = link;
-    if (famHit) setTab('family');
+    // (from the Passport or the globe too: the flight's card is on this tab)
+    setTab(famHit ? 'family' : 'flights');
     setPick(hit.key);
     showCard(true);
     // folded: start low, after the first layout has worked out how low that is
@@ -3526,7 +3516,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <>
             {globeH < winH ? <StarField w={winW} h={winH} /> : null}
             <View style={{ position: 'absolute', left: 0, top: globeH < winH ? globeTop : 0, width: winW, height: globeH }}>
-              {mapFull ? null : <FlightCardMap onTap={openFull} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={heroPlane ? /* below the Trip and Weather buttons, which lay over the plane */ { x: 24, y: top + 62, w: winW - 88, h: Math.max(130, listTop - top - 74) } : { x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={cardOpen && span < 40} north={globeH < winH ? 0 : 14} />}
+              {mapFull ? null : <FlightCardMap onTap={openFull} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={heroPlane ? /* below the Trip and Weather buttons, which lay over the plane */ { x: 24, y: top + 62, w: winW - 88, h: Math.max(130, listTop - top - 74) } : { x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={cardOpen && span < 40} north={globeH < winH ? 0 : 14} underButtons />}
             </View>
           </>
         ) : <StarField w={winW} h={winH} />}

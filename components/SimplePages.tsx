@@ -352,7 +352,7 @@ export function SimpleTrips() {
   const inches = useTempUnit() === 'F';
   const climate = useClimateFile();
   const { ahead, meta } = useTripMeta(tripCollections);
-  const flight = useNextFlight(tripCollections);
+  const flight = useNextFlight(tripCollections, true);
   const covers = useTripCovers();
   // from the middle of the month, people look at the next one
   const [first] = useState(() => new Date(Date.now() + 14 * 24 * 3600000).getMonth());

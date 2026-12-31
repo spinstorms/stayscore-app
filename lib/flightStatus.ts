@@ -579,7 +579,10 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
     if (d < -720) d += 1440;
     return d;
   };
-  const depTarget = clockOf(l.depart.actual) ?? (dDelay ? clockOf(l.depart.estimated) ?? (clockOf(l.depart.scheduled) && shiftClock(clockOf(l.depart.scheduled)!, dDelay)) ?? null : null);
+  // the airline has moved its timetable since the trip was saved (BA15, 31 Dec 2026: 18:10 in one trip, 18:25 in the flight's own
+  // data): its own time for that day wins, even with no delay. More than 3 hours apart is another flight, so it is left alone
+  const retimed = (own: string | null, saved?: string) => (own && Math.abs(moveBy(own, saved)) <= 180 ? own : null);
+  const depTarget = clockOf(l.depart.actual) ?? (dDelay ? clockOf(l.depart.estimated) ?? (clockOf(l.depart.scheduled) && shiftClock(clockOf(l.depart.scheduled)!, dDelay)) ?? null : retimed(clockOf(l.depart.scheduled), lt.departLocal));
   const dMove = depTarget ? moveBy(depTarget, lt.departLocal) : 0;
   if (dMove && lt.departLocal) {
     out.departLocal = shiftClock(lt.departLocal, dMove);
@@ -592,7 +595,7 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   // (only the airport it leaves from has spoken: the timetable's own landing, as for the take-off above)
   const arrSched = clockOf(l.arrive.scheduled) ?? lt.arriveLocal?.split(' ')[0] ?? null;
   const arrEst = clockOf(l.arrive.estimated);
-  let arrTarget = aDelay || (arrEst && arrSched && arrEst !== arrSched) ? arrEst ?? (arrSched && shiftClock(arrSched, aDelay)) ?? null : null;
+  let arrTarget = aDelay || (arrEst && arrSched && arrEst !== arrSched) ? arrEst ?? (arrSched && shiftClock(arrSched, aDelay)) ?? null : retimed(clockOf(l.arrive.scheduled), lt.arriveLocal);
   // a late departure (15+ min) can't land sooner than the timetable's flying time allows (about 20 minutes made up),
   // before or after take-off, so a stale early estimate is ignored: LO 1285 on 19 Dec left 39 min late while the data
   // said 21:37/22:04. The SAME rule as the server's live-activity-push (one arrival time on the Flights page, Lock Screen

@@ -21,7 +21,7 @@ const paler = (hex: string) => (/^#[0-9a-f]{6}$/i.test(hex) ? `#${[1, 3, 5].map(
  * the actual globe), with the route in thin pale white and the part already flown in the status colour. You can drag,
  * zoom and spin it (Oliver 14 Dec: keep it interactive); the trip planner opens from its own chip.
  */
-export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes, dark = true, bleed, plane, onNear, onTap, onSpots, flagNames = true }: { /** where the plane and the line are on screen, as the map moves */ onSpots?: (s: MapSpots) => void; /** the country's name under its flag; off where the card right below says where it goes */ flagNames?: boolean; /** a tap on the empty map */ onTap?: () => void; /** zoomed in by hand past the globe (iPhone and iPad): the map is flat now and needs the whole screen */ onNear?: (near: boolean) => void; /** where the plane really is (lib/planePosition.ts), with its flight number */ plane?: (P & { name: string; trail?: [number, number][] }) | null; /** iOS, open card: how far the screen runs past this map on each side (x, y); the map is drawn that much larger, round the same middle, so a zoomed-in globe is never cut off where the moved map ends */ bleed?: { x: number; y: number; /** also while the whole globe shows */ always?: boolean }; from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string]; /** Android: the map follows the app's light or dark */ dark?: boolean }) {
+export default function FlightCardMap({ from, to, width, height, progress, color, box, open, fly, north = 0, flyLift = 0, flyZoomMin = 0, codes, dark = true, bleed, plane, onNear, onTap, onSpots, flagNames = true, underButtons }: { /** the Trip and Weather buttons lie over the top of this map */ underButtons?: boolean; /** where the plane and the line are on screen, as the map moves */ onSpots?: (s: MapSpots) => void; /** the country's name under its flag; off where the card right below says where it goes */ flagNames?: boolean; /** a tap on the empty map */ onTap?: () => void; /** zoomed in by hand past the globe (iPhone and iPad): the map is flat now and needs the whole screen */ onNear?: (near: boolean) => void; /** where the plane really is (lib/planePosition.ts), with its flight number */ plane?: (P & { name: string; trail?: [number, number][] }) | null; /** iOS, open card: how far the screen runs past this map on each side (x, y); the map is drawn that much larger, round the same middle, so a zoomed-in globe is never cut off where the moved map ends */ bleed?: { x: number; y: number; /** also while the whole globe shows */ always?: boolean }; from: P; to: P; width: number; height: number; progress: number | null; color: string; /** where on the map the route should sit (the full-screen map behind the Flights screen): x, y, w, h in points */ box?: { x: number; y: number; w: number; h: number }; /** false: the whole globe with the route on it (no card open) */ open?: boolean; /** bump to fly the camera along the route */ fly?: number; /** degrees to look further north when the whole globe shows (Apple tilts a short, wide map's globe south) */ north?: number; /** while flying, show each point this many points above the map's middle (the card covers the lower part) */ flyLift?: number; /** zoom in at least this far while flying */ flyZoomMin?: number; /** the two airports' codes, shown on the trip planner's navy tags */ codes?: [string, string]; /** Android: the map follows the app's light or dark */ dark?: boolean }) {
   const isOpen = open !== false;
   const appleRef = useRef<any>(null);
   const googleRef = useRef<any>(null);
@@ -66,7 +66,18 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     const wholeGlobe = Math.log2(360 / 92);
     const zoom = Platform.OS === 'ios' ? Math.max(poleSafe, halfSafe, appleZoomFor(tileZoom, width, height, cLat)) : tileZoom;
     // no card open: the whole globe, turned to the route (Oliver 14 Dec: zoomed out until you open a flight)
-    const gLat = Math.max(-75, Math.min(75, Math.max(-30, Math.min(30, cLat)) + north));
+    // how far above the globe's middle a place is drawn, as a share of its radius, when the globe is looked at from that far north
+    const up = (p: { lat: number; lng: number }, at: number) => {
+      const r = Math.PI / 180, d = (p.lng - (minLng + maxLng) / 2) * r;
+      return Math.cos(at * r) * Math.sin(p.lat * r) - Math.sin(at * r) * Math.cos(p.lat * r) * Math.cos(d);
+    };
+    let gLat = Math.max(-75, Math.min(75, Math.max(-30, Math.min(30, cLat)) + north));
+    // the Trip and Weather buttons lie over the top of the globe: turn it until the northern airport's name is below them, unless
+    // that would put the other one behind the card (LHR to SIN had "LHR" half under Trip, 31 Dec 2026)
+    if (underButtons && Platform.OS === 'ios') {
+      const two = [path[0], path[path.length - 1]];
+      while (gLat < 70 && Math.max(...two.map((p) => up(p, gLat))) > 0.42 && Math.min(...two.map((p) => up(p, gLat + 1))) > -0.52) gLat += 1;
+    }
     const globeCam = { coordinates: { latitude: gLat, longitude: cLng }, zoom: Platform.OS === 'ios' ? Math.max(Math.min(halfSafe, wholeGlobe), Math.log2(360 / Math.min(359, 2 * (88 - Math.abs(gLat))))) : 0.6 };
     // following the line: closer in, but not so close the route runs off the screen (Oliver 14 Dec)
     const flyZoom = zoom + 0.8;
@@ -100,7 +111,7 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     // the zoomed-out globe sits the route above the middle (LHR to BKK had London at the top edge): look a little north
     const lift = onGlobe ? (maxLat - minLat) * 0.3 + north : 0;
     return { path, globeCam, flyZoom, cam: { coordinates: { latitude: Math.max(-75, Math.min(75, camLat + lift)), longitude: ((camLng + 540) % 360) - 180 }, zoom } };
-  }, [from.lat, from.lng, to.lat, to.lng, width, height, box?.x, box?.y, box?.w, box?.h, north, planeLng, planeLat]);
+  }, [from.lat, from.lng, to.lat, to.lng, width, height, box?.x, box?.y, box?.w, box?.h, north, underButtons, planeLng, planeLat]);
 
   const bent = plane ? flightLine(path, plane, plane.trail) : null;
   // Apple only knows longitudes up to 180: past that it drew Los Angeles to Sydney as a thick green band (30 Dec 2026)

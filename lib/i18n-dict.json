@@ -74800,5 +74800,83 @@
   "fa": "این پرواز پیدا نشد. شماره را بررسی کنید.",
   "zh-Hans": "找不到该航班，请检查航班号。",
   "ko": "항공편을 찾을 수 없습니다. 번호를 확인하세요."
+ },
+ "Archive": {
+  "es": "Archivar",
+  "pt-BR": "Arquivar",
+  "fr": "Archiver",
+  "de": "Archivieren",
+  "it": "Archivia",
+  "ar": "أرشفة",
+  "ja": "アーカイブ",
+  "id": "Arsipkan",
+  "fa": "بایگانی",
+  "zh-Hans": "归档",
+  "ko": "보관"
+ },
+ "Off Home. It stays in Flights and your trip.": {
+  "es": "Fuera de Inicio. Sigue en Vuelos y en tu viaje.",
+  "pt-BR": "Sai do Início. Continua em Voos e na sua viagem.",
+  "fr": "Retiré de l’accueil. Il reste dans Vols et dans votre voyage.",
+  "de": "Nicht mehr auf der Startseite. Bleibt in Flüge und in deiner Reise.",
+  "it": "Via dalla Home. Resta in Voli e nel tuo viaggio.",
+  "ar": "تُزال من الرئيسية وتبقى في الرحلات الجوية وفي رحلتك.",
+  "ja": "ホームから外します。フライトと旅程には残ります。",
+  "id": "Hilang dari Beranda. Tetap ada di Penerbangan dan perjalanan Anda.",
+  "fa": "از صفحهٔ اصلی برداشته می‌شود و در پروازها و سفر شما می‌ماند.",
+  "zh-Hans": "从主页移除，仍保留在航班和行程中。",
+  "ko": "홈에서만 사라지고 항공편과 여행에는 남아요."
+ },
+ "Off Home. It stays in Flights.": {
+  "es": "Fuera de Inicio. Sigue en Vuelos.",
+  "pt-BR": "Sai do Início. Continua em Voos.",
+  "fr": "Retiré de l’accueil. Il reste dans Vols.",
+  "de": "Nicht mehr auf der Startseite. Bleibt in Flüge.",
+  "it": "Via dalla Home. Resta in Voli.",
+  "ar": "تُزال من الرئيسية وتبقى في الرحلات الجوية.",
+  "ja": "ホームから外します。フライトには残ります。",
+  "id": "Hilang dari Beranda. Tetap ada di Penerbangan.",
+  "fa": "از صفحهٔ اصلی برداشته می‌شود و در پروازها می‌ماند.",
+  "zh-Hans": "从主页移除，仍保留在航班中。",
+  "ko": "홈에서만 사라지고 항공편에는 남아요."
+ },
+ "Off Home, Flights and your trip.": {
+  "es": "Fuera de Inicio, Vuelos y tu viaje.",
+  "pt-BR": "Sai do Início, de Voos e da sua viagem.",
+  "fr": "Retiré de l’accueil, de Vols et de votre voyage.",
+  "de": "Weg von Startseite, Flüge und deiner Reise.",
+  "it": "Via da Home, Voli e dal tuo viaggio.",
+  "ar": "تُزال من الرئيسية والرحلات الجوية ورحلتك.",
+  "ja": "ホーム、フライト、旅程から削除します。",
+  "id": "Hilang dari Beranda, Penerbangan, dan perjalanan Anda.",
+  "fa": "از صفحهٔ اصلی، پروازها و سفر شما حذف می‌شود.",
+  "zh-Hans": "从主页、航班和行程中移除。",
+  "ko": "홈, 항공편, 여행에서 모두 사라져요."
+ },
+ "Off Home and Flights.": {
+  "es": "Fuera de Inicio y Vuelos.",
+  "pt-BR": "Sai do Início e de Voos.",
+  "fr": "Retiré de l’accueil et de Vols.",
+  "de": "Weg von Startseite und Flüge.",
+  "it": "Via da Home e Voli.",
+  "ar": "تُزال من الرئيسية والرحلات الجوية.",
+  "ja": "ホームとフライトから削除します。",
+  "id": "Hilang dari Beranda dan Penerbangan.",
+  "fa": "از صفحهٔ اصلی و پروازها حذف می‌شود.",
+  "zh-Hans": "从主页和航班中移除。",
+  "ko": "홈과 항공편에서 사라져요."
+ },
+ "Show on Home again": {
+  "es": "Mostrar de nuevo en Inicio",
+  "pt-BR": "Mostrar de novo no Início",
+  "fr": "Remettre sur l’accueil",
+  "de": "Wieder auf der Startseite zeigen",
+  "it": "Mostra di nuovo nella Home",
+  "ar": "إظهارها في الرئيسية من جديد",
+  "ja": "ホームに再表示",
+  "id": "Tampilkan lagi di Beranda",
+  "fa": "نمایش دوباره در صفحهٔ اصلی",
+  "zh-Hans": "重新显示在主页",
+  "ko": "홈에 다시 표시"
  }
 }

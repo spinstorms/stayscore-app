@@ -1094,3 +1094,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 31 Dec 2026 00:20 trips: an overnight flight keeps its trip open until it lands, not only until midnight; a trip's photo is always the place it goes to; one-day trips say one date
 2026-12-31 00:45 whole plane in laptop mode, journal opens on today, the not-found page by day and night
 31 Dec 2026 01:55 a trip named after its flight takes the new name when that flight is changed, replaced or deleted; no wrong-year warning for a flight from the last month
+31 Dec 2026 02:44 press and hold a flight on Home to archive or delete it; the airline's own landing time wins over an older saved one; the airport's name clear of the buttons on the flight globe; a flight link leaves the Passport

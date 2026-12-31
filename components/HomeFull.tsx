@@ -58,6 +58,7 @@ import { openFeedback, openSuggestHotel } from './SupportModals';
 import { TipBubble } from './TipBubble';
 import { useNearYou } from './useNearYou';
 import { openWhatsNew } from './WelcomeTour';
+import { useFlightHold } from './FlightHold';
 import { CheckInCard, filmPhoto, FlightIslandCard, NextFlightCard, ShareFlightChip, TripMapTile, TripPager, useDemoFlightState, useTripFlights, useTripList, type NextFlight } from './WideHome';
 import { widgetMakerAvailable } from './WidgetMakerScreen';
 
@@ -260,6 +261,7 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
   const { colors, isDark } = useThemeColors();
   const homeZone = useHomeTimeZone();
   const { leg, demo } = next;
+  const hold = useFlightHold(next, trip.name);
   const planned = legTimes(leg, homeZone);
   const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, planned.depart ?? undefined, planned.arrive && !planned.estimated ? planned.arrive : undefined, legEnds(leg));
   const lt = applyLiveTimes(planned, live);
@@ -301,8 +303,10 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
   const dots = <View style={{ flex: 1, height: 3, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', gap: 4 }}>{Array.from({ length: 60 }, (_, i) => <View key={i} style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: isDark ? '#5B5047' : '#CDBFAE' }} />)}</View>;
   return (
     <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', ...photoBox }}>
+      {hold.sheet}
       <PressableBounce
         scaleTo={0.98}
+        {...hold.press}
         onPress={() => toFlight(leg)}
         accessibilityRole="button"
         accessibilityLabel={`${title}. ${[leg.carrier, `${leg.fromCode ?? ''} ${leaves}`, `${leg.toCode ?? ''} ${lands}`].filter(Boolean).join(', ')}`}

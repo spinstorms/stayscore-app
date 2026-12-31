@@ -20,7 +20,7 @@ import { SHOWCASE_ID } from '../lib/demoTrip';
 import { computeStayOdds } from '../lib/scoring';
 import type { TripCollection } from '../lib/store';
 import { useThemeColors } from '../lib/theme';
-import { allTripLegs, legFlights, orderedStopIds, type TransportLeg } from '../lib/tripExport';
+import { allTripLegs, flightLegKey, legFlights, orderedStopIds, type TransportLeg } from '../lib/tripExport';
 import { widgetName } from '../lib/widgetName';
 import type { Hotel, VideoItem } from '../lib/types';
 import { awayFromHome, legTimes, useHomeNow, useHomeTimeZone } from '../lib/homeTime';
@@ -38,6 +38,8 @@ import { planePhotos } from '../lib/planePhotos';
 import { AirlineBadge } from './AirlineBadge';
 import { canMapFlight, FlightMiniMap } from './FlightMiniMap';
 import { kmBetween } from '../lib/planeMath';
+import { archivedFlights, onHomeFlights } from '../lib/homeArchive';
+import { useFlightHold } from './FlightHold';
 import { fmtNum } from '../lib/format';
 import { dkTone } from '../lib/appearance';
 
@@ -47,16 +49,18 @@ const GLOBE = require('../assets/images/home-flights.webp') as number;
 export type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean; toHotel?: string };
 
 /** Each trip's next flight still to come (from the trip planner's saved legs), and the soonest overall. */
-export function useTripFlights(trips: TripCollection[]): { best: NextFlight | null; byTrip: Record<string, NextFlight> } {
+export function useTripFlights(trips: TripCollection[], /** also the ones archived from Home (Flights' own pages) */ archived = false): { best: NextFlight | null; byTrip: Record<string, NextFlight> } {
   const [state, setState] = useState<{ best: NextFlight | null; byTrip: Record<string, NextFlight> }>({ best: null, byTrip: {} });
   const ids = trips.map((tr) => tr.id).join('|');
   // read again whenever Home comes back into view: a new install only saves the example trip's flights once the
   // trip planner has opened, and a flight added there should show here straight away
   const [tick, setTick] = useState(0);
   useFocusEffect(useCallback(() => setTick((n) => n + 1), []));
+  // archived or deleted with a long press: Home changes at once
+  useEffect(() => onHomeFlights(() => setTick((n) => n + 1)), []);
   useEffect(() => {
-    AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
-      .then((raw) => {
+    Promise.all([AsyncStorage.getItem('stayodds_trip_plan_meta_v2'), archived ? {} : archivedFlights()])
+      .then(([raw, away]: [string | null, Record<string, number>]) => {
         const meta: Record<string, any> = readTripMeta(raw);
         const now = Date.now();
         let best: NextFlight | null = null;
@@ -81,7 +85,7 @@ export function useTripFlights(trips: TripCollection[]): { best: NextFlight | nu
           for (const { leg, at, lands } of times) {
             // keep a flight until 3 h after it lands, so the Home card can follow it in the air and after landing
             // (Oliver 11 Dec on BA800: it dropped off at take-off, so the card never showed "in the air")
-            if (!Number.isFinite(at) || lands + 3 * 3600000 < now) continue;
+            if (!Number.isFinite(at) || lands + 3 * 3600000 < now || away[flightLegKey(leg)]) continue;
             // once it has landed, a connection (a later flight of this trip leaving within 12 h) takes over straight
             // away: at Warsaw the card still said "Welcome to Warsaw" for LO 492 with LO 1285 to board (Oliver 19 Dec)
             if (lands <= now && times.some((o) => o.leg !== leg && o.at > at && o.at - now < 12 * 3600000 && o.lands > now)) continue;
@@ -96,13 +100,13 @@ export function useTripFlights(trips: TripCollection[]): { best: NextFlight | nu
       })
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids, tick]);
+  }, [ids, tick, archived]);
   return state;
 }
 
 /** The soonest flight still to come across every trip. */
-export function useNextFlight(trips: TripCollection[]): NextFlight | null {
-  return useTripFlights(trips).best;
+export function useNextFlight(trips: TripCollection[], archived = false): NextFlight | null {
+  return useTripFlights(trips, archived).best;
 }
 
 /** Trips with stops, in the order Home pages through them: the soonest first (28 Dec 2026: Japan in 46 days stood before Paris
@@ -475,6 +479,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   // (Oliver, 28 Dec 2026: "I'm guessing the 92% is the hotel, but it has it as the flight")
   const dest = next.toHotel ? byId.get(next.toHotel) : undefined;
   const leg = next.leg;
+  const hold = useFlightHold(next, trip.name);
   // calendar days to the flight's own day, counted like every other screen (lib/countdown)
   const days = calendarDaysUntil(leg.date);
   const when = days == null || days < 0 ? '' : ` ${upper(inTime(days))}`;
@@ -615,6 +620,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const landing = `${(demo ? demoSt?.stage : stage) === 'landed' ? t('LANDED') : t('LANDS')}${town ? ` · ${upper(town)}` : ''}`;
   return (
     <PressableBounce scaleTo={0.97} wrapStyle={{ marginBottom, flex: fill ? 1 : undefined }}
+      {...hold.press}
       onPress={() => {
         lightImpact();
         onOpen();
@@ -624,6 +630,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
       style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, overflow: 'hidden', flex: fill ? 1 : undefined }}
     >
+      {hold.sheet}
       {fill ? <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setBox((b) => (Math.abs(b.w - w) < 1 && Math.abs(b.h - h) < 1 ? b : { w, h })); }} /> : null}
       {fill ? (
         <View style={{ flex: 1, minHeight: 0, marginHorizontal: -16, marginTop: -14, marginBottom: spare < 90 ? -12 : 0 }} onLayout={(e) => setSpare(e.nativeEvent.layout.height)}>
