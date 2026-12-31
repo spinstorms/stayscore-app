@@ -297,7 +297,7 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
           ) : (
             <View style={styles.body}>
               <Text style={[styles.label, dk?.ink]}>{t('What is it about?')}</Text>
-              <View style={[styles.choiceRow, { flexWrap: 'wrap' }]}>
+              <View style={styles.choiceRow}>
                 {(['Feature idea', "Something's wrong", 'Other'] as const).map((opt) => (
                   <Pressable accessibilityRole="button"
                     key={opt}
@@ -306,8 +306,8 @@ export function QuickFeedbackModal({ visible, onClose }: QuickFeedbackModalProps
                   >
                     <Ionicons
                       name={opt === 'Feature idea' ? 'bulb-outline' : opt === 'Other' ? 'chatbubble-outline' : 'bug-outline'}
-                      size={16}
-                      color={useful === opt ? '#FFFFFF' : Colors.inkPrimary}
+                      size={20}
+                      color={useful === opt || dk ? '#FFFFFF' : Colors.inkPrimary}
                     />
                     <Text style={[styles.choiceText, dk?.ink, useful === opt && styles.choiceTextActive]}>
                       {t(opt)}
@@ -396,14 +396,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   textArea: { minHeight: 74, textAlignVertical: 'top' },
-  choiceRow: { flexDirection: 'row', gap: 10 },
+  choiceRow: { flexDirection: 'row', gap: 8 },
+  // the icon over its words: beside them, two words pushed it out of the box on a phone (31 Dec 2026)
   choiceBtn: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
+    justifyContent: 'flex-start',
+    gap: 5,
+    paddingVertical: 11,
+    paddingHorizontal: 2,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8501A',
     borderColor: Colors.accent,
   },
-  choiceText: { fontSize: 13.5, fontWeight: '700', color: Colors.inkPrimary },
+  choiceText: { fontSize: 13, fontWeight: '700', color: Colors.inkPrimary, textAlign: 'center' },
   choiceTextActive: { color: '#FFFFFF' },
   errorText: { fontSize: 12.5, color: '#B91C1C', fontWeight: '600' },
   primaryBtn: {

@@ -151,7 +151,7 @@ function Walk({ ready: pageReady, steps, seen, done, onOpen }: { ready: boolean;
   const covered = useSyncExternalStore(onBoardCovers, boardCovers, boardCovers);
   const ready = pageReady && !covered;
   const { colors, isDark } = useThemeColors();
-  useFootInPopUp(true);
+  useFootInPopUp(true, true); // the page is dimmed almost to black behind the tour
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const splash = useSplashVisible();
