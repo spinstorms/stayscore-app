@@ -532,6 +532,7 @@ private struct FlightFace<Big: View, Side: View, Mid: View>: View {
         ViewThatFits(in: .horizontal) {
           HStack(spacing: 0) { words; Spacer(minLength: 5); HomeClockNow(tz: tz, name: "\(home) now", size: 13) }
           HStack(spacing: 0) { words; Spacer(minLength: 5); HomeClockNow(tz: tz, name: home, size: 13) }
+          HStack(spacing: 0) { FitLine(text: l, size: 11, weight: .bold, trimLast: trimLast); Spacer(minLength: 4); HomeClockNow(tz: tz, name: home, size: 11.5) }
           words
         }
       } else { words }
@@ -933,10 +934,16 @@ struct InAirComplication: View {
     case .accessoryRectangular:
       // both landing times beside the counter, the plane where the flight is now, and the time at home right now
       FlightFace(line: [fromCode.isEmpty ? (code.isEmpty ? "In the air" : code) : "\(fromCode) to \(toCode)"], more: [], tz: homeTz, home: homeName) { size in
-        bigTimer(at, arrive, size).foregroundStyle(tint)
-      } side: { _ in
-        Text(lands.isEmpty ? "Lands in" : "Lands \(lands)")
-        if let h = home?.split(separator: " ").first { Text("\(String(h)) at home") }
+        // the words over the counter, or 19:54 reads as a time of day (Oliver, 31 Dec 2026)
+        VStack(alignment: .leading, spacing: -1) {
+          Text("Lands in").font(.system(size: 11, weight: .bold)).lineLimit(1).fixedSize()
+          bigTimer(at, arrive, arrive.timeIntervalSince(at) >= 3600 ? size * 0.62 : size).foregroundStyle(tint)
+        }
+      } side: { size in
+        Group {
+          if !lands.isEmpty { Text(toCode.count == 3 ? "\(lands) \(toCode)" : lands) }
+          if let h = home?.split(separator: " ").first { Text("\(String(h)) at home") }
+        }.font(.system(size: size - 0.5, weight: .bold))
       } mid: { PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint).frame(height: 12).padding(.vertical, 1) }
     case .accessoryInline:
       FitChoiceInline(["\(code) · lands \(lands)\(home.map { " (\($0))" } ?? "")", "\(code) · lands \(lands)", "Lands \(lands)"], symbol: "airplane")
@@ -969,7 +976,7 @@ struct HomeClockNow: View {
         if #available(watchOS 11.0, *) { Text(.currentDate, format: WidgetFlightSnapshot.homeClockStyle(tz)) }
         else { Text(Date(), format: WidgetFlightSnapshot.homeClockStyle(tz)) }
       }
-      .font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit().lineLimit(1).frame(width: size * 2.9, alignment: .trailing)
+      .font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(width: size * 3.3, alignment: .trailing)
       Text(name).font(.system(size: 10.5, weight: .bold)).lineLimit(1).fixedSize()
     }
   }

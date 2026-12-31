@@ -3,7 +3,6 @@
 StayOdds widget check (Apple Watch, the flight box in the air): the real watch code at three sizes, 19 minutes and 5 hours from landing.
 
   python3 scripts/widget-check/watch-in-the-air.py --out DIR --photos DIR
-  NEW=scripts/widget-check/waiting-for-yes/watch-in-the-air-box.py python3 ...      the same with the change waiting for Oliver's yes
 """
 import argparse, glob, json, os, re, shutil, subprocess, sys, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
