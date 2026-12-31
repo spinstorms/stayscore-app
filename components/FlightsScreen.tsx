@@ -74,6 +74,7 @@ import { TripChip, WeatherChip } from './flights/MapChips';
 import { FullMap, MapSizeButton } from './map/FullMap';
 import MapPlanePanel from './flights/MapPlanePanel';
 import { LiveDot, LivePill, isLive } from './flights/LivePanel';
+import LateBefore from './flights/LateBefore';
 import PlaneBefore from './flights/PlaneBefore';
 import type { MapSpots } from '../lib/mapCorner';
 import { FlightLine, NextFlightCard, RouteStrip } from './flights/ComingUp';
@@ -602,6 +603,8 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
   // followed live while this page is the one in front
   const inFront = useIsFocused();
   const liveAt = useRef<React.ComponentRef<typeof View>>(null);
+  /** the plane itself has been heard before take-off: what it says is newer than its first airport's list */
+  const [planeHeard, setPlaneHeard] = useState<string | null>(null);
   useLivePlane(f.leg.carrier, from, to, !!pos && inFront && !still);
   const progress = stage === 'air' ? pos?.part ?? Math.min(1, (now - dep) / (arr - dep)) : stage === 'landed' || stage === 'past' ? 1 : null;
   // save the satellite strip along the route on Wi-Fi in the two days before take-off, for the offline flight map
@@ -744,7 +747,9 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
         {/* where the plane is and all it says, under the flight itself */}
         {pos ? <View ref={liveAt} collapsable={false}><PlaneNowLine pos={pos} now={now} lands={arr} worked={live?.arrive.by === 'plane'} /></View> : stage === 'air' && !f.demo && !still && now < arr ? <PlaneQuiet f={f} from={from} to={to} /> : null}
         {/* before you leave: the very plane you will fly on */}
-        {!still && !f.demo && !cancelled && live?.reg && from && (stage === 'upcoming' || stage === 'boarding') && dep - now < 9 * 3600000 ? <PlaneBefore reg={live.reg} from={from} code={f.leg.fromCode || ''} over={overName} p={p} /> : null}
+        {!still && !f.demo && !cancelled && live?.reg && from && (stage === 'upcoming' || stage === 'boarding') && dep - now < 9 * 3600000 ? <PlaneBefore reg={live.reg} from={from} code={f.leg.fromCode || ''} over={overName} p={p} dep={dep} type={live.aircraft} span={span} onHeard={setPlaneHeard} /> : null}
+        {/* it stops on the way to you, and left its first airport late */}
+        {!still && !f.demo && !old && !cancelled && !f.noTimes && f.leg.carrier && f.leg.fromCode && from && !(live?.reg && planeHeard === live.reg) && (stage === 'upcoming' || stage === 'boarding') && dep - now < 14 * 3600000 ? <LateBefore flight={f.leg.carrier.replace(/\s/g, '').toUpperCase()} from={f.leg.fromCode} to={f.leg.toCode} at={from} place={airportByCode} due={f.dep} dep={dep} type={live?.aircraft} span={span} p={p} /> : null}
         {/* side by side: which side to sit on, and the weather where you land (tap for the full page) */}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           {old || stage === 'past' || stage === 'landed' ? null : <WindowSeat f={f} card />}

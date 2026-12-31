@@ -75814,5 +75814,44 @@
   "fa": "پرواز کرد",
   "zh-Hans": "已起飞",
   "ko": "출발함"
+ },
+ "May leave about {n} late": {
+  "es": "Puede salir con unos {n} de retraso",
+  "pt-BR": "Pode sair com cerca de {n} de atraso",
+  "fr": "Départ possible avec environ {n} de retard",
+  "de": "Startet vielleicht etwa {n} später",
+  "it": "Potrebbe partire con circa {n} di ritardo",
+  "ar": "قد تقلع متأخرة حوالي {n}",
+  "ja": "約{n}遅れて出発する可能性があります",
+  "id": "Mungkin berangkat terlambat sekitar {n}",
+  "fa": "ممکن است حدود {n} با تأخیر پرواز کند",
+  "zh-Hans": "可能晚点约 {n} 起飞",
+  "ko": "약 {n} 늦게 출발할 수 있어요"
+ },
+ "Left {place} {n} late": {
+  "es": "Salió de {place} con {n} de retraso",
+  "pt-BR": "Saiu de {place} com {n} de atraso",
+  "fr": "A quitté {place} avec {n} de retard",
+  "de": "In {place} {n} später gestartet",
+  "it": "Partito da {place} con {n} di ritardo",
+  "ar": "غادرت {place} متأخرة {n}",
+  "ja": "{place}を{n}遅れて出発しました",
+  "id": "Berangkat dari {place} terlambat {n}",
+  "fa": "با {n} تأخیر از {place} پرواز کرد",
+  "zh-Hans": "从 {place} 晚点 {n} 起飞",
+  "ko": "{place}에서 {n} 늦게 출발했어요"
+ },
+ "{flight} stops in {place} to pick you up": {
+  "es": "{flight} para en {place} para recogerte",
+  "pt-BR": "{flight} para em {place} para buscar você",
+  "fr": "{flight} fait escale à {place} pour vous prendre",
+  "de": "{flight} hält in {place} und nimmt dich mit",
+  "it": "{flight} fa scalo a {place} per prenderti a bordo",
+  "ar": "تتوقف {flight} في {place} لتقلّك",
+  "ja": "{flight}は{place}に立ち寄り、そこで搭乗します",
+  "id": "{flight} singgah di {place} untuk menjemput Anda",
+  "fa": "{flight} در {place} توقف می‌کند تا شما سوار شوید",
+  "zh-Hans": "{flight} 在 {place} 经停接您登机",
+  "ko": "{flight}편은 {place}에 들러 승객을 태워요"
  }
 }

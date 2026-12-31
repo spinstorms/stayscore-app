@@ -7,7 +7,7 @@ export type BoardRow = {
   /** "BA771" */ f: string; /** the other airport */ to?: string; /** due, on the airport's own clock */ s: string; /** a new time */ e?: string;
   /** left, or landed */ d?: string; /** gate */ g?: string; /** terminal */ t?: string; /** belt */ b?: string; /** cancelled */ x?: 1; /** partners' numbers */ n?: string[];
 };
-export type Board = { code: string; by: string; url: string; zone: string; at: number; D: BoardRow[]; A: BoardRow[]; left?: [number, number] };
+export type Board = { code: string; by: string; url: string; zone: string; at: number; D: BoardRow[]; A: BoardRow[]; left?: [number, number]; /** left late, and off the list by now */ late?: BoardRow[] };
 
 const BASE = 'https://boards.stayodds.com';
 /** the airports we start with; the service's own list replaces it as soon as it is read */
@@ -28,7 +28,7 @@ const isRow = (r: unknown): r is BoardRow => { const x = r as BoardRow; return !
 export function readBoard(j: unknown): Board | null {
   const b = j as Board;
   if (!b || typeof b.code !== 'string' || typeof b.by !== 'string' || !/^https:\/\//.test(b.url ?? '') || !Array.isArray(b.D) || !Array.isArray(b.A)) return null;
-  return { ...b, D: b.D.filter(isRow), A: b.A.filter(isRow), left: Array.isArray(b.left) && b.left[0] >= 10 ? b.left : undefined };
+  return { ...b, D: b.D.filter(isRow), A: b.A.filter(isRow), left: Array.isArray(b.left) && b.left[0] >= 10 ? b.left : undefined, late: Array.isArray(b.late) ? b.late.filter(isRow) : undefined };
 }
 async function get(path: string): Promise<unknown> {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25_000);
