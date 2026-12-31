@@ -4,6 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from '../lib/safeArea';
+import { useClearOfColumn } from '../lib/clearOfColumn';
 import { Text, TextInput } from '../lib/TText';
 import {
   dedupe,
@@ -46,11 +47,15 @@ export interface BookingImportModalProps {
   initialLabel?: string | null;
   /** the forwarded email this text came from; it leaves the waiting list once added */
   initialMail?: string | null;
+  /** opened from New Trip: what is found makes a new trip */
+  fresh?: boolean;
+  /** a flight by its number, offered beside the other ways in */
+  onAddFlight?: () => void;
   /** `into`: the trip's id, or NEW_TRIP */
   onApply: (items: ImportedItem[], into: string) => void;
 }
 
-export function BookingImportModal({ visible, onClose, hotels, trips, openTripId, initialText, initialLabel, initialMail, onApply }: BookingImportModalProps) {
+export function BookingImportModal({ visible, onClose, hotels, trips, openTripId, initialText, initialLabel, initialMail, fresh, onAddFlight, onApply }: BookingImportModalProps) {
   const { isDark } = useThemeColors();
   const c = {
     bg: isDark ? dkTone('#1B1815') : '#F7F0E3',
@@ -73,6 +78,7 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
   // the sheet sits on top of the keyboard, scrolled to the box being typed in (an open Fold hid it)
   const { height: winH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const beside = useClearOfColumn(18);
   const [keys, setKeys] = useState(0);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const boxY = useRef(0);
@@ -128,7 +134,7 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
   useEffect(() => {
     if (!visible) return;
     mail.current = initialMail ?? null;
-    setTapped(null);
+    setTapped(fresh ? NEW_TRIP : null);
     if (initialText) {
       setText(initialText.slice(0, 20000));
       setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), rideLinkOnly(initialText) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : t('No flights, transfers or hotel dates found in what was shared.'), initialText, initialLabel || t('Shared booking'));
@@ -152,7 +158,9 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
     try {
       const raw = await Clipboard.getStringAsync();
       if (!raw?.trim()) {
-        setNote(t('Your clipboard is empty. In Mail, select the whole booking email, tap Copy, then come back.'));
+        // something is copied, but iOS said no to the paste: that is not an empty clipboard (31 Dec 2026)
+        const refused = await Clipboard.hasStringAsync().catch(() => false);
+        setNote(refused ? t('Pasting was not allowed. Touch and hold the box above, then tap Paste.') : t('Your clipboard is empty. In Mail, select the whole booking email, tap Copy, then come back.'));
         return;
       }
       readText(raw, t('Copied email'));
@@ -236,7 +244,7 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={s.backdrop}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
-        <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, keys ? { marginBottom: keys, maxHeight: winH - keys - 40, paddingBottom: 14 } : null]}>
+        <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, beside, keys ? { marginBottom: keys, maxHeight: winH - keys - 40, paddingBottom: 14 } : null]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>
               <Text style={[s.eyebrow, { color: c.orange }]}>{t('IMPORT BOOKINGS')}</Text>
@@ -342,6 +350,12 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
               {showScreenshot ? <SourceButton id="screenshot" icon="image-outline" label={t('Read a screenshot')} onPress={fromScreenshot} /> : null}
               {showCalendar ? <SourceButton id="calendar" icon="calendar-outline" label={t('Find in my calendar')} onPress={fromCalendar} /> : null}
             </View>
+            {onAddFlight ? (
+              <Pressable accessibilityRole="button" onPress={onAddFlight} style={[s.source, { flex: undefined, flexDirection: 'row', minHeight: 52, backgroundColor: c.card, borderColor: c.border }]}>
+                <Ionicons name="airplane" size={20} color={c.orange} />
+                <Text style={[s.sourceText, { color: c.ink }]}>{t('Add a flight')}</Text>
+              </Pressable>
+            ) : null}
 
             <Text style={[s.help, { color: c.muted }]}>
               {tripMailOn()

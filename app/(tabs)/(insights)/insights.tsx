@@ -9,6 +9,7 @@ import { shareImageFile } from '../../../lib/shareImage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from '../../../components/SafeImage';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Modal } from '../../../components/SheetModal';
 import { PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
@@ -1108,7 +1109,7 @@ function BrandTabs({ index, value, onChange, faceOf }: { index: BrandIndex; valu
         })}
       </ScrollView>
       <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>
-        <View style={[styles.bSheet, sheetTop ? { paddingTop: sheetTop } : null]}>
+        <SafeAreaView edges={['right', 'left']} mode="padding" style={[styles.bSheet, sheetTop ? { paddingTop: sheetTop } : null]}>
           <View style={styles.bSheetHead}>
             <TextInput
               value={q}
@@ -1138,7 +1139,7 @@ function BrandTabs({ index, value, onChange, faceOf }: { index: BrandIndex; valu
             ))}
             {!shown.length ? <Text style={[styles.sub, { padding: 16 }]}>{t('No brand matches that.')}</Text> : null}
           </ScrollView>
-        </View>
+        </SafeAreaView>
       </Modal>
     </View>
   );

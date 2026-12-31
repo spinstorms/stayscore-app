@@ -3,9 +3,11 @@ import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
 import { facePhoto } from '../lib/photoSharp';
 import React, { useMemo } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../lib/safeArea';
+import { setCoverFirst, useCoverFirst } from '../lib/coverFirst';
 import { airportCountry } from '../lib/airports';
 import { FLAG_IMAGES } from '../lib/flagImages';
 import { lightImpact } from '../lib/haptics';
@@ -66,6 +68,7 @@ export function TripCover({
   onStop: (h: Hotel) => void;
 }) {
   const insets = useSafeAreaInsets();
+  const coverFirst = useCoverFirst();
   const { width } = useWindowDimensions();
   const { isDark } = useThemeColors();
   const first = stops[0]?.hotel;
@@ -206,6 +209,11 @@ export function TripCover({
               </Pressable>
             ))}
           </View>
+
+          <View style={[s.card, s.first, { backgroundColor: card }]}>
+            <Text style={{ flex: 1, color: ink, fontSize: 16, lineHeight: 21, fontWeight: '700' }} maxFontSizeMultiplier={1.4}>{t('Show this cover first')}</Text>
+            <Switch value={coverFirst} onValueChange={(v) => { lightImpact(); setCoverFirst(v); }} trackColor={{ true: '#E8501A', false: isDark ? '#4A443C' : '#D9CFC2' }} thumbColor="#FFFFFF" accessibilityLabel={t('Show this cover first')} />
+          </View>
         </ScrollView>
 
         {/* close and switch trip, top right like Tripsy */}
@@ -217,7 +225,8 @@ export function TripCover({
             </GlassSurface>
           </Pressable>
         ) : null}
-        <View style={[s.topBtns, { top: (Platform.OS === 'ios' ? 14 : insets.top + 8) }]}>
+        {/* clear of a shut Duo's clock column, which hid Close (31 Dec 2026) */}
+        <SafeAreaView edges={['right']} mode="padding" pointerEvents="box-none" style={[s.topBtns, { top: (Platform.OS === 'ios' ? 14 : insets.top + 8) }]}>
           <Pressable onPress={onSwitch} accessibilityRole="button" accessibilityLabel={t('My trips')} hitSlop={6}>
             <GlassSurface style={s.topBtn} fallbackBackground="rgba(0,0,0,0.35)" colorScheme="dark" interactive>
               <Ionicons name="albums-outline" size={21} color="#FFFFFF" />
@@ -228,7 +237,7 @@ export function TripCover({
               <Ionicons name="close" size={24} color="#FFFFFF" />
             </GlassSurface>
           </Pressable>
-        </View>
+        </SafeAreaView>
       </View>
     </Modal>
   );
@@ -258,6 +267,7 @@ const s = StyleSheet.create({
   stopName: { fontSize: 16, fontWeight: '700' },
   stopSub: { fontSize: 13.5 },
   stopOdds: { color: '#E8501A', fontSize: 18, fontWeight: '900' },
-  topBtns: { position: 'absolute', right: 16, flexDirection: 'row', gap: 10 },
+  first: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, marginTop: 12 },
+  topBtns: { position: 'absolute', left: 0, right: 0, paddingRight: 16, flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   topBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

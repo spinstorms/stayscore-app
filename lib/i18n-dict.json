@@ -75099,5 +75099,44 @@
   "fa": "ارسال نشد. دوباره تلاش کنید.",
   "zh-Hans": "发送失败，请重试。",
   "ko": "보내지 못했습니다. 다시 시도해 주세요."
+ },
+ "Trip cover": {
+  "es": "Portada del viaje",
+  "pt-BR": "Capa da viagem",
+  "fr": "Couverture du voyage",
+  "de": "Reisecover",
+  "it": "Copertina del viaggio",
+  "ar": "غلاف الرحلة",
+  "ja": "旅行の表紙",
+  "id": "Sampul perjalanan",
+  "fa": "جلد سفر",
+  "zh-Hans": "行程封面",
+  "ko": "여행 표지"
+ },
+ "Show this cover first": {
+  "es": "Mostrar esta portada primero",
+  "pt-BR": "Mostrar esta capa primeiro",
+  "fr": "Afficher d'abord cette couverture",
+  "de": "Dieses Cover zuerst zeigen",
+  "it": "Mostra prima questa copertina",
+  "ar": "عرض هذا الغلاف أولاً",
+  "ja": "この表紙を最初に表示",
+  "id": "Tampilkan sampul ini dahulu",
+  "fa": "ابتدا این جلد نمایش داده شود",
+  "zh-Hans": "先显示此封面",
+  "ko": "이 표지를 먼저 보기"
+ },
+ "Pasting was not allowed. Touch and hold the box above, then tap Paste.": {
+  "es": "No se permitió pegar. Mantén pulsado el cuadro de arriba y toca Pegar.",
+  "pt-BR": "Não foi permitido colar. Mantenha a caixa acima pressionada e toque em Colar.",
+  "fr": "Le collage n'a pas été autorisé. Touchez longuement le cadre ci-dessus, puis Coller.",
+  "de": "Einfügen wurde nicht erlaubt. Halte das Feld oben gedrückt und tippe auf Einsetzen.",
+  "it": "Incolla non consentito. Tieni premuto il riquadro qui sopra, poi tocca Incolla.",
+  "ar": "لم يُسمح باللصق. المس مطولاً المربع أعلاه ثم اضغط على لصق.",
+  "ja": "ペーストが許可されませんでした。上の欄を長押しして「ペースト」をタップしてください。",
+  "id": "Menempel tidak diizinkan. Sentuh lama kotak di atas, lalu ketuk Tempel.",
+  "fa": "چسباندن مجاز نبود. کادر بالا را نگه دارید و سپس چسباندن را بزنید.",
+  "zh-Hans": "未获准粘贴。请长按上方的方框，然后轻点“粘贴”。",
+  "ko": "붙여넣기가 허용되지 않았어요. 위 상자를 길게 누른 다음 붙여넣기를 탭하세요."
  }
 }

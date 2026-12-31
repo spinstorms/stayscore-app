@@ -19,6 +19,7 @@ import { lightImpact } from '../../../lib/haptics';
 import { useAdaptiveLayout } from '../../../lib/layout';
 import { dayMonth } from '../../../lib/priceYear';
 import { loadGuestRanks } from '../../../lib/ranks';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../../../lib/safeArea';
 import { useStayOdds } from '../../../lib/store';
 import { Ionicons } from '../../../lib/SystemIcon';
@@ -272,7 +273,7 @@ function Filters({ visible, onClose, filter, region, regions, count, isDark, onF
   const tick = <Ionicons name="checkmark" size={22} color={isDark ? '#FF8B5E' : '#C2410C'} />;
   return (
     <Modal visible={visible} animationType="slide" presentationStyle={ios ? 'pageSheet' : undefined} onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: colors.sand, paddingTop: ios ? 18 : insets.top + 12 }}>
+      <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: colors.sand, paddingTop: ios ? 18 : insets.top + 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, marginBottom: 12 }}>
           <Text accessibilityRole="header" style={{ flex: 1, fontSize: 26, fontWeight: '800', letterSpacing: -0.5, color: colors.inkPrimary }}>{t('Filters')}</Text>
           <PressableBounce onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Close')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -292,7 +293,7 @@ function Filters({ visible, onClose, filter, region, regions, count, isDark, onF
             <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }} maxFontSizeMultiplier={1.4}>{t('Show {0} hotels', { 0: count })}</Text>
           </PressableBounce>
         </View>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }

@@ -58,6 +58,7 @@ import { InsightBox } from './InsightBox';
 import { withBuiltIn } from './YearInsights';
 import { Choice as PhotoChoice } from './SimpleHome';
 import { queueTripsCommand } from './TripsBuilderScreen';
+import { coverFirst } from '../lib/coverFirst';
 import { StayOddsWordmark } from './TabStack';
 import { LaptopHotel, LaptopTop } from './LaptopTop';
 import { useLaptop } from '../lib/laptop';
@@ -435,7 +436,8 @@ export function SimpleTrips() {
   }
 
   const next = mine[0];
-  const open = (id: string) => {
+  const open = (id: string, plan?: boolean) => {
+    if (!plan && coverFirst()) queueTripsCommand('cover');
     router.setParams({ trip: id } as never);
     stepIn('trips'); // Android's Back comes back here
   };
@@ -526,7 +528,7 @@ export function SimpleTrips() {
             {others.length
               ? others.map((c) => <Choice key={c.id} title={c.name} sub={dates(c)} badge={inDays(c)} {...photo(c, stop?.id)} onPress={() => open(c.id)} />)
               : later.map((x) => <Choice key={x.place} title={t(x.place)} sub={t('{0} in {1}', { 0: showTemp(x.t), 1: monthLong(m >= 0 ? m : first) })} badge={t('Where next?')} badgeColor="#1D1916" {...faceFor(x.id)} onPress={() => toPlace(x.place)} />)}
-            {mapCard(t('Your stops and route'), () => open(next.id))}
+            {mapCard(t('Your stops and route'), () => open(next.id, true))}
           </View>
         );
         if (lap) return <View style={{ height: Math.max(fact ? 250 : 170, room), gap: GAP }}>{fact}{more}</View>;

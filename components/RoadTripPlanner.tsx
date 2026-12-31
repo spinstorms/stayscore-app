@@ -10,6 +10,7 @@ import { FullTop, Group, LineRow, QuickLink } from './FullPage';
 import { PressableBounce } from './Motion';
 import { Modal } from './SheetModal';
 import { noWatchHeader } from './WatchHeader';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { lightImpact, selectionTick } from '../lib/haptics';
@@ -667,7 +668,7 @@ function PlacePicker({ visible, title, onClose, onPick }: { visible: boolean; ti
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : undefined} onRequestClose={close}>
-      <View style={[styles.sheet, { backgroundColor: colors.bgCanvas, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12 }]}>
+      <SafeAreaView edges={['right', 'left']} mode="padding" style={[styles.sheet, { backgroundColor: colors.bgCanvas, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12 }]}>
         <View style={styles.sheetHead}>
           <Text style={[styles.sheetTitle, { color: colors.inkPrimary }]}>{title}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} onPress={close}>
@@ -725,7 +726,7 @@ function PlacePicker({ visible, title, onClose, onPick }: { visible: boolean; ti
             <Text style={[styles.noResults, { color: colors.inkSecondary }]}>{t('Nothing found. Try a town or airport near where you want to be.')}</Text>
           ) : null}
         </ScrollView>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }

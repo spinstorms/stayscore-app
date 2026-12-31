@@ -7,6 +7,7 @@ import { dkTone } from '../lib/appearance';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { useSheetOverKeys } from '../lib/sheetOverKeys';
+import { useClearOfColumn } from '../lib/clearOfColumn';
 import { Text, TextInput } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
 import { addStatusCardToWallet } from '../lib/walletPass';
@@ -21,6 +22,7 @@ import { closeUnlessTyping } from '../lib/tapAway';
 export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   // Android's three buttons lay over the last button on the sheet (Oliver, 29 Dec 2026)
   const overKeys = useSheetOverKeys(visible);
+  const beside = useClearOfColumn(18);
   const { isDark } = useThemeColors();
   const c = {
     bg: isDark ? dkTone('#1B1815') : '#F7F0E3',
@@ -68,7 +70,7 @@ export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onC
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={s.backdrop}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
-        <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, overKeys]}>
+        <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, overKeys, beside]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>
               <Text style={[s.title, { color: c.ink }]}>{t('Airline loyalty')}</Text>

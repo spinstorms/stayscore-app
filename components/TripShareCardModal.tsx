@@ -7,6 +7,7 @@ import { BrandPlate } from './BrandPlate';
 import * as Clipboard from 'expo-clipboard';
 import React, { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Modal } from './SheetModal';
 import { Text } from '../lib/TText';
 import { shareImageFile } from '../lib/shareImage';
@@ -543,7 +544,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.sheet, sheetTop ? { paddingTop: sheetTop } : null]}>
-        <View style={styles.head}>
+        <SafeAreaView edges={['right']} mode="padding" style={styles.head}>
           <View>
             <Text style={styles.kicker}>{t('Share picture')}</Text>
             <Text style={styles.title} numberOfLines={1}>
@@ -553,9 +554,9 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
           <Pressable onPress={onClose} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel={t('Close')}>
             <Ionicons name="close" size={22} color={C.ink} />
           </Pressable>
-        </View>
+        </SafeAreaView>
 
-        <View style={styles.formatRow}>
+        <SafeAreaView edges={['right']} mode="padding" style={styles.formatRow}>
           {/* the same three as a hotel's share page */}
           {([
             ['1:1', t('Square'), 'Instagram, Facebook'],
@@ -570,7 +571,7 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
               </Pressable>
             );
           })}
-        </View>
+        </SafeAreaView>
 
         <ScrollView contentContainerStyle={styles.previewWrap} showsVerticalScrollIndicator={false}>
           <FullSizeShot shotRef={shotRef} dots={format === '16:9' ? 1920 : 1080} previewW={previewW} style={styles.shotFrame}>

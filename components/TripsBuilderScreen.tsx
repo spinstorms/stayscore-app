@@ -120,6 +120,7 @@ import { TripCosts } from './trips/TripCosts';
 import { TripHead } from './trips/TripHead';
 import { CoverPicker } from './trips/CoverPicker';
 import { TripCard } from './trips/TripCard';
+import { coverFirst } from '../lib/coverFirst';
 import { tripCover, useTripCovers } from '../lib/tripCover';
 import { goesTo, hotelsNearPlace, tripPlace, placeFromName } from '../lib/tripPlace';
 import { WhereToStay } from './trips/WhereToStay';
@@ -174,7 +175,7 @@ function shortPlace(loc?: string | null): string {
 }
 
 /** Commands from the Trips toolbar (the side / top button on iPhone, iPad and Mac). */
-export type TripsCommand = 'import' | 'new' | 'trips' | 'share' | 'weather';
+export type TripsCommand = 'cover' | 'import' | 'new' | 'trips' | 'share' | 'weather';
 const tripsCommandListeners = new Set<(c: TripsCommand) => void>();
 /** a command sent before the planner was on screen (the features page opens it, then asks): run once it mounts */
 let pendingTripsCommand: { c: TripsCommand; at: number } | null = null;
@@ -276,7 +277,6 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   // Create trip modal
   const [createOpen, setCreateOpen] = useState(false);
   const [newTripName, setNewTripName] = useState('');
-  const [newTripMonth, setNewTripMonth] = useState<number | undefined>(undefined);
 
   // Hotel picker modal
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -286,6 +286,10 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const [shareCardOpen, setShareCardOpen] = useState(false);
   // the trip's cover, like Tripsy's trip page (Oliver 15 Dec 2026): tap the trip's name
   const [coverOpen, setCoverOpen] = useState(false);
+  /** a trip just added: its cover comes up once its hotels are in */
+  const newTrip = useRef<string | null>(null);
+  /** tapped in Quick view: the cover first */
+  const [coverAsked, setCoverAsked] = useState(false);
 
   // Compact dropdown modals (Currency, Month, Export/More)
   const [currencyMenuOpen, setCurrencyMenuOpen] = useState(false);
@@ -313,6 +317,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     const l = (c: TripsCommand) => {
       if (c === 'import') setImportOpen(true);
       else if (c === 'new') setCreateOpen(true);
+      else if (c === 'cover') setCoverAsked(true);
       else if (c === 'share') setSyncOpen(true);
       else if (c === 'weather') setWeatherOpen(true);
       else {
@@ -346,6 +351,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
 
   // Booking import sheet (paste / screenshot / calendar / share sheet)
   const [importOpen, setImportOpen] = useState(false);
+  /** Import was opened from New Trip */
+  const [importFresh, setImportFresh] = useState(false);
   const [importInitial, setImportInitial] = useState<{ text: string; label?: string; mail?: string } | null>(null);
 
   // Nightly rate editor modal
@@ -476,9 +483,12 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     router.setParams({ tab: undefined } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkParams.tab]);
+  const linkOpened = useRef('');
   useEffect(() => {
     const want = typeof linkParams.trip === 'string' ? linkParams.trip : '';
-    if (want && tripCollections.some((c) => c.id === want)) {
+    // once for each link: every change to the list went back to that trip, so one just added stayed hidden (31 Dec 2026)
+    if (want && linkOpened.current !== want && tripCollections.some((c) => c.id === want)) {
+      linkOpened.current = want;
       userPickedTripRef.current = true;
       setSelectedTripId(want);
     }
@@ -894,6 +904,19 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       ),
     [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.rateByHotel, liveRates, currency, fxRates]
   );
+  // the cover comes up by itself for a trip just added, and for one tapped in Quick view (Oliver, 31 Dec 2026: "It seems hidden")
+  const coverDue = !!activeTrip && schedule.length > 0 && (coverAsked || newTrip.current === activeTrip.id) && !pickerOpen && !importOpen && !createOpen;
+  useEffect(() => {
+    if (!coverDue) return;
+    const id = setTimeout(() => { newTrip.current = null; setCoverAsked(false); if (coverFirst()) setCoverOpen(true); }, 500);
+    return () => clearTimeout(id);
+  }, [coverDue]);
+  // a trip of flights only has no cover: the tap must not open another trip's later
+  useEffect(() => {
+    if (!coverAsked) return;
+    const id = setTimeout(() => setCoverAsked(false), 3000);
+    return () => clearTimeout(id);
+  }, [coverAsked]);
 
   // out and about on a trip day (Oliver 18 Dec 2026 in Tromsø: the map showed the whole trip, not where he was, what
   // was round him or the way back): tonight's hotel, and where the phone is, checked each minute while Trips is open.
@@ -1641,6 +1664,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       const created = createTripCollection(nameForImport(items));
       if (!created) return;
       tripOrNull = created;
+      newTrip.current = created.id;
       userPickedTripRef.current = true;
       setSelectedTripId(created.id);
     }
@@ -1783,6 +1807,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     });
     setImportOpen(false);
     setImportInitial(null);
+    setImportFresh(false);
     showToast(t('Added {n} from your bookings', { n: items.length }));
   };
 
@@ -1866,18 +1891,12 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const handleCreateTrip = () => {
     const name = newTripName.trim();
     if (!name) return;
-    const created = createTripCollection(name, undefined, newTripMonth);
+    const created = createTripCollection(name);
     if (created) {
       userPickedTripRef.current = true;
       setSelectedTripId(created.id);
-      if (newTripMonth) {
-        updateActiveMeta(created.id, (cur) => ({
-          ...cur,
-          startDate: defaultStartDateForMonth(newTripMonth),
-        }));
-      }
+      newTrip.current = created.id;
       setNewTripName('');
-      setNewTripMonth(undefined);
       setCreateOpen(false);
       setPickerOpen(true);
     }
@@ -2570,9 +2589,10 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           items={only([
             { icon: 'download-outline', name: 'Import', onPress: () => { setImportInitial(null); setImportOpen(true); } },
             { icon: 'car-outline', name: 'Road trip', onPress: () => router.push('/road-trip' as never) },
+            schedule.length > 0 && { icon: 'albums-outline', name: 'Trip cover', onPress: () => setCoverOpen(true) },
             { icon: 'image-outline', name: 'Change photo', onPress: () => setCoverPick(true) },
             { icon: 'create-outline', name: 'Rename', onPress: () => { setRenaming({ id: activeTrip.id, name: activeTrip.name }); setSwitcherOpen(true); } },
-            { icon: 'albums-outline', name: 'All trips', onPress: () => trips() },
+            { icon: 'list-outline', name: 'All trips', onPress: () => trips() },
             { icon: 'add-circle-outline', name: 'New trip', onPress: () => setCreateOpen(true) },
             { icon: 'chatbubble-ellipses-outline', name: 'Plan a trip', onPress: () => router.push('/plan-like-oliver' as never) },
             orderedStopHotels.length > 1 && { icon: 'git-compare-outline', name: 'Compare', onPress: () => handleCompareTrip() },
@@ -3130,7 +3150,10 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         onClose={() => {
           setImportOpen(false);
           setImportInitial(null);
+          setImportFresh(false);
         }}
+        fresh={importFresh}
+        onAddFlight={importFresh ? () => { setImportOpen(false); setImportFresh(false); setTimeout(() => router.push((Platform.OS === 'ios' ? '/my-flights?add=1' : '/flights?add=1') as never), 350); } : undefined}
         hotels={hotels}
         initialText={importInitial?.text}
         initialLabel={importInitial?.label}
@@ -3212,9 +3235,9 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         statusBarTranslucent
         onRequestClose={() => setCreateOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <View style={[styles.modalBackdrop, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingLeft: 20 + besideL, paddingRight: 20 + besideR }]}>
           <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(() => setCreateOpen(false))} />
-          <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
+          <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }, { maxHeight: '100%' }]}>
             <View style={styles.modalHead}>
               <Text style={[styles.modalTitle, { color: sc.ink }]}>New Trip</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => setCreateOpen(false)} hitSlop={10}>
@@ -3222,6 +3245,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               </Pressable>
             </View>
 
+            <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
             <TextInput
               value={newTripName}
               onChangeText={setNewTripName}
@@ -3232,38 +3256,27 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
             />
 
-            <Text style={[styles.monthLabel, { color: sc.sub }]}>Target travel month (optional):</Text>
-            <View style={styles.monthStrip}>
-              {MONTHS.map((m) => {
-                const on = newTripMonth === m;
-                return (
-                  <Pressable accessibilityRole="button"
-                    key={m}
-                    onPress={() => setNewTripMonth(on ? undefined : m)}
-                    style={[
-                      styles.monthChip,
-                      styles.monthSix,
-                      { backgroundColor: on ? sc.orange : sc.cardBg, borderColor: on ? sc.orange : sc.cardBorder },
-                    ]}
-                  >
-                    <Text style={[styles.monthChipText, { color: on ? '#FFFFFF' : sc.ink }]}>
-                      {getMonthShortName(m)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
             <Pressable accessibilityRole="button"
               onPress={handleCreateTrip}
               disabled={!newTripName.trim()}
               style={[
                 styles.primaryCta,
-                { backgroundColor: sc.orange, opacity: newTripName.trim() ? 1 : 0.45, marginTop: 4 },
+                { backgroundColor: sc.orange, opacity: newTripName.trim() ? 1 : 0.45, marginTop: 4, minHeight: 50, borderRadius: 25 },
               ]}
             >
               <Text style={styles.primaryCtaText}>Create & Pick Hotels →</Text>
             </Pressable>
+
+            {/* one button for everything already booked: the ways in are on the next page (Oliver, 31 Dec 2026: "too complicated") */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => { lightImpact(); setCreateOpen(false); setImportInitial(null); setImportFresh(true); setTimeout(() => setImportOpen(true), 350); }}
+              style={({ pressed }) => [styles.primaryCta, { gap: 9, minHeight: 50, borderRadius: 25, backgroundColor: sc.cardBg, borderWidth: 1.5, borderColor: isDark ? '#FF8B5E' : '#C2410C', opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Ionicons name="mail" size={20} color={isDark ? '#FF8B5E' : '#C2410C'} />
+              <Text style={[styles.primaryCtaText, { color: isDark ? '#FF8B5E' : '#C2410C' }]}>{t('I have a trip booked')}</Text>
+            </Pressable>
+            </ScrollView>
           </View>
         </View>
       </Modal>

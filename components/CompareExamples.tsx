@@ -3,6 +3,7 @@ import { photoBox } from '../lib/floatBox';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { sharpHotelPhoto } from '../lib/bundledMedia';
 import { sharpPhotoUri } from '../lib/collections';
@@ -86,7 +87,8 @@ export function CompareNeighboursSheet({ visible, onClose, hotels, current, onPi
   const shown = list.filter((e) => !(current.includes(e.a.id) && current.includes(e.b.id)));
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: colors.bgCanvas, paddingTop: Platform.OS === 'android' ? insets.top + 12 : 20 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <SafeAreaView edges={['right', 'left']} mode="padding" style={{ flex: 1, backgroundColor: colors.bgCanvas, paddingTop: Platform.OS === 'android' ? insets.top + 12 : 20 }}>
+      <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.title, { color: colors.inkPrimary }]}>{t('Compare neighbours')}</Text>
@@ -126,6 +128,7 @@ export function CompareNeighboursSheet({ visible, onClose, hotels, current, onPi
           ))}
         </ScrollView>
       </View>
+      </SafeAreaView>
     </Modal>
   );
 }
