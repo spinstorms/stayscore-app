@@ -401,6 +401,39 @@ struct FitLine: View {
   }
 }
 
+/// Two or more facts across the whole width, the first at the left edge and the last at the right, as on the other lines of the
+/// face (Oliver, 31 Dec 2026: "why is the time and the flight number left aligned instead of being spread out"). The last facts go
+/// when they do not all fit; the ones that stay are always spread.
+struct SpreadLine: View {
+  let text: String
+  var size: CGFloat = 11
+  var weight: Font.Weight = .regular
+  var trimLast = false
+  var body: some View {
+    let parts = text.components(separatedBy: " · ").filter { !$0.isEmpty }
+    if parts.count > 1 {
+      let names = trimLast && parts.count == 2 ? FitWords.shorter(parts[1]).filter { $0 != parts[1] }.map { [parts[0], $0] } : []
+      let all = (2...parts.count).reversed().map { Array(parts.prefix($0)) } + names
+      ViewThatFits(in: .horizontal) {
+        ForEach(Array(all.enumerated()), id: \.offset) { _, a in
+          row(a, 1)
+          row(a, 0.92)
+        }
+        FitLine(text: parts[0], size: size, weight: weight)
+      }
+      .accessibilityElement(children: .ignore).accessibilityLabel(Text(text))
+    } else { FitLine(text: text, size: size, weight: weight, trimLast: trimLast) }
+  }
+  private func row(_ a: [String], _ scale: CGFloat) -> some View {
+    HStack(spacing: 0) {
+      ForEach(Array(a.enumerated()), id: \.offset) { i, p in
+        if i > 0 { Spacer(minLength: 7) }
+        Text(p).font(.system(size: size * scale, weight: weight)).lineLimit(1).fixedSize()
+      }
+    }
+  }
+}
+
 /// The wordings to try, each once and never none. ViewThatFits stops the whole widget process, so every complication goes
 /// blank, when two choices are the same or there are none: "TG910 · lands 05:55" came twice for a flight landing in home's
 /// own time zone, and the price for a price watch with no change (crash reports 27 to 29 Dec 2026).
@@ -474,7 +507,7 @@ struct HotelFace: View {
         }
       }
       Fit(name, n, .black)
-      FitLine(text: detail, size: d, weight: .semibold)
+      SpreadLine(text: detail, size: d, weight: .semibold)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -533,10 +566,12 @@ private struct FlightFace<Big: View, Side: View, Mid: View>: View {
           HStack(spacing: 0) { words; Spacer(minLength: 5); HomeClockNow(tz: tz, name: "\(home) now", size: 13) }
           HStack(spacing: 0) { words; Spacer(minLength: 5); HomeClockNow(tz: tz, name: home, size: 13) }
           HStack(spacing: 0) { FitLine(text: l, size: 11, weight: .bold, trimLast: trimLast); Spacer(minLength: 4); HomeClockNow(tz: tz, name: home, size: 11.5) }
+          // the smallest watch: the terminal goes before home's clock does
+          if let route = line.compactMap({ $0 }).first, route != l { HStack(spacing: 0) { FitLine(text: route, size: 11, weight: .bold); Spacer(minLength: 4); HomeClockNow(tz: tz, name: home, size: 11.5) } }
           words
         }
-      } else { words }
-      if all, !m.isEmpty { FitLine(text: m, size: min(11.5, t), weight: .semibold) }
+      } else { SpreadLine(text: l.isEmpty ? "StayOdds" : l, size: t, weight: .bold, trimLast: trimLast) }
+      if all, !m.isEmpty { SpreadLine(text: m, size: min(11.5, t), weight: .semibold) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -590,7 +625,7 @@ struct TripComplicationView: View {
           VStack(alignment: .leading, spacing: 0) {
             big(when, size)
             Fit(trip?.name ?? "Open StayOdds on iPhone", 15, .bold)
-            if !rest.isEmpty { FitLine(text: rest, size: 12, weight: .semibold) }
+            if !rest.isEmpty { SpreadLine(text: rest, size: 12, weight: .semibold) }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -1282,8 +1317,8 @@ struct TripWeatherComplicationView: View {
         if let d = day, let wx {
           Fit(WxLook.words(d.code), 12, .semibold).foregroundStyle(orange)
           // the next days in one line: "Fri 36° Sat 35°"
-          let next = wx.daysAhead(stop!, entry.date).dropFirst().prefix(2).map { "\(WxLook.dayLetter($0.date)) \(wx.temp($0.hi))" }.joined(separator: "  ")
-          FitLine(text: next.isEmpty ? "H:\(wx.temp(d.hi)) L:\(wx.temp(d.lo))" : next, weight: .semibold).foregroundStyle(.primary.opacity(0.85))
+          let next = wx.daysAhead(stop!, entry.date).dropFirst().prefix(2).map { "\(WxLook.dayLetter($0.date)) \(wx.temp($0.hi))" }.joined(separator: " · ")
+          SpreadLine(text: next.isEmpty ? "H:\(wx.temp(d.hi)) · L:\(wx.temp(d.lo))" : next, weight: .semibold).foregroundStyle(.primary.opacity(0.85))
         } else {
           FitLine(text: "Open StayOdds on iPhone", weight: .semibold).foregroundStyle(.secondary)
         }
@@ -1778,8 +1813,8 @@ struct PassportComplicationView: View {
           if let p { Text("\(lapsText(p.laps))×").font(.system(size: 13, weight: .black, design: .rounded)).fixedSize().layoutPriority(1).widgetAccentable() }
         }
         if let p {
-          Fit("\(p.flights) flight\(p.flights == 1 ? "" : "s") · \(grouped(p.miles)) mi", 13, .bold)
-          FitLine(text: "\(lapsText(p.laps)) laps of the world · \(p.hours) h · \(p.airports) airports", weight: .semibold).foregroundStyle(.secondary)
+          SpreadLine(text: "\(p.flights) flight\(p.flights == 1 ? "" : "s") · \(grouped(p.miles)) mi", size: 13, weight: .bold)
+          SpreadLine(text: "\(lapsText(p.laps)) laps of the world · \(p.hours) h · \(p.airports) airports", weight: .semibold).foregroundStyle(.secondary)
         } else {
           Fit("Your year in flights", 13, .bold)
           FitLine(text: entry.snapshot == nil ? "Open StayOdds on iPhone" : "Add a flight in StayOdds", weight: .semibold).foregroundStyle(.secondary)
@@ -1835,7 +1870,7 @@ struct WindowSeatComplicationView: View {
           Fit(w?.title ?? "Window seat", 13, .heavy).foregroundStyle(orange).widgetAccentable()
         }
         Fit(first?.name ?? "Which side to sit on", 14, .bold)
-        FitLine(text: w.map { [first?.time ?? "", $0.flight].filter { !$0.isEmpty }.joined(separator: " · ") } ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Add a flight in StayOdds"), weight: .semibold).foregroundStyle(.secondary)
+        SpreadLine(text: w.map { [first?.time ?? "", $0.flight].filter { !$0.isEmpty }.joined(separator: " · ") } ?? (entry.snapshot == nil ? "Open StayOdds on iPhone" : "Add a flight in StayOdds"), weight: .semibold).foregroundStyle(.secondary)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     case .accessoryInline:
@@ -1899,8 +1934,9 @@ struct PriceWatchComplicationView: View {
             if let change {
               Text(change).font(.system(size: 11, weight: .heavy))
                 .foregroundStyle(w.saved > 0 ? boardGreen : boardRed).widgetAccentable()
+              Spacer(minLength: 2)
             }
-            FitLine(text: [w.isSuggestion ? "Tap to watch" : (change == nil ? "No change yet" : nil), stayDates(w.checkIn, w.checkOut)].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
+            SpreadLine(text: [w.isSuggestion ? "Tap to watch" : (change == nil ? "No change yet" : nil), stayDates(w.checkIn, w.checkOut)].compactMap { $0 }.joined(separator: " · "), weight: .semibold)
               .foregroundStyle(.secondary)
           }
         } else {
@@ -1965,7 +2001,11 @@ struct PackingComplicationView: View {
           if let p { Text(whenWords(p.inDays)).font(.system(size: 11, weight: .bold, design: .rounded)) }
         }
         if let p {
-          Fit(p.tripName, 13, .bold, tail: all ? " · all packed" : " · \(p.done) of \(p.total)")
+          HStack(spacing: 0) {
+            Fit(p.tripName, 13, .bold)
+            Spacer(minLength: 6)
+            Text(all ? "All packed" : "\(p.done) of \(p.total)").font(.system(size: 13, weight: .bold)).lineLimit(1).fixedSize().layoutPriority(1)
+          }
           Gauge(value: p.fraction) { EmptyView() }
             .gaugeStyle(.accessoryLinearCapacity).tint(orange).widgetAccentable()
         } else {

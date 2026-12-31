@@ -1,0 +1,120 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { airportCountry } from '../lib/airports';
+import { countryPhoto } from '../lib/countryPhotos';
+import { readTripMeta, SHOWCASE_ID } from '../lib/demoTrip';
+import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
+import { moveFlight } from '../lib/flightTrips';
+import { lightImpact, mediumImpact } from '../lib/haptics';
+import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { t } from '../lib/i18n';
+import { daysApart, type ImportTrip } from '../lib/importTrip';
+import { importTripsOf } from '../lib/importTripsOf';
+import { airportTown } from '../lib/legSlots';
+import { useSafeAreaInsets } from '../lib/safeArea';
+import { useStayOdds } from '../lib/store';
+import { Ionicons } from '../lib/SystemIcon';
+import { useThemeColors } from '../lib/theme';
+import { baseHotelId, flightLegKey, legFlights, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
+import { Text } from '../lib/TText';
+import { Modal } from './FadeModal';
+import { PressableBounce } from './Motion';
+import { Image } from './SafeImage';
+import { useSwipeAway } from './SwipeAway';
+import { stayRange } from './trips/tripFormat';
+
+/**
+ * A flight in the wrong trip: pick the right one, or a new one (Oliver, 31 Dec 2026: "there should definitely be an option to move
+ * it out of a trip if it does go into the wrong trip by mistake"). The nearest trips in time come first.
+ */
+export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: TransportLeg; tripId: string; onClose: () => void; onMoved: (tripId: string) => void }) {
+  const { hotels, tripCollections, createTripCollection, deleteTripCollection } = useStayOdds();
+  const { colors, isDark } = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const pull = useSwipeAway(onClose, 'y');
+  const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h])), [hotels]);
+  const [meta, setMeta] = useState<Record<string, TripPlanMeta>>({});
+  const [done, setDone] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void AsyncStorage.getItem('stayodds_trip_plan_meta_v2').catch(() => null).then((raw) => setMeta(readTripMeta(raw))); }, []);
+  const day = leg.date ?? '';
+  const trips = useMemo(() => {
+    const far = (x: ImportTrip) => (day ? daysApart({ from: day, to: day }, x) : 0);
+    return importTripsOf(tripCollections.filter((x) => x.id !== SHOWCASE_ID && x.id !== tripId), meta, byId).sort((a, b) => { const x = far(a), y = far(b); return x === y ? 0 : x - y; });
+  }, [tripCollections, meta, byId, day, tripId]);
+  const photoOf = (id: string) => {
+    const first = byId.get(baseHotelId(tripCollections.find((x) => x.id === id)?.hotelIds[0] ?? ''));
+    if (first) return resolveHotelPhotoSource(first.id, first.thumbnail);
+    const land = airportCountry(((legFlights(meta[id]?.arrivalLeg).slice(-1)[0] ?? legFlights(meta[id]?.departureLeg).slice(-1)[0])?.toCode ?? '').toUpperCase());
+    return land ? countryPhoto(land) : null;
+  };
+  const move = async (to: { id: string; name: string } | null) => {
+    if (busy) return;
+    setBusy(true);
+    mediumImpact();
+    const key = flightLegKey(leg);
+    const from = airportTown(leg.fromCode), dest = airportTown(leg.toCode);
+    const target = to ? tripCollections.find((x) => x.id === to.id) : createTripCollection(`${from} ${t('to')} ${dest}`);
+    const old = tripCollections.find((x) => x.id === tripId);
+    const alone = isOnlyThisFlight(old, meta[tripId], key, from, dest, (l) => legFlights(l).map(flightLegKey));
+    const ok = target ? await moveFlight(key, tripId, target, (id) => byId.get(baseHotelId(id))?.name ?? id, (id) => byId.get(baseHotelId(id))).catch(() => false) : false;
+    if (!ok || !target) return onClose();
+    // a trip that was only ever this flight has nothing left in it
+    if (alone) deleteTripCollection(tripId);
+    setDone(target.name);
+    setTimeout(() => onMoved(target.id), 1100);
+  };
+  const land = airportCountry((leg.toCode || '').toUpperCase());
+  const padL = 16 + (insets.left > 40 && width < 700 ? insets.left : 0);
+  const padR = 16 + (insets.right > 40 && width < 700 ? insets.right : 0);
+  const row = (k: string, title: string, sub: string, photo: React.ComponentProps<typeof Image>['source'] | null, fresh: boolean, go: () => void) => (
+    <PressableBounce key={k} scaleTo={0.97} onPress={() => { lightImpact(); go(); }} accessibilityRole="button" accessibilityLabel={[title, sub].filter(Boolean).join('. ')} style={[st.row, { backgroundColor: isDark ? '#26211D' : '#FFFFFF' }]}>
+      <View style={[st.pic, { backgroundColor: isDark ? '#3A342E' : '#F1E7DA' }]}>{photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : <Ionicons name={fresh ? 'add' : 'airplane-outline'} size={26} color={isDark ? '#FF8B5E' : '#C2410C'} />}</View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ color: fresh ? (isDark ? '#FF8B5E' : '#C2410C') : colors.inkPrimary, fontSize: 18, lineHeight: 23, fontWeight: '800' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{title}</Text>
+        {sub ? <Text style={{ color: colors.inkSecondary, fontSize: 15, lineHeight: 20 }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{sub}</Text> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.inkSecondary} />
+    </PressableBounce>
+  );
+  return (
+    <Modal visible transparent reachesClock animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent supportedOrientations={['portrait', 'landscape']}>
+      <View style={st.wrap}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} />
+        <Animated.View style={[{ width: Math.min(width, 560) }, pull.style]}>
+          <View style={[st.sheet, { backgroundColor: colors.sand, maxHeight: Math.round((height - insets.top) * 0.86), paddingBottom: Math.max(16, Math.min(insets.bottom, 60) + 4) }]}>
+            <View {...pull.handlers} style={{ paddingTop: 22, paddingLeft: padL + 4, paddingRight: padR, paddingBottom: 14 }}>
+              <View style={[st.handle, { backgroundColor: isDark ? '#5A524A' : '#D8CBB9' }]} />
+              <Text style={{ color: colors.inkPrimary, fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.4 }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{done ? t('Moved') : t('Move to which trip?')}</Text>
+              <Text style={{ color: colors.inkSecondary, fontSize: 16, lineHeight: 21, marginTop: 2 }} maxFontSizeMultiplier={1.3}>{done || [leg.carrier, t('{from} to {to}', { from: airportTown(leg.fromCode), to: airportTown(leg.toCode) })].filter(Boolean).join(' · ')}</Text>
+            </View>
+            {done ? (
+              <View style={{ alignItems: 'center', paddingVertical: 26 }}><Ionicons name="checkmark-circle" size={64} color={isDark ? '#4ADE80' : '#0F7A5C'} /></View>
+            ) : (
+              <>
+              <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingLeft: padL, paddingRight: padR }}>
+                {trips.map((x) => row(x.id, x.name, x.start ? stayRange(x.start, x.end ?? x.start) : '', photoOf(x.id), false, () => void move(x)))}
+              </ScrollView>
+              {/* always in view, however many trips there are */}
+              <View style={{ paddingLeft: padL, paddingRight: padR, paddingTop: trips.length ? 10 : 0 }}>
+                {row('new', t('Make a new trip'), `${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`, land && !trips.length ? countryPhoto(land) : null, true, () => void move(null))}
+              </View>
+              </>
+            )}
+          </View>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+
+const st = StyleSheet.create({
+  wrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(10,6,4,0.55)' },
+  sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
+  handle: { position: 'absolute', top: 10, alignSelf: 'center', width: 44, height: 5, borderRadius: 3 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 76, paddingLeft: 10, paddingRight: 14, paddingVertical: 10, borderRadius: 22 },
+  pic: { width: 78, height: 56, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+});

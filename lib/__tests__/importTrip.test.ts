@@ -41,5 +41,18 @@ test('close in time but on the other side of the world is another trip (Oliver, 
   assert.equal(sameWay(leg('SIN', 'DPS'), singapore, where), true);
   assert.equal(sameWay(leg('LHR', 'BKK'), { id: 'p', name: 'Phuket', places: [{ lat: 8.1, lng: 98.3 }] }, (c) => (c === 'BKK' ? { lat: 13.7, lng: 100.75 } : where(c))), true);
   assert.equal(sameWay(leg(), mexico, where), true);
+  // both trips leave from London: that alone doesn't make Singapore part of Mexico (Oliver's own email, 31 Dec 2026)
+  const fromLondon = { ...mexico, home: [at.LHR] };
+  assert.equal(sameWay(leg('LHR', 'SIN'), fromLondon, where), false);
+  assert.equal(sameWay(leg('SIN', 'LHR'), fromLondon, where), false);
+  assert.equal(sameWay(leg('LHR', 'MEX'), fromLondon, where), true);
+  assert.equal(sameWay(leg('MEX', 'LHR'), fromLondon, where), true);
+  // a change of planes on the way there still belongs
+  const doha = (c: string) => (c === 'DOH' ? { lat: 25.27, lng: 51.6 } : where(c));
+  assert.equal(sameWay(leg('LHR', 'DOH'), { ...singapore, home: [at.LHR] }, doha), true);
+  assert.equal(sameWay(leg('LHR', 'DOH'), fromLondon, doha), false);
+  // London lies between Cameroon and Maine, but a flight from London has nothing to do with that trip
+  const far = { id: 'b', name: 'Batouri to Augusta', home: [{ lat: 4.47, lng: 14.36 }], places: [{ lat: 4.47, lng: 14.36 }, { lat: 44.3, lng: -69.8 }] };
+  assert.equal(sameWay(leg('LHR', 'SIN'), far, where), false);
   assert.equal(sameWay(leg('SIN', 'DPS'), { id: 'x', name: 'Someday' }, where), true);
 });

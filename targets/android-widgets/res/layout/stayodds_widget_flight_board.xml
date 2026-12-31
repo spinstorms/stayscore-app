@@ -247,6 +247,60 @@
         android:textSize="14sp"
         android:textStyle="bold" />
 
+      <!-- the facts from edge to edge, the last one under where it lands (N347) -->
+      <LinearLayout
+        android:id="@+id/fb_facts_row"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+          android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
+          android:id="@+id/fb_fact1"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:textColor="#FFFFFF"
+          android:textSize="14sp"
+          android:textStyle="bold" />
+        <FrameLayout
+          android:id="@+id/fb_gap1"
+          android:layout_width="0dp"
+          android:layout_height="1dp"
+          android:layout_weight="1" />
+        <TextView
+          android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
+          android:id="@+id/fb_fact2"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:textColor="#FFFFFF"
+          android:textSize="14sp"
+          android:textStyle="bold" />
+        <FrameLayout
+          android:id="@+id/fb_gap2"
+          android:layout_width="0dp"
+          android:layout_height="1dp"
+          android:layout_weight="1" />
+        <TextView
+          android:shadowColor="#B3000000" android:shadowDy="1" android:shadowRadius="5"
+          android:id="@+id/fb_fact3"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:textColor="#FFFFFF"
+          android:textSize="14sp"
+          android:textStyle="bold" />
+        <FrameLayout
+          android:id="@+id/fb_gap3"
+          android:layout_width="0dp"
+          android:layout_height="1dp"
+          android:layout_weight="1" />
+      </LinearLayout>
+
       <ImageView
         android:id="@+id/fb_hotel_logo2"
         android:layout_width="wrap_content"

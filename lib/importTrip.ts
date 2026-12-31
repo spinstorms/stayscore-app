@@ -1,5 +1,6 @@
 import type { ImportedItem } from './bookingImport';
 
+type Spot = { lat: number; lng: number };
 /** a trip a booking can go into, with its first and last day (either may be missing) */
 export interface ImportTrip {
   id: string;
@@ -7,7 +8,9 @@ export interface ImportTrip {
   start?: string;
   end?: string;
   /** the airports of its flights and its hotels */
-  places?: { lat: number; lng: number }[];
+  places?: Spot[];
+  /** where it sets off from and comes back to: every trip of one person shares these, so they say nothing about where it goes */
+  home?: Spot[];
 }
 export const NEW_TRIP = 'new';
 
@@ -47,14 +50,24 @@ export function tripForBooking(items: ImportedItem[], trips: ImportTrip[], openI
  * Do the booking's flights touch the trip at all? Singapore to Bali two days after London to Mexico City is another trip, close
  * in time or not (31 Dec 2026). A long way round on purpose: London to Bangkok belongs to a stay in Phuket, 700 km on. Not known on either side = yes, as before.
  */
-export function sameWay(items: ImportedItem[], trip: ImportTrip, where: (code: string) => { lat: number; lng: number } | null): boolean {
+export function sameWay(items: ImportedItem[], trip: ImportTrip, where: (code: string) => Spot | null): boolean {
   if (!trip.places?.length || items.some((i) => i.kind === 'stay')) return true;
-  const ends = items.flatMap((i) => (i.kind === 'transport' ? [i.fromCode, i.toCode] : [])).flatMap((c) => (c ? [where(c)] : [])).filter((x): x is { lat: number; lng: number } => !!x);
-  if (!ends.length) return true;
-  const rad = Math.PI / 180;
-  const near = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
-    Math.hypot((a.lat - b.lat) * 111, (((a.lng - b.lng + 540) % 360) - 180) * 111 * Math.cos(((a.lat + b.lat) / 2) * rad)) < 1500;
-  return ends.some((e) => trip.places!.some((x) => near(e, x)));
+  const known = (codes: (string | undefined)[]) => codes.flatMap((c) => (c ? [where(c)] : [])).filter((x): x is Spot => !!x);
+  const all = known(items.flatMap((i) => (i.kind === 'transport' ? [i.fromCode, i.toCode] : [])));
+  if (!all.length) return true;
+  // London to Singapore joined a Mexico trip because both leave from London (Oliver, 31 Dec 2026): home airports don't count
+  const home = (x: Spot) => (trip.home ?? []).some((h) => km(h, x) < 150);
+  const ends = all.filter((x) => !home(x));
+  const goes = trip.places.filter((x) => !home(x));
+  if (!ends.length || !goes.length) return true;
+  // near a place of the trip, or from home and a change of planes on the way there (London to Doha, for Bangkok)
+  const fromHome = all.length > ends.length;
+  return ends.some((e) => goes.some((x) => km(e, x) < 1500 || (fromHome && (trip.home ?? []).some((h) => km(h, e) + km(e, x) < km(h, x) * 1.2))));
+}
+const RAD = Math.PI / 180;
+function km(a: Spot, b: Spot): number {
+  const s = Math.sin(((b.lat - a.lat) * RAD) / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(((b.lng - a.lng) * RAD) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(s)));
 }
 
 /** the trips worth offering: the chosen one, then the nearest in time */

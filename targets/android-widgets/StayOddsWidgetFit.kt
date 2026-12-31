@@ -122,7 +122,7 @@ private class WidgetFit(context: Context, private val views: RemoteViews, widthD
   private val drops: List<List<Int>> = listOf(listOf(LAST_ROW)) + first.map { listOf(it) } + listOf(
     listOf(R.id.widget_aircraft_plate), listOf(LAST_LINE), listOf(R.id.widget_airline_plate), listOf(R.id.widget_detail),
     listOf(ONLY_ROW), listOf(R.id.widget_nav_bar), listOf(R.id.widget_brand_plate),
-    listOf(R.id.fb_facts, R.id.fb_hotel_logo2, R.id.fb_pct2), listOf(R.id.fb_caption), listOf(R.id.fb_status), listOf(R.id.fb_dep_time, R.id.fb_arr_time), listOf(R.id.fb_track),
+    listOf(R.id.fb_facts, R.id.fb_facts_row, R.id.fb_hotel_logo2, R.id.fb_pct2), listOf(R.id.fb_caption), listOf(R.id.fb_status), listOf(R.id.fb_dep_time, R.id.fb_arr_time), listOf(R.id.fb_track),
     listOf(R.id.nl_progress), listOf(R.id.nl_facts, R.id.nl_home_label, R.id.nl_home_clock), listOf(R.id.nl_landing), listOf(R.id.nl_time_small),
     listOf(R.id.wx_hilo), listOf(R.id.wx_logo), listOf(R.id.wx_hotel), listOf(R.id.wx_words),
     listOf(R.id.wx_d0_rain, R.id.wx_d1_rain, R.id.wx_d2_rain, R.id.wx_d3_rain, R.id.wx_d4_rain),

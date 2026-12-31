@@ -1293,6 +1293,8 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(R.id.fb_arr_time, "")
         views.setTextViewText(R.id.fb_caption, "")
         views.setTextViewText(R.id.fb_facts, "Open StayOdds to add one")
+        views.setViewVisibility(R.id.fb_facts, View.VISIBLE)
+        views.setViewVisibility(R.id.fb_facts_row, View.GONE)
       }
       views.setOnClickPendingIntent(R.id.fb_root, deepLinkPendingIntent(context, "stayodds://my-trips", 107))
       manager.updateAppWidget(id, fitWidget(context, views, manager.getAppWidgetOptions(id)))
@@ -1516,17 +1518,30 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       if (heard != null) facts.clear()
       // beside the hotel there is room for so much: the first fact goes before any is cut
       while (facts.size > 1 && facts.sumOf { (k, v) -> (wide(context, "$k ", 11.2f) + wide(context, v, 14f)).toDouble() } + (facts.size - 1) * 18 > widthDp - 32 - hotelWide - 8) facts.removeAt(0)
-      val sb = android.text.SpannableStringBuilder(heard ?: "")
-      facts.forEachIndexed { i, (k, v) ->
-        if (i > 0) sb.append("     ")
-        val ks = sb.length
-        sb.append(k).append(" ")
-        sb.setSpan(android.text.style.ForegroundColorSpan(SUB), ks, sb.length, 0)
-        sb.setSpan(android.text.style.RelativeSizeSpan(0.8f), ks, sb.length, 0)
+      fun fact(f: Pair<String, String>): CharSequence {
+        val sb = android.text.SpannableStringBuilder(f.first).append(" ")
+        sb.setSpan(android.text.style.ForegroundColorSpan(SUB), 0, sb.length, 0)
+        sb.setSpan(android.text.style.RelativeSizeSpan(0.8f), 0, sb.length, 0)
         val vs = sb.length
-        sb.append(v)
-        if (k == "BELT" && belt != null) sb.setSpan(android.text.style.ForegroundColorSpan(APRICOT), vs, sb.length, 0)
+        sb.append(f.second)
+        if (f.first == "BELT" && belt != null) sb.setSpan(android.text.style.ForegroundColorSpan(APRICOT), vs, sb.length, 0)
+        return sb
       }
+      // two or three facts run from edge to edge, the last under where it lands or beside the hotel (N347, Oliver 31 Dec 2026)
+      val spread = facts.size in 2..3
+      views.setViewVisibility(R.id.fb_facts, if (spread) View.GONE else View.VISIBLE)
+      views.setViewVisibility(R.id.fb_facts_row, if (spread) View.VISIBLE else View.GONE)
+      if (spread) {
+        val three = facts.size == 3
+        views.setTextViewText(R.id.fb_fact1, fact(facts[0]))
+        views.setTextViewText(R.id.fb_fact2, if (three) fact(facts[1]) else "")
+        views.setTextViewText(R.id.fb_fact3, fact(facts.last()))
+        views.setViewVisibility(R.id.fb_fact2, if (three) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.fb_gap2, if (three) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.fb_gap3, if (hotelBelow && (hotel != null || hotelWords.isNotEmpty())) View.VISIBLE else View.GONE)
+      }
+      val sb = android.text.SpannableStringBuilder(heard ?: "")
+      facts.forEachIndexed { i, f -> if (i > 0) sb.append("     "); sb.append(fact(f)) }
       views.setTextViewText(R.id.fb_facts, sb)
     }
 

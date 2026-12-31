@@ -60,6 +60,7 @@ def cases(n):
         'landed': j(departEpochMs=n - 8 * H, arriveEpochMs=n - 40 * M, baggage='7', arriveTerminal='T1'),
         'days': j(flightCode='BR 68', airlineLogoKey='airline_br', fromCode='LHR', toCode='BKK', toCity='Bangkok', departEpochMs=n + 18 * 24 * H, arriveEpochMs=n + 18 * 24 * H + 12 * H, liveKnown=None, gate=None, regionKey='thailand', imageKey=None, hotelName='Moxy Bangkok Ratchaprasong', hotelLogoKey='logo_moxy', stayOdds=96),
         'late': j(departEpochMs=n + 2 * H, arriveEpochMs=n + 10 * H, delayMinutes=50, departWas='10:10', arriveWas='18:10', terminal='4 North'),
+        'nohotel': j(flightCode='QF 2', fromCode='LHR', toCode='SIN', fromCity='London', departEpochMs=n + 2 * H, arriveEpochMs=n + 16 * H, terminal='3', gate='B42', seat='24A', hotelName=None, hotelLogoKey=None, stayOdds=None),
         'boat': j(mode='boat', flightCode='Boat', fromCode='KOH SAMUI', toCode='KOH PHANGAN', toCity='Koh Phangan', departEpochMs=n - 20 * M, arriveEpochMs=n + 40 * M, arriveUnknown=True, arriveTime=None, hotelName='Anantara Rasananda', hotelLogoKey='logo_anantara', stayOdds=93, regionKey='thailand', **land),
         'car': j(mode='transfer', flightCode='Private Car', fromCode='UBUD', toCode='NUSA DUA', toCity='Nusa Dua', departEpochMs=n + 90 * M, arriveEpochMs=n + 170 * M, hotelName='The St. Regis Bali Resort', hotelLogoKey='logo_st_regis', stayOdds=91, regionKey='bali', **land),
         'train': j(mode='train', flightCode='Eurostar 9014', fromCode='LONDON', toCode='PARIS', toCity='Paris', departEpochMs=n - 40 * M, arriveEpochMs=n + 100 * M, hotelName='Le Bristol Paris', hotelLogoKey=None, stayOdds=94, regionKey='france', **dict(land, seat='11 / 42')),
@@ -70,7 +71,7 @@ def extras(n, was):
     """the widgets whose data a fresh phone does not have: a window seat with a flight, and every look of "Make your own" """
     seat = lambda kind, title, see, **k: dict(windowSeat=dict(dict(flight='JL 114', carrier='JL114', date='2030-01-01', airlineLogoKey='airline_jl', side='left', title=title, short='Left', arrow='arrow.left', regionKey='japan', seat='Window seats are A.', arrMs=n + 9e7, see=see, **{'from': 'ITM', 'to': 'HND'}), **k))
     sight = lambda kind, name, t: dict(kind=kind, name=name, time=t)
-    hot = [h for h in was.get('shortlist', [])][:5]
+    hot = [h for h in was.get('shortlist', [])][:5] or [dict(name='Raffles Singapore', stayOdds=92, location='Singapore', imageKey='h_raffles-singapore', regionKey='singapore')]
     row = [dict(title=h['name'], detail=h.get('location'), value=f"{h['stayOdds']}%", imageKey=h.get('imageKey'), regionKey=h.get('regionKey'), logoKey=h.get('logoKey')) for h in hot]
     tiles = [dict(label='Weather', value='31° / 24°', symbol='sun.max.fill'), dict(label='Packing', value='3 of 24', symbol='suitcase.fill'), dict(label='Flight', value='BR 68 · 21:20', symbol='airplane')]
     mine = lambda name, **k: dict(customWidgets=[dict(dict(id='t', name=name, title=name, accent='coral', look='photo', tiles=[], deepLink='stayodds://', imageKey=hot[0].get('imageKey'), regionKey=hot[0].get('regionKey'), logoKey=hot[0].get('logoKey')), **k)])

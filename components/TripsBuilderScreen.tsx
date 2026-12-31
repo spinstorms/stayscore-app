@@ -3351,6 +3351,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           if (!f) return;
           setTimeout(() => (f.slot === 'pair' ? openLegEditor(f.from, f.to, true, draft) : openEndLegEditor(f.slot, true, draft)), 350);
         }}
+        moveFrom={activeTrip?.id}
+        onMoved={(id) => { setFlightSheet(null); userPickedTripRef.current = true; setSelectedTripId(id); }}
         onDelete={() => {
           const f = flightSheet;
           if (!f || !activeTrip) return;

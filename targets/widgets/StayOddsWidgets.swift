@@ -3342,17 +3342,18 @@ struct FlightBoardView: View {
   }
 
   private func factsRow(_ facts: [(String, String)], _ b: WidgetFlightBoard, _ size: CGFloat) -> some View {
+    // from edge to edge: the first fact under where it leaves, the last under where it lands or the hotel (N347, Oliver 31 Dec 2026)
     HStack(spacing: 0) {
       ForEach(Array(facts.enumerated()), id: \.offset) { i, f in
+        if i > 0 { Spacer(minLength: 10) }
         HStack(spacing: 5) {
           if !f.0.isEmpty { Text(f.0).font(.system(size: 11, weight: .heavy)).foregroundStyle(BoardInk.sub) }
           Text(f.1).font(.system(size: size, weight: .black, design: .rounded))
             .foregroundStyle(f.0 == "BELT" && f.1 != "TBC" ? Brand.apricot : .white)
         }
         .fixedSize()
-        Spacer(minLength: 10)
       }
-      if facts.isEmpty { Spacer(minLength: 0) }
+      if facts.count < 2 || b.hotelName != nil || b.hotelLogoKey != nil { Spacer(minLength: facts.isEmpty ? 0 : 10) }
       // N135: the bar beside the facts ran into the hotel logo, and the arc above already shows the flight's progress
       BoardHotel(b: b, logoHeight: size).fixedSize()
     }
@@ -4052,10 +4053,13 @@ struct PassportView: View {
         .font(.system(size: 17, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
       Spacer(minLength: 0)
       HStack(spacing: 0) {
-        PassportStat(value: "\(p.flights)", label: p.flights == 1 ? "FLIGHT" : "FLIGHTS", big: true).frame(maxWidth: .infinity, alignment: .leading)
-        PassportStat(value: "\(p.flown)", label: "FLOWN", big: true).frame(maxWidth: .infinity, alignment: .leading)
-        PassportStat(value: "\(p.hours)", label: "HOURS", big: true).frame(maxWidth: .infinity, alignment: .leading)
-        PassportStat(value: "\(p.airports)", label: "AIRPORTS", big: true).frame(maxWidth: .infinity, alignment: .leading)
+        PassportStat(value: "\(p.flights)", label: p.flights == 1 ? "FLIGHT" : "FLIGHTS", big: true)
+        Spacer(minLength: 8)
+        PassportStat(value: "\(p.flown)", label: "FLOWN", big: true)
+        Spacer(minLength: 8)
+        PassportStat(value: "\(p.hours)", label: "HOURS", big: true)
+        Spacer(minLength: 8)
+        PassportStat(value: "\(p.airports)", label: "AIRPORTS", big: true, alignment: .trailing)
       }
       .padding(.horizontal, 14).padding(.vertical, 12)
       .darkPlate(RoundedRectangle(cornerRadius: 18, style: .continuous), 0.3)
@@ -4580,7 +4584,7 @@ struct PackingView: View {
   private func small(_ p: WidgetPacking) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       Fit(p.tripName, 17, .black, lines: 2, least: 0.75).foregroundStyle(.white)
-      Fit(when, 13, .heavy).foregroundStyle(Brand.apricot)
+      Fit(when, 13, .heavy).foregroundStyle(.white) // apricot could not be read over a pale building
       Spacer(minLength: 0)
       HStack(alignment: .center, spacing: 10) {
         ZStack {

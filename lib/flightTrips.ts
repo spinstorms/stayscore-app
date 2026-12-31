@@ -15,7 +15,8 @@ import { fetchFlightSchedule, fetchFlightTimes, partOfSchedule } from './flightS
 import { tripStartDate } from './packing';
 import type { TripCollection } from './store';
 import { airportByCode } from './airports';
-import { directionOf, kmBetween, type LatLng } from './legSlots';
+import { sameWay } from './importTrip';
+import { directionOf, type LatLng } from './legSlots';
 import { addDaysIso, chainLegs, flightLegKey, legFlights, legPairKey, orderedStopIds, type TransportLeg, type TripPlanMeta } from './tripExport';
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
@@ -38,12 +39,12 @@ async function writeMeta(meta: Record<string, TripPlanMeta>): Promise<void> {
   /* eslint-enable @typescript-eslint/no-require-imports */
 }
 
-/** Takes a flight (by flightLegKey) out of every trip that holds it. Returns how many trips changed. */
-export async function removeFlightFromTrips(key: string): Promise<number> {
+/** Takes a flight (by flightLegKey) out of every trip that holds it, or out of `only` that one. Returns how many trips changed. */
+export async function removeFlightFromTrips(key: string, only?: string): Promise<number> {
   const meta = await readMeta();
   let changed = 0;
   for (const [id, m] of Object.entries(meta)) {
-    if (!m) continue;
+    if (!m || (only && id !== only)) continue;
     let hit = false;
     const next: TripPlanMeta = { ...m, legsByPair: { ...(m.legsByPair || {}) } };
     // a journey keeps its other flights when one of them goes (delete the WAW to LHR connection, keep TOS to WAW)
@@ -79,6 +80,22 @@ export async function removeFlightFromTrips(key: string): Promise<number> {
   }
   if (changed) await writeMeta(meta);
   return changed;
+}
+
+/**
+ * A flight that went into the wrong trip goes into the right one, whole: its seat, booking code, notes and cost go with it (Oliver,
+ * 31 Dec 2026: "rather than having to delete it and re-add it"). It is put in the new trip first, so it can never be lost between
+ * the two. False when it is not in that trip any more.
+ */
+export async function moveFlight(key: string, fromTripId: string, to: TripCollection, nameOf: (hotelId: string) => string, placeOf: (stopId: string) => LatLng | null | undefined): Promise<boolean> {
+  const meta = await readMeta();
+  const m = meta[fromTripId];
+  const leg = [m?.arrivalLeg, m?.departureLeg, ...Object.values(m?.legsByPair || {})].flatMap((l) => legFlights(l)).find((l) => flightLegKey(l) === key);
+  if (!leg || to.id === fromTripId) return false;
+  const match = (leg.date ? matchTrip(leg.date, [to], meta, nameOf, true, { leg, placeOf }) : null) ?? { tripId: to.id, tripName: to.name, slot: { kind: 'arrival' as const }, where: '' };
+  await addFlightToTrip(match, leg, 'add');
+  await removeFlightFromTrips(key, fromTripId);
+  return true;
 }
 
 /** New times for one flight, in every trip that holds it ("Check my flights" in Settings). Returns how many trips changed. */
@@ -183,10 +200,12 @@ export function matchTrip(
     // the same days on the other side of the world: another trip, not a connection (31 Dec 2026). Bangkok is still near enough
     // to a stay in Phuket. A trip the person picked is never questioned.
     if (leg && !anyDate) {
+      // one rule with bookings that come by email (lib/importTrip): leaving from the same home says nothing about where it goes
       const at = (c?: string) => { const a = airportByCode(c); return a ? [a as LatLng] : []; };
-      const ends = [...at(leg.fromCode), ...at(leg.toCode)];
-      const there = [...pts, ...[m?.arrivalLeg, m?.departureLeg, ...Object.values(m?.legsByPair || {})].flatMap((l) => legFlights(l)).flatMap((l) => [...at(l.fromCode), ...at(l.toCode)])];
-      if (ends.length && there.length && !ends.some((e) => there.some((p) => kmBetween(e, p) < 1500))) continue;
+      const flights = [m?.arrivalLeg, m?.departureLeg, ...Object.values(m?.legsByPair || {})].flatMap((l) => legFlights(l));
+      const home = [...at(legFlights(m?.arrivalLeg)[0]?.fromCode), ...at(legFlights(m?.departureLeg).slice(-1)[0]?.toCode)];
+      const places = [...pts, ...flights.flatMap((l) => [...at(l.fromCode), ...at(l.toCode)])];
+      if (!sameWay([{ kind: 'transport', mode: 'flight', fromCode: leg.fromCode, toCode: leg.toCode, source: '' }], { id: t.id, name: t.name, places, home }, (c) => at(c)[0] ?? null)) continue;
     }
     const stops = orderedStopIds(t.hotelIds, m?.order);
     let cursor = start;

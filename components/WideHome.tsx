@@ -550,7 +550,9 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
           // "LANDS 01:37" under flaps saying 02:19 after a 39 min late take-off; Oliver 19 Dec, LO 1285)
         ].filter((x) => x.v);
   // a tall card had only black under its lines (Oliver, 28 Dec 2026): your plane fills whatever room is left
-  const [spare, setSpare] = useState(0);
+  // once there it stays unless the room really goes: it takes 12 pt itself, so at 90 to 102 it hid and showed for ever, the
+  // airline's logo blinking (Oliver's open Duo, 31 Dec 2026)
+  const [room, setRoom] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
   const kind = aircraftName(live?.aircraft ?? leg.aircraft);
   const planes = planePhotos(leg.carrier, live?.aircraft ?? leg.aircraft).map((x) => x.uri);
@@ -633,8 +635,8 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       {hold.sheet}
       {fill ? <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setBox((b) => (Math.abs(b.w - w) < 1 && Math.abs(b.h - h) < 1 ? b : { w, h })); }} /> : null}
       {fill ? (
-        <View style={{ flex: 1, minHeight: 0, marginHorizontal: -16, marginTop: -14, marginBottom: spare < 90 ? -12 : 0 }} onLayout={(e) => setSpare(e.nativeEvent.layout.height)}>
-          {spare >= 90 ? (
+        <View style={{ flex: 1, minHeight: 0, marginHorizontal: -16, marginTop: -14, marginBottom: room ? 0 : -12 }} onLayout={(e) => { const { height: h } = e.nativeEvent.layout; setRoom((r) => h >= (r ? 74 : 90)); }}>
+          {room ? (
             <>
               <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
               <View style={{ position: 'absolute', left: 14, bottom: 10 }}><AirlineBadge carrier={leg.carrier} height={28} /></View>

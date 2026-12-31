@@ -76334,5 +76334,57 @@
   "fa": "برای دیدن هتل خود، اعلان‌های StayOdds را مجاز کنید.",
   "zh-Hans": "允许 StayOdds 发送通知，即可在那里看到您的酒店。",
   "ko": "호텔을 보려면 StayOdds 알림을 허용하세요."
+ },
+ "Move to another trip": {
+  "es": "Mover a otro viaje",
+  "pt-BR": "Mover para outra viagem",
+  "fr": "Déplacer vers un autre voyage",
+  "de": "In eine andere Reise verschieben",
+  "it": "Sposta in un altro viaggio",
+  "ar": "نقل إلى رحلة أخرى",
+  "ja": "別の旅行に移す",
+  "id": "Pindahkan ke perjalanan lain",
+  "fa": "انتقال به سفر دیگر",
+  "zh-Hans": "移到其他行程",
+  "ko": "다른 여행으로 옮기기"
+ },
+ "Move to which trip?": {
+  "es": "¿A qué viaje?",
+  "pt-BR": "Para qual viagem?",
+  "fr": "Vers quel voyage ?",
+  "de": "In welche Reise?",
+  "it": "In quale viaggio?",
+  "ar": "إلى أي رحلة؟",
+  "ja": "どの旅行に移しますか？",
+  "id": "Pindahkan ke perjalanan mana?",
+  "fa": "به کدام سفر؟",
+  "zh-Hans": "移到哪个行程？",
+  "ko": "어느 여행으로 옮길까요?"
+ },
+ "With its seat, booking code and notes.": {
+  "es": "Con su asiento, código de reserva y notas.",
+  "pt-BR": "Com assento, código de reserva e notas.",
+  "fr": "Avec son siège, son code de réservation et ses notes.",
+  "de": "Mit Sitzplatz, Buchungscode und Notizen.",
+  "it": "Con posto, codice di prenotazione e note.",
+  "ar": "مع المقعد ورمز الحجز والملاحظات.",
+  "ja": "座席、予約番号、メモもいっしょに移ります。",
+  "id": "Beserta kursi, kode pemesanan, dan catatannya.",
+  "fa": "همراه با صندلی، کد رزرو و یادداشت‌ها.",
+  "zh-Hans": "座位、预订编号和备注会一起移动。",
+  "ko": "좌석, 예약 번호, 메모도 함께 옮겨집니다."
+ },
+ "Moved": {
+  "es": "Movido",
+  "pt-BR": "Movido",
+  "fr": "Déplacé",
+  "de": "Verschoben",
+  "it": "Spostato",
+  "ar": "تم النقل",
+  "ja": "移しました",
+  "id": "Dipindahkan",
+  "fa": "منتقل شد",
+  "zh-Hans": "已移动",
+  "ko": "옮겼습니다"
  }
 }

@@ -92,6 +92,7 @@ import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
 import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { tripStartDate, tripStopDates } from '../lib/packing';
 import { askDelete, useDeleteFlight } from './FlightHold';
+import { MoveFlightSheet } from './MoveFlight';
 import { archivedFlights, archiveFlight, onHomeFlights } from '../lib/homeArchive';
 import { useStayOdds } from '../lib/store';
 import { useDarkFoot } from '../lib/navButtons';
@@ -791,6 +792,7 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
         {/* the last thing on the page: our own answer comes first (Oliver, 29 Dec 2026: "not so in your face as it seems like we lack confidence") */}
         {!old && !f.demo && !cancelled && f.leg.carrier && dep - now < 24 * 3600000 && now - arr < 6 * 3600000 ? <OtherTrackers carrier={f.leg.carrier} /> : null}
         {f.demo || noActions || f.familyId ? null : <BackOnHomeButton k={flightLegKey(f.leg)} />}
+        {f.demo || noActions || f.familyId || f.logId || !f.tripId ? null : <MoveFlightButton f={f} onMoved={() => onRemoved?.(f.key)} />}
         {f.demo || noActions || (!f.familyId && !f.logId && !f.tripId) ? null : <DeleteFlightButton f={f} onDeleted={() => onRemoved?.()} />}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
@@ -1865,6 +1867,21 @@ function BackOnHomeButton({ k }: { k: string }) {
   );
 }
 
+/** a flight in the wrong trip goes into the right one (Oliver, 31 Dec 2026) */
+function MoveFlightButton({ f, onMoved }: { f: FlightItem; onMoved: () => void }) {
+  const { p } = useFS();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel={t('Move to another trip')} style={{ marginTop: 14, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.TILE }}>
+        <Ionicons name="briefcase-outline" size={19} color={p.INK} />
+        <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: p.INK }} maxFontSizeMultiplier={1.3}>{t('Move to another trip')}</Text>
+      </PressableBounce>
+      {open ? <MoveFlightSheet leg={f.leg} tripId={f.tripId} onClose={() => setOpen(false)} onMoved={() => { setOpen(false); onMoved(); }} /> : null}
+    </>
+  );
+}
+
 function DeleteFlightButton({ f, onDeleted }: { f: FlightItem; onDeleted: () => void }) {
   const deleteThisFlight = useDeleteFlight();
   const { p } = useFS();
@@ -2191,6 +2208,8 @@ export function AddMyFlightSheet({
   onOther,
   onMore,
   onDelete,
+  moveFrom,
+  onMoved,
   startNumber,
   onFamily,
 }: {
@@ -2212,6 +2231,9 @@ export function AddMyFlightSheet({
   onMore?: (draft: Pick<TransportLeg, 'carrier' | 'date' | 'fromCode' | 'toCode'> | null) => void;
   /** changing a flight: take it out of the trip */
   onDelete?: () => void;
+  /** the trip it is in: a flight in the wrong one can be moved, and `onMoved` gets the trip it went to */
+  moveFrom?: string;
+  onMoved?: (tripId: string) => void;
 }) {
   const old = forTrip?.change;
   const { s, p } = useFS();
@@ -2286,6 +2308,7 @@ export function AddMyFlightSheet({
   const [picked, setPicked] = useState<{ flight: string; from: string; to: string } | null>(null);
   /** "Not your route?" was tapped for this number */
   const [otherWay, setOtherWay] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
   const found0 = useFlightNumber(flight, visible && mode === 'number');
   const mine = picked && flightFromText(flight) === picked.flight ? picked : null;
   const number = onDay(withPart(found0, mine), parseFlightDate(date));
@@ -2656,6 +2679,12 @@ export function AddMyFlightSheet({
                 <Ionicons name="chevron-forward" size={20} color={p.CORAL} />
               </Pressable>
             ) : null}
+            {old && moveFrom && onMoved ? (
+              <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); Keyboard.dismiss(); setMoving(true); }} accessibilityRole="button" accessibilityLabel={t('Move to another trip')} style={{ marginTop: 10, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.TILE }}>
+                <Ionicons name="briefcase-outline" size={19} color={p.INK} />
+                <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: p.INK }} maxFontSizeMultiplier={1.3}>{t('Move to another trip')}</Text>
+              </PressableBounce>
+            ) : null}
             {old && onDelete ? (
               <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); Keyboard.dismiss(); askDelete(t('Delete {flight}?', { flight: (old.carrier || t('This flight')).toUpperCase() }), t(forTrip?.alone ? 'The trip {trip} goes too, as nothing else is in it.' : 'It comes off {trip} too.', { trip: forTrip?.label.split(' · ')[0] || '' }), t('Delete'), onDelete); }} accessibilityRole="button" accessibilityLabel={t('Delete this flight')} style={{ marginTop: 10, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.dark ? '#3A2220' : '#FBE9E7' }}>
                 <Ionicons name="trash-outline" size={19} color={p.dark ? '#FF9A8A' : '#B3261E'} />
@@ -2706,6 +2735,8 @@ export function AddMyFlightSheet({
           )}
         </View>
       </View>
+      {/* inside this window: iOS drops one asked for while this one closes */}
+      {moving && old && moveFrom && onMoved ? <MoveFlightSheet leg={old} tripId={moveFrom} onClose={() => setMoving(false)} onMoved={(id) => { setMoving(false); onMoved(id); }} /> : null}
     </Modal>
   );
 }

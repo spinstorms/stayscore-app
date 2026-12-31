@@ -13,6 +13,9 @@ export function importTripsOf(trips: { id: string; name: string; hotelIds: strin
       ...legs.flatMap((l) => [airportByCode(l.fromCode), airportByCode(l.toCode)]),
       ...x.hotelIds.map((id) => hotels.get(id)),
     ].flatMap((p) => (p && typeof p.lat === 'number' && typeof p.lng === 'number' ? [{ lat: p.lat, lng: p.lng }] : []));
-    return { id: x.id, name: x.name, start: tripStart(m) || undefined, end: tripEnd(x, m) || undefined, places };
+    const out = legFlights(m?.arrivalLeg)[0]?.fromCode;
+    const back = legFlights(m?.departureLeg).slice(-1)[0]?.toCode;
+    const home = [airportByCode(out), airportByCode(back)].flatMap((p) => (p ? [{ lat: p.lat, lng: p.lng }] : []));
+    return { id: x.id, name: x.name, start: tripStart(m) || undefined, end: tripEnd(x, m) || undefined, places, home };
   });
 }

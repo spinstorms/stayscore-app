@@ -19,3 +19,8 @@ test('Bangkok still belongs to a stay in Phuket, and a picked trip is never ques
   const far = fly('JQ 87', 'SYD', 'AKL', '2027-01-16');
   assert.equal(matchTrip(far.date, [trip('phuket', ['h'])], { phuket: m }, (x: string) => x, true, { leg: far, placeOf: at })?.tripId, 'phuket');
 });
+test('leaving from the same home does not make it the same trip (Oliver, 31 Dec 2026: QF 2 went into Mexico)', () => {
+  const m = meta({ arrivalLeg: fly('BA 243', 'LHR', 'MEX', '2026-12-30') });
+  assert.equal(find(fly('QF 2', 'LHR', 'SIN', '2026-12-31'), trip('mexico'), m), null);
+  assert.equal(find(fly('BA 242', 'MEX', 'LHR', '2026-12-31'), trip('mexico'), m), 'mexico');
+});

@@ -23,6 +23,7 @@ import { flightLegKey, legFlights, type TransportLeg } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 import { Modal } from './FadeModal';
 import { PressableBounce } from './Motion';
+import { MoveFlightSheet } from './MoveFlight';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
 import { useSwipeAway } from './SwipeAway';
@@ -74,6 +75,7 @@ export function useDeleteFlight() {
  */
 export function useFlightHold(next: { leg: TransportLeg; tripId: string; demo: boolean }, tripName: string) {
   const [open, setOpen] = useState(false);
+  const [moving, setMoving] = useState(false);
   const remove = useDeleteFlight();
   if (next.demo || WEB) return { press: {}, sheet: null };
   const { leg, tripId } = next;
@@ -89,10 +91,11 @@ export function useFlightHold(next: { leg: TransportLeg; tripId: string; demo: b
     accessibilityActions: [{ name: 'archive', label: t('Archive') }, { name: 'delete', label: t('Delete this flight') }],
     onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => (e.nativeEvent.actionName === 'archive' ? archive() : e.nativeEvent.actionName === 'delete' ? del() : undefined),
   };
-  return { press, sheet: open ? <HoldSheet leg={leg} inTrip={!!tripId} onArchive={archive} onDelete={del} onClose={() => setOpen(false)} /> : null };
+  return { press, sheet: moving ? <MoveFlightSheet leg={leg} tripId={tripId} onClose={() => setMoving(false)} onMoved={() => { setMoving(false); homeFlightsChanged(); }} />
+    : open ? <HoldSheet leg={leg} inTrip={!!tripId} onArchive={archive} onMove={tripId ? () => then(() => setMoving(true)) : undefined} onDelete={del} onClose={() => setOpen(false)} /> : null };
 }
 
-function HoldSheet({ leg, inTrip, onArchive, onDelete, onClose }: { leg: TransportLeg; inTrip: boolean; onArchive: () => void; onDelete: () => void; onClose: () => void }) {
+function HoldSheet({ leg, inTrip, onArchive, onMove, onDelete, onClose }: { leg: TransportLeg; inTrip: boolean; onArchive: () => void; onMove?: () => void; onDelete: () => void; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { colors, isDark } = useThemeColors();
@@ -131,6 +134,7 @@ function HoldSheet({ leg, inTrip, onArchive, onDelete, onClose }: { leg: Transpo
             </View>
             <View style={{ paddingLeft: padL, paddingRight: padR, paddingTop: 14, paddingBottom: Math.max(16, Math.min(insets.bottom, IOS ? 34 : 60) + 4) /* inside a tab the inset counts the bar too, which this sheet covers */, gap: 10 }}>
               {row('archive-outline', t('Archive'), inTrip ? t('Off Home. It stays in Flights and your trip.') : t('Off Home. It stays in Flights.'), colors.inkPrimary, isDark ? '#3A342E' : '#F1E7DA', onArchive)}
+              {onMove ? row('briefcase-outline', t('Move to another trip'), t('With its seat, booking code and notes.'), colors.inkPrimary, isDark ? '#3A342E' : '#F1E7DA', onMove) : null}
               {row('trash-outline', t('Delete this flight'), inTrip ? t('Off Home, Flights and your trip.') : t('Off Home and Flights.'), red, isDark ? '#3A2220' : '#FBE9E7', onDelete)}
             </View>
           </View>
