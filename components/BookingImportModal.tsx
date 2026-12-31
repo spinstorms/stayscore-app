@@ -89,6 +89,13 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
     const b = Keyboard.addListener('keyboardDidHide', () => setKeys(0));
     return () => { a.remove(); b.remove(); setKeys(0); };
   }, [visible, insets.bottom]);
+  // the first letter brings up "Read this text", which takes room from the list: bring the box back into view
+  const typed = Boolean(text.trim());
+  useEffect(() => {
+    if (!typed || !keys) return;
+    const id = setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, boxY.current - 8), animated: true }), 80);
+    return () => clearTimeout(id);
+  }, [typed, keys]);
 
   const showScreenshot = canReadScreenshots();
   const showCalendar = canReadCalendar();
@@ -366,13 +373,14 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
               multiline
               style={[s.input, { backgroundColor: c.card, borderColor: c.border, color: c.ink }]}
             />
-            {text.trim() ? (
-              <Pressable accessibilityRole="button" onPress={() => readText(text, t('Pasted text'))} style={[s.readBtn, { borderColor: c.orange }]}>
-                <Text style={{ color: c.orange, fontWeight: '800', fontSize: 13 }}>{t('Read this text')}</Text>
-              </Pressable>
-            ) : null}
-
           </ScrollView>
+
+          {/* outside the list, so the keyboard can never cover it */}
+          {text.trim() ? (
+            <Pressable accessibilityRole="button" onPress={() => readText(text, t('Pasted text'))} style={[s.readBtn, { backgroundColor: isDark ? '#FF8B5E' : '#C2410C' }]}>
+              <Text style={{ color: isDark ? '#15110F' : '#FFFFFF', fontWeight: '800', fontSize: 16 }}>{t('Read this text')}</Text>
+            </Pressable>
+          ) : null}
 
           {items.length ? (
           <Pressable
@@ -416,7 +424,7 @@ const s = StyleSheet.create({
   sourceText: { fontSize: 12.5, fontWeight: '800', textAlign: 'center' },
   help: { fontSize: 12, lineHeight: 17 },
   input: { borderWidth: 1, borderRadius: 14, padding: 12, minHeight: 90, maxHeight: 180, fontSize: 13, textAlignVertical: 'top' },
-  readBtn: { alignSelf: 'flex-start', borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  readBtn: { alignItems: 'center', justifyContent: 'center', borderRadius: 999, minHeight: 48, paddingHorizontal: 18 },
   noteBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 14 },
   note: { flexGrow: 1, flexShrink: 1, flexBasis: 0, fontSize: 16, lineHeight: 21, fontWeight: '700' },
   apply: { borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
