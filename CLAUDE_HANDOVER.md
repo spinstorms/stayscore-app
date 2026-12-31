@@ -403,6 +403,8 @@ SIMPLE HOME (26 Dec 2026, Oliver's brother and a friend found the app too compli
 
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
 
+**31 Dec 2026: the next store texts are approved by Oliver and saved, NOT sent.** `store/i18n-next` (Apple, 13 languages) goes in with the next iPhone version; `store/google-play-next` (Google, 14 languages, read its README) only after the 1.8.10 review ends. The wording is approved, submitting a version is not: still ask. Both say flight tracking is free: change every language before ever charging. Messaging Wi-Fi updates on Android have never been tried on a real flight.
+
 **31 Dec 2026: pictures left off stayodds.com, and where every backup is. CHECK THIS FIRST if a picture is missing (404) in the app or on a website.**
 - 106 pictures (102 old app screenshots and four old YouTube banners, 18 MB) are no longer copied to the live site, because its packed size (994 MB) is close to GitHub's 1 GB limit. Nothing was deleted: the files are still in `uncharted-itinerary-live` under `assets/`, and the exact list is `data/not-on-site.txt` there.
 - Checked before doing it: no page, script, app version, email or saved post uses them. No hotel, plane, country or logo picture is on the list.
