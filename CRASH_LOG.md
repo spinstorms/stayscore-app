@@ -6,6 +6,16 @@ check and fix", 8:10 every morning on Oliver's Mac) reads this first and adds to
 Sources: TestFlight, Expo Observe (real users, both platforms), Google Play, and `python3 scripts/mac-crash-reports.py` (the
 simulators, with the watch and the widgets).
 
+## 31 Dec 2026: everything read up to 00:10
+
+- **Apple (tool and App Store Connect's own pages):** nothing newer than 28 Dec 15:51, no screenshot feedback. The three on the Duo are still
+  the out-of-memory ones below, on 1.7.7 and 1.7.8.
+- **Expo's "iPad" crashes, 30 Dec 04:13 and 12:54 (six):** the test simulators on this Mac, on half-finished edits (a removed value still
+  used on a hotel page, then a missing device check on Settings). Put right within minutes, never sent to anyone.
+- **30 Dec 23:52, simulators only (11 reports):** a helper in the trip map used before it was made. Fixed before sending.
+- **Android, out of memory while reading the 15 MB hotel list in one go** (emulator, found while testing without internet): the app did not
+  stop, but a hotel could vanish from a trip. The list is now saved and read in pieces of about 1 MB.
+
 ## 29 Dec 2026: everything read up to 11:20
 
 - **iPhone Duo, out of memory, 3 times** (26 Dec 19:51 on 1.7.7; 28 Dec 02:44 and 15:51 on 1.7.8), Oliver's own phone: Compare, then
