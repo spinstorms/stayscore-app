@@ -1,12 +1,12 @@
 import { Ionicons } from '../lib/SystemIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { lightImpact } from '../lib/haptics';
 import { addPriceWatch, removePriceWatch, watchKey } from '../lib/priceWatch';
 import type { TripCurrencyCode } from '../lib/tripExport';
-import { Text } from '../lib/TText';
-import { t } from '../lib/i18n';
+import { Text, TextInput } from '../lib/TText';
+import { t, tr } from '../lib/i18n';
 
 /**
  * "What I paid" (Oliver 11 Dec, landing in Reykjavik): type in what you paid for a stay and StayOdds compares it with
@@ -164,11 +164,11 @@ export function PaidVsLive({
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={`${line}. Change what you paid`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, alignSelf: 'flex-start', backgroundColor: cheaper ? '#FDE7DC' : colors.okBg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}
+      accessibilityLabel={`${tr(line)}. ${t('Change what you paid')}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, alignSelf: 'flex-start', backgroundColor: cheaper ? '#FDE7DC' : colors.okBg, borderRadius: 14, maxWidth: '100%', paddingHorizontal: 9, paddingVertical: 3 }}
     >
       <Ionicons name={cheaper ? 'trending-down' : 'checkmark-circle'} size={13} color={cheaper ? '#C2410C' : colors.okText} />
-      <Text style={{ color: cheaper ? '#C2410C' : colors.okText, fontSize: 15, fontWeight: '900' }} numberOfLines={1}>
+      <Text style={{ color: cheaper ? '#C2410C' : colors.okText, fontSize: 15, fontWeight: '900', flexShrink: 1 }}>
         {line}
       </Text>
     </Pressable>
