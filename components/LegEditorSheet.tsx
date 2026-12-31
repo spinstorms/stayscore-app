@@ -2,7 +2,8 @@ import { Ionicons } from '../lib/SystemIcon';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { aircraftName } from '../lib/aircraft';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from './SheetModal';
 import { Text, TextInput } from '../lib/TText';
 import { airportByCode, estimateFlightMinutes } from '../lib/airports';
 import { lookupFlightRoute, normaliseFlightNumber } from '../lib/flightLookup';
@@ -507,7 +508,7 @@ export default function LegEditorSheet({
   ) : null;
 
   return (
-    <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible dims statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
         {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close X under it) */}
         <View style={{ flex: 1, justifyContent: 'flex-end', paddingRight: side.right, paddingLeft: side.left }}>
@@ -884,7 +885,7 @@ export default function LegEditorSheet({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(12,10,8,0.55)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, justifyContent: 'flex-end' },
   card: {
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,

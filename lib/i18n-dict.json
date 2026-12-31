@@ -75853,5 +75853,70 @@
   "fa": "{flight} در {place} توقف می‌کند تا شما سوار شوید",
   "zh-Hans": "{flight} 在 {place} 经停接您登机",
   "ko": "{flight}편은 {place}에 들러 승객을 태워요"
+ },
+ "For your Home Screen and Apple Watch": {
+  "es": "Para tu pantalla de inicio y el Apple Watch",
+  "pt-BR": "Para sua Tela de Início e o Apple Watch",
+  "fr": "Pour votre écran d’accueil et l’Apple Watch",
+  "de": "Für deinen Home-Bildschirm und die Apple Watch",
+  "it": "Per la schermata Home e l’Apple Watch",
+  "ar": "لشاشتك الرئيسية وساعة Apple Watch",
+  "ja": "ホーム画面とApple Watchに",
+  "id": "Untuk Layar Utama dan Apple Watch",
+  "fa": "برای صفحهٔ اصلی و Apple Watch",
+  "zh-Hans": "适用于主屏幕和 Apple Watch",
+  "ko": "홈 화면과 Apple Watch용"
+ },
+ "Add dates or flights": {
+  "es": "Añade fechas o vuelos",
+  "pt-BR": "Adicione datas ou voos",
+  "fr": "Ajoutez dates ou vols",
+  "de": "Daten oder Flüge dazu",
+  "it": "Aggiungi date o voli",
+  "ar": "أضف تواريخ أو رحلات",
+  "ja": "日程かフライトを追加",
+  "id": "Tambah tanggal/terbang",
+  "fa": "تاریخ یا پرواز بیفزایید",
+  "zh-Hans": "添加日期或航班",
+  "ko": "날짜나 항공편 추가"
+ },
+ "Watch its price": {
+  "es": "Sigue su precio",
+  "pt-BR": "Siga o preço",
+  "fr": "Suivez son prix",
+  "de": "Preis beobachten",
+  "it": "Segui il prezzo",
+  "ar": "تابع سعره",
+  "ja": "料金をウォッチ",
+  "id": "Pantau harganya",
+  "fa": "قیمتش را دنبال کنید",
+  "zh-Hans": "关注价格",
+  "ko": "가격 지켜보기"
+ },
+ "Save a hotel": {
+  "es": "Guarda un hotel",
+  "pt-BR": "Salve um hotel",
+  "fr": "Enregistrez un hôtel",
+  "de": "Hotel speichern",
+  "it": "Salva un hotel",
+  "ar": "احفظ فندقًا",
+  "ja": "ホテルを保存",
+  "id": "Simpan hotel",
+  "fa": "هتلی ذخیره کنید",
+  "zh-Hans": "保存酒店",
+  "ko": "호텔 저장"
+ },
+ "Add one in StayOdds": {
+  "es": "Añádelo en StayOdds",
+  "pt-BR": "Adicione no StayOdds",
+  "fr": "À ajouter dans StayOdds",
+  "de": "In StayOdds hinzufügen",
+  "it": "Aggiungilo in StayOdds",
+  "ar": "أضف واحدة في StayOdds",
+  "ja": "StayOddsで追加",
+  "id": "Tambah di StayOdds",
+  "fa": "در StayOdds بیفزایید",
+  "zh-Hans": "在 StayOdds 中添加",
+  "ko": "StayOdds에서 추가"
  }
 }

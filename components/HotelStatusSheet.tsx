@@ -1,6 +1,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image as RNImage, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image as RNImage, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from './SheetModal';
 import { dkTone } from '../lib/appearance';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -140,7 +141,7 @@ export function HotelStatusSheet({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={visible} dims statusBarTranslucent onRequestClose={onClose}>
       <View style={s.backdrop}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
         <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, overKeys, beside]}>
@@ -211,7 +212,7 @@ export function HotelStatusSheet({
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: { maxHeight: '88%', borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, padding: 18, paddingBottom: 30, gap: 12, width: '100%', maxWidth: 720, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   eyebrow: { fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },

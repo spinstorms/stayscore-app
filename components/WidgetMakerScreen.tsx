@@ -173,6 +173,17 @@ function WatchPreview({ w, hotelsById, width }: { w: WidgetCustom; hotelsById: M
   );
 }
 
+/** ready to start from, on the first page: the watch could only be found after starting a widget (Oliver, 31 Dec 2026: "Where is the
+ *  widget making on the watch?") */
+const WATCH_STARTS: { key: string; name: string; blocks: WidgetBlock[]; look: WidgetRecipe['look'] }[] = [
+  { key: 'countdown', name: 'Countdown', blocks: ['countdown', 'flight', 'weather'], look: 'photo' },
+  { key: 'flight', name: 'Next flight', blocks: ['flight', 'countdown', 'weather'], look: 'colour' },
+  { key: 'weather', name: 'Weather', blocks: ['weather', 'countdown', 'flight'], look: 'colour' },
+  { key: 'photo', name: 'Just the photo', blocks: [], look: 'photo' },
+];
+
+const startOf = (x: (typeof WATCH_STARTS)[number], name: string): WidgetRecipe => ({ id: newRecipeId(), name, subject: { kind: 'trip' }, blocks: x.blocks, look: x.look, accent: 'coral', created: Date.now() });
+
 /** The made widget drawn the way the Home Screen will draw it (targets/widgets/StayOddsWidgets.swift MyWidgetView). */
 function WidgetPreview({ w, size, hotelsById, width }: { w: WidgetCustom; size: Size; hotelsById: Map<string, Hotel>; width: number }) {
   const light = w.look === 'light';
@@ -463,6 +474,7 @@ export default function WidgetMakerScreen() {
     lightImpact();
     setBusy(true);
     setJustSaved(false);
+    if (WATCH_READY && /watch/i.test(q)) setSize('watch');
     try {
       const { recipe: made, usedAI } = await recipeFromText(q, ctx, recipe);
       // before 1.4.6 the widgets have no Colour look or hotel cards: keep to what the Home Screen can draw
@@ -527,6 +539,36 @@ export default function WidgetMakerScreen() {
     return ids.map((id) => hotelsById.get(id)).filter((h): h is Hotel => Boolean(h && widgetPhotoUrl(h))).slice(0, 16);
   }, [recipe?.subject, shortlist, tripCollections, ctx.hotels, hotelsById]);
 
+  const watchW = Math.min(winW, 720) - 64 - insets.left - insets.right, watchCols = watchW >= 500 ? 4 : 2;
+  const watchTile = Math.floor((watchW - 10 * (watchCols - 1)) / watchCols) - 1;
+  const watchFaces = useMemo(() => (WATCH_READY ? WATCH_STARTS.map((x) => previewCustomWidget({ id: 'start', name: ctx.trips[0]?.name ?? '', subject: { kind: 'trip' }, blocks: x.blocks, look: x.look, accent: 'coral', created: 0 })) : []), [ctx]);
+  /** only what this trip really has: no weather yet, no weather button; an even number so no hole is left */
+  const watchStarts = useMemo(() => {
+    const has = WATCH_STARTS.map((x, i) => ({ x, w: watchFaces[i] })).filter(({ x, w }) => {
+      const h = w?.hero ?? w?.tiles[0];
+      if (!w || !x.blocks.length) return Boolean(w);
+      if (!h || h.value === t('Nothing yet') || h.value === 'Nothing yet') return false;
+      return x.key === 'weather' ? h.value.includes('°') : x.key === 'flight' ? Boolean(h.airlineLogoKey || h.symbol?.startsWith('airplane')) : true;
+    });
+    return watchCols === 2 && has.length === 3 ? has.slice(0, 2) : has;
+  }, [watchFaces, watchCols]);
+  const watchCard = WATCH_READY ? (
+    <View style={[styles.askCard, { backgroundColor: card }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name="watch-outline" size={20} color={accent} />
+        <Text style={[styles.h2, { color: label, flex: 1 }]}>{t('Apple Watch')}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {watchStarts.map(({ x, w }) => (
+          <Pressable key={x.key} onPress={() => { selectionTick(); setSize('watch'); setRecipe(startOf(x, ctx.trips[0]?.name ?? t('My widget'))); setJustSaved(false); setText(''); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} accessibilityRole="button" accessibilityLabel={`${t('Apple Watch')}. ${t(x.name)}`} style={({ pressed }) => [{ width: watchTile, gap: 5 }, pressed && { opacity: 0.7 }]}>
+            {w ? <WatchPreview w={w} hotelsById={hotelsById} width={watchTile} /> : null}
+            <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '700', color: label, textAlign: 'center' }}>{t(x.name)}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  ) : null;
+
   const placePic = regionalPhotoForKey(preview?.regionKey);
   const isSaved = Boolean(recipe && saved.some((x) => x.id === recipe.id));
   /** Your widgets: at the top when nothing is open, so a made widget is easy to find and change again */
@@ -570,6 +612,7 @@ export default function WidgetMakerScreen() {
         contentContainerStyle={{ padding: 16, paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingBottom: insets.bottom + 40, gap: 18, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       >
         {!recipe ? savedList : null}
+        {!recipe ? watchCard : null}
         <View style={[styles.askCard, { backgroundColor: card }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Ionicons name="sparkles" size={18} color={accent} />
@@ -627,7 +670,10 @@ export default function WidgetMakerScreen() {
                 ))}
               </View>
               {lap.on && preview ? null : preview && size === 'watch' ? (
-                <WatchPreview w={preview} hotelsById={hotelsById} width={previewW} />
+                // on black, as on a watch: the light one was lost on the cream page
+                <View style={{ backgroundColor: '#000000', borderRadius: 40, padding: 14 }}>
+                  <WatchPreview w={preview} hotelsById={hotelsById} width={Math.min(previewW, 344) - 28} />
+                </View>
               ) : preview ? (
                 <WidgetPreview w={preview} size={size} hotelsById={hotelsById} width={previewW} />
               ) : (
@@ -647,7 +693,7 @@ export default function WidgetMakerScreen() {
                 })}
               </View>
               <Text style={[styles.small, { color: secondary }]}>{size === 'watch' ? t('Number 1 is the big one. The next two are the lines under it.') : t('Number 1 is the big one. Up to four, or none for just the photo.')}</Text>
-              {CARDS_READY && recipe.blocks.some(isHotelsBlock) ? (
+              {CARDS_READY && size !== 'watch' && recipe.blocks.some(isHotelsBlock) ? (
                 <>
                   <Text style={[styles.h3, { color: label }]}>{t('Hotel photos')}</Text>
                   <View style={styles.wrap}>
@@ -658,11 +704,12 @@ export default function WidgetMakerScreen() {
               ) : null}
               <Text style={[styles.h3, { color: label }]}>{t('Look')}</Text>
               <View style={styles.wrap}>
-                {(MAP_READY ? (['photo', 'map', 'colour', 'dark', 'light'] as const) : CARDS_READY ? (['photo', 'colour', 'dark', 'light'] as const) : (['photo', 'dark', 'light'] as const)).map((l) => (
-                  <Chip key={l} label={l === 'photo' ? t('Photo') : l === 'map' ? t('Map') : l === 'colour' ? t('Colour') : l === 'dark' ? t('Dark') : t('Light')} icon={l === 'photo' ? 'image-outline' : l === 'map' ? 'map-outline' : l === 'colour' ? 'color-palette-outline' : l === 'dark' ? 'moon-outline' : 'sunny-outline'} on={recipe.look === l} onPress={() => change({ look: l })} dark={isDark} />
+                {/* the watch has no map, no accent colours and no big hotel cards: only what works there is offered (Oliver, 31 Dec 2026) */}
+                {(size === 'watch' ? (['photo', 'colour', 'dark', 'light'] as const) : MAP_READY ? (['photo', 'map', 'colour', 'dark', 'light'] as const) : CARDS_READY ? (['photo', 'colour', 'dark', 'light'] as const) : (['photo', 'dark', 'light'] as const)).map((l) => (
+                  <Chip key={l} label={l === 'photo' ? t('Photo') : l === 'map' ? t('Map') : l === 'colour' ? t('Colour') : l === 'dark' ? t('Dark') : t('Light')} icon={l === 'photo' ? 'image-outline' : l === 'map' ? 'map-outline' : l === 'colour' ? 'color-palette-outline' : l === 'dark' ? 'moon-outline' : 'sunny-outline'} on={recipe.look === l || (size === 'watch' && l === 'photo' && recipe.look === 'map')} onPress={() => change({ look: l })} dark={isDark} />
                 ))}
               </View>
-              {recipe.look === 'photo' && (bgChoices.length > 1 || placePic) ? (
+              {(recipe.look === 'photo' || (size === 'watch' && recipe.look === 'map')) && (bgChoices.length > 1 || placePic) ? (
                 <>
                   <Text style={[styles.h3, { color: label }]}>{t('Background')}</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
@@ -699,11 +746,11 @@ export default function WidgetMakerScreen() {
                   </ScrollView>
                 </>
               ) : null}
-              <View style={{ flexDirection: 'row', gap: 12, paddingTop: 4 }}>
+              {size === 'watch' ? null : <View style={{ flexDirection: 'row', gap: 12, paddingTop: 4 }}>
                 {ACCENTS.map((a) => (
                   <Pressable hitSlop={4} key={a.id} onPress={() => change({ accent: a.id })} accessibilityRole="button" accessibilityLabel={a.id} style={[styles.swatch, { backgroundColor: a.colour, borderColor: recipe.accent === a.id ? label : 'transparent' }]} />
                 ))}
-              </View>
+              </View>}
               <Text style={[styles.h3, { color: label }]}>{t('Name')}</Text>
               <TextInput value={recipe.name} onChangeText={(name) => change({ name: name.slice(0, 30) })} style={[styles.nameInput, { color: label, backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]} />
             </View>

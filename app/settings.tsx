@@ -16,7 +16,7 @@ import { noWatchHeader } from '../components/WatchHeader';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { Ionicons } from '../lib/SystemIcon';
 import { ORANGE, SettingsGroup, SettingsItem, useSettingsPalette } from '../components/SettingsList';
-import { widgetMakerAvailable } from '../components/WidgetMakerScreen';
+import { widgetMakerAvailable, WATCH_READY } from '../components/WidgetMakerScreen';
 import { usePageInsets } from '../lib/layout';
 import { openFeedback, openSuggestHotel } from '../components/SupportModals';
 import { GUIDE_URL, openWhatsNew } from '../components/WelcomeTour';
@@ -233,7 +233,7 @@ export default function SettingsScreen() {
         {langRows}
         {tempRows}
         {curRows}
-        {widgetMakerAvailable() ? <SettingsItem ion="color-wand-outline" md="widgets" title={t('Make a widget')} sub={t('Say what you want on your Home Screen')} onPress={() => router.push('/widget-maker' as never)} chevron="right" /> : null}
+        {widgetMakerAvailable() ? <SettingsItem ion="color-wand-outline" md="widgets" title={t('Make a widget')} sub={t(WATCH_READY ? 'For your Home Screen and Apple Watch' : 'Say what you want on your Home Screen')} onPress={() => router.push('/widget-maker' as never)} chevron="right" /> : null}
       </SettingsGroup>
       <SettingsGroup title={t('Help')}>
         <SettingsItem ion="sparkles-outline" md="auto-awesome" title={t('Quick tour')} sub={t('The best of StayOdds in six short steps')} onPress={startWalk} chevron="right" />
@@ -330,7 +330,7 @@ export default function SettingsScreen() {
         : null,
     connect: { id: 'connect', words: `${t('Connect your AI')} ChatGPT Claude Gemini`, row: <LineRow icon="sparkles-outline" title={t('Connect your AI')} sub={t('ChatGPT, Claude, Gemini and more')} onPress={go('/connect-ai')} /> },
     phoneAi: line('phoneAi', 'hardware-chip-outline', IPAD ? t('AI on this iPad') : t('AI on this phone'), more('ai'), IOS ? t('Apple Intelligence: free and private') : t('Gemini Nano: free and private')),
-    widget: widgetMakerAvailable() ? line('widget', 'color-wand-outline', t('Make a widget'), go('/widget-maker'), t('Say what you want on your Home Screen')) : null,
+    widget: widgetMakerAvailable() ? line('widget', 'color-wand-outline', t('Make a widget'), go('/widget-maker'), t(WATCH_READY ? 'For your Home Screen and Apple Watch' : 'Say what you want on your Home Screen')) : null,
     oliver: line('oliver', 'map-outline', t('Plan it like Uncharted Itinerary'), go('/plan-like-oliver'), t('A route from hotels we stayed in and filmed')),
     game: line('game', 'game-controller-outline', t('Higher or Lower'), go('/higher-lower'), t('Guess which hotel scores higher')),
     all: line('all', 'grid-outline', t('Everything StayOdds can do'), go('/features'), t('Every feature, one tap away')),

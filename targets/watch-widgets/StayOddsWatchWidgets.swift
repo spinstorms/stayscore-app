@@ -280,6 +280,7 @@ struct FitLine: View {
       ForEach(Array(all.enumerated()), id: \.offset) { _, o in
         Text(o.text).font(.system(size: size * o.scale, weight: weight)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
       }
+      Text(all.last?.text ?? text).font(.system(size: size, weight: weight)).lineLimit(1).minimumScaleFactor(0.6)
     }
     .accessibilityElement(children: .ignore).accessibilityLabel(Text(text))
   }
@@ -299,8 +300,13 @@ struct FitChoice: View {
   let words: [String], size: CGFloat, weight: Font.Weight
   init(_ words: [String?], _ size: CGFloat, _ weight: Font.Weight) { self.words = choices(words); self.size = size; self.weight = weight }
   var body: some View {
+    // each wording whole, then a little smaller; the last one always stays inside the slot. A line with one long wording used to
+    // stretch the whole card past both edges of the face (Oliver's own watch, 31 Dec 2026)
     ViewThatFits(in: .horizontal) {
-      ForEach(words, id: \.self) { Text($0).font(.system(size: size, weight: weight)).lineLimit(1).fixedSize(horizontal: true, vertical: false) }
+      ForEach(Array([1, 0.86].flatMap { k in words.map { ($0, CGFloat(k)) } }.enumerated()), id: \.offset) { _, o in
+        Text(o.0).font(.system(size: size * o.1, weight: weight)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+      }
+      Text(words.last ?? "").font(.system(size: size, weight: weight)).lineLimit(1).minimumScaleFactor(0.6)
     }
   }
 }
@@ -1994,7 +2000,7 @@ struct MyFace {
     let compare = w.deepLink?.contains("compare") == true
     if compare || w.deepLink?.contains("hotel/") == true { link = "stayodds-watch://shortlist" }
     var must: [[String]] = [], extra: [[String]] = []
-    if let h = w.hero {
+    if let h = w.hero, w.rowsFirst != true || w.rows?.isEmpty != false {
       symbol = h.symbol ?? "sparkles"
       big = h.value; short = h.value
       let detail = h.detail.map { [$0] + $0.components(separatedBy: " · ").prefix(1) }
@@ -2039,11 +2045,12 @@ struct MyFace {
       } else {
         let pct = h.detail?.components(separatedBy: ",").first.flatMap { $0.hasSuffix("%") ? $0 : nil }
         short = pct ?? FitWords.within(h.value, 7); unit = ""; must = [[h.label]]; extra = [detail, [w.title]].compactMap { $0 }
+        if h.symbol == "sparkles" { short = "Add" }
         if h.symbol == "bag.fill" { short = h.value.components(separatedBy: CharacterSet.decimalDigits.inverted).filter { !$0.isEmpty }.prefix(2).joined(separator: "/") }
       }
     } else if let r = w.rows?.first {
       big = r.value.isEmpty ? r.title : r.value; short = big; isScore = r.value.hasSuffix("%"); unit = "score"; symbol = "star.fill"
-      must = [[r.title] + FitWords.shorter(r.title)]
+      must = [[r.title] + FitWords.shorter(r.title)] + (w.hero.map { [Self.line($0, s, now)] } ?? [])
       extra = (w.rows ?? []).dropFirst().prefix(1).map { r in (([r.title] + FitWords.shorter(r.title)).map { "\($0) \(r.value)" }) }
     } else {
       big = w.title; short = FitWords.shorter(w.title).last ?? w.title; symbol = "photo"

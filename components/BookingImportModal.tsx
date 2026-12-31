@@ -281,7 +281,7 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
   );
 
   return (
-    <Modal visible={visible} transparent reachesClock animationType="slide" statusBarTranslucent onRequestClose={onClose} onShow={onShown}>
+    <Modal visible={visible} reachesClock dims statusBarTranslucent onRequestClose={onClose} onShow={onShown}>
       <View style={s.backdrop}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
         <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, beside, keys ? { marginBottom: keys, maxHeight: winH - keys - 40, paddingBottom: 14 } : null]}>
@@ -400,7 +400,7 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '88%',
     borderTopLeftRadius: 26,

@@ -651,6 +651,8 @@ public struct WidgetCustom: Codable, Hashable, Identifiable {
   public var pins: [WidgetMapPin]? = nil
   /// 1.4.6: "cards" draws the hotels as big photo cards on every size; "list" (or unset) as rows
   public var rowStyle: String? = nil
+  /// 1.8.14: the hotels were picked as number 1, so on the watch the first hotel is the big one
+  public var rowsFirst: Bool? = nil
 
   public static let sample = WidgetCustom(
     id: "sample", name: "Koh Samui", title: "Koh Samui", subtitle: "Four Seasons Resort",

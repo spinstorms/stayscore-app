@@ -362,6 +362,8 @@ export interface WidgetCustom {
   look?: WidgetLook;
   /** 'cards': the hotels as big photo cards, on every size (1.4.6 widgets; older ones show the list on Large) */
   rowStyle?: 'cards' | 'list';
+  /** the hotels are block number 1: on the watch the first hotel is the big one (1.8.14) */
+  rowsFirst?: boolean;
   hero?: CustomTile;
   tiles: CustomTile[];
   rows?: CustomRow[];
@@ -575,9 +577,11 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
       if (r.subject.kind === 'trip') {
         const tripId = r.subject.tripId;
         const own = tripId ? d.trips.find((x) => x.id === tripId) : undefined;
-        const t = own ?? d.trips[0];
+        // the next trip is one with something still ahead: a trip that was only a flight, already landed, said "Nothing yet"
+        const ahead = (x: WidgetTripSnapshot) => (tripWindow(x).end ?? 0) > now || (d.legsByTrip[x.id] ?? []).some((l) => Math.max(l.departureEpochMs ?? 0, l.arrivalEpochMs ?? 0) > now);
+        const t = own ?? d.trips.find(ahead) ?? d.trips[0];
         if (!t) {
-          out.push({ ...base, title: r.name, subtitle: 'Add a trip in StayOdds', tiles: [{ label: 'Trip', value: 'No trip yet', symbol: 'suitcase' }], deepLink: 'stayodds://trips' });
+          out.push({ ...base, title: 'StayOdds', subtitle: 'Add a trip in StayOdds', hero: { label: 'Add one in StayOdds', value: 'No trip yet', symbol: 'suitcase' }, tiles: [], deepLink: 'stayodds://trips' });
           continue;
         }
         const first = t.stops[0];
@@ -787,10 +791,10 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
         base.logoKey = undefined;
       }
       // no blocks at all is just the photo and its name; blocks with nothing to show yet say so
-      if (!tiles.length && !rows?.length && r.blocks.length) tiles.push({ label: 'StayOdds', value: 'Nothing yet', symbol: 'sparkles', detail: 'Add dates, flights or a price watch' });
+      if (!tiles.length && !rows?.length && r.blocks.length) tiles.push({ label: 'StayOdds', value: 'Nothing yet', symbol: 'sparkles', detail: r.subject.kind === 'trip' ? 'Add dates or flights' : r.subject.kind === 'hotel' ? 'Watch its price' : r.subject.kind === 'shortlist' ? 'Save a hotel' : 'Pick two hotels' }); // short: it must fit a watch
       // the first tile is the big one; the rest sit beside or under it
       const [hero, ...rest] = tiles;
-      out.push({ ...base, hero: hero ?? undefined, tiles: rest, rows: rows?.length ? rows : undefined, pins, relevance });
+      out.push({ ...base, hero: hero ?? undefined, tiles: rest, rows: rows?.length ? rows : undefined, ...(rows?.length && r.blocks[0] && isHotelsBlock(r.blocks[0]) ? { rowsFirst: true } : {}), pins, relevance });
     } catch {
       // one broken recipe never stops the others
     }
@@ -821,7 +825,7 @@ export function watchFace(w: WidgetCustom, now = Date.now()): { big: string; sco
   let score = false;
   let lines: (string | undefined)[] = [];
   const rest = w.tiles.map(line);
-  if (h) {
+  if (h && !(w.rowsFirst && row)) {
     const d = days(h);
     const left = h.countdownMs ? h.countdownMs - now : 0;
     const parts = (h.detail ?? '').split(' · ');
@@ -843,7 +847,7 @@ export function watchFace(w: WidgetCustom, now = Date.now()): { big: string; sco
   } else if (row) {
     big = row.value || row.title;
     score = big.endsWith('%');
-    lines = [row.title, w.rows?.[1] ? `${w.rows[1].title} ${w.rows[1].value}` : undefined];
+    lines = [row.title, h ? line(h) : undefined, w.rows?.[1] ? `${w.rows[1].title} ${w.rows[1].value}` : undefined];
   }
   const ground = w.look === 'dark' ? 'dark' : w.look === 'light' ? 'cream' : w.look === 'colour' ? (score ? 'ours' : h && isWx(h) ? 'sun' : 'teal') : 'photo';
   return { big, score, lines: [...new Set(lines.filter((x): x is string => Boolean(x) && x !== big))].slice(0, 2), ground };

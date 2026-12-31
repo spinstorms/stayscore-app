@@ -1,7 +1,8 @@
 import { Ionicons } from '../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Modal } from './SheetModal';
 import { Switch } from './Switch';
 import { Text, TextInput } from '../lib/TText';
 import { useSafeAreaInsets } from '../lib/safeArea';
@@ -91,7 +92,7 @@ export function SyncShareModal({
   const deviceLink = space ? spaceLink(space, 'link') : '';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} dims onRequestClose={onClose} statusBarTranslucent>
       {/* the backdrop is a sibling, not a wrapper: a Pressable around the sheet took the touch and the list never
           scrolled to the QR code (Oliver 20 Dec, folded Duo) */}
       <View style={styles.backdrop}>
@@ -226,7 +227,7 @@ export function SyncShareModal({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, maxHeight: '90%' },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 22, fontWeight: '800' },

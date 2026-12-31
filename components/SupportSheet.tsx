@@ -46,7 +46,7 @@ export function SupportSheet({ visible, tips, onClose }: { visible: boolean; tip
         : t('A tip helps us keep it going. Everything stays free.');
 
   return (
-    <Modal visible={visible} transparent reachesClock animationType="slide" onShow={() => { setSaid(null); setBusy(null); }} onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+    <Modal visible={visible} reachesClock dims onShow={() => { setSaid(null); setBusy(null); }} onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <View style={st.back}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[st.sheet, { paddingHorizontal: 16 }, side, { backgroundColor: isDark ? dkTone('#1B1815') : '#F7F0E3', paddingBottom: Math.max(20, insets.bottom + 8), maxHeight: height - insets.top - 12 }]}>
@@ -81,7 +81,7 @@ export function SupportSheet({ visible, tips, onClose }: { visible: boolean; tip
 }
 
 const st = StyleSheet.create({
-  back: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
+  back: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
   sheet: { width: '100%', maxWidth: 560, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingTop: 16 },
   photo: { borderRadius: 24, overflow: 'hidden', justifyContent: 'flex-end', padding: 18 },
   shade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0) 35%, rgba(0,0,0,0.6) 100%)' } as never,

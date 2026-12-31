@@ -14,7 +14,7 @@ import { Choice, GAP, SimplePage, withSimple } from '../components/SimplePages';
 import { PushedHead, region } from '../components/SimplePagesMore';
 import { openTravelBoards } from '../components/TravelBoardsButton';
 import { queueTripsCommand } from '../components/TripsBuilderScreen';
-import { MAP_READY, widgetMakerAvailable } from '../components/WidgetMakerScreen';
+import { MAP_READY, widgetMakerAvailable, WATCH_READY } from '../components/WidgetMakerScreen';
 import { lightImpact } from '../lib/haptics';
 import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
 import { t } from '../lib/i18n';
@@ -143,7 +143,7 @@ function sections(isSplitScreen: boolean, toMap: () => void): { id: string; titl
       rows: [
         { ion: 'color-palette-outline', md: 'palette', title: t('App icon'), sub: t('Pick the StayOdds icon you like best'), go: push('/settings-more?p=icon') },
         { ion: 'color-fill-outline', md: 'format-color-fill', title: t('Our logos and colours'), sub: t('Gold, orange and what they mean'), go: push('/settings-more?p=colours') },
-        ...(widgetMakerAvailable() ? [{ ion: 'color-wand-outline', md: 'widgets', title: t('Make a widget'), sub: t('Say what you want on your Home Screen'), go: push('/widget-maker') }] : []),
+        ...(widgetMakerAvailable() ? [{ ion: 'color-wand-outline', md: 'widgets', title: t('Make a widget'), sub: t(WATCH_READY ? 'For your Home Screen and Apple Watch' : 'Say what you want on your Home Screen'), go: push('/widget-maker') }] : []),
         {
           ion: 'apps-outline',
           md: 'widgets',
