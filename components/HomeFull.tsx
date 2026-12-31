@@ -380,7 +380,8 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   const flying = useFlightOnTop(trips, hotels);
   const { isDark, colors } = useThemeColors();
   const two = w >= 600;
-  const gap = two ? Math.max(16, foldGap) : GAP;
+  // (folded like a laptop the fold runs across, not down between the columns)
+  const gap = two ? Math.max(16, lap ? 0 : foldGap) : GAP;
   const half = two ? Math.floor((w - gap) / 2) : w;
   const list = useTripList(hotels, trips);
   const flights = useTripFlights(trips);
@@ -460,7 +461,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
     <View style={{ flexDirection: 'row', flexGrow: two ? 1 : 0 }}><TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={openTrip} height={two ? 280 : 230} stretch={two} /></View>
   ) : <NextFlightCard hotels={hotels} trips={trips} onOpen={openTrip} />;
   // without a flight the photo above is the hotel already
-  const checkIn = trip && next ? <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={openTrip} fill={two} marginBottom={0} /> : null;
+  const checkIn = trip && next && trip.hotelIds.length ? <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={openTrip} fill={two} marginBottom={0} /> : null;
   const group = lines.length ? <Group>{lines}</Group> : null;
   const top = (
     <>
@@ -475,6 +476,9 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   ) : Platform.OS === 'android' ? (
     <FeatureTip id="home_widgets" icon="apps-outline" pointer="none" title="Scores on your home screen" body="Long-press your home screen, tap Widgets and pick StayOdds, e.g. Best odds near you. More in Guide." />
   ) : null;
+  // folded like a laptop, the flight has gone to the top half and left its column empty (Oliver's Pixel, 30 Dec 2026: "lots
+  // of wasted space"): the score of the day takes that column, the weather the one beside it
+  const moved = Boolean(lap && flying && two && !flight && !checkIn && trip);
   if (!two) {
     return (
       <View>
@@ -500,16 +504,18 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
           <View style={{ width: half, gap }}>
             {flight}
             {checkIn}
+            {moved ? <View style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></View> : null}
             {trip ? null : <StartTrip hotels={hotels} avoid={sotd?.h.id} stretch />}
           </View>
           <View style={{ width: half, gap }}>
             {/* takes the height the cards beside it leave, so both sides end level */}
-            {lap && !flying ? null : <View style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></View>}
+            {(lap && !flying) || moved ? null : <View style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></View>}
+            {moved ? <WeatherTile height={176} /> : null}
             {group}
             <InsightBox page="home" />
           </View>
         </View>
-        <WeatherTile height={stripH(w)} />
+        {moved ? null : <WeatherTile height={stripH(w)} />}
         {trip && list.length ? <HomeTripMap w={w} hotels={hotels} trips={trips} list={list} idx={at} onPick={setSel} onOpenTrip={openTrip} onOpenHotel={onOpen} /> : null}
         {/* the same two columns as above: the prices over the packing, both as tall as Ask StayOdds beside them */}
         <View style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>

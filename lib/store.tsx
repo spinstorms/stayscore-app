@@ -140,6 +140,9 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, []);
 
+  // no hotel list could be fetched (opened without internet): tried again every minute and on coming back to the app, so
+  // the full list comes in without a restart
+  const missed = useRef(false);
   const hydrate = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     try {
@@ -152,13 +155,25 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       setShorts(data.shorts);
       setDeals(data.deals);
       setError(null);
+      missed.current = false;
     } catch (err) {
+      missed.current = true;
       setError(err instanceof Error ? err.message : 'Unable to load StayOdds right now.');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
+  useEffect(() => {
+    const again = () => {
+      if (!missed.current || AppState.currentState !== 'active') return;
+      missed.current = false; // one try at a time
+      void hydrate(false);
+    };
+    const id = setInterval(again, 60_000);
+    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') again(); });
+    return () => { clearInterval(id); sub.remove(); };
+  }, [hydrate]);
 
   useEffect(() => {
     AsyncStorage.getItem(SHORTLIST_STORAGE_KEY)

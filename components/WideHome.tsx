@@ -553,10 +553,16 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   // no photo of that plane: the place you fly to, from inside the app. Asked for online, Mexico, the US, the UK and nine
   // more had none there, and the card was a big black box (Oliver's Duo, 29 Dec 2026: LHR to MEX); never black: the globe
   const wide = plane ? { uri: plane } : land && !failed.includes(land) ? countryPhoto(land) : GLOBE;
+  // under it until it has come (or without internet, in the air): the place you fly to, from inside the app, never black
+  const under = (land ? countryPhoto(land) : null) ?? GLOBE;
   // a wide card (open phone, tablet) was half empty: the route on a map stands beside the times, and the flight's own
   // facts fill the rest (Oliver, 28 Dec 2026: "not very efficient use of space")
   const { width: winW } = useWindowDimensions();
   const [cardW, setCardW] = useState(0);
+  // the top half of a phone folded like a laptop is wide and low: the plane stands on the left over the full height and the
+  // flight beside it. Stacked, the photo had no room and the box was mostly black (Oliver's Pixel, 30 Dec 2026)
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const side = fill && box.w >= 560 && box.h < box.w * 0.75;
   const beside = !fill && cardW >= 520 && canMapFlight(leg.fromCode, leg.toCode);
   // the card in a column of an open phone or a tablet: the plane stands over it there too, never only black (29 Dec 2026)
   const strip = !fill && !compact && !beside && cardW > 0 && winW >= 600;
@@ -598,13 +604,19 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       accessibilityRole="button"
       accessibilityLabel={`${tripNameFor(trip.name, leg, t('to'))}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${dest ? `${dest.name}${computeStayOdds(dest).greatStayOdds != null ? `, ${computeStayOdds(dest).greatStayOdds}% StayOdds` : ''}` : ''}`}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, overflow: 'hidden', flex: fill ? 1 : undefined }}
+      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, overflow: 'hidden', flex: fill ? 1 : undefined, ...(side ? { paddingLeft: Math.round(box.w * 0.54) + 18, justifyContent: 'space-evenly' as const } : null) }}
     >
-      {fill ? (
+      {fill ? <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setBox((b) => (Math.abs(b.w - w) < 1 && Math.abs(b.h - h) < 1 ? b : { w, h })); }} /> : null}
+      {side ? (
+        <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: Math.round(box.w * 0.54) }}>
+          <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
+          <View style={{ position: 'absolute', left: 14, bottom: 12 }}><AirlineBadge carrier={leg.carrier} height={32} /></View>
+        </View>
+      ) : fill ? (
         <View style={{ flex: 1, minHeight: 0, marginHorizontal: -16, marginTop: -14, marginBottom: spare < 90 ? -12 : 0 }} onLayout={(e) => setSpare(e.nativeEvent.layout.height)}>
           {spare >= 90 ? (
             <>
-              <ExpoImage source={wide} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
+              <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
               <View style={{ position: 'absolute', left: 14, bottom: 10 }}><AirlineBadge carrier={leg.carrier} height={28} /></View>
             </>
           ) : null}
@@ -612,7 +624,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       ) : null}
       {strip ? (
         <View style={{ height: 132, marginHorizontal: -16, marginTop: -14 }}>
-          <ExpoImage source={wide} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
+          <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
           <View style={{ position: 'absolute', left: 14, bottom: 10 }}><AirlineBadge carrier={leg.carrier} height={28} /></View>
         </View>
       ) : null}

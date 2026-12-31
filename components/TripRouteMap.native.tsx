@@ -29,12 +29,14 @@ import { useFocusEffect } from 'expo-router';
 import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { countryName, flagEmoji, isoForCountry } from '../lib/regionFlags';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
-import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
+import { applyLiveTimes, cachedLiveFlight, useLiveFlight, legEnds } from '../lib/flightStatus';
+import { in180 } from '../lib/dateLimits';
+import { lngSpan } from '../lib/lngSpan';
 import type { TransportLeg } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
 import FlightPassCard from './FlightPassCard';
 import { FlipClock } from './FlipClock';
-import { alongRoute, smoothFlightPath } from '../lib/flightPath';
+import { alongRoute, distKm, smoothFlightPath } from '../lib/flightPath';
 import { dkTone } from '../lib/appearance';
 
 const IOS = process.env.EXPO_OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
@@ -144,6 +146,17 @@ export interface TripJourney {
 function routePoint(a: TripJourneyPoint, b: TripJourneyPoint, f: number): { latitude: number; longitude: number } {
   const p = alongRoute(smoothFlightPath(a, b), f);
   return { latitude: p.lat, longitude: p.lng };
+}
+
+/** how much of a drawn route lies before its point k, 0 to 1 (the same measure as alongRoute) */
+function gone(pts: { lat: number; lng: number }[], k: number): number {
+  let at = 0, all = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = distKm(pts[i - 1], pts[i]);
+    all += d;
+    if (i <= k) at += d;
+  }
+  return all ? at / all : 0;
 }
 
 /** the times strip's last height on screen, kept for its place while a trip's flights load */
@@ -281,7 +294,7 @@ export function TripRouteMap({
   const pickFromId = (raw: unknown): boolean => {
     if (typeof raw !== 'string') return false;
     const m = raw.match(/^(?:flight|plane|journey):(.+)$/);
-    let id = m ? m[1] : null;
+    let id = m ? m[1].replace(/~[af].*$/, '') : null;
     if (!id && raw.startsWith('airport:')) {
       const code = raw.slice(8);
       id = journeys.find((j) => j.kind === 'flight' && j.leg && (j.from.code === code || j.to.code === code))?.id || null;
@@ -362,6 +375,38 @@ export function TripRouteMap({
     return airportPins.filter((p) => p.code && flightCodes.has(p.code) && groundCodes.has(p.code));
   }, [airportPins, journeys]);
 
+  // how far each flight has got, by the live times once they are known: by the timetable alone a late flight counted as
+  // landed while it was still in the air, and its plane went missing (BA 277, Oliver's Pixel fold, 30 Dec 2026). Read from
+  // what the phone already holds, so the map never asks for anything itself
+  const [warm, setWarm] = useState(0);
+  useEffect(() => {
+    const a = setTimeout(() => setWarm(1), 1500), b = setTimeout(() => setWarm(2), 6000);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
+  const air = useMemo(() => {
+    void warm;
+    const out = new Map<string, { at?: number; color: string }>();
+    for (const j of journeys) {
+      if (j.kind !== 'flight') continue;
+      const leg = j.leg;
+      const live = leg && !j.estimated ? cachedLiveFlight(leg.carrier, leg.date, legEnds(leg)) : null;
+      if (!leg || !live) { out.set(j.id, { at: j.progress, color: flightStatusColor(null) }); continue; }
+      const lt = applyLiveTimes(legTimes(leg, 'UTC'), live);
+      const dep = lt.depart?.getTime(), arr = lt.arrive?.getTime(), now = Date.now();
+const up = live.flightStatus !== 'landed' && !lt.cancelled && dep != null && arr != null && now > dep;
+      // (past its landing time with nobody saying it is down: it waits just short of the airport, as the card says "in the air")
+      const at = up && now < arr ? (now - dep) / (arr - dep) : up && live.flightStatus === 'active' && now < arr + 2 * 3600000 ? 0.985 : dep == null || arr == null ? j.progress : undefined;
+      // the same colour as the trip's own flight card beside the map
+      out.set(j.id, { at, color: flightStatusColor(lt.delayMin, lt.cancelled) });
+    }
+    return out;
+  }, [journeys, warm]);
+
+  // the flight in the air now, if there is one
+  const flyingNow = journeys.find((j) => j.kind === 'flight' && air.get(j.id)?.at != null);
+  // a trip that is only a flight has no hotels to show, so its airports are named, as on the Flights page
+  const tagPins = routeOnly && geoStops.length ? junctionPins : airportPins;
+
   const bounds = useMemo(() => {
     // Home map with hotel cards: a trip spread across countries (e.g. Bangkok → Bali → Maldives) would zoom out to the
     // whole globe, so it shows the first hotel up close with its card instead
@@ -376,8 +421,7 @@ export function TripRouteMap({
     const lngs = allPts.map((h) => h.lng);
     const minLat = Math.min(...lats);
     const maxLat = Math.max(...lats);
-    const minLng = Math.min(...lngs);
-    const maxLng = Math.max(...lngs);
+    const { min: minLng, max: maxLng } = lngSpan(lngs);
     const padFactor = fullBleed ? 0.45 : hotelCards ? 0.5 : 0.28;
     const padLat = Math.max(hotelCards ? 0.12 : 0.35, (maxLat - minLat) * padFactor);
     const padLng = Math.max(hotelCards ? 0.12 : 0.35, (maxLng - minLng) * padFactor);
@@ -402,7 +446,7 @@ export function TripRouteMap({
   };
   /** the longitude span across the map the last trip fit asked for (the plates' grouping uses it until the camera reports) */
   const fitSpanRef = useRef<number | null>(null);
-  const camera = useMemo(() => onGlobe(rawCamera()), [geoStops, geoSearchPins, focusHotel, here?.lat, here?.lng, hereHotel?.id, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x, legalInset, leadingInset, routeOnly]);
+  const camera = useMemo(() => onGlobe(sameWorld(planeInView(rawCamera()))), [geoStops, flyingNow?.id, geoSearchPins, focusHotel, here?.lat, here?.lng, hereHotel?.id, bounds, journeys.length, hotelCards, logoPins, coverRight, coverTop, coverBottom, mapSize.w, mapSize.h, fitView, globeSpan, zoomFix, mkSafe, coverPanel?.w, coverPanel?.h, plateReach, btnBoxes.fly?.y, btnBoxes.fly?.x, legalInset, leadingInset, routeOnly]);
   /** stops sitting almost on top of each other (e.g. several Bali hotels on a region-wide map) share one pin,
    *  so their labels don't overlap: "2–4 · 93%" instead of three stacked pins */
   // the zoom the map is really showing, in half steps (so a pan doesn't regroup the pins): two stops 1° apart are far
@@ -470,6 +514,27 @@ export function TripRouteMap({
     return pins;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geoStops, shownZoom, shownDeltaStep, mapSize.w, platesOn, compactPlates, safe.left, safe.right, leadingInset]);
+
+  /** a middle worked out across the date line can lie past 180: Apple throws such a camera away */
+  function sameWorld(cam: ReturnType<typeof cameraFor>): ReturnType<typeof cameraFor> {
+    return { ...cam, coordinates: { ...cam.coordinates, longitude: ((((cam.coordinates.longitude + 180) % 360) + 360) % 360) - 180 } };
+  }
+
+  /** Google's flat map can't go out far enough for a long flight on half an open phone, and both ends ran off it: the plane
+   *  (or where the flight is going) stays well inside, and the rest of the line runs off, as on the Flights page */
+  function planeInView(cam: ReturnType<typeof cameraFor>): ReturnType<typeof cameraFor> {
+    if (IOS || focusHotel || (geoStops.length && !flyingNow) || geoSearchPins.length || mapSize.w < 10) return cam;
+    const j = flyingNow ?? journeys.find((x) => x.kind === 'flight');
+    if (!j) return cam;
+    const degPerPt = 360 / (256 * 2 ** Math.max(cam.zoom, Math.log2((Math.max(mapSize.w, mapSize.h) * PixelRatio.get()) / 256)));
+    const at = routePoint(j.from, j.to, air.get(j.id)?.at ?? 1);
+    // (a trip with hotels is framed on what is left of the flight, the rest on the whole of it)
+    const wide = (geoStops.length ? [{ lat: at.latitude, lng: at.longitude }, j.to] : smoothFlightPath(j.from, j.to)).map((p) => ((p.lng - j.from.lng + 540) % 360) - 180);
+    if ((Math.max(...wide) - Math.min(...wide)) / degPerPt < mapSize.w * 0.85) return cam;
+    const x = mapSize.w / 2 + (((at.longitude - cam.coordinates.longitude + 540) % 360) - 180) / degPerPt;
+    const keep = Math.max(mapSize.w * 0.3, Math.min(mapSize.w * 0.7, x));
+    return { ...cam, coordinates: { ...cam.coordinates, longitude: ((cam.coordinates.longitude + (x - keep) * degPerPt + 540) % 360) - 180 } };
+  }
 
   function rawCamera() {
     askedSpanRef.current = null;
@@ -548,7 +613,9 @@ export function TripRouteMap({
     // plates off the right edge (QA 12 Dec, iPhone 17); the flights' lines still run off towards their airports.
     // out and about near tonight's hotel: frame where you are and the hotel, close enough to see the streets round you
     const nearPts = here && hereHotel && Number.isFinite(hereHotel.lat as number) && Number.isFinite(hereHotel.lng as number) ? [{ lat: here.lat, lng: here.lng }, { lat: hereHotel.lat as number, lng: hereHotel.lng as number }] : null;
-    const stopPts = nearPts ?? geoStops.filter((h) => Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number));
+    // (on the way there, the plane and where it is going: the hotels' own streets showed no plane at all, 30 Dec 2026)
+    const plane = flyingNow ? routePoint(flyingNow.from, flyingNow.to, air.get(flyingNow.id)?.at ?? 0) : null;
+    const stopPts = nearPts ?? (plane && flyingNow && geoStops.length && routeOnly ? [{ lat: plane.latitude, lng: plane.longitude }, { lat: flyingNow.to.lat, lng: flyingNow.to.lng }] : null) ?? geoStops.filter((h) => Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number));
     // (routeOnly: the same fit for the numbered pins, which are small; a side panel counts as cover too)
     if ((logoPins || routeOnly) && !hotelCards && (fullBleed || fillParent) && !geoSearchPins.length && stopPts.length >= 1 && (coverTop > 0 || coverBottom > 0 || (routeOnly && !!coverPanel)) && mapSize.w > coverRight + 200 && mapSize.h > coverTop + coverBottom + 60) {
       const lats = stopPts.map((h) => h.lat as number);
@@ -714,7 +781,7 @@ export function TripRouteMap({
 
   const initialCameraRef = useRef(camera);
 
-  const stopKey = `${geoStops.map((h) => h.id).join(',')}|${geoSearchPins.map((h) => h.id).join(',')}|${focusHotel?.id || ''}|${journeys.map((j) => j.id).join(',')}`;
+  const stopKey = `${geoStops.map((h) => h.id).join(',')}|${geoSearchPins.map((h) => h.id).join(',')}|${focusHotel?.id || ''}|${journeys.map((j) => j.id).join(',')}|${flyingNow?.id || ''}`;
 
   const [tourIdx, setTourIdx] = useState<number | null>(null);
   const tourTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1068,31 +1135,57 @@ export function TripRouteMap({
   // flights (curved, great-circle), ground transfers from the airport in a thin light line
   const journeyLines = useMemo(
     () =>
-      journeys.map((j) => ({
-        id: `journey:${j.id}`,
+      journeys.flatMap((j) => {
         // flights follow a rough usual route around closed airspace; ground transfers stay straight
-        coordinates: (j.kind === 'flight' ? smoothFlightPath(j.from, j.to) : [j.from, j.to]).map((p) => ({ latitude: p.lat, longitude: p.lng })),
-        // flights in the one flight colour (lib/flightStatus.ts): green on time, amber / red when late
-        color: j.kind === 'flight' ? flightStatusColor(null) + (j.estimated ? '73' : '') : '#E8501A',
+        const pts = j.kind === 'flight' ? smoothFlightPath(j.from, j.to) : [j.from, j.to];
+        const put = (list: { lat: number; lng: number }[]) => list.map((p) => ({ latitude: p.lat, longitude: IOS ? in180(p.lng) : p.lng }));
+        const flight = j.kind === 'flight';
+        // the likely flight home runs along the very same line: left out while you fly there, it muddied its colours
+        if (j.estimated && journeys.some((o) => air.get(o.id)?.at != null && o.from.code === j.to.code && o.to.code === j.from.code)) return [];
+        const at = flight ? air.get(j.id)?.at : undefined;
         // the airport to hotel transfer stands out too, and can be tapped for bus or car directions
-        width: j.kind === 'flight' ? (j.estimated ? 2 : 3) : 3,
-        flight: j.kind === 'flight',
-      })),
-    [journeys]
+        const width = flight ? (j.estimated ? 2 : 3) : 3;
+        const color = flight ? (air.get(j.id)?.color ?? flightStatusColor(null)) + (j.estimated ? '73' : '') : '#E8501A';
+        if (at == null) return [{ id: `journey:${j.id}`, coordinates: put(pts), color, width, flight }];
+        // in the air: flown in the colour of on time or late, the rest white, cut at the plane itself (as on Flights). The
+        // map keeps an old line under the same name, so a stretch that grew gets a new one
+        const step = Math.round(at * 500);
+        const here = alongRoute(pts, at);
+        let cut = 1, best = Infinity;
+        for (let q = 1; q < pts.length; q++) {
+          const f = Math.abs(gone(pts, q) - at);
+          if (f < best) { best = f; cut = q; }
+        }
+        if (gone(pts, cut) > at) cut -= 1;
+        return [
+          { id: `journey:${j.id}~a${step}`, coordinates: put([here, ...pts.slice(cut + 1)]), color: '#FFFFFF', width, flight },
+          { id: `journey:${j.id}~f${step}${color}`, coordinates: put([...pts.slice(0, cut + 1), here]), color, width, flight },
+        ].filter((l) => l.coordinates.length > 1);
+      }),
+    [journeys, air]
   );
 
-  // flights in the air right now: a plane along the line, with how far it has got
+  // flights in the air right now: a plane along the line, turned the way it flies
   const livePlanes = useMemo(
     () =>
       journeys
-        .filter((j) => j.kind === 'flight' && typeof j.progress === 'number')
-        .map((j) => ({
-          id: `plane:${j.id}`,
-          coordinates: routePoint(j.from, j.to, j.progress as number),
-          label: `✈ ${j.from.code || ''}→${j.to.code || ''} ${Math.round((j.progress as number) * 100)}%`,
-        })),
-    [journeys]
+        .filter((j) => j.kind === 'flight' && air.get(j.id)?.at != null)
+        .map((j) => {
+          const at = air.get(j.id)?.at as number;
+          const a = routePoint(j.from, j.to, Math.max(0, at - 0.01)), b = routePoint(j.from, j.to, Math.min(1, at + 0.01));
+          const my = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
+          const dx = (((b.longitude - a.longitude + 540) % 360) - 180) * (Math.PI / 180);
+          return {
+            id: `plane:${j.id}`,
+            coordinates: routePoint(j.from, j.to, at),
+            label: `✈ ${j.from.code || ''}→${j.to.code || ''} ${Math.round(at * 100)}%`,
+            turn: (((Math.round((Math.atan2(dx, my(b.latitude) - my(a.latitude)) * 180) / Math.PI / 5) * 5) % 360) + 360) % 360,
+          };
+        }),
+    [journeys, air]
   );
+  const jetItems = useMemo<LogoPinItem[]>(() => livePlanes.map((p) => ({ id: p.id, name: '', jet: { turn: p.turn } })), [livePlanes]);
+  const { icons: jetIcons, factory: jetFactory } = useLogoPinIcons(jetItems);
 
   // flights still to come (or in the air), soonest first, for the "Upcoming flights" box on the full-screen trip map
   const [flightsOpen, setFlightsOpen] = useState(false);
@@ -1168,7 +1261,7 @@ export function TripRouteMap({
   const flightLabels = useMemo(
     () =>
       journeys
-        .filter((j) => j.kind === 'flight' && j.leg && !j.estimated && typeof j.progress !== 'number')
+        .filter((j) => j.kind === 'flight' && j.leg && !j.estimated && air.get(j.id)?.at == null)
         .map((j) => ({
           id: `flight:${j.id}`,
           coordinates: routePoint(j.from, j.to, 0.5),
@@ -1176,7 +1269,7 @@ export function TripRouteMap({
           to: j.to,
           label: `✈ ${j.leg?.carrier || `${j.from.code || ''}→${j.to.code || ''}`}`,
         })),
-    [journeys]
+    [journeys, air]
   );
 
   const sc = {
@@ -1416,7 +1509,6 @@ export function TripRouteMap({
       ...stopPins.map(({ h, nums, odds }) => ({ id: `stop:${h.id}`, name: '', pill: { text: String(stopPillText(nums, odds, h.name)), bg: '#E8501A' } })),
       ...airportPins.map((p) => ({ id: `airport:${p.code}`, name: '', pill: { text: String(glance ? p.code : `✈ ${p.code}`), bg: '#0B3B5C' } })),
       ...geoPlanPins.map((p) => ({ id: `plan:${p.id}`, name: '', pill: { text: p.label ?? String(p.num), bg: '#E8501A' } })),
-      ...livePlanes.filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
       ...(glance ? [] : flightLabels).filter((p) => p.label).map((p) => ({ id: `pill:${p.id}`, name: '', pill: { text: String(p.label), bg: '#0284C7' } })),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1545,12 +1637,17 @@ export function TripRouteMap({
     };
     // airport pills stand on their airport, so one that would run off the edge is left out rather than cut in half
     const onScreen = (bx: Box | null) => !!bx && bx.l >= 4 && bx.r <= mapSize.w - 4 && bx.t >= 2 && bx.b <= mapSize.h - 2;
-    for (const a of airportPins) {
+    // the plane always shows, and the tags make room for it. Tags that this map never draws took room all the same, and hid
+    // the plane near its airport (Oliver's Pixel fold, 30 Dec 2026: "Android no plane on the line")
+    for (const pl of livePlanes) {
+      const p = project(pl.coordinates.latitude, pl.coordinates.longitude);
+      if (p) placed.push({ l: p.x - 18, r: p.x + 18, t: p.y - 18, b: p.y + 18 });
+    }
+    for (const a of tagPins) {
       const bx = pill(a.lat, a.lng, glance ? a.code || '' : `✈ ${a.code}`);
-      if (!glance && bx && !onScreen(bx)) out.add(`airport:${a.code}`);
+      if (!glance && bx && !onScreen(bx) && !(routeOnly && !geoStops.length)) out.add(`airport:${a.code}`);
       else tryPlace(`airport:${a.code}`, bx);
     }
-    for (const pl of livePlanes) tryPlace(pl.id, pill(pl.coordinates.latitude, pl.coordinates.longitude, pl.label));
     // flight labels: fully on screen with a clear gap round the others (QA 12 Dec, iPhone 17: EK 653 ran off the left
     // edge and butted against TG917). Try the route's middle first, then slide along the route towards the screen;
     // hidden only when nowhere on the line has room.
@@ -1615,7 +1712,7 @@ export function TripRouteMap({
     >
       {/* map-pin plates are drawn here, behind the map (on screen so the capture always works), then captured */}
       {logoFactory}
-      {pillFactory}
+      {pillFactory}{jetFactory}
       {flagFactory}
       {IOS ? (
         <AppleMaps.View
@@ -1659,7 +1756,7 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
-            ...(routeOnly ? junctionPins : airportPins).filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
+            ...tagPins.filter((p) => !hiddenIds.has(`airport:${p.code}`)).map((p) => ({
               id: `airport:${p.code}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               text: glance ? p.code : `✈ ${p.code}`,
@@ -1667,13 +1764,11 @@ export function TripRouteMap({
               textColor: '#FFFFFF',
               anchor: { x: 0.5, y: 0.5 },
             })),
-            ...livePlanes.filter((p) => !hiddenIds.has(p.id)).map((p) => ({
+            ...livePlanes.filter((p) => jetIcons[p.id]).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
-              // the route-only map keeps the plane in the air, without its label (the card's Next up has the numbers)
-              text: routeOnly ? '✈' : p.label,
-              backgroundColor: '#0284C7',
-              textColor: '#FFFFFF',
+              text: '',
+              icon: jetIcons[p.id].ref,
               anchor: { x: 0.5, y: 0.5 },
             })),
             ...(glance || routeOnly ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id)).map((p) => ({
@@ -1786,7 +1881,7 @@ export function TripRouteMap({
                   zIndex: 20 + i,
                 };
               }),
-            ...(routeOnly ? junctionPins : airportPins).filter((p) => !hiddenIds.has(`airport:${p.code}`) && pillIcons[`airport:${p.code}`]).map((p) => ({
+            ...tagPins.filter((p) => !hiddenIds.has(`airport:${p.code}`) && pillIcons[`airport:${p.code}`]).map((p) => ({
               id: `airport:${p.code}`,
               coordinates: { latitude: p.lat, longitude: p.lng },
               title: `✈ ${p.code}`,
@@ -1802,12 +1897,12 @@ export function TripRouteMap({
               anchor: { x: 0.5, y: 0.5 },
               zIndex: 15,
             })),
-            ...livePlanes.filter((p) => !hiddenIds.has(p.id) && pillIcons[`pill:${p.id}`]).map((p) => ({
+            ...livePlanes.filter((p) => jetIcons[p.id]).map((p) => ({
               id: p.id,
               coordinates: p.coordinates,
               title: p.label,
-              icon: pillIcons[`pill:${p.id}`].ref,
-              anchor: { x: 0.5, y: 0.5 },
+              icon: jetIcons[p.id].ref,
+              anchor: jetIcons[p.id].anchor,
               zIndex: 30,
             })),
             ...(glance || routeOnly ? [] : flightLabels).filter((p) => !hiddenIds.has(p.id) && pillIcons[`pill:${p.id}`]).map((p) => ({
