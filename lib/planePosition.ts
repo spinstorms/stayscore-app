@@ -6,7 +6,7 @@ import { alongGC } from './flightPath';
 import { onSale } from './flightPlus';
 import { askOpenSky } from './openSky';
 import { isSaving } from './dataSaving';
-import { askLive, liveOn, liveWait, looksLow, thisFlightOnly } from './planeLive';
+import { askLive, heardSince, liveOn, liveWait, looksLow, thisFlightOnly } from './planeLive';
 import { kmBetween, movedOn, type PlaneSeen } from './planeMath';
 
 /**
@@ -39,8 +39,10 @@ const withMore = (newer: PlaneSeen, older: PlaneSeen | null | undefined): PlaneS
   older && Math.abs(newer.at - older.at) < 15 * 60_000 ? { ...older, ...(Object.fromEntries(Object.entries(newer).filter(([, v]) => v != null)) as unknown as PlaneSeen) } : newer;
 /** what our server just said, with a newer look the phone already had. The way flown is always the server's: the Lock Screen card's
  *  own copy is a rough one, and hid the real line (30 Dec 2026) */
-const joined = (now: PlaneSeen | null | undefined, said: PlaneSeen): PlaneSeen =>
-  now && now.at > said.at ? { ...withMore(now, said), trail: said.trail?.length ? said.trail : now.trail, profile: said.profile?.length ? said.profile : now.profile } : said;
+const joined = (now: PlaneSeen | null | undefined, said: PlaneSeen): PlaneSeen => {
+  const profile = heardSince(said.profile, now?.profile);
+  return now && now.at > said.at ? { ...withMore(now, said), trail: said.trail?.length ? said.trail : now.trail, profile } : { ...said, profile };
+};
 export type CardPlane = PlaneSeen & { flight?: string; over?: string; iso?: string; left?: number };
 export function cardPlane(): CardPlane | null {
   try {

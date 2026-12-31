@@ -55,6 +55,14 @@ export function liveOn(had: PlaneSeen, p: PlaneSeen): PlaneSeen | null {
   return { ...p, type: had.type, reg: had.reg ?? p.reg, name: had.name, built: had.built, trail, profile, source: had.source?.includes('adsb.lol') ? had.source : p.source };
 }
 
+/** the heights our server sends, then what this phone heard after them. The server reads the way flown every 15 minutes at most, and
+ *  each of its answers wiped the phone's own newer minutes: a hole before the plane on the chart (Oliver, QF2, 31 Dec 2026) */
+export function heardSince(server: PlaneSeen['profile'], mine: PlaneSeen['profile']): PlaneSeen['profile'] {
+  if (!server?.length || !mine?.length) return server?.length ? server : mine;
+  const end = server[server.length - 1][0];
+  return [...server, ...mine.filter((r) => r[0] >= end + 1)];
+}
+
 /** only this flight's own way: the server starts at take-off, but where nobody hears planes on the ground (Delhi) it took in the
  *  same plane's flight out as well, London to Delhi under Delhi to London (30 Dec 2026) */
 export function thisFlightOnly(p: PlaneSeen, from: { lat: number; lng: number }): PlaneSeen {

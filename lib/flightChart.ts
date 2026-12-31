@@ -29,6 +29,18 @@ export function chartColumns(profile: Heard[], width: number, slice = 2): Column
   return out;
 }
 
+/** dots across the parts nobody heard, from the last moment heard to the next. The line itself stays only what was heard */
+export function gapDots(cols: Column[], level: (h: Heard) => number, step = 9): { x: number; b: number }[] {
+  const out: { x: number; b: number }[] = [];
+  cols.forEach((c, k) => {
+    const a = cols[k - 1];
+    if (!a || c.x - a.x <= c.w + 0.5) return;
+    const from = a.x + a.w, wide = c.x - from, n = Math.max(1, Math.round(wide / step) - 1);
+    for (let i = 1; i <= n; i++) out.push({ x: from + (wide * i) / (n + 1), b: level(a.heard) + ((level(c.heard) - level(a.heard)) * i) / (n + 1) });
+  });
+  return out;
+}
+
 /** the slice nearest to a finger */
 export function nearestColumn(cols: Column[], at: number): Column | null {
   let best: Column | null = null;

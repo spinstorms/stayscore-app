@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { Animated, Easing, PixelRatio, Pressable, View } from 'react-native';
 import { Ionicons, RoutePlane } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
-import { chartColumns, ltrClock, nearestColumn, type Heard } from '../../lib/flightChart';
+import { chartColumns, gapDots, ltrClock, nearestColumn, type Heard } from '../../lib/flightChart';
 import { selectionTick } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { SUBJECT } from '../../lib/palette';
@@ -60,7 +60,7 @@ function climbing(pos: PlaneNow): string | null {
 }
 
 /** the height or speed all the way, on one line of time from take-off to landing. Slide along it to look back at any moment.
- *  Where nobody heard the plane there is a gap, never a made-up line; the dots are the way still to go */
+ *  Where nobody heard the plane there are only dots, never a made-up line; so are the dots of the way still to go */
 function SkyBlock({ pos, p, lands, width, kind, setKind }: { pos: PlaneNow; p: LivePal; lands: number; width: number; kind: 1 | 2; setKind: (k: 1 | 2) => void }) {
   const [at, setAt] = useState<number | null>(null);
   const high = useRolls(pos.altM ?? 0, pos.at), fast = useRolls(pos.kmh ?? 0, pos.at);
@@ -84,6 +84,8 @@ function SkyBlock({ pos, p, lands, width, kind, setKind }: { pos: PlaneNow; p: L
     const x = nowX + 18 + i * 9, still = W - x;
     return { x, b: Math.max(1, still > down ? planeY : (planeY * still) / Math.max(1, down)) };
   });
+  // (the plane itself stands at the end of a gap that runs up to now)
+  const unheard = gapDots(cols, (h) => y(h[kind])).filter((d) => d.x < nowX - 17);
   const touch = (e: { nativeEvent: { locationX: number } }) => {
     const c = nearestColumn(cols, e.nativeEvent.locationX);
     setAt((was) => { if (was == null) selectionTick(); return c ? c.x + c.w / 2 : null; });
@@ -125,13 +127,14 @@ function SkyBlock({ pos, p, lands, width, kind, setKind }: { pos: PlaneNow; p: L
             <View style={{ height: H }}>
               {cols.map((c, k) => {
                 const h = y(c.heard[kind]), before = cols[k - 1];
+                if (k === cols.length - 1 && before && c.x - before.x > c.w + 0.5) return null; // one lone slice under the plane
                 // steep parts get a longer piece of line, so it never breaks into dots
                 const jump = before && c.x - before.x <= c.w + 0.5 ? Math.abs(h - y(before.heard[kind])) : 0;
                 // (whole pixels, or a sliver of the colour behind shows between the slices)
                 const at0 = PixelRatio.roundToNearestPixel(c.x), at1 = PixelRatio.roundToNearestPixel(c.x + c.w);
                 return <View key={c.x} style={{ position: 'absolute', left: at0, width: at1 - at0, bottom: 0, height: h, backgroundColor: `${ink}2E`, borderTopWidth: Math.min(h, 3 + jump), borderTopColor: ink }} />;
               })}
-              {dots.map((d) => <View key={d.x} style={{ position: 'absolute', left: d.x, bottom: d.b, width: 3, height: 3, borderRadius: 2, backgroundColor: ink, opacity: 0.6 }} />)}
+              {[...unheard, ...dots].map((d) => <View key={d.x} style={{ position: 'absolute', left: d.x, bottom: Math.max(0, d.b - 3), width: 3, height: 3, borderRadius: 2, backgroundColor: ink, opacity: 0.6 }} />)}
               <View style={{ position: 'absolute', left: nowX - 14, bottom: planeY - 16 }}><RoutePlane size={30} color={p.INK} turn={kind === 1 && moving ? (up > 0 ? -14 : 14) : 0} /></View>
               {picked ? (
                 <>

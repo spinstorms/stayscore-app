@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-ignore node --test reads the .ts file directly
-import { fromAdsbLol, liveOn, liveWait, thisFlightOnly } from '../planeLive.ts';
+import { fromAdsbLol, heardSince, liveOn, liveWait, thisFlightOnly } from '../planeLive.ts';
 
 const T = 1_798_643_271_501;
 const row = { flight: 'MXY1677 ', r: 'N230BZ', alt_baro: 3650, gs: 255, track: 180.45, baro_rate: -2384, squawk: '7700', nav_altitude_mcp: 3008, lat: 28.331, lon: -81.188, seen_pos: 0.017 };
@@ -78,4 +78,13 @@ test("the plane's flight before this one is left out", () => {
   assert.equal(thisFlightOnly(one, del), one);
   const late = { ...now, trail: [[40, 41], [50, 11], [51.6, 1]] as [number, number][] };
   assert.equal(thisFlightOnly(late, del), late);
+});
+
+test('the server\'s older line never wipes the minutes this phone heard after it (QF2, 31 Dec 2026)', () => {
+  const row = (m: number) => [m, 10000, 900] as [number, number, number];
+  assert.deepEqual(heardSince([row(0), row(3)], [row(0), row(3), row(3.5), row(4), row(5), row(30)])?.map((r) => r[0]), [0, 3, 4, 5, 30]);
+  assert.deepEqual(heardSince([row(0), row(33)], [row(0), row(30)])?.map((r) => r[0]), [0, 33]);
+  assert.equal(heardSince(undefined, [row(1)])?.length, 1);
+  assert.equal(heardSince([row(1)], undefined)?.length, 1);
+  assert.equal(heardSince(undefined, undefined), undefined);
 });
