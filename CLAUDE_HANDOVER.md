@@ -120,7 +120,7 @@ menu does; Search this area clear of the Map's buttons; Trips' landing-time butt
 - Android keeps silent (IMPORTANCE_LOW) notifications off the lock screen: N256 (next build) moves the flight countdown to a new channel, `stayodds_live_countdown`.
 - Prices: website workflow price-keepup.yml, free, 01:20 UTC daily. Charts from 16 weeks (SHORT_YEAR); under 26 they say "Prices for N months".
 - App Store: 1.7.11 is LIVE. 1.7.12 is a DRAFT with 38 new pictures (Duo set mixes 2853x2007 open and 1398x2034 folded). No build, no texts, NOT submitted: needs Oliver's OK on the design.
-- Amsterdam Airport has never answered: Schiphol refuses the saved key (401 access_denied, both ways). Oliver must paste it again. Helsinki, Stockholm and Hamburg landings checked on real flights.
+- Amsterdam Airport: the key works (checked 31 Dec 2026, 18:00: boards.stayodds.com/AMS answers with its flights). It refused the key around 27 Dec. Helsinki, Stockholm and Hamburg landings checked on real flights.
 - Waiting for Oliver: widget colours (no code), whether star reviews count.
 
 **28 Dec 2026 10:35: ROUNDED BOXES AND FOLD RULES (OTA; Oliver said yes to the mock-up and will judge it on the real phones)**
