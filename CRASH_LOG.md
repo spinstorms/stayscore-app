@@ -6,6 +6,17 @@ check and fix", 8:10 every morning on Oliver's Mac) reads this first and adds to
 Sources: TestFlight, Expo Observe (real users, both platforms), Google Play, and `python3 scripts/mac-crash-reports.py` (the
 simulators, with the watch and the widgets).
 
+## 31 Dec 2026: everything read up to 14:15
+
+- **A real person's iPhone (17 Pro Max, 1.8.9 as downloaded, before any update), 04:53, once:** "Maximum update depth exceeded".
+  The app redrew itself over and over until iOS closed it. The trace ends in the safe area library (`onInsetsChange`), which is only
+  where the limit was reached: what kept it going is NOT KNOWN. Tried on a new Pro Max set to the same country, 1.8.9 and today's
+  code, three openings each: no crash. No such fault listed by the library (5.11.1). If it comes back, look first at the pages
+  that measure the safe area a second time (MapKitSafeProbe, FullMap, CompareMapSheet).
+- **Android, out of memory, 15 reports 11:46 to 11:56:** our own emulator, on a half-finished edit of the paste box (Import). The finished
+  code (b5e0b321) was checked at 14:15 with the keyboard up and a booking typed in: memory level at 16 MB for 30 seconds.
+- **1.8.12 (115):** opened on an Android phone and an open fold from the finished store file: no crash.
+
 ## 31 Dec 2026: everything read up to 00:10
 
 - **Apple (tool and App Store Connect's own pages):** nothing newer than 28 Dec 15:51, no screenshot feedback. The three on the Duo are still
