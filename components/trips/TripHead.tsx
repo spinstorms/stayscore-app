@@ -9,7 +9,7 @@ import { QuickLink } from '../FullPage';
 import { Image } from '../SafeImage';
 import { FlightsRound } from '../SimplePageBar';
 import { SmoothShade } from '../SmoothShade';
-import { WordShade } from '../WordShade';
+const pill = { minHeight: 32, justifyContent: 'center', backgroundColor: 'rgba(20,17,15,0.6)', borderRadius: 999, paddingHorizontal: 12 } as const;
 
 /**
  * The top of the full Trips page (Oliver, 27 Dec 2026): the trip's own photo from edge to edge with its name, dates and
@@ -55,11 +55,11 @@ export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, mi
       ) : null}
       <View pointerEvents="box-none" style={{ gap: 2 }}>
         {quick || demo ? (
-          <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}>
-            {/* white words on a white photo: a soft shade right behind them */}
-            {quick ? <View><WordShade dark={0.62} spread={34} /><QuickLink page="trips" onPhoto /></View> : null}
+          <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 6, marginBottom: 4 }}>
+            {/* a neat pill, the twin of Demo trip: the soft blur that was here looked like a smudge on a clear sky */}
+            {quick ? <View style={[pill, { paddingLeft: 6 }]}><QuickLink page="trips" onPhoto /></View> : null}
             {/* always says so: "Is that my trip?" (Oliver's friend, 26 Dec 2026) */}
-            {demo ? <View style={{ backgroundColor: 'rgba(20,17,15,0.72)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4 }}><Text style={[white, { fontSize: 14, fontWeight: '800' }]} maxFontSizeMultiplier={1.3}>{t('Demo trip')}</Text></View> : null}
+            {demo ? <View style={pill}><Text style={[white, { fontSize: 15, fontWeight: '700' }]} maxFontSizeMultiplier={1.3}>{t('Demo trip')}</Text></View> : null}
           </View>
         ) : null}
         <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>

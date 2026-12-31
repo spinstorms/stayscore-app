@@ -1103,3 +1103,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 31 Dec 2026 05:45 New Trip is just a name, Create, or I have a trip booked, with every way to import behind that; the trip cover opens for a new trip and from Quick view, with a switch, and from Tools; a trip just added opens instead of the old one; pop-ups clear of the clock on a folded Duo; a refused paste says so
 31 Dec 2026 05:55 Compare: the hotel picker has bigger photos and text and a big orange score, the search box is the same height on Android, the heart is ours and not an emoji; Compare neighbours shows its scores on the white plate
 31 Dec 2026 06:00 Trip cover: cards fill the width on folds, iPad and the open Duo; a smooth photo fade; the score on our white plate; hotel names in full; bigger logos
+31 Dec 2026 06:42 Trips: Quick view sits in a neat pill on the trip photo, like Demo trip; the dark smudge behind it is gone
