@@ -75646,6 +75646,58 @@
   "zh-Hans": "城市或航班号",
   "ko": "도시 또는 항공편 번호"
  },
+ "The place": {
+  "es": "El lugar",
+  "pt-BR": "O lugar",
+  "fr": "Le lieu",
+  "de": "Der Ort",
+  "it": "Il luogo",
+  "ar": "المكان",
+  "ja": "その場所",
+  "id": "Tempatnya",
+  "fa": "آن مکان",
+  "zh-Hans": "目的地",
+  "ko": "장소"
+ },
+ "Number 1 is the big one. The next two are the lines under it.": {
+  "es": "El número 1 es el grande. Los dos siguientes son las líneas de debajo.",
+  "pt-BR": "O número 1 é o grande. Os dois seguintes são as linhas abaixo.",
+  "fr": "Le numéro 1 est le grand. Les deux suivants sont les lignes en dessous.",
+  "de": "Nummer 1 ist das Große. Die nächsten zwei sind die Zeilen darunter.",
+  "it": "Il numero 1 è quello grande. I due successivi sono le righe sotto.",
+  "ar": "الرقم 1 هو الكبير. والاثنان التاليان هما السطران تحته.",
+  "ja": "1番が大きく表示されます。次の2つはその下の行です。",
+  "id": "Nomor 1 adalah yang besar. Dua berikutnya adalah baris di bawahnya.",
+  "fa": "شماره ۱ بزرگ است. دو مورد بعدی سطرهای زیر آن هستند.",
+  "zh-Hans": "第 1 项最大，接下来两项是下面的两行。",
+  "ko": "1번이 크게 표시됩니다. 다음 두 개는 그 아래 줄입니다."
+ },
+ "Put it on your Apple Watch": {
+  "es": "Ponlo en tu Apple Watch",
+  "pt-BR": "Coloque no seu Apple Watch",
+  "fr": "Mets-le sur ton Apple Watch",
+  "de": "Auf deine Apple Watch damit",
+  "it": "Mettilo sul tuo Apple Watch",
+  "ar": "ضعها على Apple Watch",
+  "ja": "Apple Watchに追加",
+  "id": "Pasang di Apple Watch Anda",
+  "fa": "آن را روی Apple Watch بگذارید",
+  "zh-Hans": "放到您的 Apple Watch 上",
+  "ko": "Apple Watch에 추가하기"
+ },
+ "Touch and hold your watch face, tap Edit and swipe to the pieces on it. Tap one, turn the crown to StayOdds and choose My Widget.": {
+  "es": "Mantén pulsada la esfera, toca Editar y desliza hasta las complicaciones. Toca una, gira la corona hasta StayOdds y elige My Widget.",
+  "pt-BR": "Toque e segure o mostrador, toque em Editar e deslize até as complicações. Toque em uma, gire a coroa até StayOdds e escolha My Widget.",
+  "fr": "Touche le cadran de façon prolongée, touche Modifier et balaie jusqu'aux complications. Touche-en une, tourne la couronne jusqu'à StayOdds et choisis My Widget.",
+  "de": "Halte das Zifferblatt gedrückt, tippe auf „Bearbeiten“ und wische zu den Komplikationen. Tippe auf eine, drehe die Krone bis StayOdds und wähle My Widget.",
+  "it": "Tocca e tieni premuto il quadrante, tocca Modifica e scorri fino alle complicazioni. Toccane una, ruota la corona fino a StayOdds e scegli My Widget.",
+  "ar": "المس وجه الساعة مطولاً، ثم اضغط على تعديل واسحب إلى الإضافات. اضغط على واحدة، وأدر التاج حتى StayOdds واختر My Widget.",
+  "ja": "文字盤を長押しして「編集」をタップし、コンプリケーションまでスワイプします。1つタップし、Digital CrownでStayOddsまで回してMy Widgetを選びます。",
+  "id": "Sentuh dan tahan wajah jam, ketuk Edit, lalu geser ke komplikasi. Ketuk salah satu, putar mahkota ke StayOdds, lalu pilih My Widget.",
+  "fa": "صفحهٔ ساعت را نگه دارید، ویرایش را بزنید و تا اجزای روی آن بکشید. یکی را بزنید، پیچ را تا StayOdds بچرخانید و My Widget را انتخاب کنید.",
+  "zh-Hans": "按住表盘，轻点“编辑”，滑动到复杂功能。轻点其中一个，转动表冠找到 StayOdds，然后选择 My Widget。",
+  "ko": "시계 페이스를 길게 누르고 편집을 탭한 다음 컴플리케이션까지 쓸어 넘기세요. 하나를 탭하고 크라운을 돌려 StayOdds에서 My Widget을 선택하세요."
+ },
  "Your phone has no internet just now": {
   "es": "Tu teléfono no tiene internet ahora mismo",
   "pt-BR": "Seu telefone está sem internet agora",

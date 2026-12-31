@@ -34,6 +34,7 @@ import {
   newRecipeId,
   recipeFromText,
   saveRecipe,
+  watchFace,
   type MakerContext,
   type WidgetBlock,
   type WidgetCustom,
@@ -48,7 +49,7 @@ export function widgetMakerAvailable(): boolean {
   return atLeastVersion(1, 4, 4);
 }
 
-type Size = 'small' | 'medium' | 'large';
+type Size = 'small' | 'medium' | 'large' | 'watch';
 /** the Home Screen widgets draw hotel cards and the Colour look from 1.4.6; older builds keep the list and the dark look */
 const CARDS_READY = atLeastVersion(1, 4, 6);
 /** 1.4.7 widgets draw the hotels as rows with bigger square photos (the 'list' style) */
@@ -56,6 +57,8 @@ const SMALL_PHOTOS_READY = atLeastVersion(1, 4, 7);
 /** 1.6.6 widgets draw the map look (the hotels on a satellite map) */
 export const MAP_READY = atLeastVersion(1, 6, 6);
 const IOS = Platform.OS === 'ios';
+/** N337: the Apple Watch draws the widgets you make too */
+export const WATCH_READY = IOS && !(Platform as { isPad?: boolean }).isPad && atLeastVersion(1, 8, 13);
 const SF_TO_ION: Record<string, keyof typeof Ionicons.glyphMap> = {
   'airplane.departure': 'airplane',
   'car.fill': 'car',
@@ -139,6 +142,35 @@ function heroValue(tile: { value: string; countdownMs?: number }): string {
   const h = Math.floor(ms / 3600000);
   const m = Math.floor((ms % 3600000) / 60000);
   return `${h} hr ${m} min`;
+}
+
+const WATCH_GROUND = { dark: '#141210', cream: '#F7F0E3', sun: '#F9C74F', ours: '#E8501A', teal: '#0B6E73' };
+/** the made widget in the wide slot of a watch face (targets/watch-widgets MyWatchView), a little larger than life */
+function WatchPreview({ w, hotelsById, width }: { w: WidgetCustom; hotelsById: Map<string, Hotel>; width: number }) {
+  const f = watchFace(w);
+  const W = Math.min(width, 330);
+  const u = W / 184;
+  const h = w.photoHotelId ? hotelsById.get(w.photoHotelId) : undefined;
+  const uri = h ? widgetPhotoUrl(h) : null;
+  const place = uri ? undefined : regionalPhotoForKey(w.regionKey);
+  const pale = f.ground === 'cream' || f.ground === 'sun';
+  const ink = pale ? '#0F2B33' : '#FFFFFF';
+  return (
+    <View style={{ width: W, height: 81.5 * u, borderRadius: 16 * u, overflow: 'hidden', backgroundColor: f.ground === 'photo' ? WATCH_GROUND.dark : WATCH_GROUND[f.ground], paddingHorizontal: 10 * u, justifyContent: 'center' }}>
+      {f.ground === 'photo' && (uri || place) ? <Image source={uri ? { uri } : place} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {f.ground === 'photo' ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]} /> : null}
+      {f.score ? (
+        <View style={{ alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderRadius: 99, paddingHorizontal: 6 * u }}>
+          <Text maxFontSizeMultiplier={1} style={{ color: '#E8501A', fontSize: 23 * u, lineHeight: 28 * u, fontWeight: '900' }}>{f.big}</Text>
+        </View>
+      ) : (
+        <Text maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit style={{ color: ink, fontSize: 28 * u, lineHeight: 34 * u, fontWeight: '900', letterSpacing: -0.5 }}>{f.big}</Text>
+      )}
+      {f.lines.map((x, i) => (
+        <Text key={x} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: i === 1 && !pale && f.ground !== 'ours' ? '#FFD9A8' : ink, fontSize: 13 * u, lineHeight: 16 * u, fontWeight: '700' }}>{x}</Text>
+      ))}
+    </View>
+  );
 }
 
 /** The made widget drawn the way the Home Screen will draw it (targets/widgets/StayOddsWidgets.swift MyWidgetView). */
@@ -495,6 +527,7 @@ export default function WidgetMakerScreen() {
     return ids.map((id) => hotelsById.get(id)).filter((h): h is Hotel => Boolean(h && widgetPhotoUrl(h))).slice(0, 16);
   }, [recipe?.subject, shortlist, tripCollections, ctx.hotels, hotelsById]);
 
+  const placePic = regionalPhotoForKey(preview?.regionKey);
   const isSaved = Boolean(recipe && saved.some((x) => x.id === recipe.id));
   /** Your widgets: at the top when nothing is open, so a made widget is easy to find and change again */
   const savedList = saved.length ? (
@@ -587,13 +620,15 @@ export default function WidgetMakerScreen() {
           <>
             <View style={{ alignItems: 'center', gap: 12 }}>
               <View style={[styles.segment, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}>
-                {(['small', 'medium', 'large'] as Size[]).map((s) => (
+                {((WATCH_READY ? ['small', 'medium', 'large', 'watch'] : ['small', 'medium', 'large']) as Size[]).map((s) => (
                   <Pressable key={s} onPress={() => { selectionTick(); setSize(s); }} style={[styles.segmentItem, size === s && { backgroundColor: isDark ? '#3A3430' : '#fff' }]}>
-                    <Text style={[styles.segmentText, { color: label }]}>{s === 'small' ? t('Small') : s === 'medium' ? t('Medium') : t('Large')}</Text>
+                    <Text style={[styles.segmentText, { color: label }]}>{s === 'small' ? t('Small') : s === 'medium' ? t('Medium') : s === 'large' ? t('Large') : t('Watch')}</Text>
                   </Pressable>
                 ))}
               </View>
-              {lap.on && preview ? null : preview ? (
+              {lap.on && preview ? null : preview && size === 'watch' ? (
+                <WatchPreview w={preview} hotelsById={hotelsById} width={previewW} />
+              ) : preview ? (
                 <WidgetPreview w={preview} size={size} hotelsById={hotelsById} width={previewW} />
               ) : (
                 <Text style={[styles.body, { color: secondary }]}>{t('The preview shows once StayOdds has loaded your trips.')}</Text>
@@ -611,7 +646,7 @@ export default function WidgetMakerScreen() {
                   return <Chip key={b.id} label={t(b.label)} icon={b.icon as keyof typeof Ionicons.glyphMap} on={i >= 0} number={i >= 0 ? i + 1 : undefined} onPress={() => toggleBlock(b.id)} dark={isDark} />;
                 })}
               </View>
-              <Text style={[styles.small, { color: secondary }]}>{t('Number 1 is the big one. Up to four, or none for just the photo.')}</Text>
+              <Text style={[styles.small, { color: secondary }]}>{size === 'watch' ? t('Number 1 is the big one. The next two are the lines under it.') : t('Number 1 is the big one. Up to four, or none for just the photo.')}</Text>
               {CARDS_READY && recipe.blocks.some(isHotelsBlock) ? (
                 <>
                   <Text style={[styles.h3, { color: label }]}>{t('Hotel photos')}</Text>
@@ -627,15 +662,28 @@ export default function WidgetMakerScreen() {
                   <Chip key={l} label={l === 'photo' ? t('Photo') : l === 'map' ? t('Map') : l === 'colour' ? t('Colour') : l === 'dark' ? t('Dark') : t('Light')} icon={l === 'photo' ? 'image-outline' : l === 'map' ? 'map-outline' : l === 'colour' ? 'color-palette-outline' : l === 'dark' ? 'moon-outline' : 'sunny-outline'} on={recipe.look === l} onPress={() => change({ look: l })} dark={isDark} />
                 ))}
               </View>
-              {recipe.look === 'photo' && bgChoices.length > 1 ? (
+              {recipe.look === 'photo' && (bgChoices.length > 1 || placePic) ? (
                 <>
                   <Text style={[styles.h3, { color: label }]}>{t('Background')}</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                    {placePic ? (
+                      <Pressable onPress={() => change({ backgroundPlace: true, backgroundHotelId: undefined })} accessibilityRole="button" accessibilityLabel={t('The place')} accessibilityState={{ selected: !!recipe.backgroundPlace }} style={{ width: 92, gap: 4 }}>
+                        <View style={[styles.bgThumb, { borderColor: recipe.backgroundPlace ? ORANGE : 'transparent' }]}>
+                          <Image source={placePic} style={StyleSheet.absoluteFill} contentFit="cover" />
+                          {recipe.backgroundPlace ? (
+                            <View style={styles.bgTick}>
+                              <Ionicons name="checkmark" size={13} color="#fff" />
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text numberOfLines={1} style={[styles.small, { color: recipe.backgroundPlace ? label : secondary, fontWeight: recipe.backgroundPlace ? '700' : '500' }]}>{t('The place')}</Text>
+                      </Pressable>
+                    ) : null}
                     {bgChoices.map((h) => {
-                      const on = (recipe.backgroundHotelId ?? preview?.photoHotelId) === h.id;
+                      const on = !recipe.backgroundPlace && (recipe.backgroundHotelId ?? preview?.photoHotelId) === h.id;
                       const uri = widgetPhotoUrl(h);
                       return (
-                        <Pressable key={h.id} onPress={() => change({ backgroundHotelId: h.id })} accessibilityRole="button" accessibilityLabel={h.name} accessibilityState={{ selected: on }} style={{ width: 92, gap: 4 }}>
+                        <Pressable key={h.id} onPress={() => change({ backgroundHotelId: h.id, backgroundPlace: undefined })} accessibilityRole="button" accessibilityLabel={h.name} accessibilityState={{ selected: on }} style={{ width: 92, gap: 4 }}>
                           <View style={[styles.bgThumb, { borderColor: on ? ORANGE : 'transparent' }]}>
                             {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
                             {on ? (
@@ -665,6 +713,13 @@ export default function WidgetMakerScreen() {
               <Text style={styles.saveText}>{justSaved ? t('Saved to My Widget') : saved.some((x) => x.id === recipe.id) ? t('Save changes') : t('Add to My Widget')}</Text>
             </Pressable>
             {justSaved ? (
+              <>
+              {WATCH_READY ? (
+                <View style={[styles.askCard, { backgroundColor: card }]}>
+                  <Text style={[styles.h3, { color: label }]}>{t('Put it on your Apple Watch')}</Text>
+                  <Text style={[styles.body, { color: secondary }]}>{t('Touch and hold your watch face, tap Edit and swipe to the pieces on it. Tap one, turn the crown to StayOdds and choose My Widget.')}</Text>
+                </View>
+              ) : null}
               <View style={[styles.askCard, { backgroundColor: card }]}>
                 <Text style={[styles.h3, { color: label }]}>{t('Put it on your Home Screen')}</Text>
                 <Text style={[styles.body, { color: secondary }]}>
@@ -673,6 +728,7 @@ export default function WidgetMakerScreen() {
                     : t('Touch and hold your home screen, tap Widgets, find StayOdds and drag My Widget out. To pick another of yours, touch and hold it and tap the pencil.')}
                 </Text>
               </View>
+              </>
             ) : null}
             <Pressable onPress={() => { setRecipe(null); setJustSaved(false); setNote(null); }} style={{ alignSelf: 'center', padding: 8 }}>
               <Text style={[styles.link, { color: accent }]}>{t('Start a new one')}</Text>
@@ -687,7 +743,11 @@ export default function WidgetMakerScreen() {
         {({ w, h }) => (
           <>
             <LaptopPlace k="iceland" />
-            {recipe && preview ? (
+            {recipe && preview && size === 'watch' ? (
+              <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+                <WatchPreview w={preview} hotelsById={hotelsById} width={Math.min(w - 48, 330)} />
+              </View>
+            ) : recipe && preview ? (
               <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
                 <WidgetPreview w={preview} size={size} hotelsById={hotelsById} width={Math.min(w - 48, 440, Math.floor(((h - 32) * 360) / (size === 'large' ? 378 : 170)))} />
               </View>

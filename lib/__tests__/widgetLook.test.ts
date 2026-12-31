@@ -18,3 +18,18 @@ test('a change that says nothing about the look keeps it', () => {
   assert.equal(maker.lookAsked('add the weather'), null);
   assert.equal(maker.plainRecipe('add the weather', ctx, { ...base, look: 'map' }).look, 'map');
 });
+
+test('the watch face shows the first block big and the next two under it (Oliver, 31 Dec 2026)', () => {
+  const now = Date.now();
+  const day = 86400000;
+  const w = { id: 'a', name: 'Thailand', title: 'Thailand', look: 'colour', deepLink: 'stayodds://trips', tiles: [{ label: 'Next flight', value: 'TG917 · 21:25', airlineLogoKey: 'airline_tg' }, { label: 'Weather in Bangkok', value: '31° Sunny' }] };
+  const go = maker.watchFace({ ...w, hero: { label: 'Leave for the airport', value: '14 days', countdownMs: now + 14 * day } }, now);
+  assert.deepEqual([go.big, ...go.lines, go.ground], ['14 days', 'TG917 · 21:25', '31° Sunny', 'teal']);
+  const soon = maker.watchFace({ ...w, hero: { label: 'Leave for the airport', value: '17:40', countdownMs: now + 5 * 3600000 } }, now);
+  assert.deepEqual([soon.big, soon.lines[0]], ['5:00', 'Leave for the airport']);
+  const fly = maker.watchFace({ ...w, tiles: [], hero: { label: 'Next flight', value: 'TG917', detail: 'LHR → BKK · Fri 15 Jan · 21:25', airlineLogoKey: 'airline_tg', countdownMs: now + 14 * day } }, now);
+  assert.deepEqual([fly.big, fly.lines[0]], ['21:25', 'TG917 · Fri 15 Jan']);
+  const s = maker.watchFace({ ...w, title: 'Capella Bangkok', tiles: [], hero: { label: 'StayOdds', value: '92%', symbol: 'star.fill' } }, now);
+  assert.deepEqual([s.big, s.score, s.lines[0], s.ground], ['92%', true, 'Capella Bangkok', 'ours']);
+  assert.equal(maker.watchFace({ ...w, tiles: [], look: 'photo' }, now).big, 'Thailand');
+});

@@ -37,6 +37,7 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
 
   func reloadFromAppGroup() {
     guard let loaded = SnapshotStore.loadIfSynced() else { return }
+    Self.freshChoices(loaded)
     let extras = WatchExtrasStore.load()
     DispatchQueue.main.async {
       self.snapshot = loaded
@@ -199,6 +200,17 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     return s
   }
 
+  /// N337: the names offered while you edit a watch face (the widgets you made, your hotels) are read once and kept by watchOS,
+  /// so a widget made later was never offered: ask for them again whenever they change
+  static func freshChoices(_ s: StayOddsWidgetSnapshot) {
+    let hotels = (s.pinnedIds ?? []) + s.allTrips.flatMap { $0.stops.map(\.id) } + s.shortlist.map(\.id) + (s.nearby ?? []).map(\.id)
+    let now = ((s.customWidgets ?? []).map { "\($0.id)=\($0.name)" } + hotels).joined(separator: "|")
+    let store = UserDefaults(suiteName: stayOddsAppGroup), key = "stayodds_watch_choices"
+    guard store?.string(forKey: key) != now else { return }
+    store?.set(now, forKey: key)
+    WidgetCenter.shared.invalidateConfigurationRecommendations()
+  }
+
   private func applyRawJson(_ incoming: String, fromPhone: Bool = true) {
     // the phone's own snapshot is kept as it came; what the Watch shows has the Watch's delays on top
     if fromPhone { UserDefaults(suiteName: stayOddsAppGroup)?.set(incoming, forKey: "stayodds_phone_snapshot") }
@@ -210,6 +222,7 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     WidgetCenter.shared.reloadAllTimelines()
     guard let data = raw.data(using: .utf8),
           let decoded = try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data) else { return }
+    Self.freshChoices(decoded)
     let extras = WatchExtrasStore.decode(raw)
     DispatchQueue.main.async {
       self.snapshot = decoded

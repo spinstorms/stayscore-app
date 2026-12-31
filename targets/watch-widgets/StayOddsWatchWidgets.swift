@@ -170,7 +170,7 @@ struct ComplicationBackdrop: View {
       Color(red: 0.078, green: 0.071, blue: 0.063)
       // a solid colour only where colours are real: on a tinted face it would be a plain block
       if let c = ground.colour(mode == .fullColor, dim) { c }
-      else if ground != .teal, ground != .care, let img = ground == .soft ? WatchPhotos.soft(photoKey: photoKey, regionKey: regionKey) : WatchPhotos.image(photoKey: photoKey, regionKey: regionKey) {
+      else if ground == .photo || ground == .soft, let img = ground == .soft ? WatchPhotos.soft(photoKey: photoKey, regionKey: regionKey) : WatchPhotos.image(photoKey: photoKey, regionKey: regionKey) {
         // the photo fills the complication's own frame (not its own larger fill size), so a rounded clip shows
         Color.clear
           .overlay(Image(uiImage: img).resizable().scaledToFill())
@@ -184,14 +184,29 @@ struct ComplicationBackdrop: View {
 }
 
 /// What a widget stands on: a photo, the same photo softened behind a flight, travel teal once the gate or the belt is out, or
-/// the "take care" colour for a changed gate (lib/palette.ts)
+/// the "take care" colour for a changed gate (lib/palette.ts). N337: a widget of your own can also be plain dark, cream, or in
+/// its subject's colour: yellow for the weather, our orange for a score
 enum FaceGround {
-  case photo, soft, teal, care
+  case photo, soft, teal, care, dark, sun, ours, cream
+  static let ink = Color(red: 0.059, green: 0.169, blue: 0.200)
   static let careInk = Color(red: 0.353, green: 0.180, blue: 0.020), careFill = Color(red: 1.0, green: 0.890, blue: 0.722)
   /// Always On: a pale card would glare, so a changed gate stays dark with pale words
   func colour(_ real: Bool, _ dim: Bool) -> Color? {
     guard real else { return nil }
-    return self == .teal ? Color(red: 0.043, green: 0.431, blue: 0.451) : self == .care && !dim ? FaceGround.careFill : nil
+    if self == .teal { return Color(red: 0.043, green: 0.431, blue: 0.451) }
+    if dim { return nil }
+    switch self {
+    case .care: return FaceGround.careFill
+    case .sun: return Color(red: 0.976, green: 0.780, blue: 0.310)
+    case .ours: return Color(red: 0.910, green: 0.314, blue: 0.102)
+    case .cream: return Color(red: 0.969, green: 0.941, blue: 0.890)
+    default: return nil
+    }
+  }
+  /// dark words on a pale colour, pale ones on everything else
+  func words(_ dim: Bool) -> Color {
+    if self == .care { return dim ? FaceGround.careFill : FaceGround.careInk }
+    return !dim && (self == .sun || self == .cream) ? FaceGround.ink : .white
   }
 }
 
@@ -220,9 +235,8 @@ private struct FacePhoto: ViewModifier {
       content
     }
   }
-  /// dark words on the care colour, pale ones on everything else
   private func inked(_ content: Content) -> some View {
-    content.foregroundStyle(ground == .care ? (dim ? FaceGround.careFill : FaceGround.careInk) : .white)
+    content.foregroundStyle(ground.words(dim))
   }
 }
 
@@ -1864,10 +1878,246 @@ struct PackingComplication: Widget {
   }
 }
 
+// MARK: - N337 My Widget: the widgets you make in StayOdds on the iPhone ("Make a widget"), on the watch face too (Oliver, 31
+// Dec 2026: "we've got a template, and then if you want to add one thing on there, you can do that"). The iPhone sends the
+// finished cards (snapshot.customWidgets); this draws the first block big and the next two as lines under it.
+
+struct MyWatchEntry: TimelineEntry {
+  let date: Date
+  let snapshot: StayOddsWidgetSnapshot?
+  let widget: WidgetCustom?
+  var relevance: TimelineEntryRelevance? { widget?.relevance.map { TimelineEntryRelevance(score: Float($0)) } }
+}
+
+struct MyWatchEntity: AppEntity {
+  let id: String
+  let name: String
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Your widget"
+  static var defaultQuery = MyWatchQuery()
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
+struct MyWatchQuery: EntityQuery {
+  static func all() -> [MyWatchEntity] { (SnapshotStore.loadIfSynced()?.customWidgets ?? []).map { MyWatchEntity(id: $0.id, name: $0.name) } }
+  func entities(for identifiers: [String]) async throws -> [MyWatchEntity] { Self.all().filter { identifiers.contains($0.id) } }
+  func suggestedEntities() async throws -> [MyWatchEntity] { Self.all() }
+}
+
+struct MyWatchIntent: WidgetConfigurationIntent {
+  static var title: LocalizedStringResource = "Choose Widget"
+  static var description = IntentDescription("Show the newest widget you made, or always the same one.")
+  @Parameter(title: "Widget") var widget: MyWatchEntity?
+  init() {}
+  init(widget: MyWatchEntity?) { self.widget = widget }
+}
+
+struct MyWatchProvider: AppIntentTimelineProvider {
+  private func card(_ c: MyWatchIntent, _ s: StayOddsWidgetSnapshot?) -> WidgetCustom? {
+    let all = s?.customWidgets ?? []
+    return all.first { $0.id == c.widget?.id } ?? all.first
+  }
+  func placeholder(in context: Context) -> MyWatchEntry {
+    let s = SnapshotStore.loadIfSynced()
+    return MyWatchEntry(date: Date(), snapshot: s, widget: s?.customWidgets?.first ?? .sample)
+  }
+  func snapshot(for configuration: MyWatchIntent, in context: Context) async -> MyWatchEntry {
+    let s = SnapshotStore.loadIfSynced()
+    return MyWatchEntry(date: Date(), snapshot: s, widget: card(configuration, s) ?? (context.isPreview ? .sample : nil))
+  }
+  func timeline(for configuration: MyWatchIntent, in context: Context) async -> Timeline<MyWatchEntry> {
+    let s = SnapshotStore.loadIfSynced(), w = card(configuration, s), now = Date(), end = now.addingTimeInterval(6 * 3600)
+    var dates = (0...12).map { now.addingTimeInterval(Double($0) * 1800) }
+    // exactly when the words change: days to a clock, the moment itself, take-off, landing, midnight
+    var turns: [Date] = [Calendar.current.startOfDay(for: now.addingTimeInterval(86400))]
+    if let ms = w?.hero?.countdownMs { let d = Date(timeIntervalSince1970: ms / 1000); turns += [d, d.addingTimeInterval(-36 * 3600)] }
+    if let l = MyFace.leg(w, s) { turns += [l.departureDate, l.arrivalDate].compactMap { $0 } }
+    dates += turns.filter { $0 > now && $0 < end }
+    return Timeline(entries: Set(dates).sorted().map { MyWatchEntry(date: $0, snapshot: s, widget: w) }, policy: .atEnd)
+  }
+  /// watchOS has no editor for a complication, so each widget you made is offered by its name in the face editor
+  func recommendations() -> [AppIntentRecommendation<MyWatchIntent>] {
+    [AppIntentRecommendation(intent: MyWatchIntent(widget: nil), description: "Your newest widget")]
+      + MyWatchQuery.all().prefix(12).map { AppIntentRecommendation(intent: MyWatchIntent(widget: $0), description: Text($0.name)) }
+  }
+}
+
+/// What a made widget says at one moment: the big thing, its short form for a round slot, and the lines under it
+struct MyFace {
+  var big = "", short = "", unit = ""
+  var timer: Date? = nil
+  var isScore = false
+  /// each line with its shorter wordings, the longest first
+  var lines: [[String]] = []
+  var symbol = "sparkles"
+  var ground: FaceGround = .photo
+  var link = "stayodds-watch://trips"
+
+  private static func bare(_ s: String) -> String { s.replacingOccurrences(of: " ", with: "").uppercased() }
+
+  /// the flight the big block is about, if it is one: the block's value is then the flight's code and nothing else
+  static func leg(_ w: WidgetCustom?, _ s: StayOddsWidgetSnapshot?) -> WidgetFlightSnapshot? {
+    guard let h = w?.hero else { return nil }
+    let same = ((s?.legs ?? []) + (s?.flights ?? [])).filter { bare($0.flightCode) == bare(h.value) }
+    guard let ms = h.countdownMs else { return same.first }
+    let gap = { (l: WidgetFlightSnapshot) in min(abs((l.departureEpochMs ?? 0) - ms), abs((l.arrivalEpochMs ?? 0) - ms)) }
+    return same.min { gap($0) < gap($1) }
+  }
+
+  private static func place(_ t: WidgetCustomTile, _ s: StayOddsWidgetSnapshot?) -> String? {
+    s?.tripWeather?.stops.map(\.place).filter { !$0.isEmpty && t.label.contains($0) }.max { $0.count < $1.count }
+  }
+  private static func isWeather(_ t: WidgetCustomTile) -> Bool { t.value.contains("°") }
+
+  private static func days(_ t: WidgetCustomTile, _ now: Date) -> Int? {
+    guard let ms = t.countdownMs else { return nil }
+    let d = Date(timeIntervalSince1970: ms / 1000), cal = Calendar.current
+    guard d.timeIntervalSince(now) > 36 * 3600 else { return nil }
+    return max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: d)).day ?? 1)
+  }
+
+  /// a block as one line
+  private static func line(_ t: WidgetCustomTile, _ s: StayOddsWidgetSnapshot?, _ now: Date) -> [String] {
+    if let n = days(t, now), t.symbol != "key.fill" { return ["\(farWords(n, from: now)) to go", farWords(n, from: now)] }
+    if isWeather(t) { return [place(t, s).map { "\($0) \(t.value)" }, t.value].compactMap { $0 } }
+    if t.airlineLogoKey != nil || t.value.contains(" · ") { return [t.value] + t.value.components(separatedBy: " · ").prefix(1) }
+    // "Check-in Mon 18 Jan" before the date alone
+    let last = t.label.split(separator: " ").last.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? t.label
+    return ["\(t.label) \(t.value)"] + (t.symbol == "key.fill" ? ["\(last) \(t.value)"] : []) + [t.value]
+  }
+
+  init(_ w: WidgetCustom?, _ s: StayOddsWidgetSnapshot?, at now: Date) {
+    guard let w else {
+      big = "Make yours"; short = "Make"; unit = "yours"; ground = .dark
+      lines = [["In StayOdds on iPhone", "On your iPhone"], ["Make a widget"]]
+      return
+    }
+    let compare = w.deepLink?.contains("compare") == true
+    if compare || w.deepLink?.contains("hotel/") == true { link = "stayodds-watch://shortlist" }
+    var must: [[String]] = [], extra: [[String]] = []
+    if let h = w.hero {
+      symbol = h.symbol ?? "sparkles"
+      big = h.value; short = h.value
+      let detail = h.detail.map { [$0] + $0.components(separatedBy: " · ").prefix(1) }
+      if let l = Self.leg(w, s), let dep = l.departureDate {
+        link = "stayodds-watch://flights"
+        let to = l.arrivePlace ?? l.toCode ?? ""
+        let name = to.isEmpty ? [l.flightCode] : ["\(l.flightCode) to \(to)", "\(l.flightCode) \(l.toCode ?? "")", l.flightCode]
+        let board = s?.flightBoard.flatMap { Self.bare($0.flightCode) == Self.bare(l.flightCode) && abs($0.departEpochMs - (l.departureEpochMs ?? 0)) < 12 * 3_600_000 ? $0 : nil }
+        if board?.cancelled == true { big = "Cancelled"; short = "Off"; unit = l.flightCode; must = [name] }
+        else if let a = l.arrivalDate, a <= now { big = "Landed"; short = "Here"; unit = l.toCode ?? ""; must = [[to.isEmpty ? l.flightCode : to]]; symbol = "airplane.arrival" }
+        else if dep <= now {
+          let at = l.arriveLocal?.components(separatedBy: " ").first
+          big = at ?? "In the air"; short = at ?? l.flightCode; unit = "lands"; symbol = "airplane"
+          must = [at == nil ? name : to.isEmpty ? ["Lands"] : ["Lands in \(to)", "Lands"]]; extra = [name]
+        } else if let g = board?.gate, !g.isEmpty {
+          big = "Gate \(g)"; short = g; unit = "gate"
+          must = [name]; extra = [l.departTime.map { ["Leaves \($0)"] }].compactMap { $0 }
+        } else {
+          big = l.departTime ?? l.flightCode; short = big; unit = l.toCode ?? "flight"
+          // a time alone reads as tonight: more than a day away it says the day
+          if dep.timeIntervalSince(now) > 24 * 3600, let day = l.dateLabel { must = [["\(l.flightCode) · \(day)", day]]; extra = [name] } else { must = [name] }
+        }
+      } else if let n = Self.days(h, now) {
+        let f = farOff(n, from: now)
+        big = farWords(n, from: now); short = "\(f.n)"; unit = f.unit
+        extra = [[w.title]]
+        if h.symbol == "key.fill" { must = [Self.line(WidgetCustomTile(label: h.label, value: h.value, symbol: h.symbol), s, now)]; extra = [detail].compactMap { $0 } + extra }
+      } else if let ms = h.countdownMs, ms / 1000 > now.timeIntervalSince1970 {
+        // under a day and a half: a clock ticking by itself, and always what it counts to
+        timer = Date(timeIntervalSince1970: ms / 1000)
+        let left = timer!.timeIntervalSince(now)
+        short = left >= 3600 ? "\(Int(left / 3600))h" : "\(max(1, Int(left / 60)))m"; unit = "to go"
+        must = [[h.label]]; extra = [detail].compactMap { $0 }
+      } else if Self.isWeather(h) {
+        short = h.value.components(separatedBy: " ").first ?? h.value; unit = ""
+        must = [[Self.place(h, s) ?? h.label, h.label]]; extra = [detail].compactMap { $0 }
+      } else if h.symbol == "star.fill", h.value.hasSuffix("%") {
+        isScore = true; unit = "score"
+        must = [compare ? h.detail ?? w.title : w.title].map { [$0] + FitWords.shorter($0) }; extra = [[h.label]]
+      } else if h.symbol == "tag.fill" {
+        unit = "price"; must = [w.title].map { [$0] + FitWords.shorter($0) }; extra = [[h.label], detail ?? []].filter { !$0.isEmpty }
+      } else {
+        let pct = h.detail?.components(separatedBy: ",").first.flatMap { $0.hasSuffix("%") ? $0 : nil }
+        short = pct ?? FitWords.within(h.value, 7); unit = ""; must = [[h.label]]; extra = [detail, [w.title]].compactMap { $0 }
+        if h.symbol == "bag.fill" { short = h.value.components(separatedBy: CharacterSet.decimalDigits.inverted).filter { !$0.isEmpty }.prefix(2).joined(separator: "/") }
+      }
+    } else if let r = w.rows?.first {
+      big = r.value.isEmpty ? r.title : r.value; short = big; isScore = r.value.hasSuffix("%"); unit = "score"; symbol = "star.fill"
+      must = [[r.title] + FitWords.shorter(r.title)]
+      extra = (w.rows ?? []).dropFirst().prefix(1).map { r in (([r.title] + FitWords.shorter(r.title)).map { "\($0) \(r.value)" }) }
+    } else {
+      big = w.title; short = FitWords.shorter(w.title).last ?? w.title; symbol = "photo"
+    }
+    var seen: Set<String> = [big]
+    lines = Array((must + w.tiles.map { Self.line($0, s, now) } + extra).filter { !($0.first ?? "").isEmpty && seen.insert($0[0]).inserted }.prefix(2))
+    switch w.look {
+    case "dark": ground = .dark
+    case "light": ground = .cream
+    case "colour": ground = isScore ? .ours : w.hero.map(Self.isWeather) == true ? .sun : .teal
+    default: ground = .photo
+    }
+  }
+}
+
+struct MyWatchView: View {
+  @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetRenderingMode) private var mode
+  @Environment(\.isLuminanceReduced) private var dim
+  let entry: MyWatchEntry
+  let f: MyFace
+
+  var body: some View {
+    let first = f.lines.first ?? []
+    switch family {
+    case .accessoryRectangular:
+      ViewThatFits(in: .vertical) { card(31, 14); card(28, 13); card(25, 12.5); card(22, 12); card(19, 11) }
+    case .accessoryInline:
+      if let t = f.timer { Label { Text(timerInterval: entry.date...max(entry.date, t), countsDown: true) } icon: { Image(systemName: f.symbol) } }
+      else { FitChoiceInline(first.map { "\(f.big) · \($0)" } + [f.big], symbol: f.symbol) }
+    default:
+      Group {
+        if f.unit.isEmpty { RoundFace(top: "", value: f.short, symbol: f.symbol) }
+        else { RoundFace(top: FitWords.within(f.unit.uppercased(), 7), value: f.short, under: true) }
+      }
+      .widgetLabel(curved(first.first { $0.count <= 18 } ?? first.last) ?? "StayOdds")
+    }
+  }
+
+  private func card(_ b: CGFloat, _ t: CGFloat) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if let to = f.timer { bigTimer(entry.date, to, b) }
+      else if f.isScore, mode == .fullColor, let n = Int(f.big.dropLast()) { ScorePlate(odds: n, size: b * 0.8) }
+      else { Fit(f.big, b, .black, design: .rounded, least: 0.55).widgetAccentable() }
+      ForEach(Array(f.lines.enumerated()), id: \.offset) { i, words in
+        FitChoice(words, t, .bold).foregroundStyle(i == 1 && mode == .fullColor && f.ground != .ours && f.ground.words(dim) == .white ? Color(red: 1, green: 0.85, blue: 0.66) : f.ground == .photo || mode != .fullColor ? .primary : f.ground.words(dim))
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+struct MyWatchComplication: Widget {
+  let kind = "StayOddsWatchMyWidget"
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(kind: kind, intent: MyWatchIntent.self, provider: MyWatchProvider()) { entry in
+      let w = entry.widget, f = MyFace(w, entry.snapshot, at: entry.date)
+      MyWatchView(entry: entry, f: f)
+        .widgetURL(URL(string: f.link))
+        .facePhoto(photoKey: w?.imageKey, regionKey: w?.regionKey, ground: f.ground)
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: w?.imageKey, regionKey: w?.regionKey, ground: f.ground) }
+        .realInPlaceholder()
+    }
+    .configurationDisplayName("My Widget")
+    .description("Show a widget you made in StayOdds on your iPhone.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+  }
+}
+
 @main
 struct StayOddsWatchWidgetsBundle: WidgetBundle {
   var body: some Widget {
     TripComplication()
+    MyWatchComplication()
     HotelScoreComplication()
     NextLegComplication()
     NearMeComplication()

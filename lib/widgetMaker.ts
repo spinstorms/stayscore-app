@@ -44,6 +44,8 @@ export interface WidgetRecipe {
   hotelSize?: WidgetHotelSize;
   /** whose photo is the background (any of the user's hotels); unset = the trip's first hotel */
   backgroundHotelId?: string;
+  /** the photo of the place instead of a hotel's (N337) */
+  backgroundPlace?: boolean;
   /** what the user asked for, kept so "make it darker" can change it */
   prompt?: string;
   created: number;
@@ -181,6 +183,7 @@ export function plainRecipe(text: string, ctx: MakerContext, base?: WidgetRecipe
   const hotelSize: WidgetHotelSize | undefined = /\b(big|bigger|large|larger|huge|giant|full)\b/i.test(text) ? 'big' : /\b(small|smaller|compact|list|tiny)\b/i.test(text) ? 'list' : base?.hotelSize;
   const bgNamed = /background|backdrop|behind|photo of|picture of/i.test(text) ? findNamed(text, { trips: [], hotels: ctx.hotels }) : null;
   const backgroundHotelId = bgNamed?.kind === 'hotel' ? bgNamed.hotelId : base?.backgroundHotelId;
+  const backgroundPlace = bgNamed ? undefined : /\b(photo|picture) of (the )?(place|city|country|beach|destination)\b/i.test(text) || base?.backgroundPlace || undefined;
   const accent = (ACCENTS.find((a) => new RegExp(`\\b${a.id}\\b`, 'i').test(text))?.id ??
     (/\b(orange|red)\b/i.test(text) ? 'coral' : /\b(blue)\b/i.test(text) ? 'navy' : /\b(yellow|amber)\b/i.test(text) ? 'gold' : /\b(green)\b/i.test(text) ? 'forest' : /\b(purple|pink)\b/i.test(text) ? 'plum' : /\b(teal|turquoise|aqua)\b/i.test(text) ? 'sea' : base?.accent ?? 'coral')) as WidgetAccent;
   return {
@@ -192,6 +195,7 @@ export function plainRecipe(text: string, ctx: MakerContext, base?: WidgetRecipe
     accent,
     hotelSize,
     backgroundHotelId,
+    backgroundPlace,
     prompt: text,
     created: base?.created ?? Date.now(),
   };
@@ -758,7 +762,12 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
         }
       }
       // the photo the user chose goes behind it, whatever it is about
-      const bgHotel = r.backgroundHotelId ? d.hotelsById.get(r.backgroundHotelId) : undefined;
+      if (r.backgroundPlace && base.regionKey) {
+        base.imageKey = undefined;
+        base.photoHotelId = undefined;
+        base.logoKey = undefined;
+      }
+      const bgHotel = !r.backgroundPlace && r.backgroundHotelId ? d.hotelsById.get(r.backgroundHotelId) : undefined;
       if (bgHotel) {
         const v = d.visual(bgHotel);
         if (v.imageKey || v.regionKey) {
@@ -792,4 +801,50 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
 /** the hotels a made widget shows, so lib/widgetSync.ts saves their photos for the widgets */
 export function recipeHotelIds(recipes: WidgetRecipe[]): string[] {
   return recipes.flatMap((r) => [...(r.subject.kind === 'hotel' ? [r.subject.hotelId] : []), ...(r.backgroundHotelId ? [r.backgroundHotelId] : [])]);
+}
+
+/**
+ * The made widget on the watch face, for the picture on the Make a widget page: the first block big, the next two as lines
+ * (the same words as MyFace in targets/watch-widgets/StayOddsWatchWidgets.swift, which draws the real one).
+ */
+export function watchFace(w: WidgetCustom, now = Date.now()): { big: string; score: boolean; lines: string[]; ground: 'photo' | 'dark' | 'cream' | 'sun' | 'ours' | 'teal' } {
+  const isWx = (x: CustomTile) => x.value.includes('°');
+  const days = (x: CustomTile) => (x.countdownMs && x.countdownMs - now > 36 * 3600000 ? `${calDays(now, x.countdownMs)} days` : null);
+  const line = (x: CustomTile): string => {
+    const d = days(x);
+    if (d && x.symbol !== 'key.fill') return `${d} to go`;
+    return isWx(x) || x.airlineLogoKey || x.value.includes(' · ') ? x.value : `${x.label} ${x.value}`;
+  };
+  const h = w.hero;
+  const row = w.rows?.[0];
+  let big = w.title;
+  let score = false;
+  let lines: (string | undefined)[] = [];
+  const rest = w.tiles.map(line);
+  if (h) {
+    const d = days(h);
+    const left = h.countdownMs ? h.countdownMs - now : 0;
+    const parts = (h.detail ?? '').split(' · ');
+    if (h.airlineLogoKey && parts.length > 2 && left > 0) {
+      big = parts[parts.length - 1];
+      lines = [left > DAY ? `${h.value} · ${parts[1]}` : `${h.value} · ${parts[0]}`, ...rest];
+    } else if (d) {
+      big = d;
+      lines = [...(h.symbol === 'key.fill' ? [`${h.label} ${h.value}`] : []), ...rest, w.title];
+    } else if (left > 0) {
+      big = `${Math.floor(left / 3600000)}:${String(Math.floor((left % 3600000) / 60000)).padStart(2, '0')}`;
+      lines = [h.label, ...rest, h.detail];
+    } else {
+      big = h.value;
+      score = h.symbol === 'star.fill' && h.value.endsWith('%');
+      const named = score || h.symbol === 'tag.fill';
+      lines = [named ? (score && w.deepLink === 'stayodds://compare' ? h.detail : w.title) : h.label, ...rest, named ? h.label : h.detail];
+    }
+  } else if (row) {
+    big = row.value || row.title;
+    score = big.endsWith('%');
+    lines = [row.title, w.rows?.[1] ? `${w.rows[1].title} ${w.rows[1].value}` : undefined];
+  }
+  const ground = w.look === 'dark' ? 'dark' : w.look === 'light' ? 'cream' : w.look === 'colour' ? (score ? 'ours' : h && isWx(h) ? 'sun' : 'teal') : 'photo';
+  return { big, score, lines: [...new Set(lines.filter((x): x is string => Boolean(x) && x !== big))].slice(0, 2), ground };
 }
