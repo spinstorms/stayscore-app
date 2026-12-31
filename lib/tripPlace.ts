@@ -48,9 +48,18 @@ const named = new Map<string, TripPlace | null>();
  *  taken out ("Helsinki to Bangkok") never wears some other place's photo */
 export function goesTo(meta: Partial<TripPlanMeta> | null | undefined, name?: string): TripPlace | null {
   const byFlight = tripPlace(meta);
-  if (byFlight || !name) return byFlight;
-  if (!named.has(name)) named.set(name, placeFromName(name));
-  return named.get(name) ?? null;
+  if (!name) return byFlight;
+  const byName = () => {
+    if (!named.has(name)) named.set(name, placeFromName(name));
+    return named.get(name) ?? null;
+  };
+  if (!byFlight) return byName();
+  // its only flight was saved as the way home, but the trip is named for where that flight lands: "London to Singapore" with
+  // London to Singapore showed London (31 Dec 2026)
+  const home = meta?.arrivalLeg ? [] : legFlights(meta?.departureLeg);
+  const lands = airportByCode(home[home.length - 1]?.toCode);
+  const says = lands ? byName() : null;
+  return says && lands && kmBetween(says, lands) < 100 ? says : byFlight;
 }
 
 const last: { key: string; list: Hotel[] } = { key: '', list: [] };

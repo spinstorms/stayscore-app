@@ -1131,3 +1131,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-31 21:05 move a flight to another trip, or to a new one, whole; a flight from home no longer joins a trip on the other side of the world; the airline logo on the open Duo no longer blinks; iPhone and Android
 2026-12-31 21:10 the shared sheets and pop-ups tell Android to colour its three buttons by StayOdds' own look (works from Android 1.8.17); iPhone and Android
 2026-12-31 21:25 the feedback form's three buttons: icon over the words, nothing squashed, and clear in night mode; iPhone and Android
+2026-12-31 21:50 trips with only a flight show where it goes, never home, and the Move list uses each trip's own photo; iPhone and Android

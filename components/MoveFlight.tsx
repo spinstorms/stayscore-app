@@ -8,7 +8,6 @@ import { readTripMeta, SHOWCASE_ID } from '../lib/demoTrip';
 import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
 import { moveFlight } from '../lib/flightTrips';
 import { lightImpact, mediumImpact } from '../lib/haptics';
-import { resolveHotelPhotoSource } from '../lib/bundledMedia';
 import { t } from '../lib/i18n';
 import { daysApart, type ImportTrip } from '../lib/importTrip';
 import { importTripsOf } from '../lib/importTripsOf';
@@ -18,7 +17,10 @@ import { useStayOdds } from '../lib/store';
 import { Ionicons } from '../lib/SystemIcon';
 import { useThemeColors } from '../lib/theme';
 import { baseHotelId, flightLegKey, legFlights, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
+import { tripCover, useTripCovers } from '../lib/tripCover';
+import { goesTo, hotelsNearPlace } from '../lib/tripPlace';
 import { Text } from '../lib/TText';
+import type { Hotel } from '../lib/types';
 import { Modal } from './FadeModal';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
@@ -37,6 +39,7 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: Transp
   const pull = useSwipeAway(onClose, 'y');
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h])), [hotels]);
   const [meta, setMeta] = useState<Record<string, TripPlanMeta>>({});
+  const covers = useTripCovers();
   const [done, setDone] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => { void AsyncStorage.getItem('stayodds_trip_plan_meta_v2').catch(() => null).then((raw) => setMeta(readTripMeta(raw))); }, []);
@@ -45,12 +48,13 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: Transp
     const far = (x: ImportTrip) => (day ? daysApart({ from: day, to: day }, x) : 0);
     return importTripsOf(tripCollections.filter((x) => x.id !== SHOWCASE_ID && x.id !== tripId), meta, byId).sort((a, b) => { const x = far(a), y = far(b); return x === y ? 0 : x - y; });
   }, [tripCollections, meta, byId, day, tripId]);
-  const photoOf = (id: string) => {
-    const first = byId.get(baseHotelId(tripCollections.find((x) => x.id === id)?.hotelIds[0] ?? ''));
-    if (first) return resolveHotelPhotoSource(first.id, first.thumbnail);
-    const land = airportCountry(((legFlights(meta[id]?.arrivalLeg).slice(-1)[0] ?? legFlights(meta[id]?.departureLeg).slice(-1)[0])?.toCode ?? '').toUpperCase());
-    return land ? countryPhoto(land) : null;
-  };
+  // the same photo the trip has on every other page: the one somebody chose, else where it goes
+  const photos = useMemo(() => new Map(trips.map(({ id }) => {
+    const trip = tripCollections.find((x) => x.id === id);
+    const stays = (trip?.hotelIds ?? []).map((x) => byId.get(baseHotelId(x))).filter((h): h is Hotel => !!h);
+    const goes = stays.length ? null : goesTo(meta[id], trip?.name);
+    return [id, (tripCover(covers[id], stays.length ? stays : hotelsNearPlace(hotels, goes), undefined, goes)?.source ?? null) as React.ComponentProps<typeof Image>['source'] | null] as const;
+  })), [trips, tripCollections, byId, meta, covers, hotels]);
   const move = async (to: { id: string; name: string } | null) => {
     if (busy) return;
     setBusy(true);
@@ -96,7 +100,7 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: Transp
             ) : (
               <>
               <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingLeft: padL, paddingRight: padR }}>
-                {trips.map((x) => row(x.id, x.name, x.start ? stayRange(x.start, x.end ?? x.start) : '', photoOf(x.id), false, () => void move(x)))}
+                {trips.map((x) => row(x.id, x.name, x.start ? stayRange(x.start, x.end ?? x.start) : '', photos.get(x.id) ?? null, false, () => void move(x)))}
               </ScrollView>
               {/* always in view, however many trips there are */}
               <View style={{ paddingLeft: padL, paddingRight: padR, paddingTop: trips.length ? 10 : 0 }}>
