@@ -142,6 +142,7 @@ import { privateText, usePrivacyFold } from '../lib/privacyFold';
 import { TripBookView } from './TripBookView';
 import { regionCurrency, setUserCurrency } from '../lib/deviceCurrency';
 import { journalWanted, setJournalChoice, setJournalExampleFrom, useJournalChoice } from '../lib/journalMode';
+import { closeUnlessTyping } from '../lib/tapAway';
 
 const TRIP_META_STORAGE_KEY = 'stayodds_trip_plan_meta_v2';
 const TRIP_CURRENCY_STORAGE_KEY = 'stayodds_trip_currency_v1';
@@ -2592,7 +2593,10 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     .filter((x) => x?.src)
     .slice(0, 3);
   // the list of trips: two side by side on an open screen
-  const listW = Math.min(760, winW) - 36;
+  // folded Duo: its clock column stood on the list's Close and on the first trip's bin (31 Dec 2026)
+  const besideL = winW < 700 && insets.left > 40 ? insets.left : 0;
+  const besideR = winW < 700 && insets.right > 40 ? insets.right : 0;
+  const listW = Math.min(760, winW) - 36 - besideL - besideR;
   const cardW = listW >= 600 ? Math.floor((listW - 12) / 2) : listW;
   const saveName = () => {
     const n = renaming?.name.trim();
@@ -3008,13 +3012,15 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         {/* the haze covers the whole screen, round the sides of the sheet too (iPad: only a strip at the left and bottom
             was dimmed, QA 12 Dec) */}
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={StyleSheet.absoluteFill} onPress={() => setSwitcherOpen(false)} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(() => setSwitcherOpen(false))} />
         <View
           style={{
             backgroundColor: sc.pageBg,
             borderTopLeftRadius: 26,
             borderTopRightRadius: 26,
             padding: 18,
+            paddingLeft: 18 + besideL,
+            paddingRight: 18 + besideR,
             paddingBottom: insets.bottom + 16,
             maxHeight: '88%',
             width: '100%',
@@ -3207,7 +3213,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         onRequestClose={() => setCreateOpen(false)}
       >
         <View style={styles.modalBackdrop}>
-          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setCreateOpen(false)} />
+          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(() => setCreateOpen(false))} />
           <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
             <View style={styles.modalHead}>
               <Text style={[styles.modalTitle, { color: sc.ink }]}>New Trip</Text>
@@ -3221,7 +3227,6 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               onChangeText={setNewTripName}
               placeholder="e.g. Thailand Island Hopping"
               placeholderTextColor={sc.muted}
-              autoFocus
               returnKeyType="done"
               onSubmitEditing={handleCreateTrip}
               style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
@@ -3357,7 +3362,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         onRequestClose={() => setRateEditor(null)}
       >
         <View style={styles.modalBackdrop}>
-          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setRateEditor(null)} />
+          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(() => setRateEditor(null))} />
           {rateEditor ? (
             <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
               <View style={styles.modalHead}>

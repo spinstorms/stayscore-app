@@ -81,6 +81,8 @@ export function TripHome() {
   // ("quiet beach hotel for a couple in May") opens Ask StayOdds, like Explore search. Other phones keep the trip search.
   const ai = useOnDeviceAI();
   const [askOpen, setAskOpen] = useState(false);
+  // a notification or a link opened another page: the Ask sheet must not stay on top of it
+  useEffect(() => { if (!focused) setAskOpen(false); }, [focused]);
   const [askQuery, setAskQuery] = useState('');
   const askable = (q: string) => ai.available && q.trim().split(/\s+/).length >= 3;
   // one box for both (Oliver 17 Dec 2026: "a double use of that button"): a trip ("a week in Thailand in March",

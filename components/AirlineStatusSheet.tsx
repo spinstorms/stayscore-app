@@ -11,6 +11,7 @@ import { Text, TextInput } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
 import { addStatusCardToWallet } from '../lib/walletPass';
 import { LoyaltyProgramme } from './LoyaltyProgramme';
+import { closeUnlessTyping } from '../lib/tapAway';
 
 /**
  * Airline status: the traveller's tier and number per frequent flyer programme, kept on this phone only. A saved
@@ -66,7 +67,7 @@ export function AirlineStatusSheet({ visible, onClose }: { visible: boolean; onC
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={s.backdrop}>
-        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
         <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, overKeys]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>

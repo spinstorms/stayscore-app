@@ -37,6 +37,8 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     if (fp) return `/flights?${fp[1]}`;
     // Watch, Deals and Holidays are tabs on wide screens only: on a phone these links (the Latest film widget uses
     // stayodds://watch) landed on Home. The same pages opened on top work on every screen (27 Dec 2026).
+    // Siri's "Ask StayOdds": each question counts, also the same one twice
+    if (/^(?:stayodds:\/\/|\/)?\/?explore\/?\?(?:.*&)?ask=1(?:&|$)/i.test(path)) return `${path.replace(/^stayodds:\/\//i, '/')}&tap=${Date.now()}`;
     const wide = path.match(/^(?:stayodds:\/\/|\/)?(watch|deals|holidays)\/?(\?.*)?$/i);
     if (wide) return { watch: '/videos', deals: '/offers', holidays: '/holiday-dates' }[wide[1].toLowerCase()] + (wide[2] ?? '');
     // Insights is a tab on Android only: on iPhone and iPad this link landed on Home

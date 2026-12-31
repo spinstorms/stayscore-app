@@ -35,6 +35,7 @@ import { SHOWCASE_ID } from '../lib/demoTrip';
 import { setJournalExampleFrom, useJournalExampleFrom } from '../lib/journalMode';
 import { FullMap, MapSizeButton } from './map/FullMap';
 import { BoardsJournalSwitch, useFoldedNow } from './BoardsJournalSwitch';
+import { closeUnlessTyping } from '../lib/tapAway';
 
 /** a day's plans are lettered A, B, C: the trip's stops (hotels) already use 1, 2, 3 on the same map (Oliver 18 Dec) */
 const planLetter = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : String(i + 1));
@@ -705,7 +706,7 @@ export function TripBookView({
       {/* add or change a plan: a card over the left page, clear of the hinge, at the top so the keyboard leaves it visible */}
       {editor ? (
         <View style={StyleSheet.absoluteFill}>
-          <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,14,8,0.35)' }]} onPress={() => setEditor(null)} accessibilityLabel={t('Cancel')} />
+          <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,14,8,0.35)' }]} onPress={closeUnlessTyping(() => setEditor(null))} accessibilityLabel={t('Cancel')} />
           <View style={[s.editor, { left: leftX, top, width: leftW, maxHeight: pageH, backgroundColor: paper, borderColor: pageBorder }]}>
             <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ padding: 18, gap: 12 }} keyboardShouldPersistTaps="handled">
               <Text style={[s.kicker, { color: ORANGE }]}>{(editor.id ? t('Change this plan') : t('Add to this day')).toUpperCase()} · {shortDay(editor.date)}</Text>
@@ -714,7 +715,6 @@ export function TripBookView({
                 onChangeText={(v) => setEditor({ ...editor, title: v })}
                 placeholder={t('What are you doing? e.g. Dinner by the river')}
                 placeholderTextColor={muted}
-                autoFocus={!editor.id}
                 returnKeyType="done"
                 onSubmitEditing={saveEditor}
                 style={[s.input, { color: ink, borderColor: pageBorder }]}

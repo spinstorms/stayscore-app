@@ -143,7 +143,7 @@ export function DealsScreen({ embedded = false }: { embedded?: boolean } = {}) {
       />
       {searching ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1 }}><SearchField value={query} onChange={setQuery} autoFocus={!params.find} placeholder={t('Search Holafly, Amex, Insta360…')} /></View>
+          <View style={{ flex: 1 }}><SearchField value={query} onChange={setQuery} placeholder={t('Search Holafly, Amex, Insta360…')} /></View>
           <PressableBounce onPress={() => { setSearching(false); setQuery(''); }} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
             <Text style={{ color: teal, fontSize: 16, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{t('Done')}</Text>
           </PressableBounce>

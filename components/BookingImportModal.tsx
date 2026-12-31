@@ -24,6 +24,7 @@ import { NEW_TRIP, tripForBooking, tripsToOffer, type ImportTrip } from '../lib/
 import { dropWaitingMail, tripMailOn } from '../lib/tripMail';
 import { TripMailCard } from './TripMailCard';
 import { dkTone } from '../lib/appearance';
+import { closeUnlessTyping } from '../lib/tapAway';
 
 const MODE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   flight: 'airplane-outline',
@@ -234,7 +235,7 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={s.backdrop}>
-        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
         <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, keys ? { marginBottom: keys, maxHeight: winH - keys - 40, paddingBottom: 14 } : null]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>

@@ -16,6 +16,7 @@ import { baseHotelId } from '../lib/tripExport';
 import { tripCover, useTripCovers } from '../lib/tripCover';
 import { goesTo, hotelsNearPlace } from '../lib/tripPlace';
 import { t } from '../lib/i18n';
+import { closeUnlessTyping } from '../lib/tapAway';
 
 interface ShortlistModalProps {
   visible: boolean;
@@ -142,7 +143,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.backdrop}
       >
-        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
         <View
           style={[
             styles.sheet,

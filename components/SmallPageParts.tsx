@@ -54,7 +54,7 @@ export function useRoom(): [number, (e: LayoutChangeEvent) => void] {
   return [w || width - side.paddingLeft - side.paddingRight, onLayout];
 }
 
-export function SearchField({ value, onChange, placeholder, autoFocus, label }: { value: string; onChange: (v: string) => void; placeholder: string; autoFocus?: boolean; label?: string }) {
+export function SearchField({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label?: string }) {
   const { colors, isDark } = useThemeColors();
   return (
     <View style={[st.search, { backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderColor: isDark ? '#3A322B' : '#EADDCD' }]}>
@@ -65,7 +65,6 @@ export function SearchField({ value, onChange, placeholder, autoFocus, label }: 
         placeholder={placeholder}
         placeholderTextColor={colors.inkSecondary}
         accessibilityLabel={label ?? placeholder}
-        autoFocus={autoFocus}
         autoCorrect={false}
         returnKeyType="search"
         maxFontSizeMultiplier={1.4}

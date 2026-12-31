@@ -679,7 +679,6 @@ function PlacePicker({ visible, title, onClose, onPick }: { visible: boolean; ti
           <TextInput
             value={q}
             onChangeText={setQ}
-            autoFocus
             autoCorrect={false}
             placeholder={t('Town, airport or hotel')}
             placeholderTextColor={colors.inkMuted}

@@ -1220,7 +1220,6 @@ function CompareScreen() {
               onChangeText={setPickerQuery}
               placeholder={t("Search hotel, city, country, or brand...")}
               placeholderTextColor={Colors.inkMuted}
-              autoFocus
             />
             {pickerQuery ? (
               <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} onPress={() => setPickerQuery('')}>

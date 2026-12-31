@@ -36,6 +36,7 @@ import { useFonts } from 'expo-font';
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { useAnimationsOff } from '../lib/reduceMotion';
 import { CUSTOM_FONTS, FONT_FILES, markFontsReady } from '../lib/fonts';
+import { tapAwayFromKeyboard } from '../lib/tapAway';
 
 // Debug builds only: two native notices filled the yellow "Open debugger to view warnings" banner and hid real ones
 // (QA 12 Dec 2026). "(ADVICE) ... has a shadow set" is React Native's performance tip for shadows on views without
@@ -67,7 +68,7 @@ function RootLayout() {
   if (!fontsDone) return null;
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider {...tapAwayFromKeyboard}>
       <StayOddsProvider>
         <StatusBar style={isDark ? 'light' : 'dark'} />
         {/* the Animations switch: everything Reanimated moves goes straight to its place */}

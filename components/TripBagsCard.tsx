@@ -451,7 +451,6 @@ function BagForm({
             style={field}
             maxLength={60}
             returnKeyType="done"
-            autoFocus={!bag}
           />
 
           <Text style={label}>{t('Type').toUpperCase()}</Text>

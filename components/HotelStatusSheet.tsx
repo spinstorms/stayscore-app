@@ -12,6 +12,7 @@ import { useThemeColors } from '../lib/theme';
 import { BRAND_LOGO_ASSETS } from '../lib/bundledMedia';
 import { addHotelStatusCardToWallet } from '../lib/walletPass';
 import { LoyaltyProgramme } from './LoyaltyProgramme';
+import { closeUnlessTyping } from '../lib/tapAway';
 
 const PAY_CURRENCIES = ['GBP', 'EUR', 'USD', 'AUD', 'CAD', 'CHF', 'JPY', 'SGD', 'AED'];
 
@@ -139,7 +140,7 @@ export function HotelStatusSheet({
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={s.backdrop}>
-        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
         <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, overKeys]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>

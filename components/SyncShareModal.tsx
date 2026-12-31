@@ -25,6 +25,7 @@ import {
 import { useThemeColors } from '../lib/theme';
 import { QrMatrixBox } from './ShareCardModal';
 import { dkTone } from '../lib/appearance';
+import { closeUnlessTyping } from '../lib/tapAway';
 
 /** "Sync & share": share the open trip for editing, and link your other devices. */
 export function SyncShareModal({
@@ -94,7 +95,7 @@ export function SyncShareModal({
       {/* the backdrop is a sibling, not a wrapper: a Pressable around the sheet took the touch and the list never
           scrolled to the QR code (Oliver 20 Dec, folded Duo) */}
       <View style={styles.backdrop}>
-        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
         <View
           style={[
             styles.sheet,

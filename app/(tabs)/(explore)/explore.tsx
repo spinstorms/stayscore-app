@@ -143,6 +143,9 @@ function ExplorePlaceholder() {
   );
 }
 
+/** the last "Ask StayOdds" link that opened its sheet */
+let askedLink = '';
+
 function StayOddsHomeScreen() {
   const router = useRouter();
   const { colors, isDark } = useThemeColors();
@@ -206,7 +209,7 @@ function StayOddsHomeScreen() {
   // trips that are over come last
   const tripsByDate = usePastTrips(tripCollections);
 
-  const params = useLocalSearchParams<{ q?: string; ask?: string }>();
+  const params = useLocalSearchParams<{ q?: string; ask?: string; tap?: string }>();
   const initialQ = typeof params.q === 'string' ? params.q : '';
   const [scope, setScope] = useState<Scope>('all');
   const [activeCollectionId, setActiveCollectionId] = useState<string>('all');
@@ -239,8 +242,14 @@ function StayOddsHomeScreen() {
   const askable = search.trim().split(/\s+/).length >= 3;
   // Siri "Ask StayOdds" (N70) opens stayodds://explore?q=…&ask=1
   useEffect(() => {
-    if (params.ask === '1' && typeof params.q === 'string' && params.q.trim()) setAskOpen(true);
-  }, [params.ask, params.q]);
+    const link = `${params.tap ?? ''}|${params.q ?? ''}`;
+    if (params.ask !== '1' || typeof params.q !== 'string' || !params.q.trim() || askedLink === link) return;
+    // each link once (+native-intent numbers them): coming back to Explore must not open it again, asking twice must
+    askedLink = link;
+    setAskOpen(true);
+  }, [params.ask, params.q, params.tap]);
+  // a notification or a link opened another page: the Ask sheet must not stay on top of it
+  useFocusEffect(useCallback(() => () => setAskOpen(false), []));
   const [requestOpen, setRequestOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sharedShortlistToast, setSharedShortlistToast] = useState(false);
@@ -457,6 +466,9 @@ function StayOddsHomeScreen() {
     submittedRef.current = false;
     // a drag that dismisses the keyboard keeps its place in the list
     if (!searchChanged && !submitted) return;
+    // still typing: the box and its suggestions stay where they are. They used to slide off the top a second after the
+    // last letter, with the keyboard still up (31 Dec 2026)
+    if (searchFocused && !submitted) return;
     const t = setTimeout(() => {
       if (listSearch.trim() && filtered.length) {
         try {

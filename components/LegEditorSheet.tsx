@@ -20,6 +20,7 @@ import { TRANSPORT_MODES, type TransportLeg, type TransportMode } from '../lib/t
 import FlightTimesStrip from './FlightTimesStrip';
 import { DateRangePicker } from './DateRangePicker';
 import { FlightWalletButton } from './WalletPassButton';
+import { closeUnlessTyping } from '../lib/tapAway';
 
 export interface LegForm {
   mode: TransportMode;
@@ -510,7 +511,7 @@ export default function LegEditorSheet({
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
         {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close X under it) */}
         <View style={{ flex: 1, justifyContent: 'flex-end', paddingRight: side.right, paddingLeft: side.left }}>
-        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} />
         <View style={[styles.card, Platform.OS === 'android' && { paddingBottom: insets.bottom + 16 }, { backgroundColor: c.pageBg, borderColor: c.cardBorder }]}>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>

@@ -65,7 +65,6 @@ export function PassportExpiry({ list, home, now }: { list: FlightItem[]; home: 
               placeholder="09/04/2031"
               placeholderTextColor={p.SUB}
               keyboardType="number-pad"
-              autoFocus
               maxLength={10}
               accessibilityLabel={t('Expiry date, day first')}
               style={[s.famInput, { flex: 1, fontSize: 19, fontWeight: '800', color: p.INK, backgroundColor: p.TILE, borderColor: typed ? '#1B8A5A' : p.LINE }]}
