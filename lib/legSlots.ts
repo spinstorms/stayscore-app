@@ -11,7 +11,7 @@
  */
 import { townName } from './townName';
 import { airportByCode, airportCodes } from './airports';
-import { flightTripName } from './flightTripName';
+import { flightTripName, nameAfterChange } from './flightTripName';
 import { addDaysIso, chainLegs, legFlights, type TransportLeg, type TripPlanMeta } from './tripExport';
 
 export type LatLng = { lat: number; lng: number };
@@ -144,3 +144,8 @@ export const tripNameFor = (name: string, leg: { fromCode?: string; toCode?: str
     (x) => (towns ??= new Set(airportCodes().map((c) => airportTown(c)))).has(x),
     to,
   );
+
+type Ends = { fromCode?: string; toCode?: string };
+/** the name a trip should now have after its flight `was` became `now`; null: it keeps the one it has */
+export const tripNameAfter = (name: string, was: Ends | undefined, now: Ends | undefined, to: string): string | null =>
+  was && now ? nameAfterChange(name, [airportTown(was.fromCode), airportTown(was.toCode)], [airportTown(now.fromCode), airportTown(now.toCode)], to) : null;

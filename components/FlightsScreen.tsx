@@ -16,7 +16,7 @@ import { townName } from '../lib/townName';
 import { addFlightToTrip, lookupMyFlight, matchTrip, removeFlightFromTrips, type FlightLookup, type TripMatch } from '../lib/flightTrips';
 import { parseBoardingPass, type PassLeg } from '../lib/boardingPass';
 import { canReadBoardingPass, canScanBoardingPass, pickBoardingPassCodes, scanBoardingPass } from '../lib/bookingImportNative';
-import { airportTown } from '../lib/legSlots';
+import { airportTown, tripNameAfter } from '../lib/legSlots';
 import { readTripMeta as readMetaForAdd } from '../lib/demoTrip';
 import type { TripCollection } from '../lib/store';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -2237,7 +2237,7 @@ export function AddMyFlightSheet({
   }, [visible]);
   /** this flight starts a trip of its own instead of joining one (Oliver 19 Dec: "maybe that should be an option") */
   const [asNewTrip, setAsNewTrip] = useState(false);
-  const { createTripCollection } = useStayOdds();
+  const { createTripCollection, renameTripCollection } = useStayOdds();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   const dateRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -2323,7 +2323,7 @@ export function AddMyFlightSheet({
     Alert.alert(t('Add {flight}?', { flight: String(leg.carrier || '').toUpperCase() }), msg, [
       { text: t('Add as another flight'), onPress: () => go('add') },
       { text: t('Start a new trip'), onPress: () => void startNewTrip(leg) },
-      { text: t('Replace {flight}', { flight: old.carrier.toUpperCase() }), style: 'destructive', onPress: () => go('replace') },
+      { text: t('Replace {flight}', { flight: old.carrier.toUpperCase() }), style: 'destructive', onPress: () => { go('replace'); const name = tripNameAfter(m.tripName, old, leg, t('to')); if (name) renameTripCollection(m.tripId, name); } },
       { text: t('Cancel'), style: 'cancel' },
     ]);
   };

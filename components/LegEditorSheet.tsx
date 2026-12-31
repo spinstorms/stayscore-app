@@ -220,6 +220,7 @@ export default function LegEditorSheet({
 
   const set = (patch: Partial<LegForm>) => setF((cur) => (cur ? { ...cur, ...patch } : cur));
   const flying = f?.mode === 'flight' || f?.mode === 'seaplane';
+  const [longAgo] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
   const numberOf = (x: string) => (flying ? flightFromText(x) : normaliseFlightNumber(x));
   const flightNo = f ? numberOf(f.carrier) : null;
   const liveFlight = useRef<string | null>(null);
@@ -720,7 +721,8 @@ export default function LegEditorSheet({
                   style={[...inputStyle, { flex: 1, paddingVertical: 8 }]}
                 />
               </View>
-              {normDate(f.date) && normDate(f.date) < new Date().toISOString().slice(0, 10) ? (
+              {/* last night's flight, or last week's added for the record, is no mistake; months ago is mostly the wrong year */}
+              {normDate(f.date) && normDate(f.date) < longAgo ? (
                 <Text style={{ color: '#F59E0B', fontSize: 12, fontWeight: '700' }}>
                   {t('That date has already passed. Check the year.')}
                 </Text>

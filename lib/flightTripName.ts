@@ -9,3 +9,12 @@ export function flightTripName(name: string, own: [string, string] | null, isTow
   const ends = name.trim().split(word);
   return ends.length === 2 && isTown(ends[0].trim()) && isTown(ends[1].trim()) ? own.join(word) : name;
 }
+
+/** A trip named after its flight ("London to Bangkok") takes the new flight's name when that flight is changed, replaced or
+ * removed; null when the name stays, as it does for any name somebody chose. */
+export function nameAfterChange(name: string, was: [string, string], now: [string, string], to = 'to'): string | null {
+  if (![...was, ...now].every((x) => x.trim())) return null;
+  const word = [` ${to} `, ' to '].find((w) => name.trim() === was.join(w));
+  const next = word ? now.join(word) : null;
+  return next && next !== name.trim() ? next : null;
+}

@@ -81,7 +81,7 @@ import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestA
 import { PaidVsLive } from './PaidVsLive';
 import { WalletPassButton } from './WalletPassButton';
 import FlightTimesStrip from './FlightTimesStrip';
-import { airportTown } from '../lib/legSlots';
+import { airportTown, tripNameAfter } from '../lib/legSlots';
 import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import LegEditorSheet, { type LegEditorSeed } from './LegEditorSheet';
@@ -1478,6 +1478,12 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkParams.edit, linkParams.more, linkParams.trip, activeTrip?.id, activeMeta, orderedStopHotels]);
 
+  const legIn = (slot: 'pair' | 'arrival' | 'departure', key: string) => (slot === 'arrival' ? activeMeta.arrivalLeg : slot === 'departure' ? activeMeta.departureLeg : activeMeta.legsByPair[key]);
+  // a trip named after this flight ("London to Bangkok") is named after the one now in its place
+  const rename = (was?: TransportLeg, now?: TransportLeg) => {
+    const name = activeTrip ? tripNameAfter(activeTrip.name, was, now, t('to')) : null;
+    if (activeTrip && name) renameTripCollection(activeTrip.id, name);
+  };
   const saveLeg = (
     raw: TransportLeg,
     target: { from: Hotel; to: Hotel; slot?: 'pair' | 'arrival' | 'departure' } | null = legEditor,
@@ -1510,6 +1516,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         ? { ...cur, departureLeg: leg }
         : { ...cur, legsByPair: { ...cur.legsByPair, [key]: leg } };
     });
+    if (how === 'edit') rename(legIn(slot, key), raw);
     setLegEditor(null);
     setFlightSheet(null);
     showToast(t('Saved'));
@@ -1557,6 +1564,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     lightImpact();
     const key = legPairKey(at.from.id, at.to.id);
     const slot = at.slot || 'pair';
+    const had = legIn(slot, key);
+    if (keepRest) rename(had, legFlights(had)[1]);
     updateActiveMeta(activeTrip.id, (cur) => {
       const rest = keepRest ? legFlights(slot === 'arrival' ? cur.arrivalLeg : slot === 'departure' ? cur.departureLeg : cur.legsByPair[key]).slice(1) : [];
       const left = rest.length ? chainLegs(rest) : undefined;
@@ -3190,9 +3199,6 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           const old = flightSheet.target.change;
           if (!old) return saveLeg(leg, flightSheet, 'add');
           saveLeg(swapFlight(old, leg), flightSheet, 'edit');
-          // a trip named after this flight ("London to Bangkok") is named after the new one
-          const named = (l: TransportLeg) => `${airportTown(l.fromCode)} ${t('to')} ${airportTown(l.toCode)}`;
-          if (activeTrip && activeTrip.name === named(old) && named(leg) !== named(old)) renameTripCollection(activeTrip.id, named(leg));
         }}
         onMore={(draft) => {
           const f = flightSheet;
