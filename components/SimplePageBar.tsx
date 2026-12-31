@@ -16,6 +16,8 @@ const ORANGE = '#E8501A';
 
 /** a full page opened for one thing only (a flight, a date): its Quick view button closes that one */
 export const SimpleAgain = createContext<(() => void) | null>(null);
+/** true while something of the page's own lies over it (a flight's page, Add a flight): its tour waits, or it lit up a spot on whatever was on top */
+export const PageCovered = createContext(false);
 
 /** The red YouTube button; `play` plays one film instead of opening them all. */
 export function WatchPill({ play }: { play?: () => void }) {

@@ -1137,3 +1137,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-31 22:50 Make a widget: "London to Singapore" is suggested as a countdown to Singapore, and typing where a trip goes finds it; iPhone and Android
 2026-12-31 23:10 the live height chart no longer has a hole before the plane: it keeps what your phone heard, and dots cross any part nobody heard; iPhone and Android
 2026-12-31 23:45 no more crash while StayOdds restarts into an update; a flight added within 12 hours of take-off goes on the Lock Screen by itself, no button needed; iPhone and Android
+2027-01-01 00:05 the first-time tour waits while a flight's page or Add a flight is open, and always lights up the right spot; iPhone and Android

@@ -38,6 +38,7 @@ import { isDemoLeg, readTripMeta } from '../lib/demoTrip';
 import { setBoardFlight, setFlightBoardOpen } from '../lib/flightBoard';
 import { BoardByTap } from './FoldHelp';
 import { FlightWalk } from './HomeWalk';
+import { PageCovered } from './SimplePageBar';
 import { clearLine, SKY_NAMES, skyLine, useAirportWeather, type SkyKind } from '../lib/airportWeather';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteTimes, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight, legEnds } from '../lib/flightStatus';
@@ -3515,6 +3516,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
 
   // phones: a flight opened over its own full-screen map, dark right up under the clock
   const layer = !WEB && !wide && !lap.on && over && tab !== 'passport' && !!hero;
+  // Add a flight is open: no tour over it
+  const adds = addingMine || addingFamily;
   // an open Duo's clock is over the map too
   const phoneMap = !wide && !lap.on && tab === 'map';
   const pageLight = layer || phoneMap || isDark || (wide && IOS && insets.right > 40);
@@ -3647,6 +3650,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       {loyaltySheets}
       {WEB ? null : <FullMap open={mapFull} onClose={() => setMapFull(false)} title={everyRoute || !hero ? (tab === 'map' && mapYear ? String(mapYear) : undefined) : t('{from} to {to}', { from: airportTown(heroCodes?.[0]) || heroCodes?.[0] || '', to: airportTown(heroCodes?.[1]) || heroCodes?.[1] || '' })}>{(w, h) => <>{mapWindow(w, h, 0, true)}{planePanel(w, h)}</>}</FullMap>}
 
+      <PageCovered.Provider value={layer || adds}>
       <View style={[{ flex: 1, paddingTop: phoneMap || lap.on ? 0 : pageTop }, lap.body]} accessibilityElementsHidden={layer} importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}>
         <View style={wide ? { width: leftW, marginLeft: rail.left + pad, flex: 1 } : phoneMap ? { flex: 1 } : { flex: 1, paddingLeft: rail.left, paddingRight: rail.right }}>
           {headStays && !phoneMap ? <View style={{ paddingHorizontal: wide ? 0 : pad }}>{pageHead}</View> : null}
@@ -3745,6 +3749,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         ) : null}
 
       </View>
+      </PageCovered.Provider>
 
       <LaptopTop lap={lap} bg="#000">
         {({ w, h }) => (
@@ -3755,7 +3760,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         )}
       </LaptopTop>
 
-      {WEB ? null : <FlightWalk ready={onTop} card={!!hero && !hero.who && !hero.demo && tab === 'flights' && (wide || layer || (hero.key === big?.key && bigLive))} folds={!!hinge || folded} />}
+      {WEB ? null : <FlightWalk ready={onTop && !adds} card={!!hero && !hero.who && !hero.demo && tab === 'flights' && (wide || layer || (hero.key === big?.key && bigLive))} folds={!!hinge || folded} />}
       {layer && hero ? (
         <Reanimated.View entering={IOS ? FadeIn.duration(200) : undefined} exiting={IOS ? FadeOut.duration(180) : undefined} style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]}>
           {phoneCard()}

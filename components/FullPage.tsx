@@ -25,7 +25,7 @@ import { Pic, type Photo } from './HotelPhotoWall';
 import { BoxIn, PressableBounce } from './Motion';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { StayOddsWordmark } from './TabStack';
-import { FlightsRound, SimpleAgain } from './SimplePageBar';
+import { FlightsRound, PageCovered, SimpleAgain } from './SimplePageBar';
 import { noWatchHeader, planeHeader, WatchRound, watchIconHeader } from './WatchHeader';
 
 const IOS = Platform.OS === 'ios';
@@ -148,7 +148,8 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
   const inTabs = (useSegments() as string[]).includes('(tabs)');
   const focused = useIsFocused();
   // the tour lights up this page's own tabs and way back
-  const walk = focused && !noQuick;
+  const covered = useContext(PageCovered);
+  const walk = focused && !noQuick && !covered;
   const watch = !noWatch && watchBelongs(page);
   const plane = !noPlane && planeBelongs(page);
   const inPage = IOS || !header || Boolean(tab && inTabs && isSplitScreen);
