@@ -1091,3 +1091,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 30 Dec 2026 23:12 open screens: the flight you tap takes the big card, its route has the map to itself, no box over it
 30 Dec 2026 23:32 add a flight: one already flown goes straight into your past flights, without a trip and without its times if nobody has them; Los Angeles is never just Los; Pacific routes are one clean line
 31 Dec 2026 00:05 the plane is on its line on the Trips map, Android too; laptop fold Home fills the gap; hotels stay in a trip opened without internet; no black box where a plane photo should be; the flight board opens on the highlighted flight
+31 Dec 2026 00:20 trips: an overnight flight keeps its trip open until it lands, not only until midnight; a trip's photo is always the place it goes to; one-day trips say one date
