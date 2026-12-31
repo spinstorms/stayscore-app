@@ -14,7 +14,8 @@ import { t } from './i18n';
 import { fetchFlightSchedule, fetchFlightTimes, partOfSchedule } from './flightStatus';
 import { tripStartDate } from './packing';
 import type { TripCollection } from './store';
-import { directionOf, type LatLng } from './legSlots';
+import { airportByCode } from './airports';
+import { directionOf, kmBetween, type LatLng } from './legSlots';
 import { addDaysIso, chainLegs, flightLegKey, legFlights, legPairKey, orderedStopIds, type TransportLeg, type TripPlanMeta } from './tripExport';
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
@@ -179,6 +180,14 @@ export function matchTrip(
     }
     const start = tripStartDate(m) || (anyDate ? date : '');
     if (!start) continue;
+    // the same days on the other side of the world: another trip, not a connection (31 Dec 2026). Bangkok is still near enough
+    // to a stay in Phuket. A trip the person picked is never questioned.
+    if (leg && !anyDate) {
+      const at = (c?: string) => { const a = airportByCode(c); return a ? [a as LatLng] : []; };
+      const ends = [...at(leg.fromCode), ...at(leg.toCode)];
+      const there = [...pts, ...[m?.arrivalLeg, m?.departureLeg, ...Object.values(m?.legsByPair || {})].flatMap((l) => legFlights(l)).flatMap((l) => [...at(l.fromCode), ...at(l.toCode)])];
+      if (ends.length && there.length && !ends.some((e) => there.some((p) => kmBetween(e, p) < 1500))) continue;
+    }
     const stops = orderedStopIds(t.hotelIds, m?.order);
     let cursor = start;
     const outs: string[] = [];

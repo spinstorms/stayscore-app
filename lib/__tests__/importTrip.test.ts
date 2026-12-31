@@ -39,6 +39,7 @@ test('close in time but on the other side of the world is another trip (Oliver, 
   const singapore = { id: 's', name: 'London to Singapore', places: [at.LHR, at.SIN] };
   assert.equal(sameWay(leg('SIN', 'DPS'), mexico, where), false);
   assert.equal(sameWay(leg('SIN', 'DPS'), singapore, where), true);
+  assert.equal(sameWay(leg('LHR', 'BKK'), { id: 'p', name: 'Phuket', places: [{ lat: 8.1, lng: 98.3 }] }, (c) => (c === 'BKK' ? { lat: 13.7, lng: 100.75 } : where(c))), true);
   assert.equal(sameWay(leg(), mexico, where), true);
   assert.equal(sameWay(leg('SIN', 'DPS'), { id: 'x', name: 'Someday' }, where), true);
 });

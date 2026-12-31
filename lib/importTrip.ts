@@ -45,7 +45,7 @@ export function tripForBooking(items: ImportedItem[], trips: ImportTrip[], openI
 
 /**
  * Do the booking's flights touch the trip at all? Singapore to Bali two days after London to Mexico City is another trip, close
- * in time or not (31 Dec 2026). Not known on either side = yes, as before.
+ * in time or not (31 Dec 2026). A long way round on purpose: London to Bangkok belongs to a stay in Phuket, 700 km on. Not known on either side = yes, as before.
  */
 export function sameWay(items: ImportedItem[], trip: ImportTrip, where: (code: string) => { lat: number; lng: number } | null): boolean {
   if (!trip.places?.length || items.some((i) => i.kind === 'stay')) return true;
@@ -53,7 +53,7 @@ export function sameWay(items: ImportedItem[], trip: ImportTrip, where: (code: s
   if (!ends.length) return true;
   const rad = Math.PI / 180;
   const near = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
-    Math.hypot((a.lat - b.lat) * 111, (((a.lng - b.lng + 540) % 360) - 180) * 111 * Math.cos(((a.lat + b.lat) / 2) * rad)) < 200;
+    Math.hypot((a.lat - b.lat) * 111, (((a.lng - b.lng + 540) % 360) - 180) * 111 * Math.cos(((a.lat + b.lat) / 2) * rad)) < 1500;
   return ends.some((e) => trip.places!.some((x) => near(e, x)));
 }
 
