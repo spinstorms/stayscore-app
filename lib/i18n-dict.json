@@ -75646,6 +75646,19 @@
   "zh-Hans": "城市或航班号",
   "ko": "도시 또는 항공편 번호"
  },
+ "Your phone has no internet just now": {
+  "es": "Tu teléfono no tiene internet ahora mismo",
+  "pt-BR": "Seu telefone está sem internet agora",
+  "fr": "Ton téléphone n'a pas internet pour le moment",
+  "de": "Dein Handy hat gerade kein Internet",
+  "it": "Il tuo telefono non ha internet al momento",
+  "ar": "لا يوجد إنترنت على هاتفك الآن",
+  "ja": "スマートフォンがインターネットに接続されていません",
+  "id": "Ponsel Anda sedang tidak ada internet",
+  "fa": "تلفن شما فعلاً اینترنت ندارد",
+  "zh-Hans": "您的手机现在没有网络",
+  "ko": "지금 휴대폰이 인터넷에 연결되어 있지 않습니다"
+ },
  "The airport is not answering just now": {
   "es": "El aeropuerto no responde ahora mismo",
   "pt-BR": "O aeroporto não está respondendo agora",

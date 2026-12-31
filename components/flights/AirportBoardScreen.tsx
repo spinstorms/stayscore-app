@@ -2,6 +2,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, AppState, FlatList, Linking, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useOnline } from '../../lib/network';
 import { askBoard, askBoardAirports, boardAirports, boardKept, dayThere, flightNo, hasBoard, hm, lateBy, matches, type Board, type BoardRow } from '../../lib/airportBoard';
 import { airportByCode, airportCountry } from '../../lib/airports';
 import { countryPhoto } from '../../lib/countryPhotos';
@@ -60,13 +61,15 @@ function useBoard(code: string) {
     setB(got ?? boardKept(code));
     setState(got || boardKept(code) ? 'ok' : 'none');
   }, [code]);
-  // new every two minutes while you look at it, never behind another page or app
+  const online = useOnline();
+  // new every two minutes while you look at it, never behind another page or app, and at once when the internet is back
   useFocusEffect(useCallback(() => {
+    if (!online && !boardKept(code)) { setState('none'); return undefined; }
     void ask();
     const id = setInterval(() => { if (AppState.currentState === 'active') void ask(); }, 120_000);
     const back = AppState.addEventListener('change', (s) => { if (s === 'active') void ask(); });
     return () => { clearInterval(id); back.remove(); };
-  }, [ask]));
+  }, [ask, online, code]));
   return { b, state, ask };
 }
 
@@ -166,7 +169,7 @@ function Head({ code, town, b, height }: { code: string; town: string; b: Board 
 
 function List({ rows, way, zone, typed, mine, dark, state, ask, top }: { rows: BoardRow[]; way: Way; zone?: string; typed: string; mine?: string; dark: boolean; state: 'asking' | 'ok' | 'none'; ask: () => Promise<void>; top?: React.ReactElement }) {
   const c = dark ? PAGE.dark : PAGE.light;
-  const [pulling, setPulling] = useState(false);
+  const [pulling, setPulling] = useState(false), online = useOnline();
   const own = ownNo(mine);
   // your own flight first, the rest by the clock
   const shown = useMemo(() => { const f = rows.filter((r) => matches(r, typed, airportTown(r.to))); return own ? [...f.filter((r) => isOwn(r, own)), ...f.filter((r) => !isOwn(r, own))] : f; }, [rows, typed, own]);
@@ -189,8 +192,8 @@ function List({ rows, way, zone, typed, mine, dark, state, ask, top }: { rows: B
         <View style={{ borderRadius: 24, backgroundColor: c.box, padding: 26, alignItems: 'center', gap: 14 }}>
           {state === 'asking' && !rows.length ? <ActivityIndicator color={dark ? TAP.dark : TAP.light} /> : (
             <>
-              <Text style={{ color: c.ink, fontSize: 17, lineHeight: 23, fontWeight: '700', textAlign: 'center' }}>{state === 'none' ? t('The airport is not answering just now') : typed.trim() ? t('No flight like that here') : t('No more flights today')}</Text>
-              {state === 'none' ? (
+              <Text style={{ color: c.ink, fontSize: 17, lineHeight: 23, fontWeight: '700', textAlign: 'center' }}>{state === 'none' ? t(online ? 'The airport is not answering just now' : 'Your phone has no internet just now') : typed.trim() ? t('No flight like that here') : t('No more flights today')}</Text>
+              {state === 'none' && online ? (
                 <Pressable onPress={() => { lightImpact(); void ask(); }} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 46, borderRadius: 23, paddingHorizontal: 24, justifyContent: 'center', backgroundColor: TAP.light, opacity: pressed ? 0.8 : 1 })}>
                   <Text style={{ color: '#FFFFFF', fontSize: 16.5, fontWeight: '800' }}>{t('Try again')}</Text>
                 </Pressable>

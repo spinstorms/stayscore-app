@@ -1117,3 +1117,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 31 Dec 2026: airport boards: every flight leaving and landing, with gates and belts, at the airports that share theirs free (Norway, Finland, Sweden, Amsterdam, Geneva, Lyon, Hamburg, Tel Aviv, Taiwan)
 2026-12-31 14:10 airport boards list: full rows on Android folds, laptop mode shows the first airport large on top and not twice
 2026-12-31 14:40 crash reports say which pages came before, the screen's shape and the memory, and tell us when the phone closed the app by itself
+2026-12-31 14:45 airport boards: says so when your own phone has no internet, and the flights come in by themselves when it is back
