@@ -1746,6 +1746,26 @@ async function liveHomeFields(p: { fromCode?: string; toCode?: string }): Promis
   }
 }
 
+/** iOS holds five cards for an app, the waiting ones counted: when hotel cards took every place, tonight's own card and a flight's
+ * were refused without a word (Oliver, 31 Dec 2026). Three wait, so there is always room. */
+const WAITING_CARDS = 3;
+const WAITING_KEY = 'stayodds_stay_cards_v2';
+/** one at a time: two askings at the same moment each put up the whole list, every card twice */
+let cardQueue: Promise<unknown> = Promise.resolve();
+function inCardQueue<T>(job: () => Promise<T>): Promise<T> {
+  const run = cardQueue.then(job, job);
+  cardQueue = run.catch(() => undefined);
+  return run;
+}
+/** phones that still hold the five or the doubles of before: the waiting ones go, and scheduleStayCards puts three back */
+const clearOldWaitingCards = () =>
+  inCardQueue(async () => {
+    if (!(await AsyncStorage.getItem('stayodds_stay_cards_v1'))) return;
+    const fn = (getNativeBridge() as { scheduleStayCards?: (cards: object[]) => Promise<number> } | null)?.scheduleStayCards;
+    if (fn) await fn([]);
+    await AsyncStorage.multiRemove(['stayodds_stay_cards_v1', WAITING_KEY]);
+  }).catch(() => undefined);
+
 export async function startTripLiveActivity(payload: LiveActivityPayload): Promise<boolean> {
   if (Platform.OS !== 'ios') return false;
   try {
@@ -1764,13 +1784,16 @@ export async function startTripLiveActivity(payload: LiveActivityPayload): Promi
       const wx = liveWeatherFor(payload);
       if (wx) payload = { ...payload, ...wx };
     }
-    const ok = await bridge.startLiveActivity({
+    await clearOldWaitingCards();
+    const asked = await bridge.startLiveActivity({
       ...payload,
       imageKey: fits || !payload.regionKey ? payload.imageKey : undefined,
       // the destination's flag for the island ring (next build; older builds ignore it)
       destFlag: flagForCountry(payload.destCountry) ?? flagForRegion(payload.regionKey),
       stayOdds: payload.stayOdds ?? undefined,
     });
+    // 1.8.15 answers yes even when iOS refused the card: look whether one is really up
+    const ok = asked && liveActivityRunningNow() !== false;
     if (ok) void AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...payload, phase: null })).catch(() => undefined);
     if (ok && payload.mode === 'flight') void registerLivePush(bridge, payload);
     // a new card starts from the timetable: give it the saved delay and new times straight away, not at the next look-up
@@ -1849,6 +1872,10 @@ async function saveAllStays({ tripCollections, hotels }: { tripCollections: Trip
  */
 async function scheduleStayCards(): Promise<void> {
   if (Platform.OS !== 'ios') return;
+  await clearOldWaitingCards();
+  await inCardQueue(putUpWaitingCards);
+}
+async function putUpWaitingCards(): Promise<void> {
   const fn = (getNativeBridge() as { scheduleStayCards?: (cards: object[]) => Promise<number> } | null)?.scheduleStayCards;
   if (!fn) return;
   const cards: { startAtMs: number }[] = [];
@@ -1899,11 +1926,11 @@ async function scheduleStayCards(): Promise<void> {
     }
   }
   cards.sort((a, b) => a.startAtMs - b.startAtMs);
-  const list = cards.slice(0, 6).map((c) => Object.fromEntries(Object.entries(c).filter(([, v]) => v != null)));
+  const list = cards.slice(0, WAITING_CARDS).map((c) => Object.fromEntries(Object.entries(c).filter(([, v]) => v != null)));
   // the same list again only once a day: iOS keeps it by itself
   const sig = JSON.stringify([new Date().toISOString().slice(0, 10), list]);
-  if ((await AsyncStorage.getItem('stayodds_stay_cards_v1')) === sig) return;
-  if ((await fn(list)) >= 0) await AsyncStorage.setItem('stayodds_stay_cards_v1', sig);
+  if ((await AsyncStorage.getItem(WAITING_KEY)) === sig) return;
+  if ((await fn(list)) >= 0) await AsyncStorage.setItem(WAITING_KEY, sig);
 }
 // switched off in Settings: the waiting cards go too; on again: they come back
 if (Platform.OS === 'ios') onAutoLiveChange(() => setTimeout(() => void scheduleStayCards().catch(() => undefined), 300));
@@ -1993,6 +2020,8 @@ async function startStayLiveIfDue(): Promise<void> {
           nights: r.nights,
           arrival: 'none',
         });
+        // refused by iOS: the next opening tries again
+        if (liveActivityRunningNow() === false) await AsyncStorage.removeItem(ciKey);
         return;
       }
       const start = new Date(`${r.checkIn}T15:00:00`);
@@ -2021,7 +2050,8 @@ async function startStayLiveIfDue(): Promise<void> {
         nights: r.nights,
         arrival: 'none',
       });
-      await bridge.updateLiveActivity({ phase: 'stay', nightIndex: night });
+      if (liveActivityRunningNow() === false) await AsyncStorage.removeItem(key);
+      else await bridge.updateLiveActivity({ phase: 'stay', nightIndex: night });
       return;
     }
   }

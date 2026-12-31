@@ -76256,5 +76256,44 @@
   "fa": "{0} ساعت و {1} دقیقه",
   "zh-Hans": "{0}小时{1}分钟",
   "ko": "{0}시간 {1}분"
+ },
+ "Change the dates": {
+  "es": "Cambiar las fechas",
+  "pt-BR": "Alterar as datas",
+  "fr": "Modifier les dates",
+  "de": "Daten ändern",
+  "it": "Cambia le date",
+  "ar": "تغيير التواريخ",
+  "ja": "日付を変更",
+  "id": "Ubah tanggal",
+  "fa": "تغییر تاریخ‌ها",
+  "zh-Hans": "更改日期",
+  "ko": "날짜 변경"
+ },
+ "Dates changed": {
+  "es": "Fechas cambiadas",
+  "pt-BR": "Datas alteradas",
+  "fr": "Dates modifiées",
+  "de": "Daten geändert",
+  "it": "Date cambiate",
+  "ar": "تم تغيير التواريخ",
+  "ja": "日付を変更しました",
+  "id": "Tanggal diubah",
+  "fa": "تاریخ‌ها تغییر کرد",
+  "zh-Hans": "日期已更改",
+  "ko": "날짜를 변경했습니다"
+ },
+ "Dates changed. {name} now ends {date}": {
+  "es": "Fechas cambiadas. {name} termina ahora el {date}",
+  "pt-BR": "Datas alteradas. {name} agora termina em {date}",
+  "fr": "Dates modifiées. {name} se termine maintenant le {date}",
+  "de": "Daten geändert. {name} endet jetzt am {date}",
+  "it": "Date cambiate. {name} ora finisce il {date}",
+  "ar": "تم تغيير التواريخ. {name} ينتهي الآن في {date}",
+  "ja": "日付を変更しました。{name}は{date}までになりました",
+  "id": "Tanggal diubah. {name} kini berakhir {date}",
+  "fa": "تاریخ‌ها تغییر کرد. {name} اکنون {date} تمام می‌شود",
+  "zh-Hans": "日期已更改。{name} 现在到 {date} 结束",
+  "ko": "날짜를 변경했습니다. {name}은(는) 이제 {date}에 끝납니다"
  }
 }

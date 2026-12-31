@@ -538,7 +538,7 @@ public class StayOddsWidgetBridgeModule: Module {
             }
           }
         }
-        return true
+        return activity != nil // false when iOS has no place left for it
       }
       #endif
       return false

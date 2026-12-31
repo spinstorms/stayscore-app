@@ -142,13 +142,13 @@ export default function RoadTripPlanner() {
         toggleHotelInCollection(trip.id, hotelId);
         return;
       }
-      // a trip lists its newest hotel first: take off the earlier nights, add this one, put them back, so the
-      // trip reads night 1, night 2, night 3 whatever order they were added in
+      // a new hotel goes last in a trip: take off the later nights, add this one, put them back, so the trip reads
+      // night 1, night 2, night 3 whatever order they were added in
       const k = nightOf.get(hotelId) ?? Infinity;
-      const earlier = trip.hotelIds.filter((id) => (nightOf.get(id) ?? Infinity) < k);
-      earlier.forEach((id) => toggleHotelInCollection(trip.id, id));
+      const later = trip.hotelIds.filter((id) => (nightOf.get(id) ?? -1) > k);
+      later.forEach((id) => toggleHotelInCollection(trip.id, id));
       toggleHotelInCollection(trip.id, hotelId);
-      [...earlier].sort((a, b) => (nightOf.get(b) ?? 0) - (nightOf.get(a) ?? 0)).forEach((id) => toggleHotelInCollection(trip.id, id));
+      [...later].sort((a, b) => (nightOf.get(a) ?? 0) - (nightOf.get(b) ?? 0)).forEach((id) => toggleHotelInCollection(trip.id, id));
     },
     [trip, start, finish, nightOf, createTripCollection, toggleHotelInCollection],
   );

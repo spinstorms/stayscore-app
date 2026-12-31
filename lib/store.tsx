@@ -479,7 +479,8 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
           if (!has) added = true;
           return {
             ...c,
-            hotelIds: has ? c.hotelIds.filter((x) => x !== hotelId) : [hotelId, ...c.hotelIds],
+            // a new hotel goes after the ones already there: first in the list, it took today's dates from the hotel before it (Oliver, 31 Dec 2026)
+            hotelIds: has ? c.hotelIds.filter((x) => x !== hotelId) : [...c.hotelIds, hotelId],
           };
         });
         persistCollections(next);

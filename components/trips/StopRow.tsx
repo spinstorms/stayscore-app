@@ -27,7 +27,7 @@ export function StopNumber({ n, size = 26 }: { n: number | string; size?: number
  * One stay on the Plan (Oliver, 27 Dec 2026): a white card with the hotel's photo, name and dates, then its logo and the
  * score, with its weather in a card of its own under it. A tap opens the hotel; the arrow opens the nights, the order and the Wallet pass.
  */
-export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle, onWeather, children, checkIn, checkOut }: {
+export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle, onWeather, onDates, children, checkIn, checkOut }: {
   num: number;
   hotel: Hotel;
   /** "10 to 13 Jul · 3 nights" */
@@ -38,6 +38,8 @@ export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle,
   onOpen: () => void;
   onToggle: () => void;
   onWeather?: () => void;
+  /** opens the calendar on this stay */
+  onDates?: () => void;
   /** the stop's controls, shown when expanded */
   children?: React.ReactNode;
   /** the stay's dates (ISO), for its weather */
@@ -57,6 +59,8 @@ export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle,
           accessibilityRole="button"
           accessibilityLabel={`${t('Stop')} ${num}: ${hotel.name}. ${when}${odds != null ? `. ${odds}% StayOdds` : ''}`}
           accessibilityHint={t('Opens the hotel')}
+          accessibilityActions={onDates ? [{ name: 'dates', label: t('Change the dates') }] : undefined}
+          onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'dates') onDates?.(); }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 0 }}
         >
           <View style={{ width: 88, minHeight: 78, alignSelf: 'stretch', borderRadius: 14, overflow: 'hidden', backgroundColor: '#2A231E' }}>
@@ -65,7 +69,21 @@ export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle,
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={{ color: c.ink, fontSize: 17, lineHeight: 21, fontWeight: '800' }} maxFontSizeMultiplier={1.5}>{hotel.name}</Text>
-            <Text style={{ color: c.sub, fontSize: 15, lineHeight: 20, fontWeight: '500' }} maxFontSizeMultiplier={1.5}>{when}</Text>
+            {/* the dates open a calendar (Oliver, 31 Dec 2026) */}
+            {onDates ? (
+              <Pressable
+                onPress={() => { lightImpact(); onDates(); }}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('Change the dates')}. ${when}`}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 30, opacity: pressed ? 0.6 : 1 })}
+              >
+                <Ionicons name="calendar-outline" size={17} color={c.deep} />
+                <Text style={{ flexShrink: 1, color: c.deep, fontSize: 15, lineHeight: 20, fontWeight: '700' }} maxFontSizeMultiplier={1.5}>{when}</Text>
+              </Pressable>
+            ) : (
+              <Text style={{ color: c.sub, fontSize: 15, lineHeight: 20, fontWeight: '500' }} maxFontSizeMultiplier={1.5}>{when}</Text>
+            )}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 3, marginTop: 1 }}>
               {odds != null ? <Text style={{ color: c.deep, fontSize: 16, lineHeight: 20, fontWeight: '900' }} maxFontSizeMultiplier={1.4}>{odds}%</Text> : null}
               {/* big enough to know the hotel by (Oliver, 27 Dec 2026: "put the logo bigger close to it") */}

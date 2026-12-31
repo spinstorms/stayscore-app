@@ -56,7 +56,7 @@ import { Modal } from './SheetModal';
 import { InsightBox } from './InsightBox';
 import { withBuiltIn } from './YearInsights';
 import { Choice as PhotoChoice } from './SimpleHome';
-import { queueTripsCommand } from './TripsBuilderScreen';
+import { askTripCover, queueTripsCommand } from './TripsBuilderScreen';
 import { coverFirst } from '../lib/coverFirst';
 import { StayOddsWordmark } from './TabStack';
 import { LaptopHotel, LaptopTop } from './LaptopTop';
@@ -425,7 +425,8 @@ export function SimpleTrips() {
 
   const next = mine[0];
   const open = (id: string, plan?: boolean) => {
-    if (!plan && coverFirst()) queueTripsCommand('cover');
+    const c = mine.find((x) => x.id === id);
+    if (!plan && c && coverFirst()) askTripCover(id, photo(c).photo);
     router.setParams({ trip: id } as never);
     stepIn('trips'); // Android's Back comes back here
   };

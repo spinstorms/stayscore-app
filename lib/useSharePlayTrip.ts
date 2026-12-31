@@ -50,9 +50,8 @@ export function useSharePlayTrip(trip: TripCollection | null) {
     const have = new Set(linked.hotelIds);
     // hotels this phone has had are never put back after being removed here
     linked.hotelIds.forEach((id) => appliedRef.current.add(id));
-    // toggleHotelInCollection puts new hotels first, so add in reverse to keep the shared order
     const missing = s.trip.hotelIds.filter((id) => !have.has(id) && !appliedRef.current.has(id));
-    for (const id of [...missing].reverse()) {
+    for (const id of missing) {
       appliedRef.current.add(id);
       toggleHotelInCollection(linked.id, id);
     }
@@ -101,9 +100,9 @@ export function useSharePlayTrip(trip: TripCollection | null) {
     (e: EndedSession) => {
       const ids = e.trip.hotelIds;
       if (!ids.length) return;
-      const created = createTripCollection(e.trip.name || t('Shared trip'), ids[ids.length - 1]);
+      const created = createTripCollection(e.trip.name || t('Shared trip'), ids[0]);
       if (!created) return;
-      for (const id of ids.slice(0, -1).reverse()) toggleHotelInCollection(created.id, id);
+      for (const id of ids.slice(1)) toggleHotelInCollection(created.id, id);
     },
     [createTripCollection, toggleHotelInCollection]
   );

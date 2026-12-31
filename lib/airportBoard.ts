@@ -30,12 +30,24 @@ export function readBoard(j: unknown): Board | null {
   if (!b || typeof b.code !== 'string' || typeof b.by !== 'string' || !/^https:\/\//.test(b.url ?? '') || !Array.isArray(b.D) || !Array.isArray(b.A)) return null;
   return { ...b, D: b.D.filter(isRow), A: b.A.filter(isRow), left: Array.isArray(b.left) && b.left[0] >= 10 ? b.left : undefined, late: Array.isArray(b.late) ? b.late.filter(isRow) : undefined };
 }
-async function get(path: string): Promise<unknown> {
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25_000);
+const DIRECT = 'https://yfupehkygkkccybefuam.supabase.co/functions/v1/airport-board?airport=';
+/** the answer, 'busy' when our service answers without a board, 'lost' when the phone can't reach it */
+async function look(url: string, ms: number): Promise<unknown> {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ms);
   try {
-    const r = await fetch(`${BASE}${path}`, { signal: stop.signal });
-    return r.ok ? await r.json() : null;
-  } catch { return null; } finally { clearTimeout(timer); }
+    const r = await fetch(url, { signal: stop.signal });
+    return r.ok ? await r.json() : 'busy';
+  } catch { return 'lost'; } finally { clearTimeout(timer); }
+}
+/** one bad moment is not the end of it (Oliver, 31 Dec 2026: every board said "not answering"): a second try, and when our service
+ *  can't be reached at all, straight to where it gets its boards */
+async function get(path: string): Promise<unknown> {
+  const first = await look(`${BASE}${path}`, 25_000);
+  if (typeof first !== 'string') return first;
+  await new Promise((done) => setTimeout(done, 2_000));
+  const code = path.slice(1);
+  const second = await look(first === 'lost' && code ? `${DIRECT}${code}` : `${BASE}${path}`, 20_000);
+  return typeof second === 'string' ? null : second;
 }
 const kept = new Map<string, Board>();
 export const boardKept = (code: string): Board | null => { const b = kept.get(code); return b && Date.now() - b.at < 45 * 60_000 ? b : null; };

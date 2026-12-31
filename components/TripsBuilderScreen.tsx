@@ -91,6 +91,7 @@ import { directionsDeepLink } from '../lib/directions';
 import { primeFlightRoutes } from '../lib/flightLookup';
 import { HOME_ZONES, legTimes, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
 import { DateRangePicker } from './DateRangePicker';
+import { placeStay } from '../lib/placeStay';
 import { SHOWCASE_ID, withShowcaseDemo } from '../lib/demoTrip';
 import { openTravelBoards } from './TravelBoardsButton';
 import { DemoControls } from './DemoControls';
@@ -213,6 +214,14 @@ export function queueTripsCommand(c: TripsCommand) {
   pendingTripsCommand = { c, at: Date.now() };
 }
 
+/** a trip tapped in Quick view, whose cover is the first thing to see (Oliver, 31 Dec 2026: "It should undoubtedly be on there first") */
+type CoverAsk = { id: string; photo?: React.ComponentProps<typeof Image>['source']; at: number };
+let askedCover: CoverAsk | null = null;
+export function askTripCover(id: string, photo?: CoverAsk['photo']) {
+  visitFullPage('trips');
+  askedCover = { id, photo, at: Date.now() };
+}
+
 export type TripTab = 'plan' | 'map' | 'costs' | 'tools';
 const TRIP_TABS = [
   { k: 'plan', n: 'Plan' },
@@ -288,7 +297,15 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const [coverOpen, setCoverOpen] = useState(false);
   /** a trip just added: its cover comes up once its hotels are in */
   const newTrip = useRef<string | null>(null);
-  /** tapped in Quick view: the cover first */
+  /** tapped in Quick view: its cover is up from the first moment, its photo filling the page until the sheet is there */
+  const [coverFrom, setCoverFrom] = useState<CoverAsk | null>(() => (askedCover && Date.now() - askedCover.at < 5000 ? askedCover : null));
+  useEffect(() => {
+    askedCover = null;
+    // a trip that never gets there (no hotels in it) must not stay under its photo
+    const id = setTimeout(() => setCoverFrom(null), 2500);
+    return () => clearTimeout(id);
+  }, []);
+  /** asked for from another page */
   const [coverAsked, setCoverAsked] = useState(false);
 
   // Compact dropdown modals (Currency, Month, Export/More)
@@ -303,6 +320,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const [weatherOpen, setWeatherOpen] = useState(false);
   // leaving the planner (to Flights, say) closes it, so it never sits over another screen
   useFocusEffect(useCallback(() => () => setWeatherOpen(false), []));
+  // a tapped Lock Screen card or link opens its own page: the cover never stays on top of it (31 Dec 2026)
+  useFocusEffect(useCallback(() => () => setCoverOpen(false), []));
   // a panel asked for from another screen (the features page): open it once the planner is on screen
   useFocusEffect(
     useCallback(() => {
@@ -905,13 +924,15 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.rateByHotel, liveRates, currency, fxRates]
   );
   // the cover comes up by itself for a trip just added, and for one tapped in Quick view (Oliver, 31 Dec 2026: "It seems hidden")
-  const coverDue = !!activeTrip && schedule.length > 0 && (coverAsked || newTrip.current === activeTrip.id) && !pickerOpen && !importOpen && !createOpen;
+  const coverFull = !!activeTrip && (schedule.length > 0 || !activeTrip.hotelIds.length); // its hotels are in, or it has none
+  const coverDue = coverFull && (coverAsked || newTrip.current === activeTrip.id) && !pickerOpen && !importOpen && !createOpen;
   useEffect(() => {
     if (!coverDue) return;
     const id = setTimeout(() => { newTrip.current = null; setCoverAsked(false); if (coverFirst()) setCoverOpen(true); }, 500);
     return () => clearTimeout(id);
   }, [coverDue]);
-  // a trip of flights only has no cover: the tap must not open another trip's later
+  const coverNow = !!coverFrom && metaReady && activeTrip?.id === coverFrom.id && coverFull;
+  // a tap must not open another trip's later
   useEffect(() => {
     if (!coverAsked) return;
     const id = setTimeout(() => setCoverAsked(false), 3000);
@@ -1281,6 +1302,30 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       const n = Math.max(1, Math.min(21, (cur.nightsByHotel[hotelId] ?? 3) + delta));
       return { ...cur, nightsByHotel: { ...cur.nightsByHotel, [hotelId]: n } };
     });
+  };
+
+  /** the stay whose dates are being changed in the calendar */
+  const [datesFor, setDatesFor] = useState<string | null>(null);
+  const datesStop = datesFor ? schedule.find((s) => s.hotel.id === datesFor) : undefined;
+  const setStayDates = (hotelId: string, checkIn: string, checkOut: string) => {
+    if (!activeTrip) return;
+    const tripId = activeTrip.id;
+    const was = activeMeta;
+    const next = placeStay(schedule.map((s) => ({ id: s.hotel.id, checkIn: s.checkIn, checkOut: s.checkOut })), hotelId, checkIn, checkOut);
+    if (!next) return;
+    updateActiveMeta(tripId, (cur) => ({
+      ...cur,
+      startDate: next.startDate,
+      order: next.order,
+      nightsByHotel: { ...cur.nightsByHotel, ...next.nights },
+      ...(cur.bookedCheckIn?.[hotelId] ? { bookedCheckIn: { ...cur.bookedCheckIn, [hotelId]: checkIn } } : null),
+    }));
+    const beside = next.before ? schedule.find((s) => s.hotel.id === next.before?.id)?.hotel.name : null;
+    offerUndo(
+      beside && next.before ? t('Dates changed. {name} now ends {date}', { name: beside, date: formatFullDateIso(next.before.checkOut) }) : t('Dates changed'),
+      () => updateActiveMeta(tripId, () => was)
+    );
+    offerTripAlerts();
   };
 
   const moveStop = (tripId: string, hotelId: string, dir: -1 | 1) => {
@@ -2318,6 +2363,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           checkIn={item.checkIn}
           checkOut={item.checkOut}
           onWeather={openWeather}
+          onDates={() => setDatesFor(h.id)}
           odds={odds}
           c={cc}
           expanded={openStop === h.id}
@@ -2664,6 +2710,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     );
   }
 
+  const coverFlights = allTripLegs(activeMeta).filter((l) => l.mode === 'flight' || l.mode === 'seaplane');
   const first = orderedStopHotels[0];
   // a trip with no hotels yet: the best scored hotel of the country in its name, if there is one
   const nearHotels = first ? [] : hotelsNearPlace(hotels, place);
@@ -2732,7 +2779,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   ) : null;
 
   return (
-    <View style={[styles.root, { backgroundColor: tripGlance && hasMap ? '#05080D' : sc.pageBg }]}>
+    // nothing until the trip's own dates are read: it opened for a moment on another date and photo (Oliver's film, 31 Dec 2026)
+    <View style={[styles.root, { backgroundColor: tripGlance && hasMap ? '#05080D' : sc.pageBg }, metaReady || coverFrom ? null : { opacity: 0 }]}>
       {screenFocused ? <StatusBar style={barStyle} /> : null}
       {activeTrip ? (
         <View style={styles.root}>
@@ -2989,6 +3037,27 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         }}
       />
 
+      {coverFrom ? (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 95, elevation: 40, backgroundColor: sc.pageBg }]}>
+          {/* on a wide screen the cover is a card in the middle: the plain page behind it, not a second big photo */}
+          {coverFrom.photo && winW < 700 ? <Image source={coverFrom.photo} style={[StyleSheet.absoluteFill, { height: 560 }]} contentFit="cover" transition={0} /> : null}
+        </View>
+      ) : null}
+
+      {/* one hotel's own dates */}
+      <DateRangePicker
+        past
+        title={datesStop?.hotel.name}
+        visible={!!datesStop}
+        checkin={datesStop?.checkIn}
+        checkout={datesStop?.checkOut}
+        onClose={() => setDatesFor(null)}
+        onDone={(a, b) => {
+          if (datesFor) setStayDates(datesFor, a, b);
+          setDatesFor(null);
+        }}
+      />
+
       {/* Trip switcher: every trip, rename, new trip */}
       <SwitcherHost ref={switcherRef}>
         {() => (
@@ -3128,23 +3197,27 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       />
 
       {activeTrip && coverHotels.length ? <CoverPicker visible={coverPick} onClose={() => setCoverPick(false)} tripId={activeTrip.id} hotels={coverHotels} /> : null}
-      {activeTrip && schedule.length > 0 ? (
+      {activeTrip ? (
         <>
           <TripCover
             photo={cover?.source}
-            onPhoto={() => { setCoverOpen(false); setTimeout(() => setCoverPick(true), 350); }}
-            visible={coverOpen}
+            onPhoto={coverHotels.length ? () => { setCoverOpen(false); setTimeout(() => setCoverPick(true), 350); } : undefined}
+            visible={coverOpen || coverNow}
+            instant={!!coverFrom}
+            onShown={() => { if (coverNow) setCoverOpen(true); setCoverFrom(null); }}
             onClose={() => setCoverOpen(false)}
             name={activeTrip.name}
             stops={schedule.map((it) => ({ hotel: it.hotel, nights: it.nights, checkIn: it.checkIn, odds: computeStayOdds(it.hotel).greatStayOdds ?? null }))}
             homeAirport={homeCode()}
             leaves={tripLeaves(activeMeta)}
+            ends={tripEnd(activeTrip, activeMeta) ?? undefined}
+            legs={coverFlights.map((l) => ({ from: (l.fromCode || '').toUpperCase(), to: (l.toCode || '').toUpperCase(), number: l.carrier || '', date: l.date || '', departs: l.departTime }))}
             odds={avgOdds}
-            total={totalLine}
-            flights={allTripLegs(activeMeta).filter((l) => l.mode === 'flight' || l.mode === 'seaplane').length}
+            total={schedule.length ? totalLine : ''}
+            flights={coverFlights.length}
             onSwitch={() => { setCoverOpen(false); setRenaming(null); setTimeout(() => setSwitcherOpen(true), 350); }}
             onAddHotel={() => { setCoverOpen(false); setPickerSearch(''); setTimeout(() => setPickerOpen(true), 350); }}
-            onFlights={() => { setCoverOpen(false); setTimeout(() => router.push('/flights' as never), 350); }}
+            onFlights={() => { setCoverOpen(false); setTimeout(() => (coverFlights.length ? router.push('/flights' as never) : addFlight()), 350); }}
             onWeather={() => { setCoverOpen(false); setTimeout(() => openTripWeather(activeTrip.name, weatherStops), 350); }}
             onShare={() => { setCoverOpen(false); setTimeout(() => setShareCardOpen(true), 350); }}
             onStop={(h) => { setCoverOpen(false); setTimeout(() => openHotel(h), 350); }}
@@ -3312,7 +3385,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         // above the floating tab bar (retest 12 Dec: at 110 pt it sat behind the iPhone tab bar, so no Undo was seen)
         <View style={[styles.undoBar, { bottom: Math.max(110, insets.bottom + 120), zIndex: 90, elevation: 30 }]} pointerEvents="box-none">
           <View style={[styles.undoInner, { backgroundColor: isDark ? '#F5F2EC' : '#1B1A17' }]}>
-            <Text style={{ flex: 1, color: isDark ? dkTone('#1B1A17') : '#FFFFFF', fontWeight: '800', fontSize: 13.5 }} numberOfLines={1}>
+            <Text style={{ flex: 1, color: isDark ? dkTone('#1B1A17') : '#FFFFFF', fontWeight: '800', fontSize: 14.5, lineHeight: 19 }} numberOfLines={3}>
               {undo.label}
             </Text>
             <Pressable

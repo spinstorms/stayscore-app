@@ -2,7 +2,7 @@ import { inTime } from '../lib/countdown';
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
 import { facePhoto } from '../lib/photoSharp';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,6 +17,8 @@ import { addDaysIso, formatShortDateIso } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
+import { airlineCode } from '../lib/aircraft';
+import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { BrandPlate } from './BrandPlate';
 import { GlassSurface } from './GlassSurface';
 import { ScorePlate } from './GapChip';
@@ -27,19 +29,25 @@ import { ScorePlate } from './GapChip';
  * buttons for what you do next, then the stops in a white card. Opens over the trip planner when you tap the trip's name.
  */
 export type TripCoverStop = { hotel: Hotel; nights: number; checkIn: string; odds: number | null };
+/** a flight, for a trip with no hotels yet */
+export type TripCoverFlight = { from: string; to: string; number: string; date: string; departs?: string };
 
 export function TripCover({
   photo: chosen,
   onPhoto,
   visible,
+  instant,
+  onShown,
   onClose,
   name,
   stops,
   homeAirport,
   leaves,
+  ends,
   odds,
   total,
   flights,
+  legs = [],
   onSwitch,
   onAddHotel,
   onFlights,
@@ -51,6 +59,9 @@ export function TripCover({
   photo?: React.ComponentProps<typeof Image>['source'];
   onPhoto?: () => void;
   visible: boolean;
+  /** up at once, without sliding in (tapped in Quick view); it still slides away */
+  instant?: boolean;
+  onShown?: () => void;
   onClose: () => void;
   name: string;
   stops: TripCoverStop[];
@@ -58,9 +69,12 @@ export function TripCover({
   homeAirport?: string | null;
   /** the day you leave home, when the flight goes before the first check-in */
   leaves?: string;
+  /** its last day, for a trip with no hotels yet */
+  ends?: string;
   odds: number | null;
   total: string;
   flights: number;
+  legs?: TripCoverFlight[];
   onSwitch: () => void;
   onAddHotel: () => void;
   onFlights: () => void;
@@ -70,15 +84,19 @@ export function TripCover({
 }) {
   const insets = useSafeAreaInsets();
   const coverFirst = useCoverFirst();
+  // Android makes a new window when this changes, which blinked: the way it opened stays until it has closed
+  const [soft, setSoft] = useState(false);
+  if (visible && instant && !soft) setSoft(true);
+  if (!visible && !instant && soft) setSoft(false);
   const { width } = useWindowDimensions();
   const { isDark } = useThemeColors();
   const first = stops[0]?.hotel;
   // the first gallery photo is sometimes a small one, or the hotel's logo: its sharp face instead
   const face = !chosen && first ? facePhoto(first) : null;
   const photo = chosen ?? face?.source;
-  const start = stops[0]?.checkIn;
+  const start = stops[0]?.checkIn ?? leaves;
   const away = leaves || start;
-  const end = stops.length ? addDaysIso(stops[stops.length - 1].checkIn, stops[stops.length - 1].nights) : undefined;
+  const end = stops.length ? addDaysIso(stops[stops.length - 1].checkIn, stops[stops.length - 1].nights) : (ends ?? leaves);
   const nights = stops.reduce((n, s) => n + s.nights, 0);
 
   // home first, then each country in the order you reach it
@@ -90,8 +108,12 @@ export function TripCover({
       const iso = isoForCountry(s.hotel.country);
       if (iso && !out.includes(iso)) out.push(iso);
     }
+    if (!stops.length) for (const l of legs) for (const c of [l.from, l.to]) {
+      const iso = airportCountry(c);
+      if (iso && !out.includes(iso)) out.push(iso);
+    }
     return out.filter((iso) => FLAG_IMAGES[iso]).slice(0, 6);
-  }, [homeAirport, stops]);
+  }, [homeAirport, stops, legs]);
 
   const when = useMemo(() => {
     if (!start || !end) return '';
@@ -101,6 +123,7 @@ export function TripCover({
     const toStart = days(away ?? start);
     const sinceEnd = -days(end);
     const length = nights === 1 ? t('1-night trip') : t('{0}-night trip', { 0: nights });
+    if (!nights) return toStart > 1 ? inTime(toStart) : toStart === 1 ? t('Tomorrow') : toStart === 0 ? t('Today') : sinceEnd <= 0 ? t('Now') : sinceEnd === 1 ? t('Just ended') : t('{0} days ago', { 0: sinceEnd });
     if (toStart > 1) return `${inTime(toStart)} · ${length}`;
     if (toStart === 1) return `${t('Tomorrow')} · ${length}`;
     if (toStart === 0) return `${t('Starts today')} · ${length}`;
@@ -108,9 +131,11 @@ export function TripCover({
     return `${sinceEnd <= 1 ? t('Just ended') : t('{0} days ago', { 0: sinceEnd })} · ${length}`;
   }, [start, end, nights, away]);
 
+  // a shut Duo keeps its clock down one side: the words stay clear of it (Oliver's film, 31 Dec 2026)
+  const side = Math.max(insets.left, insets.right) > 40 ? insets.left + insets.right : 0;
   // the title as big as fits on one or two lines
   const longest = Math.max(1, ...name.split(/\s+/).map((w) => w.length));
-  const titleSize = Math.max(28, Math.min(46, Math.floor((Math.min(width, 640) - 64) / (longest * 0.6))));
+  const titleSize = Math.max(28, Math.min(46, Math.floor((Math.min(width - side, 640) - 64) / (longest * 0.6))));
   const card = isDark ? '#1C1C1E' : '#FFFFFF';
   const ink = isDark ? '#FFFFFF' : '#111111';
   const sub = isDark ? '#98989F' : '#6D6D72';
@@ -134,14 +159,15 @@ export function TripCover({
   );
 
   return (
-    <Modal bar="light" visible={visible} animationType="slide" presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'} onRequestClose={onClose}>
+    <Modal bar="light" visible={visible} animationType={Platform.OS === 'android' ? (soft ? 'fade' : 'slide') : instant ? 'none' : 'slide'} onShow={onShown} presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'} onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: '#2B2B2E' }}>
-        {photo ? <Image source={photo} placeholder={face?.placeholder} placeholderContentFit="cover" style={[StyleSheet.absoluteFill, { height: 560 }]} contentFit="cover" transition={200} /> : null}
+        {photo ? <Image source={photo} placeholder={face?.placeholder} placeholderContentFit="cover" style={[StyleSheet.absoluteFill, { height: 560 }]} contentFit="cover" transition={instant ? 0 : 200} /> : null}
         {/* the photo fades into the dark grey below it, so the white text and buttons always read */}
         <View pointerEvents="none" style={s.fade} />
         <View style={{ position: 'absolute', left: 0, right: 0, top: 560, bottom: 0, backgroundColor: '#2B2B2E' }} />
 
-        <ScrollView contentContainerStyle={{ paddingTop: (Platform.OS === 'ios' ? 20 : insets.top) + 70, paddingBottom: insets.bottom + 40, paddingHorizontal: 20, alignItems: 'center' }}>
+        <ScrollView contentContainerStyle={{ paddingTop: (Platform.OS === 'ios' ? 20 : insets.top) + 70, paddingBottom: insets.bottom + 40, paddingHorizontal: 20 }}>
+          <SafeAreaView edges={['left', 'right']} mode="padding" style={{ alignItems: 'center' }}>
           {flags.length ? (
             <View style={{ flexDirection: 'row', marginBottom: 14 }}>
               {flags.map((iso, i) => (
@@ -155,7 +181,7 @@ export function TripCover({
             {name}
           </Text>
           {when ? <Text style={s.when}>{when}</Text> : null}
-          {start && end ? <Text style={s.dates}>{`${formatShortDateIso(start)} → ${formatShortDateIso(end)}`}</Text> : null}
+          {start && end ? <Text style={s.dates}>{start === end ? formatShortDateIso(start) : `${formatShortDateIso(start)} → ${formatShortDateIso(end)}`}</Text> : null}
           {odds != null ? (
             <View style={{ marginTop: 14 }}><ScorePlate value={odds} size={26} /></View>
           ) : null}
@@ -175,9 +201,30 @@ export function TripCover({
               </View>
               <Text style={[s.cardTitle, { color: ink }]}>{t('Itinerary')}</Text>
               <Text style={[s.cardValue, { color: sub }]} numberOfLines={1}>
-                {stops.length === 1 ? t('1 stay') : t('{0} stays', { 0: stops.length })}
+                {!stops.length ? (legs.length ? (legs.length === 1 ? t('1 flight') : t('{n} flights', { n: legs.length })) : '') : stops.length === 1 ? t('1 stay') : t('{0} stays', { 0: stops.length })}
               </Text>
             </View>
+            {!stops.length ? legs.slice(0, 6).map((l) => {
+              const logo = AIRLINE_LOGO_ASSETS[airlineCode(l.number)];
+              return (
+                <Pressable key={`${l.number}${l.date}${l.from}`} onPress={() => { lightImpact(); onFlights(); }} accessibilityRole="button" style={({ pressed }) => [s.stop, { borderTopColor: line }, pressed && { opacity: 0.6 }]}>
+                  <View style={[s.stopPhoto, { width: 74, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: line, padding: 6 }]}>
+                    {logo ? <Image source={logo.src} style={{ width: '100%', height: '100%' }} contentFit="contain" /> : <Ionicons name="airplane" size={24} color="#E8501A" />}
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                    <Text style={[s.stopName, { color: ink }]} numberOfLines={1}>{`${l.from} → ${l.to}`}</Text>
+                    <Text style={[s.stopSub, { color: sub }]} numberOfLines={1}>{[l.date ? formatShortDateIso(l.date) : '', l.departs, l.number].filter(Boolean).join(' · ')}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={sub} />
+                </Pressable>
+              );
+            }) : null}
+            {!stops.length && !legs.length ? (
+              <Pressable onPress={() => { lightImpact(); onAddHotel(); }} accessibilityRole="button" style={({ pressed }) => [s.stop, { borderTopColor: line, minHeight: 60 }, pressed && { opacity: 0.6 }]}>
+                <Ionicons name="add-circle" size={26} color="#E8501A" />
+                <Text style={[s.stopName, { color: ink, flex: 1 }]}>{t('Add hotel')}</Text>
+              </Pressable>
+            ) : null}
             {stops.map((st, i) => (
               <Pressable
                 key={`${st.hotel.id}:${i}`}
@@ -209,6 +256,7 @@ export function TripCover({
             <Text style={{ flex: 1, color: ink, fontSize: 16, lineHeight: 21, fontWeight: '700' }} maxFontSizeMultiplier={1.4}>{t('Show this cover first')}</Text>
             <Switch value={coverFirst} onValueChange={(v) => { lightImpact(); setCoverFirst(v); }} trackColor={{ true: '#E8501A', false: isDark ? '#4A443C' : '#D9CFC2' }} thumbColor="#FFFFFF" accessibilityLabel={t('Show this cover first')} />
           </View>
+          </SafeAreaView>
         </ScrollView>
 
         {/* close and switch trip, top right like Tripsy */}
