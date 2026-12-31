@@ -322,7 +322,10 @@ export function DirectionsSheet({ target, onClose }: { target: DirectionsTarget 
       visible={Boolean(target)}
       animationType="slide"
       presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : undefined}
-      onRequestClose={onClose}
+      // Android: the satellite picture runs under the clock, day and night
+      bar={Platform.OS === 'android' ? 'light' : undefined}
+      // Android's Back makes a full-screen map small again first
+      onRequestClose={() => { if (Platform.OS === 'android' && mapFull) setMapFull(false); else onClose(); }}
       // a swipe down closes the page sheet; without this React Native never hears about it, so the sheet's map stayed
       // mounted (and kept the trip map's Legal inset cleared) after it had gone
       {...({ allowSwipeDismissal: true } as object)}

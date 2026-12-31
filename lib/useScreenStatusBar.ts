@@ -66,17 +66,37 @@ let droidPage: { style: Style } | null = null;
 /** the flight board lies over every page, so its colour wins while it shows */
 let board: Style | null = null;
 let boardAgain: (() => void) | null = null;
+/** sheets and full maps open over the page, newest last: the top one's colour wins, and the page's own comes back after it */
+const droidOver: { style: Style }[] = [];
+function sayDroid() {
+  if (boardAgain) boardAgain();
+  else setStatusBarStyle(board ?? droidOver[droidOver.length - 1]?.style ?? droidPage?.style ?? look);
+}
+/**
+ * React Native puts nothing back when a sheet's <StatusBar> goes, if a page further down says the same colour: Compare's
+ * dark map kept the hotel list's black clock (31 Dec 2026). So the colour is said again once the sheet has closed.
+ */
+function overDroid(style: Style): () => void {
+  const mine = { style };
+  droidOver.push(mine);
+  const later = [0, 80, 600].map((ms) => setTimeout(sayDroid, ms));
+  return () => {
+    later.forEach(clearTimeout);
+    droidOver.splice(droidOver.indexOf(mine), 1);
+    [0, 80, 400].forEach((ms) => setTimeout(sayDroid, ms));
+  };
+}
 function claimDroid(style: Style): () => void {
   const mine = { style };
   droidPage = mine;
-  const say = () => { if (droidPage === mine) { if (boardAgain) boardAgain(); else setStatusBarStyle(style); } };
+  const say = () => { if (droidPage === mine) sayDroid(); };
   say();
   const later = [80, 600].map((ms) => setTimeout(say, ms));
   return () => {
     later.forEach(clearTimeout);
     if (droidPage !== mine) return;
     droidPage = null;
-    setStatusBarStyle(board ?? look);
+    sayDroid();
   };
 }
 
@@ -106,7 +126,7 @@ export function useOverlayStatusBar(on: boolean, style: Style) {
   const navigation = useNavigation();
   const nav = useRef(navigation);
   nav.current = navigation;
-  useEffect(() => (IOS && on ? claim(nav.current, style, true) : undefined), [on, style]);
+  useEffect(() => (!on ? undefined : IOS ? claim(nav.current, style, true) : ANDROID ? overDroid(style) : undefined), [on, style]);
 }
 
 /** Android's flight board, drawn over whatever page is open: a white clock on its dark map, then the page's own again. */
@@ -134,7 +154,7 @@ export function useBoardStatusBar(style: Style) {
       board = null;
       boardAgain = null;
       StatusBar.popStackEntry(mine);
-      const back = () => { if (!board) setStatusBarStyle(droidPage?.style ?? look); };
+      const back = () => { if (!board) sayDroid(); };
       back();
       setTimeout(back, 80);
     };

@@ -41,10 +41,10 @@ export function Modal({ bar, reachesClock, ...props }: ModalProps & { bar?: 'lig
     if (!visible) setUp(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clock, visible]);
-  useOverlayStatusBar(visible && covers, style);
   useEffect(() => (clock && up ? sheetClock(style) : undefined), [clock, up, style]);
   // Android: a sheet fills the screen, but over the dark map its clock and Wi-Fi stayed white on the white sheet
   const droid = Platform.OS === 'android' && Boolean(props.visible) && !props.transparent;
+  useOverlayStatusBar(droid || (Platform.OS === 'ios' && visible && covers), style);
   return (
     <>
       {droid ? <StatusBar style={style} /> : null}

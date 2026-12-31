@@ -1,11 +1,11 @@
-import { useFocusEffect, useNavigation } from 'expo-router';
+import { useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { FullMap, MapSizeButton } from './map/FullMap';
 import { ScorePlate } from './GapChip';
 import { CompareActions, type CompareAction } from './CompareActions';
 import { ComparePen } from './ComparePen';
 import { facePhoto } from '../lib/photoSharp';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../lib/safeArea';
@@ -19,6 +19,7 @@ import { shade, type SubjectKey } from '../lib/palette';
 import { computeStayOdds } from '../lib/scoring';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
+import { useAndroidBack } from '../lib/useAndroidBack';
 import { useFoldablePosture } from '../lib/layout';
 import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
 import type { Hotel } from '../lib/types';
@@ -96,6 +97,7 @@ export function CompareMapCard({ hotels }: { hotels: Hotel[] }) {
   const { colors, isDark } = useThemeColors();
   const { height: winH } = useWindowDimensions();
   const [open, setOpen] = useState(false);
+  const inner = useRef<Inner>(null);
   const [show, setShow] = useState(false);
   // the page and its photos first, the little map just after
   useEffect(() => {
@@ -120,8 +122,8 @@ export function CompareMapCard({ hotels }: { hotels: Hotel[] }) {
           <Text style={{ flex: 1, fontSize: 16, lineHeight: 21, fontWeight: '700', color: colors.inkPrimary }}>{line}</Text>
         </View>
       </View>
-      <Modal visible={open} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent={Platform.OS === 'android'} navigationBarTranslucent={Platform.OS === 'android'} onRequestClose={() => setOpen(false)} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}>
-        <SafeAreaProvider>{open ? <Sheet hotels={placed} pins={pins} onClose={() => setOpen(false)} /> : null}</SafeAreaProvider>
+      <Modal visible={open} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent={Platform.OS === 'android'} navigationBarTranslucent={Platform.OS === 'android'} onRequestClose={() => { if (!inner.current?.()) setOpen(false); }} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}>
+        <SafeAreaProvider>{open ? <Sheet hotels={placed} pins={pins} onClose={() => setOpen(false)} inner={inner} /> : null}</SafeAreaProvider>
       </Modal>
     </>
   );
@@ -191,6 +193,9 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onOpen, onChange, 
   // phones: the box is open on the distances
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
+  // Android's Back makes the map small again first: it left Compare for Home (31 Dec 2026)
+  const onScreen = useIsFocused();
+  useAndroidBack(() => setFull(false), full && onScreen);
   // small again once another tab is opened: Compare came back as a bare map, with no hotels on it. A hotel opened from it keeps it.
   const navigation = useNavigation();
   useEffect(() => navigation.getParent()?.addListener('blur' as never, (() => setFull(false)) as never), [navigation]);
@@ -320,9 +325,10 @@ const PHOTO_SHADE = 'linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0) 
 export function AroundHotelMap({ hotel, open, onClose, pick }: { hotel: Hotel; open: boolean; onClose: () => void; /** the place tapped, shown first */ pick?: string | null }) {
   const one = useMemo(() => [hotel], [hotel]);
   const pins = useMemo(() => mapHotels(one), [one]);
+  const inner = useRef<Inner>(null);
   return (
-    <Modal visible={open} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent={Platform.OS === 'android'} navigationBarTranslucent={Platform.OS === 'android'} onRequestClose={onClose} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}>
-      <SafeAreaProvider>{open ? <Sheet hotels={one} pins={pins} onClose={onClose} pick={pick} /> : null}</SafeAreaProvider>
+    <Modal visible={open} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent={Platform.OS === 'android'} navigationBarTranslucent={Platform.OS === 'android'} onRequestClose={() => { if (!inner.current?.()) onClose(); }} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}>
+      <SafeAreaProvider>{open ? <Sheet hotels={one} pins={pins} onClose={onClose} pick={pick} inner={inner} /> : null}</SafeAreaProvider>
     </Modal>
   );
 }
@@ -523,12 +529,20 @@ function useDistances({ hotels, pins, pick = null, names, heads = true, lead = f
   return { title, body, places, lines, fit, together, picked, near, strip: stripOf(false), named: stripOf(true) };
 }
 
-function Sheet({ hotels, pins, onClose, pick = null }: { hotels: Hotel[]; pins: CompareMapHotel[]; onClose: () => void; pick?: string | null }) {
+/** Android's Back inside the sheet: true when there was a full-screen map to make small again */
+type Inner = (() => boolean) | null;
+
+function Sheet({ hotels, pins, onClose, pick = null, inner }: { hotels: Hotel[]; pins: CompareMapHotel[]; onClose: () => void; pick?: string | null; inner: React.RefObject<Inner> }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   // Measured here, not asked of the system: on Oliver's open iPhone Duo this sheet was given the size of a narrow screen
   // (27 Dec 2026), so it drew the phone layout and left the places off the map.
   const [mapFull, setMapFull] = useState(false);
+  useImperativeHandle(inner, () => () => {
+    if (Platform.OS !== 'android' || !mapFull) return false;
+    setMapFull(false);
+    return true;
+  }, [mapFull]);
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const { width, height } = box ?? { width: 0, height: 0 };
   const wide = width >= 640 && width > height;
