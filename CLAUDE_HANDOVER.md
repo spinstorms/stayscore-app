@@ -1,3 +1,11 @@
+**31 Dec 2026 22:30 (Mac Claude): iPHONE 1.8.18 (121) WITH APPLE, WITH THE THREE TIPS; ANDROID PHONE AND WATCH 1.8.18 WAIT FOR GOOGLE'S CURRENT REVIEW**
+
+- Oliver, 31 Dec: "once the iOS update is on test flight, just submit it to the App Store, do the screenshots, update the description and put it out". Submission 77389408, released by itself after approval. The tips go in the same submission through the API (`withTips` in scripts/asc-screenshots.js; Apple's `inAppPurchaseVersion` item). Text `store/i18n-1.8.18`, pictures `app-store-screenshots/1.8.18` (made by `promo-artwork/make_store_shots_1818.py`), framed watch pictures.
+- Google: NEWEST TO SEND IS 1.8.18: phone 121, watch 900108180, text and notes `store/google-play-1818`. The scheduled task `stayodds-google-newest-1818` (every 2 hours) sends both once 113 and 900108071 are approved. It replaces `stayodds-google-text-after-1810` (paused).
+- Bugs found before the build and fixed: moving or deleting a flight could delete a trip that held a hotel the person added themselves (lib/ownStays.ts) or day plans: `lib/tripHolds.ts` is asked first now. A flight home moved into a flights-only trip went in as a second way there. Stays over 21 nights were cut to 21. Sync could undo a move made while it waited for the network.
+- LESSON: "is this trip only this flight?" must ask everything kept by trip id on the phone, not only the trip and its plan.
+- App Privacy on the App Store page says "Data Not Collected". Trip sync, feedback, crash reports and booking emails do reach a server: Oliver has to decide and change that answer themself (a declaration).
+
 **31 Dec 2026 19:45 (Mac Claude): stayodds.com IS NOW BEHIND CLOUDFLARE (free)**
 - Why: GitHub Pages refused Oliver's phone on 5G ("Rate limit exceeded"). The files still live on GitHub Pages.
 - Cloudflare zone stayodds.com: the 4 A records and www are "Proxied"; encryption is fixed at **Full** (never Full (strict) or automatic: GitHub's own certificate cannot renew behind Cloudflare, and Full does not mind). Cache rule "Keep copies of the website and app pictures" for stayodds.com and www only (never trip-mail or boards); 10 minutes, as GitHub says. Undo: set those 5 records to "DNS only".
