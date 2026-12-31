@@ -321,6 +321,23 @@ async function main() {
           await new Promise((r) => setTimeout(r, 30000));
         }
       }
+      // the first in-app purchases go in the same submission as the version (cfg.withTips; Oliver, 31 Dec 2026). If one can't be
+      // added nothing is sent: the version alone would leave the tips behind and the review notes wrong
+      if (cfg.withTips) {
+        console.log('items on the submission before the tips', (await api('GET', `/v1/reviewSubmissions/${rs.id}/items?limit=50`)).data.length);
+        for (const p of (await api('GET', `/v1/apps/${app.id}/inAppPurchasesV2?limit=50`)).data) {
+          const iv = (await api('GET', `/v2/inAppPurchases/${p.id}/versions?limit=10`)).data.sort((x, y) => (y.attributes.version || 0) - (x.attributes.version || 0))[0];
+          console.log('tip', p.attributes.productId, p.attributes.state, 'version', iv?.attributes.version, iv?.attributes.state);
+          if (!iv) throw new Error(`no version of ${p.attributes.productId}`);
+          if (['WAITING_FOR_REVIEW', 'IN_REVIEW', 'APPROVED', 'ACCEPTED'].includes(iv.attributes.state)) continue;
+          try {
+            await api('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: rs.id } }, inAppPurchaseVersion: { data: { type: 'inAppPurchaseVersions', id: iv.id } } } } });
+          } catch (e) {
+            if (!/already added/i.test(e.message)) throw e;
+          }
+          console.log('  added');
+        }
+      }
       await api('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
       console.log('submitted for review', rs.id);
     }

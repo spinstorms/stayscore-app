@@ -1,0 +1,5 @@
+• Tabelloni degli aeroporti: partenze e arrivi, con gate e nastri bagagli, per gli aeroporti che li pubblicano
+• Mappe di 16 aeroporti che mostrano dov'è il tuo gate
+• Crea il tuo widget per la schermata Home o il tuo orologio Wear OS
+• Un avviso quando l'aereo prima del tuo è in ritardo
+• Inoltra un'e-mail di prenotazione e finisce nel tuo viaggio

@@ -1,0 +1,5 @@
+• Papan bandara: penerbangan berangkat dan tiba, lengkap dengan gate dan ban bagasi, untuk bandara yang menerbitkannya
+• Peta 16 bandara yang menunjukkan letak gate Anda
+• Buat widget sendiri untuk layar utama atau jam Wear OS
+• Peringatan saat pesawat sebelum penerbangan Anda terlambat
+• Teruskan email pemesanan dan isinya masuk ke perjalanan Anda

@@ -1,0 +1,5 @@
+• Flughafentafeln: Abflüge und Ankünfte mit Gates und Gepäckbändern, für Flughäfen, die sie veröffentlichen
+• Karten von 16 Flughäfen, auf denen Sie Ihr Gate sehen
+• Gestalten Sie Ihr eigenes Widget für den Startbildschirm oder Ihre Wear OS Uhr
+• Eine Warnung, wenn das Flugzeug vor Ihrem Flug Verspätung hat
+• Leiten Sie eine Buchungs-E-Mail weiter, und sie landet in Ihrer Reise
