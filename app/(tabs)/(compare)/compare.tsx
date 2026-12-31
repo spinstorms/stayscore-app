@@ -1232,7 +1232,7 @@ function CompareScreen() {
             {(
               [
                 ['all', 'All'],
-                ['visited', 'First-Hand'],
+                ['visited', 'Our stays'],
                 ['global', 'Global'],
                 ['saved', `${t('Saved')} (${shortlist.length})`],
               ] as const
@@ -1270,7 +1270,7 @@ function CompareScreen() {
             ListEmptyComponent={
               <View style={styles.emptyBox}>
                 <Text style={styles.emptyText}>
-                  No hotels matched &ldquo;{pickerQuery.trim()}&rdquo;. Try clearing your search or switching tabs.
+                  {pickerQuery.trim() ? t('No hotels matched “{0}”. Try clearing your search or switching tabs.', { 0: pickerQuery.trim() }) : t('Tap the heart on a hotel and it shows here.')}
                 </Text>
               </View>
             }

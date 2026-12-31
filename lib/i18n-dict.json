@@ -75138,5 +75138,18 @@
   "fa": "چسباندن مجاز نبود. کادر بالا را نگه دارید و سپس چسباندن را بزنید.",
   "zh-Hans": "未获准粘贴。请长按上方的方框，然后轻点“粘贴”。",
   "ko": "붙여넣기가 허용되지 않았어요. 위 상자를 길게 누른 다음 붙여넣기를 탭하세요."
+ },
+ "Tap the heart on a hotel and it shows here.": {
+  "es": "Toca el corazón de un hotel y aparecerá aquí.",
+  "pt-BR": "Toque no coração de um hotel e ele aparece aqui.",
+  "fr": "Touchez le cœur d’un hôtel et il apparaît ici.",
+  "de": "Tippe bei einem Hotel auf das Herz, dann erscheint es hier.",
+  "it": "Tocca il cuore di un hotel e lo troverai qui.",
+  "ar": "اضغط على القلب في أي فندق ليظهر هنا.",
+  "ja": "ホテルのハートをタップすると、ここに表示されます。",
+  "id": "Ketuk hati pada hotel dan hotel itu muncul di sini.",
+  "fa": "روی قلب هر هتل بزنید تا اینجا نمایش داده شود.",
+  "zh-Hans": "点按酒店上的爱心，它就会显示在这里。",
+  "ko": "호텔의 하트를 누르면 여기에 표시됩니다."
  }
 }

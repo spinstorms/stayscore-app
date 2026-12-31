@@ -14,6 +14,19 @@ import { useLogoPinIcons } from './LogoPinIcons';
 import ApplePinMap from './map/ApplePinMap';
 
 /**
+ * How far above (plus) or below (minus) the middle a place stands on Apple's globe, on a card that is wider than tall, as a
+ * part of the card's height; null round the back. The camera is about 3.5 globe radii from the middle, so it sees less than
+ * half the globe (measured on an iPhone, 31 Dec 2026).
+ */
+const upOnGlobe = (p: { lat: number; lng: number }, camLat: number, camLng: number): number | null => {
+  const R = Math.PI / 180;
+  const d = (p.lng - camLng) * R;
+  const facing = Math.sin(camLat * R) * Math.sin(p.lat * R) + Math.cos(camLat * R) * Math.cos(p.lat * R) * Math.cos(d);
+  if (facing < 0.3) return null;
+  return (1.865 * (Math.cos(camLat * R) * Math.sin(p.lat * R) - Math.sin(camLat * R) * Math.cos(p.lat * R) * Math.cos(d))) / (3.54 - facing);
+};
+
+/**
  * Passport: a live globe with every route you've flown or booked (Oliver 13 Dec: "the other half of the screen should
  * open up with a globe with all of the places that you've flown to ... that should be a live map"). Satellite
  * globe, one line per route, a code on each airport. Follows the year picked in the Passport.
@@ -105,6 +118,33 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
       camLat = Math.min(80, Math.atan(Math.sinh(my)) / R);
       camLng = ((best.mid - ((beside / 2) * 360) / world + 540) % 360) - 180;
     }
+    if (Platform.OS === 'ios' && landscape && !edge && height && spread > 25) {
+      // a year round the world faces its middle, which left Australia's flag cut in half on Apple's "Legal" link (31 Dec
+      // 2026): the globe tips up or down, as little as it can, until every flag on this side has room
+      const by = new Map<string, { lat: number; lng: number; n: number }>();
+      for (const [code, p] of ap) {
+        const iso = airportCountry(code);
+        if (!iso) continue;
+        const o = by.get(iso) ?? { lat: 0, lng: 0, n: 0 };
+        by.set(iso, { lat: o.lat + p.lat, lng: o.lng + p.lng, n: o.n + 1 });
+      }
+      const flags = [...by.values()].map((o) => ({ lat: o.lat / o.n, lng: o.lng / o.n }));
+      const front = flags.filter((q) => upOnGlobe(q, cLat, lng) !== null);
+      let best = Infinity;
+      for (let la = -31; la <= 31; la += 1) for (let turn = -30; turn <= 30; turn += 2) {
+        let out = 0;
+        for (const q of front) {
+          const up = upOnGlobe(q, la, lng + turn);
+          // never by turning another flag out of sight
+          if (up === null) { out += 1000; continue; }
+          const y = up * height;
+          // 30 points for the flag itself; under it Apple's logo and Legal link too
+          out += Math.max(0, y - (height / 2 - 30)) + Math.max(0, -y - (height / 2 - 44));
+        }
+        const cost = out * 100 + Math.abs(la - cLat) + Math.abs(turn);
+        if (cost < best) { best = cost; camLat = la; camLng = ((lng + turn + 540) % 360) - 180; }
+      }
+    }
     if (Platform.OS === 'android' && !edge && height && pts.length && spread > 25) {
       // the card in the Passport is smaller still: London to Cape Town showed a line over the desert and no flag. It
       // stands over the most airports that fit together, and between equals over a place you went to, not home
@@ -152,12 +192,18 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
   // crowd together (Europe) the ones you fly to most (Oliver 25 Dec: "we should have country flags on the passport";
   // they used to vanish past 8 countries). Every flag is in the row on the flight log.
   const named = countries.length <= 8 && lines.length <= 14;
+  // how far each place is from the middle of Apple's card, in points (0 on any other map, or round the back)
+  const fromMiddle = useMemo(() => (c: { lat: number; lng: number }) => (
+    Platform.OS === 'ios' && landscape && !edge && height ? (upOnGlobe(c, cam.coordinates.latitude, cam.coordinates.longitude) ?? 0) * height : 0
+  ), [landscape, edge, height, cam]);
   const flagged = useMemo(() => {
     if (named) return countries;
     const kept: typeof countries = [];
-    for (const c of countries) if (kept.every((k) => distKm(k, c) > 950)) kept.push(c);
+    // one that the card's edge would slice through is left to the row of flags too
+    const whole = (c: (typeof countries)[number]) => !height || Math.abs(fromMiddle(c)) < height / 2 - 16;
+    for (const c of countries) if (whole(c) && kept.every((k) => distKm(k, c) > 950)) kept.push(c);
     return kept;
-  }, [countries, named]);
+  }, [countries, named, fromMiddle, height]);
   // a name stands over its flag where the next country's flag would cover it ("Thaila", with Indonesia's flag on the end)
   const above = useMemo(() => {
     const world = 256 * Math.pow(2, cam.zoom ?? 0);
@@ -171,8 +217,12 @@ export default function PassportGlobe({ flights, dark, height, edge, covered = 0
       const g = gap(c, k);
       return g.x < countryName(c.iso).length * 4.5 + 22 && g.down * way > 0 && g.down * way < 66;
     });
-    return new Set(named ? flagged.filter((c) => hits(c, 1) && !hits(c, -1)).map((c) => c.iso) : []);
-  }, [flagged, named, cam, height, winH]);
+    // near the foot of the card the name goes over the flag too, clear of Apple's Legal link
+    const low = (c: (typeof flagged)[number]) => !!height && -fromMiddle(c) > height / 2 - 68;
+    // and never over a flag at the top, where the card's edge would cut the name off
+    const high = (c: (typeof flagged)[number]) => !!height && fromMiddle(c) > height / 2 - 48;
+    return new Set(named ? flagged.filter((c) => !high(c) && (hits(c, 1) || low(c)) && !hits(c, -1)).map((c) => c.iso) : []);
+  }, [flagged, named, cam, height, winH, fromMiddle]);
   // an airport right under its country's flag needs no tag of its own: its ends stuck out behind the flag (Oliver's
   // Pixel Fold, 25 Dec)
   // Android's tags are as wide as a flag: from far out they stood on it, so there they wait until you tap the flag
