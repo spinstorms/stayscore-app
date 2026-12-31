@@ -129,7 +129,8 @@ const SUGGESTIONS = [
   'How much I have packed for my trip',
 ];
 export function makerSuggestions(ctx: MakerContext): string[] {
-  const first = ctx.trips[0]?.name;
+  // a trip named after its flight goes where the flight lands: "London to Singapore" is a countdown to Singapore
+  const first = ctx.trips[0]?.name.split(' to ').pop();
   const hotel = ctx.hotels[0]?.name;
   const out = [...SUGGESTIONS];
   if (first) out[0] = `Countdown to ${first} with the weather there`;
@@ -151,7 +152,8 @@ function findNamed(text: string, ctx: MakerContext): WidgetSubject | null {
     const hit = words.filter((w) => t.includes(` ${w} `)).length / words.length;
     if (hit >= 0.5 && (!best || hit > best.score)) best = { s, score: hit };
   };
-  for (const tr of ctx.trips) consider({ kind: 'trip', tripId: tr.id }, tr.name);
+  // by its whole name, or by where it goes: "Singapore" is New York to Singapore too
+  for (const tr of ctx.trips) for (const name of new Set([tr.name, tr.name.split(' to ').pop() ?? ''])) consider({ kind: 'trip', tripId: tr.id }, name);
   for (const h of ctx.hotels) consider({ kind: 'hotel', hotelId: h.id }, h.name);
   return best ? (best as { s: WidgetSubject }).s : null;
 }
