@@ -1,3 +1,10 @@
+**31 Dec 2026 02:00 (Mac Claude): APPLE WATCH STORE PICTURES, FOR THE NEXT IPHONE VERSION**
+
+- Reported by the App PR Outreach session: seven framed Apple Watch pictures went to Apple for review on their own, 31 Dec 01:38 (Asset Library, 7 items). 1.8.11 (114) was not touched. Check their state in App Store Connect before using them.
+- Once approved, the NEXT version's APP_WATCH_ULTRA set is `press-kit-apple/store-watch-31dec/stayodds-watch-framed-01..07-*.png` (422x514, in that order) in place of the five bare ones in `app-store-screenshots/watch-ultra-1.8.9`. They are on the Mac only, not in git; made by `press-kit-apple/make_store_watch_31dec.py`.
+- Do not pull 1.8.11 for this. Wear OS pictures stay bare (Google's rule).
+- Still to do: new store banners. The phone and Duo screens in `promo-artwork/final-189` are from 29 Dec, before the flight page changes, so take new captures from the latest version first.
+
 **30 Dec 2026 07:02 (Mac Claude): ANDROID 1.8.10 (113) SENT TO GOOGLE IN PLACE OF 1.8.9; IPHONE STAYS ON 1.8.9 (112) WITH APPLE**
 
 - Why: in Android 1.8.9 the Trips, Explore and Compare buttons opened the Map (shared `map.tsx` route came first in each preloaded stack). Fixed by `unstable_settings.anchor` in each tab layout (997bba0d, guarded by `lib/__tests__/tabAnchor.test.ts`). Android only. Oliver, 30 Dec: "If you need a new build then build and submit".
