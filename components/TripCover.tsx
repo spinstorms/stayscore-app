@@ -19,6 +19,7 @@ import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { BrandPlate } from './BrandPlate';
 import { GlassSurface } from './GlassSurface';
+import { ScorePlate } from './GapChip';
 
 /**
  * A trip's cover (Oliver 15 Dec 2026, from Tripsy's trip page): the first hotel's photo across the top, a round flag
@@ -137,10 +138,7 @@ export function TripCover({
       <View style={{ flex: 1, backgroundColor: '#2B2B2E' }}>
         {photo ? <Image source={photo} placeholder={face?.placeholder} placeholderContentFit="cover" style={[StyleSheet.absoluteFill, { height: 560 }]} contentFit="cover" transition={200} /> : null}
         {/* the photo fades into the dark grey below it, so the white text and buttons always read */}
-        <View style={[StyleSheet.absoluteFill, { height: 560, backgroundColor: 'rgba(0,0,0,0.30)' }]} />
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <View key={i} style={{ position: 'absolute', left: 0, right: 0, top: 380 + i * 30, height: 30, backgroundColor: `rgba(43,43,46,${0.15 + i * 0.17})` }} />
-        ))}
+        <View pointerEvents="none" style={s.fade} />
         <View style={{ position: 'absolute', left: 0, right: 0, top: 560, bottom: 0, backgroundColor: '#2B2B2E' }} />
 
         <ScrollView contentContainerStyle={{ paddingTop: (Platform.OS === 'ios' ? 20 : insets.top) + 70, paddingBottom: insets.bottom + 40, paddingHorizontal: 20, alignItems: 'center' }}>
@@ -159,10 +157,7 @@ export function TripCover({
           {when ? <Text style={s.when}>{when}</Text> : null}
           {start && end ? <Text style={s.dates}>{`${formatShortDateIso(start)} → ${formatShortDateIso(end)}`}</Text> : null}
           {odds != null ? (
-            <View style={s.scorePill}>
-              <Text style={s.scoreText}>{`${odds}%`}</Text>
-              <Text style={s.scoreSub} numberOfLines={1}>StayOdds</Text>
-            </View>
+            <View style={{ marginTop: 14 }}><ScorePlate value={odds} size={26} /></View>
           ) : null}
           {total ? <Text style={s.total} numberOfLines={2}>{total}</Text> : null}
 
@@ -199,8 +194,8 @@ export function TripCover({
                 </View>
                 <Image source={st.hotel.thumbnail} style={s.stopPhoto} contentFit="cover" />
                 <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                  <BrandPlate brand={st.hotel.brand} hotelId={st.hotel.id} height={13} maxWidth={90} bare />
-                  <Text style={[s.stopName, { color: ink }]} numberOfLines={1}>{st.hotel.name}</Text>
+                  <BrandPlate brand={st.hotel.brand} hotelId={st.hotel.id} height={18} maxWidth={110} bare />
+                  <Text style={[s.stopName, { color: ink }]} numberOfLines={2}>{st.hotel.name}</Text>
                   <Text style={[s.stopSub, { color: sub }]} numberOfLines={1}>
                     {`${formatShortDateIso(st.checkIn)} · ${st.nights} ${st.nights === 1 ? t('night') : t('nights')}`}
                   </Text>
@@ -244,18 +239,17 @@ export function TripCover({
 }
 
 const s = StyleSheet.create({
+  // one smooth fade: the strips it replaced showed as bands on pale photos
+  fade: { position: 'absolute', left: 0, right: 0, top: 0, height: 561, experimental_backgroundImage: 'linear-gradient(to bottom, rgba(18,15,13,0.36) 0%, rgba(18,15,13,0.24) 45%, rgba(30,28,28,0.42) 70%, #2B2B2E 100%)' } as never,
   flag: { width: 58, height: 58, borderRadius: 29, borderWidth: 2.5, borderColor: '#FFFFFF', overflow: 'hidden', backgroundColor: '#FFFFFF' },
   title: { color: '#FFFFFF', fontWeight: '800', textAlign: 'center', letterSpacing: -0.5, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 8 },
   when: { color: 'rgba(255,255,255,0.92)', fontSize: 19, fontWeight: '600', marginTop: 8, textAlign: 'center' },
   dates: { color: 'rgba(255,255,255,0.85)', fontSize: 17, marginTop: 4, textAlign: 'center' },
-  scorePill: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 14, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.35)' },
-  scoreText: { color: '#FF8B5E', fontSize: 20, fontWeight: '900' },
   total: { color: 'rgba(255,255,255,0.88)', fontSize: 14.5, fontWeight: '600', marginTop: 8, textAlign: 'center', maxWidth: 320, textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 6 },
-  scoreSub: { color: '#FFFFFF', fontSize: 14, fontWeight: '600', maxWidth: 220 },
   rounds: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 26, marginBottom: 26 },
   round: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   roundLabel: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '500' },
-  card: { alignSelf: 'stretch', borderRadius: 26, paddingVertical: 6, maxWidth: 640, width: '100%' },
+  card: { alignSelf: 'stretch', borderRadius: 26, paddingVertical: 6 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   cardIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { fontSize: 20, fontWeight: '700', flex: 1 },
@@ -264,7 +258,7 @@ const s = StyleSheet.create({
   stopNum: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' },
   stopNumText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
   stopPhoto: { width: 52, height: 52, borderRadius: 12 },
-  stopName: { fontSize: 16, fontWeight: '700' },
+  stopName: { fontSize: 16, lineHeight: 20, fontWeight: '700' },
   stopSub: { fontSize: 13.5 },
   stopOdds: { color: '#E8501A', fontSize: 18, fontWeight: '900' },
   first: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, marginTop: 12 },
