@@ -1958,6 +1958,9 @@ function DateField({ label, value, open, onOpen }: { label: string; value: strin
 /** Today, tomorrow or any other day in one tap, after the flight has been found from its number */
 function DayPick({ value, onChange, open, onOpen }: { value: string; onChange: (iso: string) => void; open: boolean; onOpen: (o: boolean) => void }) {
   const { s, p } = useFS();
+  // an open Duo is wide but short: all four on one row, so nothing under them is cut off
+  const { width: winW, height: winH } = useWindowDimensions();
+  const oneRow = winW >= 600 && winH < 760;
   const iso = parseFlightDate(value);
   const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const other = iso && iso !== day(-1) && iso !== day(0) && iso !== day(1) ? niceDate(iso) : null;
@@ -1967,9 +1970,9 @@ function DayPick({ value, onChange, open, onOpen }: { value: string; onChange: (
       onPress={() => { lightImpact(); Keyboard.dismiss(); go(); }}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '40%', minHeight: 48, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: on ? '#E8501C' : p.LINE, backgroundColor: on ? '#E8501C' : p.TILE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: pressed ? 0.75 : 1 })}
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: oneRow ? 'auto' : '40%', minHeight: 48, paddingHorizontal: oneRow ? 7 : 12, borderRadius: 14, borderWidth: 1, borderColor: on ? '#E8501C' : p.LINE, backgroundColor: on ? '#E8501C' : p.TILE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: pressed ? 0.75 : 1 })}
     >
-      {icon && !on ? <Ionicons name="calendar-outline" size={18} color={on ? '#FFFFFF' : p.INK} /> : null}
+      {icon && !on && !oneRow ? <Ionicons name="calendar-outline" size={18} color={on ? '#FFFFFF' : p.INK} /> : null}
       <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#FFFFFF' : p.INK }}>{label}</Text>
     </Pressable>
   );
@@ -2354,7 +2357,7 @@ export function AddMyFlightSheet({
         return;
       }
       setChoose(leg);
-      setErr(`None of your trips is on ${day.split('-').reverse().slice(0, 2).join('/')}. Which trip is it for?`);
+      setErr(t('None of your trips fits this flight. Add it to one, or start a new trip.'));
       return;
     }
     await place(m, leg);
@@ -2540,7 +2543,7 @@ export function AddMyFlightSheet({
               <>
                 {pass && needTimes ? (
                   <Text style={[s.small, { marginTop: 10, color: p.INK, fontWeight: '800' }]}>{t('We read your pass: {from} to {to}. Add the times from your booking.', { from: pass.fromCode, to: pass.toCode })}</Text>
-                ) : flight.trim() ? null : (
+                ) : flight.trim() || (!onPickLeg && own.length) ? null : (
                   <Text style={[s.small, { marginTop: 10 }]}>Type the flight number and it shows here. Then pick the day, and it joins the trip on those dates.</Text>
                 )}
                 <Text style={s.famLabel}>FLIGHT NUMBER</Text>
@@ -2574,7 +2577,7 @@ export function AddMyFlightSheet({
                 <Ionicons name={asNewTrip ? 'checkbox' : 'square-outline'} size={22} color={asNewTrip ? p.CORAL : p.SUB} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ color: p.INK, fontSize: 15, fontWeight: '800' }}>{t('Start a new trip with this flight')}</Text>
-                  <Text style={[s.small, { marginTop: 1 }]}>{asNewTrip ? t('It becomes a trip of its own, named after the airports') : t('Otherwise it joins your trip on those dates, or its journey home')}</Text>
+                  <Text style={[s.small, { marginTop: 1 }]}>{asNewTrip ? t('It becomes a trip of its own, named after the airports') : iso && longFlown({ mode: 'flight', date: iso }) ? t('Otherwise it joins your trip on those dates, or your past flights') : t('Otherwise it joins your trip on those dates')}</Text>
                 </View>
               </Pressable>
             ) : null}
@@ -2671,7 +2674,16 @@ export function AddMyFlightSheet({
                 <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>Going by train, car or ferry instead?</Text>
               </Pressable>
             ) : null}
-            {onOther || old ? null : <Pressable
+          </ScrollView>
+          {/* outside the scrolling part, so a two-part flight number or an open calendar never pushes it off the sheet */}
+          {choose || (mode === 'route' && found) ? null : (
+            <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { marginTop: 12 }, (pressed || busy) && { opacity: 0.75 }]}>
+              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : old ? t('Save') : iso && !asNewTrip && longFlown({ mode: 'flight', date: iso }) ? t('Add a flight') : 'Add to my trip'}</Text>}
+            </Pressable>
+          )}
+          {/* below the button, never behind it: on a phone it was cut in half until you scrolled (31 Dec 2026) */}
+          {onOther || old || keys || calOpen || choose ? null : (
+            <Pressable
               onPress={() => {
                 lightImpact();
                 onClose();
@@ -2681,13 +2693,7 @@ export function AddMyFlightSheet({
               hitSlop={6}
               style={({ pressed }) => ({ marginTop: 14, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}
             >
-              <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>Import a booking email, screenshot or calendar</Text>
-            </Pressable>}
-          </ScrollView>
-          {/* outside the scrolling part, so a two-part flight number or an open calendar never pushes it off the sheet */}
-          {choose || (mode === 'route' && found) ? null : (
-            <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { marginTop: 12 }, (pressed || busy) && { opacity: 0.75 }]}>
-              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : old ? t('Save') : iso && !asNewTrip && longFlown({ mode: 'flight', date: iso }) ? t('Add a flight') : 'Add to my trip'}</Text>}
+              <Text style={[s.small, { color: p.CORAL, fontWeight: '800', textAlign: 'center' }]}>{t('Import a booking')}</Text>
             </Pressable>
           )}
         </View>

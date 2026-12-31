@@ -1109,3 +1109,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 31 Dec 2026 09:58 Android: the clock and battery keep the right colour when a pop-up closes over a dark map, and on the Directions map; Back makes a full-screen map small again before it leaves the page
 31 Dec 2026: forwarded bookings come up by themselves on any page as "We found a trip", with one button; airports, times and dates read from real place names (Jetstar said OUR to AUD); there and back flights both kept; dark clock on the folded Duo
 31 Dec 2026: a flight on the same days but the other side of the world no longer joins a trip by itself, in Add a flight and in forwarded bookings
+31 Dec 2026: Add a flight fits on one screen: nothing cut off behind the button, no line said twice, and a clear question when no trip fits
