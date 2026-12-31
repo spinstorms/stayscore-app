@@ -1,7 +1,7 @@
 import { PressableBounce } from '../Motion';
 import { Ionicons } from '../../lib/SystemIcon';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../lib/TText';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { lightImpact } from '../../lib/haptics';
@@ -27,7 +27,7 @@ export function StopNumber({ n, size = 26 }: { n: number | string; size?: number
  * One stay on the Plan (Oliver, 27 Dec 2026): a white card with the hotel's photo, name and dates, then its logo and the
  * score, with its weather in a card of its own under it. A tap opens the hotel; the arrow opens the nights, the order and the Wallet pass.
  */
-export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle, onWeather, onDates, children, checkIn, checkOut }: {
+export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle, onWeather, onDates, onLock, children, checkIn, checkOut }: {
   num: number;
   hotel: Hotel;
   /** "10 to 13 Jul · 3 nights" */
@@ -40,6 +40,8 @@ export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle,
   onWeather?: () => void;
   /** opens the calendar on this stay */
   onDates?: () => void;
+  /** puts the hotel's card on the Lock Screen; given from the day before check-in until check-out */
+  onLock?: () => void;
   /** the stop's controls, shown when expanded */
   children?: React.ReactNode;
   /** the stay's dates (ISO), for its weather */
@@ -101,6 +103,18 @@ export function StopRow({ num, hotel, when, odds, c, expanded, onOpen, onToggle,
           <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={19} color={c.muted} />
         </Pressable>
       </View>
+      {/* the same foot as a flight's card */}
+      {onLock ? (
+        <Pressable
+          onPress={() => { lightImpact(); onLock(); }}
+          accessibilityRole="button"
+          accessibilityLabel={`${Platform.OS === 'ios' ? t('Lock Screen') : t('Live alert')}: ${hotel.name}`}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}
+        >
+          <Ionicons name={Platform.OS === 'ios' ? 'phone-portrait-outline' : 'notifications-outline'} size={18} color={c.deep} />
+          <Text style={{ color: c.deep, fontSize: 16, lineHeight: 21, fontWeight: '700' }} maxFontSizeMultiplier={1.4}>{Platform.OS === 'ios' ? t('Lock Screen') : t('Live alert')}</Text>
+        </Pressable>
+      ) : null}
       {expanded ? (
         children ? <View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 14 }}>{children}</View> : null
       ) : null}

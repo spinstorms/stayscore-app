@@ -1935,6 +1935,59 @@ async function putUpWaitingCards(): Promise<void> {
 // switched off in Settings: the waiting cards go too; on again: they come back
 if (Platform.OS === 'ios') onAutoLiveChange(() => setTimeout(() => void scheduleStayCards().catch(() => undefined), 300));
 
+const ANDROID_STAY_HAND = 'stayodds_android_stay_hand_v1';
+/** the hotel's own time zone, from the airport nearest to it */
+const stayZone = (lat?: number, lng?: number): string | null => {
+  const { airportTimeZone, nearestAirport } = require('./airports') as typeof import('./airports');
+  return lat == null || lng == null ? null : (airportTimeZone(nearestAirport(lat, lng, 600)?.code) ?? null);
+};
+/** a stay's card can be put up from a day before check-in until check-out, on the hotel's own clock */
+export function stayCardOpen(r: { checkIn: string; checkOut: string; lat?: number; lng?: number }, now = Date.now()): boolean {
+  // Android's card is started by the phone itself and keeps the phone's own clock (LiveSchedule.kt)
+  if (Platform.OS === 'android') return androidStartsCards() && now >= new Date(`${r.checkIn}T08:00:00`).getTime() && now < new Date(`${r.checkOut}T11:00:00`).getTime();
+  const { zoneOffsetMinutes } = require('./airports') as typeof import('./airports');
+  const zone = stayZone(r.lat, r.lng);
+  return now >= hotelMoment(r.checkIn, 15, zone, zoneOffsetMinutes) - 86400000 && now < hotelMoment(r.checkOut, 11, zone, zoneOffsetMinutes);
+}
+/** The hotel's card on the Lock Screen (Android: the notifications) now, from its button, as a flight's has (Oliver, 31 Dec 2026).
+ * It counts to check-in at 15:00, then says which night it is; all on the hotel's own clock, so it is right from home too. */
+export async function startStayCard(tripId: string, tripName: string, hotel: Hotel, checkIn: string, checkOut: string, nights: number, odds: number | null): Promise<boolean> {
+  if (Platform.OS === 'android') {
+    // the phone's own hotel card, brought back even when it was swiped away; a flight's makes way for it, as on the iPhone
+    await AsyncStorage.setItem(ANDROID_STAY_HAND, JSON.stringify({ id: `${tripId}:${hotel.id}:${checkIn}`, checkIn, n: Date.now() }));
+    await getNativeBridge()?.endLiveFlightNotification?.();
+    await (require('./liveFlight') as typeof import('./liveFlight')).syncAndroidCards(true);
+    return true;
+  }
+  const { zoneOffsetMinutes } = require('./airports') as typeof import('./airports');
+  const zone = stayZone(hotel.lat, hotel.lng);
+  const inAt = hotelMoment(checkIn, 15, zone, zoneOffsetMinutes), outAt = hotelMoment(checkOut, 11, zone, zoneOffsetMinutes), now = Date.now();
+  const before = now < inAt;
+  // a night lasts until morning: at half past one it is still last night's
+  const night = Math.min(nights, Math.max(1, Math.floor((now - hotelMoment(checkIn, 6, zone, zoneOffsetMinutes)) / 86400000) + 1));
+  const deepLink = `stayodds://hotel/${encodeURIComponent(hotel.id)}`;
+  return startTripLiveActivity({
+    tripName,
+    title: hotel.name,
+    subtitle: hotel.location || '',
+    mode: 'checkin',
+    deepLink,
+    stayOdds: odds,
+    statusLabel: before ? 'CHECK-IN' : 'CHECK-OUT',
+    targetTimestampMs: before ? inAt : outAt,
+    ...(before ? { arriveTime: '15:00', checkOutAtMs: outAt } : { phase: 'stay', nightIndex: night }),
+    imageKey: widgetImageKey(hotel.id),
+    hotelLogoKey: widgetLogoKey(hotel.brand, hotel.id),
+    hotelName: hotel.name,
+    regionKey: widgetRegionKey(hotel),
+    destCountry: hotel.country || undefined,
+    nights,
+    stayTz: zone ?? undefined,
+    arrival: 'none',
+    byHand: true,
+  } as unknown as LiveActivityPayload);
+}
+
 /** true when the phone's clock says the same as the clock at the hotel (or nobody knows the hotel's) */
 function onHotelsClock(r: StayRow, now: Date): boolean {
   if (r.lat == null || r.lng == null) return true;
@@ -1978,7 +2031,8 @@ async function startStayLiveIfDue(): Promise<void> {
   try {
     const cur = JSON.parse((await AsyncStorage.getItem(LIVE_PAYLOAD_KEY)) || 'null') as LiveActivityPayload | null;
     // the sample card from Settings plays anywhere: it was taken down on every lock (31 Dec 2026)
-    if (cur?.mode === 'checkin' && !/· demo$/.test(cur.tripName || '') && liveActivityRunningNow() === true) {
+    // and one put up by hand stays, wherever the phone is
+    if (cur?.mode === 'checkin' && !(cur as { byHand?: boolean }).byHand && !/· demo$/.test(cur.tripName || '') && liveActivityRunningNow() === true) {
       for (const [tripId, trip] of Object.entries(all)) {
         const r = trip.rows.find((x) => cur.deepLink === `stayodds://hotel/${encodeURIComponent(x.hotelId)}`);
         if (!r || onHotelsClock(r, now)) continue;
@@ -2699,6 +2753,8 @@ export async function saveAndroidLiveSchedule(flights: { id: string; startAtMs: 
   const all = JSON.parse((on && (await AsyncStorage.getItem(STAY_SCHEDULE_KEY))) || '{}') as Record<string, { name: string; rows: StayRow[] }>;
   const today = new Date();
   const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  // asked for with the hotel's own button: a new name, so an old swipe doesn't hide it, and an earlier stay doesn't stand in front
+  const hand = JSON.parse((await AsyncStorage.getItem(ANDROID_STAY_HAND)) || 'null') as { id: string; checkIn: string; n: number } | null;
   const stays = Object.entries(all)
     .filter(([id]) => id !== 'trip_showcase_asia_maldives' && (!Object.keys(tripNames).length || tripNames[id]))
     .flatMap(([id, trip]) => trip.rows.filter((r) => r.checkIn && r.checkOut >= ymd).map((r) => ({
@@ -2714,6 +2770,8 @@ export async function saveAndroidLiveSchedule(flights: { id: string; startAtMs: 
       logoKey: widgetLogoKey(lastArgs?.hotels.find((x) => x.id === r.hotelId)?.brand, r.hotelId) ?? '',
       words,
     })))
+    .filter((x, _i, list) => !hand || x.checkIn >= hand.checkIn || !list.some((y) => y.id === hand.id))
+    .map((x) => (hand && x.id === hand.id ? { ...x, id: `${x.id}#${hand.n}` } : x))
     .sort((a, b) => (a.checkIn < b.checkIn ? -1 : 1))
     .slice(0, 12);
   const json = JSON.stringify({ flights: list, stays });

@@ -76295,5 +76295,44 @@
   "fa": "تاریخ‌ها تغییر کرد. {name} اکنون {date} تمام می‌شود",
   "zh-Hans": "日期已更改。{name} 现在到 {date} 结束",
   "ko": "날짜를 변경했습니다. {name}은(는) 이제 {date}에 끝납니다"
+ },
+ "{name} is on your Lock Screen": {
+  "es": "{name} está en tu pantalla de bloqueo",
+  "pt-BR": "{name} está na sua Tela Bloqueada",
+  "fr": "{name} est sur votre écran verrouillé",
+  "de": "{name} ist auf deinem Sperrbildschirm",
+  "it": "{name} è sulla schermata di blocco",
+  "ar": "{name} على شاشة القفل",
+  "ja": "{name}をロック画面に表示しました",
+  "id": "{name} ada di Layar Terkunci",
+  "fa": "{name} روی صفحه قفل شماست",
+  "zh-Hans": "{name} 已显示在锁定屏幕上",
+  "ko": "{name}이(가) 잠금 화면에 표시됩니다"
+ },
+ "{name} is in your notifications": {
+  "es": "{name} está en tus notificaciones",
+  "pt-BR": "{name} está nas suas notificações",
+  "fr": "{name} est dans vos notifications",
+  "de": "{name} ist in deinen Benachrichtigungen",
+  "it": "{name} è nelle tue notifiche",
+  "ar": "{name} في إشعاراتك",
+  "ja": "{name}を通知に表示しました",
+  "id": "{name} ada di notifikasi",
+  "fa": "{name} در اعلان‌های شماست",
+  "zh-Hans": "{name} 已显示在通知中",
+  "ko": "{name}이(가) 알림에 표시됩니다"
+ },
+ "Allow notifications for StayOdds to see your hotel there.": {
+  "es": "Permite las notificaciones de StayOdds para ver tu hotel ahí.",
+  "pt-BR": "Permita as notificações do StayOdds para ver seu hotel ali.",
+  "fr": "Autorisez les notifications de StayOdds pour y voir votre hôtel.",
+  "de": "Erlaube Mitteilungen für StayOdds, um dein Hotel dort zu sehen.",
+  "it": "Consenti le notifiche di StayOdds per vedere lì il tuo hotel.",
+  "ar": "اسمح بإشعارات StayOdds لترى فندقك هناك.",
+  "ja": "ホテルを表示するには、StayOddsの通知を許可してください。",
+  "id": "Izinkan notifikasi StayOdds untuk melihat hotel Anda di sana.",
+  "fa": "برای دیدن هتل خود، اعلان‌های StayOdds را مجاز کنید.",
+  "zh-Hans": "允许 StayOdds 发送通知，即可在那里看到您的酒店。",
+  "ko": "호텔을 보려면 StayOdds 알림을 허용하세요."
  }
 }

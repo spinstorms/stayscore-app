@@ -9,7 +9,7 @@ import { SyncShareModal } from './SyncShareModal';
 import { openExternalUrl } from '../lib/api';
 import { checkStarlinkStatus } from '../lib/flights';
 import { mapKitSafeArea } from './map/MapKitSafeProbe';
-import { resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, widgetCity, widgetLogoKey, startAndroidLiveFlightNotification, startTripLiveActivity, widgetImageKey } from '../lib/widgetSync';
+import { resyncWidgetsAndWatch, setMapBottomInset, saveStaySchedule, widgetCity, widgetLogoKey, startAndroidLiveFlightNotification, startTripLiveActivity, startStayCard, stayCardOpen, widgetImageKey } from '../lib/widgetSync';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
@@ -738,7 +738,9 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     if (!arr && home && firstAp && home.code !== firstAp.code && far(home, firstAp)) {
       out.push({ id: 'arrive:est', kind: 'flight', from: home, to: firstAp, estimated: true });
     }
-    if (!dep && home && lastAp && home.code !== lastAp.code && far(home, lastAp) && !(firstAp && lastAp.code === firstAp.code && !arr)) {
+    // never beside a real flight out: London to Mexico City and a guessed Cancún to London read as going back by way of London
+    // (Oliver, 31 Dec 2026)
+    if (!dep && !arr && home && lastAp && home.code !== lastAp.code && far(home, lastAp) && !(firstAp && lastAp.code === firstAp.code)) {
       out.push({ id: 'depart:est', kind: 'flight', from: lastAp, to: home, estimated: true });
     }
     return out;
@@ -2201,6 +2203,18 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     [tripJourneys, orderedStopHotels]
   );
 
+  /** the hotel's card on the Lock Screen, from its button (Oliver, 31 Dec 2026) */
+  const lockStay = async (h: Hotel, checkIn: string, checkOut: string, nights: number, odds: number | null) => {
+    if (!activeTrip) return;
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+      const res = await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS' as never);
+      if (res !== PermissionsAndroid.RESULTS.GRANTED) return showToast(t('Allow notifications for StayOdds to see your hotel there.'));
+    }
+    const ok = await startStayCard(activeTrip.id, activeTrip.name, h, checkIn, checkOut, nights, odds);
+    if (Platform.OS === 'ios') showToast(ok ? t('{name} is on your Lock Screen').replace('{name}', h.name) : t('Turn on Live Activities for StayOdds in Settings.'));
+    else showToast(ok ? t('{name} is in your notifications').replace('{name}', h.name) : t('Not available'));
+  };
+
   /** Add flight: our own flight search, for the first missing one (getting there, between stops, going home) */
   const addFlight = () => {
     const stops = orderedStopHotels;
@@ -2364,6 +2378,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           checkOut={item.checkOut}
           onWeather={openWeather}
           onDates={() => setDatesFor(h.id)}
+          onLock={activeTrip.id !== SHOWCASE_TRIP_ID && stayCardOpen({ checkIn: item.checkIn, checkOut: item.checkOut, lat: h.lat, lng: h.lng }) ? () => void lockStay(h, item.checkIn, item.checkOut, nights, odds ?? null) : undefined}
           odds={odds}
           c={cc}
           expanded={openStop === h.id}

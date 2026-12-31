@@ -1127,3 +1127,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-31 18:10 airport maps: 16 airports with your gate flagged, food, shops, lounges and toilets, from the flight card; a booking with a flight and a hotel no longer adds an extra night; iPhone and Android
 2026-12-31 18:40 Bali's airport map now has its gates, domestic and international told apart; the sample hotel card stays on the Lock Screen; iPhone and Android
 2026-12-31 19:55 Lock Screen cards come up again for hotels and flights (waiting hotel cards had taken every place); a trip opens on its cover; change a hotel's dates on a calendar; a hotel you add goes last; airport boards try twice; iPhone and Android
+2026-12-31 20:00 a Lock Screen button on today's hotel (Live alert on Android); the trip map no longer guesses a flight home beside a real flight out; iPhone and Android
