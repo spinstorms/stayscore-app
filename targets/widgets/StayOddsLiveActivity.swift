@@ -251,7 +251,13 @@ private enum LiveBrand {
 private struct LiveModel {
   let context: ActivityViewContext<StayOddsTripAttributes>
   var a: StayOddsTripAttributes { context.attributes }
-  var s: StayOddsTripAttributes.ContentState { context.state }
+  /// N339: the check-in card becomes the "Night 1 of 3" one when check-in time comes, with StayOdds closed
+  var s: StayOddsTripAttributes.ContentState {
+    var c = context.state
+    guard context.attributes.mode != "flight", c.phase == nil, let out = c.checkOutAt, c.targetDate <= Date() else { return c }
+    c.phase = "stay"; c.nightIndex = 1; c.statusLabel = "CHECK-OUT"; c.targetDate = out
+    return c
+  }
   var isFlight: Bool { a.mode == "flight" }
   /// 1.4.2: the weather where you land / at the hotel today, as an icon and "31°"
   var hasWx: Bool { s.wxTemp != nil }
@@ -1585,7 +1591,12 @@ private struct HotelJourneyLockScreen: View {
   let m: LiveModel
   /// Oliver 10 Dec: the held-open island shows this same card; the logo and score pill sit beside the camera there
   var island = false
-  private static let hm: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
+  /// check-in and check-out on the hotel's own clock
+  private var goalTime: String {
+    let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "HH:mm"
+    if let z = m.s.stayTz.flatMap({ TimeZone(identifier: $0) }) { f.timeZone = z }
+    return f.string(from: m.s.targetDate)
+  }
   private var stay: Bool { m.phase == "stay" }
   private var place: String? {
     let city = m.s.subtitle.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
@@ -1604,9 +1615,9 @@ private struct HotelJourneyLockScreen: View {
     HStack(alignment: .top, spacing: 12) {
       if stay {
         JTile("Tonight") { JText("Night \(i) of \(n)") }
-        JTile("Check-out") { JText(HotelJourneyLockScreen.hm.string(from: m.s.targetDate)) }
+        JTile("Check-out") { JText(goalTime) }
       } else {
-        JTile("Check-in") { JText(LiveModel.clock(m.a.arriveTime).isEmpty ? HotelJourneyLockScreen.hm.string(from: m.s.targetDate) : LiveModel.clock(m.a.arriveTime)) }
+        JTile("Check-in") { JText(LiveModel.clock(m.a.arriveTime).isEmpty ? goalTime : LiveModel.clock(m.a.arriveTime)) }
         JTile("Stay") { JText("\(n) \(n == 1 ? "night" : "nights")") }
       }
       if m.hasWx { JTile(place ?? "Today") { m.wxValue } }

@@ -360,6 +360,12 @@ async function comingFlights() {
   return { flights, names };
 }
 
+/** when the next flights land, so a hotel's card waits for them */
+export async function comingLandings(): Promise<number[]> {
+  const { flights } = await comingFlights();
+  return flights.map((f) => f.arriveAt ?? f.departAt + 3 * 3600000);
+}
+
 /**
  * N257 (Oliver 28 Dec 2026): Android starts the flight's and the hotel's cards by itself, with the app closed. The phone gets
  * the list and keeps it; switching the live card off empties it.

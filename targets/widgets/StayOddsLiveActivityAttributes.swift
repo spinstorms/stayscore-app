@@ -52,6 +52,10 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     public var plane: String?
     /** N254: live data has said how this flight is doing. Left out (older pushes) = not known: "Scheduled", never "On time" */
     public var liveKnown: Bool?
+    /** N339: a check-in card also knows when you check out: once check-in time comes it turns into "Night 1 of 3" by itself */
+    public var checkOutAt: Date?
+    /** the hotel's own time zone ("Asia/Singapore"), so 11:00 there never reads 03:00 on a phone still at home */
+    public var stayTz: String?
 
     public init(
       subtitle: String,

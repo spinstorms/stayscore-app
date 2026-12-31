@@ -9,7 +9,8 @@ import { atLeastVersion } from './nativeVersion';
 import { BRAND } from './brand';
 import { buildWatchExtras } from './watchExtras';
 import { flagForCountry, flagForRegion } from './regionFlags';
-import { autoLiveEnabled } from './liveSettings';
+import { autoLiveEnabled, onAutoLiveChange } from './liveSettings';
+import { hotelMoment, stayCardTimes } from './stayCards';
 import { baseHotelId, legFlights, orderedStopIds, type TransportLeg } from './tripExport';
 import { t } from './i18n';
 import { openFlightLink } from './openFlightLink';
@@ -1804,6 +1805,7 @@ async function keepStays(all: Record<string, { name: string; rows: StayRow[] }>,
   await AsyncStorage.setItem(STAY_SCHEDULE_KEY, json);
   // Android's own list of cards follows the new dates at once (N257)
   if (Platform.OS === 'android') await (require('./liveFlight') as typeof import('./liveFlight')).syncAndroidCards(await autoLiveEnabled());
+  else void scheduleStayCards().catch(() => undefined);
 }
 
 /**
@@ -1811,7 +1813,13 @@ async function keepStays(all: Record<string, { name: string; rows: StayRow[] }>,
  * travel partner had moved, or one never opened there, put the wrong day on the Lock Screen, and a deleted trip stayed.
  */
 async function saveAllStays({ tripCollections, hotels }: { tripCollections: TripCollection[]; hotels: Hotel[] }): Promise<void> {
-  if (!hotels.length || !tripCollections.length) return;
+  if (!hotels.length) return;
+  if (!tripCollections.length) {
+    // the last trip was deleted: its cards go too. An empty list while the trips are still loading changes nothing
+    const kept = await AsyncStorage.getItem('stayodds_trip_collections_v1');
+    if (kept === '[]') await keepStays({}, await AsyncStorage.getItem(STAY_SCHEDULE_KEY));
+    return;
+  }
   const meta = await readAllTripMeta();
   const all: Record<string, { name: string; rows: StayRow[] }> = {};
   for (const trip of [...tripCollections].sort((a, b) => (a.id < b.id ? -1 : 1))) {
@@ -1828,8 +1836,77 @@ async function saveAllStays({ tripCollections, hotels }: { tripCollections: Trip
     }));
     if (rows.length) all[trip.id] = { name: trip.name, rows };
   }
-  await keepStays(all, await AsyncStorage.getItem(STAY_SCHEDULE_KEY));
+  const before = await AsyncStorage.getItem(STAY_SCHEDULE_KEY);
+  await keepStays(all, before);
+  // the same stays as last time: the waiting cards still need the hotel list for their logo, which has only just come
+  if (JSON.stringify(all) === before) void scheduleStayCards().catch(() => undefined);
 }
+
+/**
+ * N339 (Oliver, 31 Dec 2026: "do them all"): the hotel's Lock Screen card comes up on the day by itself, with StayOdds closed. iOS 26
+ * keeps the cards for later; the list goes to the phone only, never to a server. Before 1.8.15, or on iOS 18 to 25, the card
+ * still starts when StayOdds is opened (startStayLiveIfDue).
+ */
+async function scheduleStayCards(): Promise<void> {
+  if (Platform.OS !== 'ios') return;
+  const fn = (getNativeBridge() as { scheduleStayCards?: (cards: object[]) => Promise<number> } | null)?.scheduleStayCards;
+  if (!fn) return;
+  const cards: { startAtMs: number }[] = [];
+  if (await autoLiveEnabled()) {
+    // the logo and the place's photo come from the hotel list: saveAllStays asks again once it is loaded
+    if (!lastArgs?.hotels.length) return;
+    const raw = await AsyncStorage.getItem(STAY_SCHEDULE_KEY);
+    const all: Record<string, { name: string; rows: StayRow[] }> = raw ? JSON.parse(raw) : {};
+    const { airportTimeZone, nearestAirport, zoneOffsetMinutes } = require('./airports') as typeof import('./airports');
+    const { t } = require('./i18n') as typeof import('./i18n');
+    const landings = await (require('./liveFlight') as typeof import('./liveFlight')).comingLandings();
+    const now = Date.now();
+    // the app has already put up today's hotel card: no second one beside it
+    const cur = JSON.parse((await AsyncStorage.getItem(LIVE_PAYLOAD_KEY)) || 'null') as LiveActivityPayload | null;
+    const showing = cur?.mode === 'checkin' && liveActivityRunningNow() === true ? cur.deepLink : null;
+    for (const [tripId, trip] of Object.entries(all)) {
+      if (tripId === 'trip_showcase_asia_maldives') continue;
+      for (const r of trip.rows) {
+        const zone = r.lat == null || r.lng == null ? null : airportTimeZone(nearestAirport(r.lat, r.lng, 600)?.code);
+        const h = lastArgs?.hotels.find((x) => x.id === r.hotelId);
+        for (const c of stayCardTimes(r, zone, landings, zoneOffsetMinutes)) {
+          if (c.startAt < now + 2 * 60000 || c.startAt > now + 21 * 86400000) continue;
+          if (showing === `stayodds://hotel/${encodeURIComponent(r.hotelId)}` && c.startAt < now + 8 * 3600000) continue;
+          const checkin = c.kind === 'checkin';
+          cards.push({
+            startAtMs: c.startAt,
+            tripName: trip.name,
+            title: r.name,
+            subtitle: r.location || '',
+            mode: 'checkin',
+            deepLink: `stayodds://hotel/${encodeURIComponent(r.hotelId)}`,
+            stayOdds: r.odds ?? undefined,
+            statusLabel: checkin ? 'CHECK-IN' : 'CHECK-OUT',
+            targetTimestampMs: c.targetAt,
+            ...(checkin ? { arriveTime: '15:00', checkOutAtMs: hotelMoment(r.checkOut, 11, zone, zoneOffsetMinutes) } : { phase: 'stay', nightIndex: c.night }),
+            imageKey: widgetImageKey(r.hotelId),
+            hotelLogoKey: widgetLogoKey(h?.brand, r.hotelId),
+            hotelName: r.name,
+            regionKey: h ? widgetRegionKey(h) : undefined,
+            nights: r.nights,
+            stayTz: zone ?? undefined,
+            arrival: 'none',
+            alertTitle: r.name,
+            alertBody: checkin ? t('Check-in is today') : t('Night {n} of {total}').replace('{n}', String(c.night)).replace('{total}', String(r.nights)),
+          } as unknown as { startAtMs: number });
+        }
+      }
+    }
+  }
+  cards.sort((a, b) => a.startAtMs - b.startAtMs);
+  const list = cards.slice(0, 6).map((c) => Object.fromEntries(Object.entries(c).filter(([, v]) => v != null)));
+  // the same list again only once a day: iOS keeps it by itself
+  const sig = JSON.stringify([new Date().toISOString().slice(0, 10), list]);
+  if ((await AsyncStorage.getItem('stayodds_stay_cards_v1')) === sig) return;
+  if ((await fn(list)) >= 0) await AsyncStorage.setItem('stayodds_stay_cards_v1', sig);
+}
+// switched off in Settings: the waiting cards go too; on again: they come back
+if (Platform.OS === 'ios') onAutoLiveChange(() => setTimeout(() => void scheduleStayCards().catch(() => undefined), 300));
 
 /** true when the phone's clock says the same as the clock at the hotel (or nobody knows the hotel's) */
 function onHotelsClock(r: StayRow, now: Date): boolean {
@@ -2083,7 +2160,7 @@ function runningCardIsAnother(fromCode?: string, toCode?: string): boolean {
 
 export async function refreshLiveActivity(): Promise<void> {
   if (Platform.OS !== 'ios') return;
-  void startStayLiveIfDue().catch(() => undefined);
+  void startStayLiveIfDue().catch(() => undefined).then(scheduleStayCards).catch(() => undefined);
   try {
     const bridge = getNativeBridge();
     if (!bridge?.updateLiveActivity) return;
@@ -2094,7 +2171,7 @@ export async function refreshLiveActivity(): Promise<void> {
     const fresh = liveWeatherFor(p);
     const wx = fresh && (fresh.wxTemp !== p.wxTemp || fresh.wxSymbol !== p.wxSymbol) ? fresh : null;
     if (p.mode !== 'flight' || !p.departAtMs) {
-      if (wx && (await bridge.updateLiveActivity(wx))) await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...p, ...wx }));
+      if (wx && (await bridge.updateLiveActivity({ ...wx, cardMode: p.mode }))) await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify({ ...p, ...wx }));
       return;
     }
     if (runningCardIsAnother(p.fromCode, p.toCode)) return;
@@ -2137,7 +2214,7 @@ export async function refreshLiveActivity(): Promise<void> {
     const alert = live?.changes.cancelled || live?.changes.delayMinutes ? live.alert : stageAlert ?? live?.alert;
     // all of it in ONE update: the native side starts from the card as it was, so "boarding" sent straight after the gate and
     // the new time took them off again (AY 145, 29 Dec 2026)
-    if (await bridge.updateLiveActivity({ ...(wx ?? {}), ...(live?.changes ?? {}), ...(stage ? { phase: stage } : {}), ...(alert ?? {}) })) {
+    if (await bridge.updateLiveActivity({ cardMode: p.mode, ...(wx ?? {}), ...(live?.changes ?? {}), ...(stage ? { phase: stage } : {}), ...(alert ?? {}) })) {
       if (stage) p = { ...p, phase: stage };
       await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify(p));
       // Supabase's 5-minute pushes replace the whole card, so give it the new times and delay too; otherwise the

@@ -13,4 +13,6 @@ Pod::Spec.new do |s|
   s.frameworks = 'WidgetKit', 'WatchConnectivity', 'CoreLocation', 'UserNotifications', 'StoreKit', 'Security', 'BackgroundTasks'
   s.weak_frameworks = 'ActivityKit', 'CoreSpotlight', 'AppIntents', 'UniformTypeIdentifiers', 'FoundationModels', 'ImagePlayground'
   s.source_files = 'ios/**/*.{h,m,mm,swift}'
+  # the silent sound of a hotel card that comes up by itself (N339)
+  s.resources = 'ios/*.caf'
 end

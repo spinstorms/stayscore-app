@@ -30,6 +30,10 @@
         <integer>1</integer>
         <key>NSExtensionActivationSupportsText</key>
         <true/>
+        <key>NSExtensionActivationSupportsImageWithMaxCount</key>
+        <integer>5</integer>
+        <key>NSExtensionActivationSupportsFileWithMaxCount</key>
+        <integer>3</integer>
       </dict>
     </dict>
     <key>NSExtensionPointIdentifier</key>

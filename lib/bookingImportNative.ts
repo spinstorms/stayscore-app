@@ -4,7 +4,7 @@ import { shareToQuery } from './pendingShare';
  * Every call is optional: on an older build, the web or Expo Go the functions report "not available" and the
  * import sheet simply hides those buttons (pasting text still works everywhere).
  */
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { visitFullPage } from './simpleHome';
 import type { CalendarEventLite } from './bookingImport';
 
@@ -204,7 +204,7 @@ export function startShareWatcher(onIncoming: () => void, onSearch?: (query: str
     }
     return deliver(p);
   };
-  (async () => {
+  const look = async () => {
     try {
       const p = await m?.getSharedPayload?.();
       if (p) {
@@ -214,7 +214,10 @@ export function startShareWatcher(onIncoming: () => void, onSearch?: (query: str
     } catch {
       // ignore
     }
-  })();
+  };
+  void look();
+  // iPhone: a screenshot shared while StayOdds was open behind (1.8.15); Android tells the app itself
+  const back = Platform.OS === 'ios' ? AppState.addEventListener('change', (st) => { if (st === 'active') void look(); }) : null;
   try {
     sub = m?.addListener?.('onShare', (p: SharedPayload) => {
       void m?.clearSharedPayload?.();
@@ -226,6 +229,7 @@ export function startShareWatcher(onIncoming: () => void, onSearch?: (query: str
   return () => {
     watching = false;
     sub?.remove();
+    back?.remove();
   };
 }
 

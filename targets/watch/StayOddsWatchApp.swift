@@ -64,6 +64,13 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     }
   }
 
+  /// N340: flight news for the watch face, sent so that it wakes the Watch
+  func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    if let raw = userInfo[stayOddsSnapshotKey] as? String {
+      applyRawJson(raw)
+    }
+  }
+
   /// N1/N6: small hotel photos from the iPhone, saved where the Watch app and its complications read them
   func session(_ session: WCSession, didReceive file: WCSessionFile) {
     guard let key = file.metadata?["stayodds_photo"] as? String,

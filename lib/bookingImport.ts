@@ -690,7 +690,13 @@ function parseStays(text: string, source: string, now: Date, hotels: Hotel[]): I
   // lists of upcoming stays (hotel apps) often show "9 Jan – 12 Jan" with no "check-in" word: one stay per date range
   const hotel = matchHotel(text, hotels);
   if (hotel) {
-    const ds = findDates(text, now).sort((x, y) => x.index - y.index);
+    // "Departs 11 March 11:25 / Arrives 12 March 08:05" beside a stay is the flight, not a night at the hotel (31 Dec 2026)
+    const planes = (at: number) => {
+      // the words just around the date, never a whole endless line
+      const line = (text.slice(Math.max(0, at - 80), at).split('\n').pop() ?? '') + text.slice(at, at + 80).split('\n')[0];
+      return /\b(?:depart|arriv|flight|land(?:s|ing)\b|take[\s-]?off|boarding)/i.test(line) && /\b\d{1,2}[:.]\d{2}\b/.test(line) && !/check[\s-]?(?:in|out)/i.test(line);
+    };
+    const found = findDates(text, now).sort((x, y) => x.index - y.index), ds = found.filter((d) => !planes(d.index));
     const ranges: ImportedStay[] = [];
     for (let i = 0; i + 1 < ds.length; i++) {
       const a = ds[i];
@@ -703,7 +709,7 @@ function parseStays(text: string, source: string, now: Date, hotels: Hotel[]): I
         i++;
       }
     }
-    if (ranges.length >= 2) {
+    if (ranges.length >= 2 || (ranges.length && ds.length < found.length && !marks.length)) {
       const refs = allBookingRefs(text);
       if (refs.length === ranges.length) ranges.forEach((r, i) => (r.bookingRef = refs[i]));
       return ranges;

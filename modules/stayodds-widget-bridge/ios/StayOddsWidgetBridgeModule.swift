@@ -77,6 +77,22 @@ final class StayOddsWatchLink: NSObject, WCSessionDelegate {
     if session.isReachable {
       session.sendMessage(["stayodds_widget_snapshot_v1": json], replyHandler: nil, errorHandler: nil)
     }
+    wakeFace(json, session)
+  }
+
+  /// N340: a new gate, delay, time or cancellation goes to the watch face at once. The ordinary copy above waits until the Watch
+  /// next looks; this kind wakes it, and Apple allows about 50 a day, so only for news about a flight within a day.
+  private func wakeFace(_ json: String, _ session: WCSession) {
+    guard session.isComplicationEnabled, let data = json.data(using: .utf8), data.count < 60_000,
+          let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let b = o["flightBoard"] as? [String: Any],
+          let dep = (b["departEpochMs"] as? NSNumber)?.doubleValue, let arr = (b["arriveEpochMs"] as? NSNumber)?.doubleValue else { return }
+    let now = Date().timeIntervalSince1970 * 1000
+    guard dep - now < 24 * 3_600_000, now < arr + 3_600_000 else { return }
+    let news = ["id", "departEpochMs", "arriveEpochMs", "gate", "terminal", "arriveTerminal", "baggage", "delayMinutes", "cancelled"].map { "\(b[$0] ?? "")" }.joined(separator: "|")
+    let d = UserDefaults.standard
+    guard d.string(forKey: "stayodds_watch_face_news") != news, session.remainingComplicationUserInfoTransfers > 0 else { return }
+    d.set(news, forKey: "stayodds_watch_face_news")
+    session.transferCurrentComplicationUserInfo(["stayodds_widget_snapshot_v1": json])
   }
 
   /// N303: which photos this Watch has. Kept in the folder iOS deletes with the Watch app, so a Watch app installed again
@@ -502,77 +518,12 @@ public class StayOddsWidgetBridgeModule: Module {
         guard #available(iOS 18.0, *) else { return false }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
         // End any existing StayOdds Live Activity first so we keep one clean Dynamic Island slot
-        for existing in Activity<StayOddsTripAttributes>.activities {
+        for existing in Activity<StayOddsTripAttributes>.activities where !liveWaiting(existing) {
           await existing.end(nil, dismissalPolicy: .immediate)
         }
-        let tripName = (payload["tripName"] as? String) ?? "StayOdds Trip"
-        let title = (payload["title"] as? String) ?? "Upcoming Stay"
-        let subtitle = (payload["subtitle"] as? String) ?? ""
-        let flightCode = payload["flightCode"] as? String
-        let mode = (payload["mode"] as? String) ?? "flight"
-        let deepLink = (payload["deepLink"] as? String) ?? "stayodds://trips"
-        let stayOdds = liveInt(payload["stayOdds"])
-        let hasStarlink = (payload["hasStarlink"] as? Bool) ?? false
-        let statusLabel = (payload["statusLabel"] as? String) ?? "LIVE"
-        let targetMs = (payload["targetTimestampMs"] as? Double) ?? (Date().addingTimeInterval(3600 * 4).timeIntervalSince1970 * 1000.0)
-        let targetDate = Date(timeIntervalSince1970: targetMs / 1000.0)
-
-        func str(_ k: String) -> String? { (payload[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }
-        func date(_ k: String) -> Date? { (payload[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000.0) } }
-        let attrs = StayOddsTripAttributes(
-          tripName: tripName,
-          title: title,
-          flightCode: flightCode,
-          mode: mode,
-          deepLink: deepLink,
-          fromCode: str("fromCode"),
-          toCode: str("toCode"),
-          fromCity: str("fromCity"),
-          toCity: str("toCity"),
-          departTime: str("departTime"),
-          arriveTime: str("arriveTime"),
-          imageKey: str("imageKey"),
-          regionKey: str("regionKey"),
-          nights: liveInt(payload["nights"]),
-          seat: str("seat"),
-          terminal: str("terminal"),
-          arrival: str("arrival"),
-          airlineLogoKey: str("airlineLogoKey"),
-          aircraftLogoKey: str("aircraftLogoKey"),
-          aircraft: str("aircraft"),
-          hotelName: str("hotelName"),
-          hotelLogoKey: str("hotelLogoKey"),
-          destFlag: str("destFlag")
-        )
-        var state = StayOddsTripAttributes.ContentState(
-          subtitle: subtitle,
-          targetDate: targetDate,
-          stayOdds: stayOdds,
-          hasStarlink: hasStarlink,
-          statusLabel: statusLabel,
-          departAt: date("departAtMs"),
-          arriveAt: date("arriveAtMs"),
-          homeArrive: str("homeArrive"),
-          phase: str("phase"),
-          nightIndex: liveInt(payload["nightIndex"]),
-          gate: str("gate"),
-          delayMinutes: liveInt(payload["delayMinutes"]),
-          departNew: str("departNew"),
-          arriveNew: str("arriveNew"),
-          baggage: str("baggage"),
-          arriveTerminal: str("arriveTerminal"),
-          cancelled: payload["cancelled"] as? Bool,
-          wxTemp: str("wxTemp"),
-          wxSymbol: str("wxSymbol"),
-          wxWords: str("wxWords")
-        )
-        state.homeTz = str("homeTz")
-        state.homeName = str("homeName")
-        state.homeAway = payload["homeAway"] as? Bool
-        state.plane = str("plane")
-        state.liveKnown = payload["liveKnown"] as? Bool
+        let (attrs, state) = liveParts(payload)
         // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
-        let stale = liveStaleDate(depart: date("departAtMs"), arrive: date("arriveAtMs"), target: targetDate)
+        let stale = liveStaleDate(depart: state.departAt, arrive: state.arriveAt, target: state.targetDate)
         let content = ActivityContent(state: state, staleDate: stale)
         // N35: a push token, so Supabase can send the island a fresh "1h / 29m" every few minutes (Flighty-style);
         // falls back to no pushes if the app can't get one
@@ -600,7 +551,12 @@ public class StayOddsWidgetBridgeModule: Module {
         // the card that is SHOWING: ended cards stay in this list for hours, so `.first` could be yesterday's card and
         // the late times never reached the Lock Screen (20 Dec, Duo simulator: app 00:54 / 02:19, Lock Screen 00:15 / 02:00)
         let running = Activity<StayOddsTripAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
-        guard let activity = running.first(where: { $0.attributes.mode == "flight" || payload["departAtMs"] == nil && payload["delayMinutes"] == nil }) ?? running.first else { return false }
+        // N339: a flight's news only ever goes on a flight's card. A landed flight's belt was written onto the hotel's card,
+        // which then lost its look (31 Dec 2026)
+        let aboutFlight = ["departAtMs", "arriveAtMs", "delayMinutes", "departNew", "arriveNew", "gate", "baggage", "arriveTerminal", "cancelled", "plane", "liveKnown"].contains { payload[$0] != nil }
+          || ["before", "boarding", "air", "landed"].contains((payload["phase"] as? String) ?? "")
+        let kind = payload["cardMode"] as? String ?? (payload["phase"] as? String == "stay" ? "checkin" : aboutFlight ? "flight" : nil)
+        guard let activity = kind == nil ? (running.first { $0.attributes.mode == "flight" } ?? running.first) : running.first(where: { ($0.attributes.mode == "flight") == (kind == "flight") }) else { return false }
         func str(_ k: String) -> String? { (payload[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }
         func date(_ k: String) -> Date? { (payload[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000.0) } }
         var st = activity.content.state
@@ -712,10 +668,42 @@ public class StayOddsWidgetBridgeModule: Module {
       return false
     }
 
+    // N339 (Oliver, 31 Dec 2026): the hotel's Lock Screen card on the day itself, without opening StayOdds. iOS 26 keeps a card
+    // for later and shows it at its time. The whole list is given each time; the ones still waiting are replaced. Nothing
+    // is sent anywhere: the dates stay on the phone. Returns how many iOS took.
+    AsyncFunction("scheduleStayCards") { (cards: [[String: Any]]) -> Int in
+      #if canImport(ActivityKit)
+      if #available(iOS 26.0, *) {
+        // iOS wakes StayOdds in the background when a card comes up, and lets nobody ask for a new card there: the ones still
+        // waiting were cleared and never came back (31 Dec 2026). Only with StayOdds in front; -1 = ask again then
+        let front = await MainActor.run { UIApplication.shared.applicationState == .active }
+        if !front, !cards.isEmpty { return -1 }
+        for old in Activity<StayOddsTripAttributes>.activities where liveWaiting(old) { await old.end(nil, dismissalPolicy: .immediate) }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return 0 }
+        var taken = 0
+        for payload in cards {
+          guard let at = payload["startAtMs"] as? Double, at / 1000 > Date().timeIntervalSince1970 + 60 else { continue }
+          let (attrs, state) = liveParts(payload)
+          let words = { (k: String) in LocalizedStringResource(stringLiteral: (payload[k] as? String) ?? "") }
+          // the sound is a silent file: the card is news on the Lock Screen, not an alarm on holiday
+          let alert = AlertConfiguration(title: words("alertTitle"), body: words("alertBody"), sound: .named("stayodds-quiet.caf"))
+          do {
+            _ = try Activity<StayOddsTripAttributes>.request(
+              attributes: attrs, content: ActivityContent(state: state, staleDate: state.targetDate), pushType: nil,
+              style: .standard, alertConfiguration: alert, start: Date(timeIntervalSince1970: at / 1000))
+            taken += 1
+          } catch { break } // iOS has a limit of cards; the next opening adds the later ones
+        }
+        return taken
+      }
+      #endif
+      return 0
+    }
+
     AsyncFunction("endLiveActivity") { () -> Bool in
       #if canImport(ActivityKit)
       if #available(iOS 16.2, *) {
-        for existing in Activity<StayOddsTripAttributes>.activities {
+        for existing in Activity<StayOddsTripAttributes>.activities where !liveWaiting(existing) {
           await existing.end(nil, dismissalPolicy: .immediate)
         }
         return true
@@ -794,6 +782,89 @@ enum StayOddsSyncKeychain {
     return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
   }
 }
+
+#if canImport(ActivityKit)
+/// a card iOS keeps for a later day (iOS 26)
+@available(iOS 16.2, *)
+func liveWaiting(_ a: Activity<StayOddsTripAttributes>) -> Bool {
+  if #available(iOS 26.0, *) { return a.activityState == .pending }
+  return false
+}
+
+/// what a card shows, from the app's words
+@available(iOS 16.2, *)
+func liveParts(_ payload: [String: Any]) -> (StayOddsTripAttributes, StayOddsTripAttributes.ContentState) {
+    let tripName = (payload["tripName"] as? String) ?? "StayOdds Trip"
+    let title = (payload["title"] as? String) ?? "Upcoming Stay"
+    let subtitle = (payload["subtitle"] as? String) ?? ""
+    let flightCode = payload["flightCode"] as? String
+    let mode = (payload["mode"] as? String) ?? "flight"
+    let deepLink = (payload["deepLink"] as? String) ?? "stayodds://trips"
+    let stayOdds = liveInt(payload["stayOdds"])
+    let hasStarlink = (payload["hasStarlink"] as? Bool) ?? false
+    let statusLabel = (payload["statusLabel"] as? String) ?? "LIVE"
+    let targetMs = (payload["targetTimestampMs"] as? Double) ?? (Date().addingTimeInterval(3600 * 4).timeIntervalSince1970 * 1000.0)
+    let targetDate = Date(timeIntervalSince1970: targetMs / 1000.0)
+
+    func str(_ k: String) -> String? { (payload[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+    func date(_ k: String) -> Date? { (payload[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000.0) } }
+    let attrs = StayOddsTripAttributes(
+      tripName: tripName,
+      title: title,
+      flightCode: flightCode,
+      mode: mode,
+      deepLink: deepLink,
+      fromCode: str("fromCode"),
+      toCode: str("toCode"),
+      fromCity: str("fromCity"),
+      toCity: str("toCity"),
+      departTime: str("departTime"),
+      arriveTime: str("arriveTime"),
+      imageKey: str("imageKey"),
+      regionKey: str("regionKey"),
+      nights: liveInt(payload["nights"]),
+      seat: str("seat"),
+      terminal: str("terminal"),
+      arrival: str("arrival"),
+      airlineLogoKey: str("airlineLogoKey"),
+      aircraftLogoKey: str("aircraftLogoKey"),
+      aircraft: str("aircraft"),
+      hotelName: str("hotelName"),
+      hotelLogoKey: str("hotelLogoKey"),
+      destFlag: str("destFlag")
+    )
+    var state = StayOddsTripAttributes.ContentState(
+      subtitle: subtitle,
+      targetDate: targetDate,
+      stayOdds: stayOdds,
+      hasStarlink: hasStarlink,
+      statusLabel: statusLabel,
+      departAt: date("departAtMs"),
+      arriveAt: date("arriveAtMs"),
+      homeArrive: str("homeArrive"),
+      phase: str("phase"),
+      nightIndex: liveInt(payload["nightIndex"]),
+      gate: str("gate"),
+      delayMinutes: liveInt(payload["delayMinutes"]),
+      departNew: str("departNew"),
+      arriveNew: str("arriveNew"),
+      baggage: str("baggage"),
+      arriveTerminal: str("arriveTerminal"),
+      cancelled: payload["cancelled"] as? Bool,
+      wxTemp: str("wxTemp"),
+      wxSymbol: str("wxSymbol"),
+      wxWords: str("wxWords")
+    )
+    state.homeTz = str("homeTz")
+    state.homeName = str("homeName")
+    state.homeAway = payload["homeAway"] as? Bool
+    state.plane = str("plane")
+    state.liveKnown = payload["liveKnown"] as? Bool
+    state.checkOutAt = date("checkOutAtMs")
+    state.stayTz = str("stayTz")
+    return (attrs, state)
+}
+#endif
 
 /// N140: when the card counts as out of date. In the air that is 15 minutes after this update (the plane only moves with
 /// updates, so a stale card swaps it for Apple's moving timer bar); never later than landing, which flips it to "landed".

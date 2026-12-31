@@ -167,8 +167,36 @@ public class StayOddsBookingImportModule: Module {
       }
     }
 
-    // iOS gets shared files through "Open in StayOdds" (handled in JS from the file link); nothing is queued here.
-    AsyncFunction("getSharedPayload") { () -> [String: Any]? in nil }
+    // N341: a screenshot or PDF shared to StayOdds (targets/share keeps it in the App Group). Read here on the phone, then
+    // deleted. "Open in StayOdds" still comes as a file link, handled in JS.
+    AsyncFunction("getSharedPayload") { (promise: Promise) in
+      guard let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.stayodds.app") else { promise.resolve(nil); return }
+      let dir = base.appendingPathComponent("shared-booking", isDirectory: true)
+      let files = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).sorted { $0.lastPathComponent < $1.lastPathComponent }
+      guard !files.isEmpty else { promise.resolve(nil); return }
+      DispatchQueue.global(qos: .userInitiated).async {
+        var words: [String] = [], pictures: [UIImage] = []
+        for f in files {
+          if f.pathExtension == "pdf", let doc = PDFDocument(url: f) {
+            let text = (doc.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.count > 40 { words.append(String(text.prefix(60000))); continue }
+            // a scanned PDF: its first pages as pictures
+            for i in 0..<min(doc.pageCount, 3) {
+              if let page = doc.page(at: i) { pictures.append(page.thumbnail(of: CGSize(width: 1600, height: 2200), for: .mediaBox)) }
+            }
+          } else if let d = try? Data(contentsOf: f), let img = UIImage(data: d) {
+            pictures.append(img)
+          }
+        }
+        let pdf = files.contains { $0.pathExtension == "pdf" }
+        let finish = { (more: String?) in
+          try? FileManager.default.removeItem(at: dir)
+          let all = (words + [more ?? ""]).filter { !$0.isEmpty }.joined(separator: "\n\n")
+          promise.resolve(all.isEmpty ? nil : ["extractedText": all, "label": pdf ? "Booking.pdf" : "Screenshot"])
+        }
+        if pictures.isEmpty { finish(nil) } else { TextReader.readAll(pictures) { finish($0) } }
+      }
+    }
     AsyncFunction("clearSharedPayload") { () in }
   }
 }

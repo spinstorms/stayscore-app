@@ -53,6 +53,7 @@ import { useReduceMotion } from '../lib/reduceMotion';
 import { allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import { BoardLink } from './flights/AirportBoardScreen';
+import { AirportMapButton } from './flights/AirportMapButton';
 import { AirportInside } from './flights/AirportSheet';
 import { DelayRights } from './flights/DelayRights';
 import { sharedFlightFree } from '../lib/flightPlus';
@@ -735,8 +736,8 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
         />
         {old ? null : (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 6 }}>
-            <View style={{ flex: 1, alignItems: 'flex-start' }}><AirportInside link code={f.leg.fromCode} terminal={terminal} />{noActions ? null : <BoardLink code={f.leg.fromCode} mine={f.leg.carrier} color={p.CORAL} />}</View>
-            <View style={{ flex: 1, alignItems: 'flex-end' }}><AirportInside link code={f.leg.toCode} terminal={live?.arrive.terminal} />{noActions ? null : <BoardLink code={f.leg.toCode} mine={f.leg.carrier} color={p.CORAL} />}</View>
+            <View style={{ flex: 1, alignItems: 'flex-start' }}><AirportInside link code={f.leg.fromCode} terminal={terminal} />{noActions ? null : <BoardLink code={f.leg.fromCode} mine={f.leg.carrier} color={p.CORAL} />}<AirportMapButton code={f.leg.fromCode} gate={gate} terminal={terminal} color={p.CORAL} /></View>
+            <View style={{ flex: 1, alignItems: 'flex-end' }}><AirportInside link code={f.leg.toCode} terminal={live?.arrive.terminal} />{noActions ? null : <BoardLink code={f.leg.toCode} mine={f.leg.carrier} color={p.CORAL} />}<AirportMapButton code={f.leg.toCode} gate={live?.arrive.gate} terminal={live?.arrive.terminal} color={p.CORAL} /></View>
           </View>
         )}
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own

@@ -798,7 +798,13 @@ public enum SnapshotStore {
       let raw = defaults.string(forKey: stayOddsSnapshotKey),
       let data = raw.data(using: .utf8)
     else { return nil }
-    return (try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data)).map(applyFocus)
+    let snap = (try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data)).map(applyFocus)
+    #if os(watchOS)
+    // N340: the news the watch face fetched itself (WatchNews)
+    return snap.map(applyLiveCard)
+    #else
+    return snap
+    #endif
   }
 
   /// Travel Focus (1.3.4): the StayOdds Focus filter (targets/app StayOddsTravelFocusFilter) is on.
@@ -888,7 +894,12 @@ public enum SnapshotStore {
       if let an = d["arriveNew"] as? String, !an.isEmpty { b.arriveTime = an }
       if let dm = d["delayMinutes"] as? Int { b.delayMinutes = dm }
       if d["liveKnown"] as? Bool == true { b.liveKnown = true }
-      if let g = d["gate"] as? String { b.gate = g }
+      if let g = d["gate"] as? String {
+        #if os(watchOS)
+        if let was = b.gate, !was.isEmpty, was != g { b.gateWas = was }
+        #endif
+        b.gate = g
+      }
       if let t = d["terminal"] as? String { b.terminal = t }
       if let t = d["arriveTerminal"] as? String { b.arriveTerminal = t }
       if let bg = d["baggage"] as? String { b.baggage = bg }
