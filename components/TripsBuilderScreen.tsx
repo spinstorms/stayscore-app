@@ -128,6 +128,10 @@ import { LOYALTY_ICON, useLoyaltySheets } from './Loyalty';
 import { voteLink } from '../lib/voteLink';
 import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
 import { StopRow } from './trips/StopRow';
+import { OwnStays, ownStayLetter } from './trips/OwnStays';
+import { addOwnStays, forgetOwnStays, placeOwnStays, useOwnStays } from '../lib/ownStays';
+import { knowAddresses } from '../lib/bookingImport';
+import { localNamesTable } from '../lib/travelExtras';
 import { StopControls } from './trips/StopControls';
 import { dayMonth, nightsLabel, stayRange } from './trips/tripFormat';
 import { addTripToCalendar, calendarAvailable } from '../lib/tripCalendar';
@@ -1627,8 +1631,14 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     }
     const trip = tripOrNull as TripCollection;
     const tripId = trip.id;
+    // stay on the trip it was added to, whatever the new dates do to the order
+    userPickedTripRef.current = true;
+    setSelectedTripId(tripId);
     const stays = items.filter((i): i is ImportedStay => i.kind === 'stay');
     const legs = items.filter((i): i is ImportedLeg => i.kind === 'transport');
+    // a hotel StayOdds does not have used to be dropped while the app said "Added 1" (Oliver, 31 Dec 2026)
+    const own = stays.filter((st) => !st.hotelId);
+    if (own.length) void addOwnStays(tripId, own);
     const ids = new Set(trip.hotelIds);
     for (const st of stays) {
       if (st.hotelId && !ids.has(st.hotelId)) {
@@ -1677,6 +1687,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       const dated = all.filter((id) => checkIns[id]).sort((a, b) => checkIns[a].localeCompare(checkIns[b]));
       next.order = [...dated, ...all.filter((id) => !checkIns[id])];
       if (datedImport && dated.length) next.startDate = checkIns[dated[0]];
+      // an empty trip starts with it; one with a flight already keeps its own first day
+      else if (!all.length && !legs.length && !allTripLegs(cur).length) next.startDate = own.map((st) => st.checkIn).filter(Boolean).sort()[0] || next.startDate;
       // where each stop sits once the import is in
       const sched: { id: string; checkIn: string; checkOut: string }[] = [];
       let c2 = next.startDate || startDateIso;
@@ -1756,6 +1768,20 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     showToast(t('Added {n} from your bookings', { n: items.length }));
   };
 
+  // hotels booked elsewhere that we do not have: in the plan, and on the trip map by their address (Oliver, 31 Dec 2026)
+  const ownStays = useOwnStays(activeTrip?.id);
+  useEffect(() => {
+    if (activeTrip?.id) void placeOwnStays(activeTrip.id, ownStays);
+  }, [activeTrip?.id, ownStays]);
+  const ownPins = useMemo(
+    () => ownStays.flatMap((s, i) => (s.lat != null && s.lng != null ? [{ id: `own-${i}-${s.checkIn || ''}`, num: i + 1, label: ownStayLetter(i), lat: s.lat, lng: s.lng, title: s.hotelName }] : [])),
+    [ownStays]
+  );
+  const addressesReady = useRef<Promise<void> | null>(null);
+  useEffect(() => {
+    addressesReady.current = localNamesTable().then((table) => knowAddresses(table as Parameters<typeof knowAddresses>[0])).catch(() => undefined);
+  }, []);
+
   // Bookings shared to StayOdds from Mail, Gmail, Files or Photos open the import sheet
   useEffect(() => {
     let alive = true;
@@ -1785,6 +1811,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       const look = () =>
         void collectTripMail()
           .catch(() => null)
+          // our hotels' addresses first, so the booking is matched by name and address
+          .then(() => Promise.race([addressesReady.current, new Promise((r) => setTimeout(r, 2500))]))
           .then(() => (alive ? nextNewMail() : null))
           .then((m) => {
             if (!alive || !m) return;
@@ -2085,6 +2113,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         onPress: () => {
           lightImpact();
           deleteTripCollection(trip.id);
+          void forgetOwnStays(trip.id);
         },
       },
     ]);
@@ -2363,6 +2392,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           onOpenHotel={openHotel}
           recap={<TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />}
         />
+        <OwnStays tripId={activeTrip.id} stays={ownStays} c={cc} showToast={showToast} />
         {schedule.length ? (
           <>
             {renderLegRow('arrive', 'arrival', schedule[0].hotel, null)}
@@ -2708,6 +2738,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           <TripRouteMap
             refitToken={refitToken}
             stops={orderedStopHotels}
+            planPins={ownPins}
             journeys={tripJourneys}
             onEditJourney={(j) => {
               const es = j.editSlot as { slot?: 'arrival' | 'departure'; from?: Hotel; to?: Hotel } | undefined;

@@ -268,7 +268,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
                         ) : null}
                         {unmatched ? (
                           <Text style={[s.itemDetail, { color: c.muted }]} numberOfLines={2}>
-                            {t('Not in StayOdds yet, so only the dates are kept.')}
+                            {t('Not in StayOdds yet, so no score. It still goes in your trip.')}
                           </Text>
                         ) : null}
                       </View>

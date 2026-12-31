@@ -210,7 +210,7 @@ let tableMemo: Promise<Record<string, TableRow>> | null = null;
  * OpenStreetMap by scripts/fill_hotel_local_names.py, also merged into app-tables.json as hotel_local_names).
  * Read first, so most hotels need no map lookup from the phone at all. Kept for 3 days.
  */
-async function localNamesTable(): Promise<Record<string, TableRow>> {
+export async function localNamesTable(): Promise<Record<string, TableRow>> {
   if (tableMemo) return tableMemo;
   tableMemo = (async () => {
     let stale: Record<string, TableRow> | null = null;

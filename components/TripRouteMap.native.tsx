@@ -615,7 +615,8 @@ const up = live.flightStatus !== 'landed' && !lt.cancelled && dep != null && arr
     const nearPts = here && hereHotel && Number.isFinite(hereHotel.lat as number) && Number.isFinite(hereHotel.lng as number) ? [{ lat: here.lat, lng: here.lng }, { lat: hereHotel.lat as number, lng: hereHotel.lng as number }] : null;
     // (on the way there, the plane and where it is going: the hotels' own streets showed no plane at all, 30 Dec 2026)
     const plane = flyingNow ? routePoint(flyingNow.from, flyingNow.to, air.get(flyingNow.id)?.at ?? 0) : null;
-    const stopPts = nearPts ?? (plane && flyingNow && geoStops.length && routeOnly ? [{ lat: plane.latitude, lng: plane.longitude }, { lat: flyingNow.to.lat, lng: flyingNow.to.lng }] : null) ?? geoStops.filter((h) => Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number));
+    const stopPts = nearPts ?? (plane && flyingNow && geoStops.length && routeOnly ? [{ lat: plane.latitude, lng: plane.longitude }, { lat: flyingNow.to.lat, lng: flyingNow.to.lng }] : null) ?? [...geoStops.filter((h) => Number.isFinite(h.lat as number) && Number.isFinite(h.lng as number)), ...(routeOnly && geoStops.length ? geoPlanPins.filter((p) => geoStops.some((h) => Math.abs((h.lat as number) - p.lat) < 25 && Math.abs((((h.lng as number) - p.lng + 540) % 360) - 180) < 35)) : [])];
+    // (the trip's own map also takes in the hotels booked elsewhere, or one in the next city was off the edge; one a continent away would push the trip's own hotels off instead)
     // (routeOnly: the same fit for the numbered pins, which are small; a side panel counts as cover too)
     if ((logoPins || routeOnly) && !hotelCards && (fullBleed || fillParent) && !geoSearchPins.length && stopPts.length >= 1 && (coverTop > 0 || coverBottom > 0 || (routeOnly && !!coverPanel)) && mapSize.w > coverRight + 200 && mapSize.h > coverTop + coverBottom + 60) {
       const lats = stopPts.map((h) => h.lat as number);
@@ -781,7 +782,7 @@ const up = live.flightStatus !== 'landed' && !lt.cancelled && dep != null && arr
 
   const initialCameraRef = useRef(camera);
 
-  const stopKey = `${geoStops.map((h) => h.id).join(',')}|${geoSearchPins.map((h) => h.id).join(',')}|${focusHotel?.id || ''}|${journeys.map((j) => j.id).join(',')}|${flyingNow?.id || ''}`;
+  const stopKey = `${geoStops.map((h) => h.id).join(',')}|${geoSearchPins.map((h) => h.id).join(',')}|${focusHotel?.id || ''}|${journeys.map((j) => j.id).join(',')}|${flyingNow?.id || ''}${routeOnly ? `|${geoPlanPins.map((p) => p.id).join(',')}` : ''}`;
 
   const [tourIdx, setTourIdx] = useState<number | null>(null);
   const tourTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1629,6 +1630,11 @@ const up = live.flightStatus !== 'landed' && !lt.cancelled && dep != null && arr
       } else {
         placed.push({ l: p.x - 30, r: p.x + 30, t: p.y - 12, b: p.y + 12 });
       }
+    }
+    // the lettered pins (a day's plans, hotels booked elsewhere) always show too: the LHR tag half covered one in London
+    for (const pin of geoPlanPins) {
+      const p = project(pin.lat, pin.lng);
+      if (p) placed.push({ l: p.x - 34, r: p.x + 34, t: p.y - 28, b: p.y + 28 });
     }
     const tryPlace = (id: string, bx: Box | null) => {
       if (!bx) return;

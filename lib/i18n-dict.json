@@ -20643,19 +20643,6 @@
   "zh-Hans": "点按可排除某项",
   "ko": "눌러서 제외"
  },
- "Not in StayOdds yet, so only the dates are kept.": {
-  "es": "Aún no está en StayOdds, así que solo se guardan las fechas.",
-  "pt-BR": "Ainda não está no StayOdds, então só as datas são mantidas.",
-  "fr": "Pas encore sur StayOdds : seules les dates sont conservées.",
-  "de": "Noch nicht in StayOdds, daher werden nur die Daten übernommen.",
-  "it": "Non ancora su StayOdds, quindi vengono tenute solo le date.",
-  "ar": "غير موجود في StayOdds بعد، لذا تُحفظ التواريخ فقط.",
-  "ja": "まだStayOddsにないため、日付のみ保存します。",
-  "id": "Belum ada di StayOdds, jadi hanya tanggal yang disimpan.",
-  "fa": "هنوز در StayOdds نیست، پس فقط تاریخ‌ها نگه داشته می‌شوند.",
-  "zh-Hans": "尚未收录于 StayOdds，因此只保留日期。",
-  "ko": "아직 StayOdds에 없어 날짜만 저장합니다."
- },
  "Add {n} to trip": {
   "es": "Añadir {n} al viaje",
   "pt-BR": "Adicionar {n} à viagem",
@@ -75034,5 +75021,83 @@
   "fa": "همچنین می‌توانید از برنامه ایمیل، PDF رزرو را با StayOdds به اشتراک بگذارید. رزروها روی گوشی‌تان خوانده می‌شوند.",
   "zh-Hans": "您也可以从邮件应用将预订 PDF 分享到 StayOdds。预订信息在手机上读取。",
   "ko": "메일 앱에서 예약 PDF를 StayOdds로 공유할 수도 있어요. 예약 정보는 휴대폰에서 읽어요."
+ },
+ "Also booked": {
+  "es": "También reservado",
+  "pt-BR": "Também reservado",
+  "fr": "Aussi réservé",
+  "de": "Auch gebucht",
+  "it": "Anche prenotato",
+  "ar": "محجوز أيضًا",
+  "ja": "ほかの予約",
+  "id": "Juga dipesan",
+  "fa": "رزروهای دیگر",
+  "zh-Hans": "其他预订",
+  "ko": "다른 예약"
+ },
+ "Hotel booking": {
+  "es": "Reserva de hotel",
+  "pt-BR": "Reserva de hotel",
+  "fr": "Réservation d’hôtel",
+  "de": "Hotelbuchung",
+  "it": "Prenotazione hotel",
+  "ar": "حجز فندق",
+  "ja": "ホテルの予約",
+  "id": "Pemesanan hotel",
+  "fa": "رزرو هتل",
+  "zh-Hans": "酒店预订",
+  "ko": "호텔 예약"
+ },
+ "Not in StayOdds yet, so no score. It still goes in your trip.": {
+  "es": "Aún no está en StayOdds, así que no tiene puntuación. Se añade igualmente a tu viaje.",
+  "pt-BR": "Ainda não está no StayOdds, por isso não tem pontuação. Entra na sua viagem mesmo assim.",
+  "fr": "Pas encore dans StayOdds, donc sans score. Il est quand même ajouté à votre voyage.",
+  "de": "Noch nicht in StayOdds, daher ohne Bewertung. Es kommt trotzdem in deine Reise.",
+  "it": "Non è ancora su StayOdds, quindi senza punteggio. Viene comunque aggiunto al viaggio.",
+  "ar": "ليس في StayOdds بعد، لذا لا توجد درجة. سيُضاف إلى رحلتك على أي حال.",
+  "ja": "まだStayOddsにないためスコアはありませんが、旅行には追加されます。",
+  "id": "Belum ada di StayOdds, jadi tanpa skor. Tetap masuk ke perjalanan Anda.",
+  "fa": "هنوز در StayOdds نیست، پس امتیازی ندارد. با این حال به سفرتان اضافه می‌شود.",
+  "zh-Hans": "StayOdds 暂未收录，因此没有评分，但仍会加入您的行程。",
+  "ko": "아직 StayOdds에 없어 점수는 없지만 여행에는 추가됩니다."
+ },
+ "Ask StayOdds to add it": {
+  "es": "Pedir a StayOdds que lo añada",
+  "pt-BR": "Pedir ao StayOdds para adicionar",
+  "fr": "Demander à StayOdds de l’ajouter",
+  "de": "StayOdds bitten, es aufzunehmen",
+  "it": "Chiedi a StayOdds di aggiungerlo",
+  "ar": "اطلب من StayOdds إضافته",
+  "ja": "StayOddsに追加を依頼",
+  "id": "Minta StayOdds menambahkannya",
+  "fa": "از StayOdds بخواهید اضافه‌اش کند",
+  "zh-Hans": "请 StayOdds 收录",
+  "ko": "StayOdds에 추가 요청"
+ },
+ "Asked. We will look at adding it.": {
+  "es": "Solicitado. Estudiaremos añadirlo.",
+  "pt-BR": "Pedido enviado. Vamos avaliar a inclusão.",
+  "fr": "Demande envoyée. Nous allons étudier son ajout.",
+  "de": "Angefragt. Wir prüfen die Aufnahme.",
+  "it": "Richiesta inviata. Valuteremo se aggiungerlo.",
+  "ar": "تم الطلب. سننظر في إضافته.",
+  "ja": "依頼しました。追加を検討します。",
+  "id": "Sudah diminta. Kami akan mempertimbangkannya.",
+  "fa": "درخواست شد. افزودنش را بررسی می‌کنیم.",
+  "zh-Hans": "已提交，我们会考虑收录。",
+  "ko": "요청했습니다. 추가를 검토하겠습니다."
+ },
+ "Could not send. Please try again.": {
+  "es": "No se pudo enviar. Inténtalo de nuevo.",
+  "pt-BR": "Não foi possível enviar. Tente novamente.",
+  "fr": "Envoi impossible. Veuillez réessayer.",
+  "de": "Senden fehlgeschlagen. Bitte erneut versuchen.",
+  "it": "Invio non riuscito. Riprova.",
+  "ar": "تعذر الإرسال. حاول مرة أخرى.",
+  "ja": "送信できませんでした。もう一度お試しください。",
+  "id": "Gagal mengirim. Coba lagi.",
+  "fa": "ارسال نشد. دوباره تلاش کنید.",
+  "zh-Hans": "发送失败，请重试。",
+  "ko": "보내지 못했습니다. 다시 시도해 주세요."
  }
 }

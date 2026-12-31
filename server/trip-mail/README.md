@@ -2,6 +2,8 @@
 
 A person forwards a hotel or flight confirmation to their own address, `trip-<id>@stayodds.com`. This Cloudflare Worker turns the email into plain text, locks it with that phone's public key and keeps it until the phone collects it. Only the phone can open it.
 
+**Live since 31 December 2026** at `https://trip-mail.stayodds.com`, on Oliver's own Cloudflare account (free plan). To deploy again, in this folder: `npx wrangler deploy --profile stayodds`. The default login on the Mac belongs to another project: never use it here. DNS and the catch-all rule can only be changed in the dashboard. The old DNS settings are saved outside the repo, and Squarespace has a button to go back.
+
 ## What is stored, and for how long
 
 | What | How long |

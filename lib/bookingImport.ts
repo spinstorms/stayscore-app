@@ -238,9 +238,13 @@ function parseFlights(text: string, source: string, now: Date): ImportedLeg[] {
     let toCode: string | undefined;
     // airports written by name ("Heathrow (London)", "Keflavik (Reykjavik)") in this flight's own text
     const named = airportsInText(text.slice(start, end)).filter((a) => !KNOWN_AIRLINES[a.code]);
+    // "Heathrow (LHR)" and "Suvarnabhumi (BKK)": two known codes in brackets say it best
+    const inBrackets = [...new Set([...windowText.matchAll(/\(([A-Z]{3})\)/g)].map((a) => a[1]).filter((a) => !NOT_AIRPORTS.has(a) && airportByCode(a)))];
     if (pair && !NOT_AIRPORTS.has(pair[1]) && !NOT_AIRPORTS.has(pair[2]) && pair[1] !== pair[2]) {
       fromCode = pair[1];
       toCode = pair[2];
+    } else if (inBrackets.length >= 2) {
+      [fromCode, toCode] = inBrackets;
     } else if (named.length >= 2 && named[0].code !== named[1].code) {
       fromCode = named[0].code;
       toCode = named[1].code;
@@ -410,20 +414,119 @@ const norm = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** Finds the StayOdds hotel a booking is for. Only accepts a strong name match. */
+/** "The Siam" or "Hotel 41": too short once "the" and "hotel" are gone, so the whole name must stand there by itself ("The Siam Heritage" is another hotel). */
+function writtenInFull(text: string, h: Hotel): boolean {
+  if (!/\s/.test(h.name)) return false;
+  for (let at = text.indexOf(h.name); at >= 0; at = text.indexOf(h.name, at + 1)) {
+    const before = text.slice(Math.max(0, at - 30), at);
+    const after = text.slice(at + h.name.length, at + h.name.length + 40);
+    const next = after.match(/^ (\p{Lu}[\p{L}]*)/u)?.[1];
+    if (/[\p{L}\d]$/u.test(before) || /^[\p{L}\d&]/u.test(after)) continue;
+    if (!/^The /.test(h.name) && /\p{Lu}[\p{L}]* $/u.test(before)) continue;
+    if (next && !(h.location || '').includes(next)) continue;
+    return true;
+  }
+  return false;
+}
+
+const LODGING = /\b(hotel|guest ?house|inn|lodge|resort|hostel|b&b|villas?|house|suites?|apartments?|aparthotel|pension|ryokan|riad|camp|cottage|residences?|retreat|manor|hacienda|posada|gasthof|auberge)\b/i;
+const NOT_A_NAME = /\b(your|you|we|booking|booked|reservation|confirm\w*|check|thank\w*|details?|number|address|phone|policy|total|price|room type|cancel\w*|night|nights|guest name)\b/i;
+
+/** The name of a hotel StayOdds does not have, only when the email plainly says it. */
+function writtenHotelName(text: string): string | undefined {
+  const ok = (raw?: string) => {
+    const v = (raw || '').replace(/\s+/g, ' ').replace(/[\s!.,;:\-–|*]+$/, '').trim();
+    return v.length >= 3 && v.length <= 70 && /^[\p{Lu}\d]/u.test(v) && !NOT_A_NAME.test(v) && !VIA.some(([re]) => re.test(v)) ? v : undefined;
+  };
+  const labelled = ok(text.match(/^\s*(?:hotel|property|accommodation|resort)(?: name)?\s*[:\-]\s*([^\n]{3,80})/im)?.[1]);
+  if (labelled) return labelled;
+  const said = /\b(?:reservation|booking|stay|staying|confirmed|welcome|choosing)(?: (?:at|with|to))? ([\p{Lu}\d][^\n!,;:]{2,80}?)(?= (?:is|are|has|was|on|from|for|in|starts|begins)\b|[!,;:]|\.(?:\s|$)|\n|$)/gu;
+  for (const m of text.matchAll(said)) {
+    const v = ok(m[1]);
+    if (v && (LODGING.test(v) || /\b(?:at|to|choosing) $/.test(m[0].slice(0, m[0].length - m[1].length)))) return v;
+  }
+  // booking sites put the name on a line of its own, just above the dates
+  const top = text.slice(0, Math.max(0, text.search(/check[\s-]?in/i))).split('\n').map((l) => l.trim()).filter(Boolean).slice(-4).reverse();
+  return top.map((l) => (LODGING.test(l) ? ok(l) : undefined)).find(Boolean);
+}
+
+/** Street addresses of our hotels (the website's local-names list, in the local language), by hotel id. */
+let streets: Record<string, { address?: string } | undefined> = {};
+export function knowAddresses(table: Record<string, { address?: string } | undefined>): void {
+  streets = table;
+}
+
+const COUNTRY_AS: Record<string, string> = {
+  uk: 'united kingdom', 'great britain': 'united kingdom', england: 'united kingdom', scotland: 'united kingdom', wales: 'united kingdom',
+  usa: 'united states', us: 'united states', 'united states of america': 'united states', uae: 'united arab emirates', turkiye: 'turkey', czechia: 'czech republic',
+};
+const country = (s: string) => {
+  const n = norm(s);
+  return COUNTRY_AS[n] || n;
+};
+const plain = (s: string) => ` ${norm(s.replace(/ß/g, 'ss'))} `;
+const names = new WeakMap<Hotel, string>();
+const nameOf = (h: Hotel) => {
+  let n = names.get(h);
+  if (n === undefined) names.set(h, (n = norm(h.name)));
+  return n;
+};
+
+/** "Kantstraße 79, Berlin" is in the email, whichever way round the number stands */
+function streetWritten(hay: string, id: string): boolean {
+  const first = plain((streets[id]?.address || '').split(',')[0]).trim();
+  const no = first.match(/(?:^| )(\d{1,5}[a-z]?)(?= |$)/)?.[1];
+  const road = no ? first.replace(new RegExp(`(^| )${no}(?= |$)`), ' ').trim().replace(/\s+/g, ' ') : '';
+  return road.length >= 5 && /[a-z]{4}/.test(road) && (hay.includes(` ${road} ${no} `) || hay.includes(` ${no} ${road} `));
+}
+
+/** How well the email's place fits the hotel: 3 its street, 2 its town, 1 its country, 0 nothing said, -1 the hotel's address is in another country. */
+function placeFit(hay: string, h: Hotel, addressCountry: string | undefined): number {
+  const own = nameOf(h);
+  if (streetWritten(hay, h.id)) return 3;
+  // the town inside the hotel's own name proves nothing ("Capella Bangkok")
+  const rest = hay.split(` ${own} `).join(' | ');
+  if ((h.location || '').split(/[,/]/).map(norm).some((p) => p.length >= 3 && rest.includes(` ${p} `))) return 2;
+  const land = country(h.country || '');
+  if (addressCountry && land && addressCountry !== land) return -1;
+  return land && (addressCountry === land || rest.includes(` ${land} `)) ? 1 : 0;
+}
+
+/**
+ * Finds the StayOdds hotel a booking is for. Only accepts a strong name match, and the address in the email decides between
+ * hotels of the same name or says it is another hotel altogether (Oliver, 31 Dec 2026: "Use the address to confirm the hotel").
+ */
 export function matchHotel(text: string, hotels: Hotel[]): Hotel | undefined {
-  const hay = ` ${norm(text)} `;
+  const hay = plain(text);
+  const lastPart = (stayExtras(text).hotelAddress || '').split(',').pop() || '';
+  const said = lastPart ? country(lastPart) : '';
+  const addressCountry = said && hotels.some((h) => country(h.country || '') === said) ? said : undefined;
+  const written = norm(writtenHotelName(text) || '');
   let best: Hotel | undefined;
   let bestLen = 0;
+  let bestFit = -1;
+  let bestSaid = false;
   for (const h of hotels) {
-    const n = norm(h.name);
-    if (n.length < 5) continue;
-    if (hay.includes(` ${n} `) && n.length > bestLen) {
+    const n = nameOf(h);
+    // the hotel the email names beats a longer name that is only the town ("Hotel Bo" in San Cristóbal)
+    const named = n === written || (Boolean(written) && n.startsWith(`${written} `));
+    if (n.length < 2 || (bestSaid && !named) || (named === bestSaid && n.length < bestLen)) continue;
+    if (n.length < 5 ? !writtenInFull(text, h) : !hay.includes(` ${n} `)) continue;
+    const fit = placeFit(hay, h, addressCountry);
+    if (fit < 0) continue;
+    // one everyday word ("Monument", "Magnolia") is a hotel only when it is said as the name or its place is there too
+    if (n.length >= 5 && !n.includes(' ') && !fit && written !== n && !text.includes(h.name)) continue;
+    if ((named && !bestSaid) || n.length > bestLen || fit > bestFit) {
+      bestSaid = named;
       best = h;
       bestLen = n.length;
+      bestFit = fit;
     }
   }
-  return best;
+  if (best) return best;
+  // the name is written another way: its street and number, with one word of its own name
+  const found = hotels.filter((h) => streets[h.id]?.address && streetWritten(hay, h.id) && placeFit(hay, h, addressCountry) > 0 && nameOf(h).split(' ').some((w) => w.length >= 4 && !norm(h.location || '').includes(w) && !norm(streets[h.id]!.address!).includes(w) && hay.includes(` ${w} `)));
+  return found.length === 1 ? found[0] : undefined;
 }
 
 function allBookingRefs(text: string): string[] {
@@ -511,6 +614,10 @@ export function stayExtras(text: string): Pick<ImportedStay, 'roomType' | 'guest
   }
 
   const phone = text.match(/\b(?:hotel\s+)?(?:tel(?:ephone)?|phone|ph)\.?\s*(?:number|no\.?)?\s*[:.]?\s*(\+?\(?\d[\d\s().\-]{6,20}\d)/i)?.[1];
+  // "Address 12 Harbour Road, Whitby" in a table, without a colon
+  const row = tidy(text.match(/^[ \t]*(?:hotel |property )?address[ \t]+([^\n]{8,160})$/im)?.[1], 160);
+  if (row && row.includes(',') && !/@|https?:/i.test(row)) out.hotelAddress = row;
+
   const digits = (phone || '').replace(/\D/g, '');
   if (phone && digits.length >= 7 && digits.length <= 15) out.hotelPhone = phone.replace(/\s+/g, ' ').trim();
 
@@ -528,6 +635,17 @@ export function stayExtras(text: string): Pick<ImportedStay, 'roomType' | 'guest
   return out;
 }
 
+/** The address on the line under the hotel's name, as booking sites print it. */
+function addressUnder(text: string, name: string): string | undefined {
+  const lines = text.split('\n').map((l) => l.trim());
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].includes(name)) continue;
+    const next = lines.slice(i + 1).find(Boolean) || '';
+    if (next.length <= 160 && next.length >= 10 && /,/.test(next) && /\d/.test(next) && !/@|https?:|check|night|room|\d{1,2}[:.]\d{2}|[£$€¥฿]/i.test(next) && !findDates(next, new Date()).length) return tidy(next, 160);
+  }
+  return undefined;
+}
+
 /**
  * One confirmation or screenshot can hold several bookings (e.g. the same hotel before and after another stop).
  * Split at each "check-in" and read each part on its own, so every booking becomes its own stay.
@@ -536,7 +654,8 @@ function parseStays(text: string, source: string, now: Date, hotels: Hotel[]): I
   const marks: number[] = [];
   const re = /check[\s-]?in(?![\s-]?time)/gi;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
+  // no real email has 40 stays: one written to freeze the phone could have thousands, each looked up in every hotel
+  while (marks.length < 40 && (m = re.exec(text))) {
     // ignore a second "check-in" within a few lines of the first (e.g. "Check-in: 14:00" under the date)
     if (!marks.length || m.index - marks[marks.length - 1] > 40) marks.push(m.index);
   }
@@ -605,17 +724,19 @@ function parseOneStay(text: string, source: string, now: Date, hotels: Hotel[], 
     if (n > 0 && n < 60) nights = n;
   }
   if (!hotel && !checkIn) return [];
-  const nameLine = text.match(/(?:hotel|property|resort|stay at|staying at|welcome to)\s*:?\s*([A-Z][^\n,]{3,60})/i);
+  const own = hotel ? undefined : writtenHotelName(text);
+  const extras = stayExtras(text);
+  if (own && !extras.hotelAddress) extras.hotelAddress = addressUnder(text, own);
   return [
     {
       kind: 'stay',
-      hotelName: hotel?.name || nameLine?.[1]?.trim() || 'Hotel booking',
+      hotelName: hotel?.name || own || 'Hotel booking',
       hotelId: hotel?.id,
       checkIn,
       checkOut,
       nights,
       bookingRef: bookingRefNear(text),
-      ...stayExtras(text),
+      ...extras,
       source,
     },
   ];

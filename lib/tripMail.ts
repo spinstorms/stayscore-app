@@ -7,9 +7,9 @@ import { fromBase64, openMail, publicKeyOf, secretFrom, sha256Hex, toBase64 } fr
  * waiting in Trips. The postbox (server/trip-mail) locks each mail so only this phone can read it, and forgets it
  * once collected, or after 7 days. What is read stays on the phone, like a pasted email.
  *
- * Empty = not switched on yet: nothing shows anywhere in the app.
+ * Empty = switched off: nothing shows anywhere in the app. On since 31 Dec 2026.
  */
-const POSTBOX_URL = '';
+const POSTBOX_URL = 'https://trip-mail.stayodds.com';
 const TRIP_MAIL_URL: string = __DEV__ ? process.env.EXPO_PUBLIC_TRIP_MAIL_URL || POSTBOX_URL : POSTBOX_URL;
 const DOMAIN = 'stayodds.com';
 

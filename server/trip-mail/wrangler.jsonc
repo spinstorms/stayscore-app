@@ -12,7 +12,9 @@
     { "name": "OTHER_LIMIT", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
   ],
   // Logs and traces stay off on purpose: Cloudflare's own log line for an email carries the addresses.
-  "observability": { "enabled": false, "logs": { "enabled": false }, "traces": { "enabled": false } }
-  // Optional, once the domain is on Cloudflare: a fixed web address for the app to call.
-  // , "routes": [{ "pattern": "trip-mail.stayodds.com", "custom_domain": true }]
+  "observability": { "enabled": false, "logs": { "enabled": false }, "traces": { "enabled": false } },
+  // The address the app calls. The workers.dev address stays off: one front door only.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "trip-mail.stayodds.com", "custom_domain": true }]
 }

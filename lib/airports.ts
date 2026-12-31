@@ -297,12 +297,23 @@ export function airportsInText(text?: string | null): Airport[] {
     if (a && !found.some((f) => f.a.code === a.code)) found.push({ at: m.index, a });
   }
   const low = text.toLowerCase();
-  for (const [code, [la, ln, name]] of Object.entries(A)) {
-    for (const part of name.toLowerCase().split(/[ ,]+/)) {
-      if (part.length < 6 || ['london', 'airport', 'international'].includes(part)) continue;
-      const at = low.indexOf(part);
-      if (at >= 0 && !found.some((f) => f.a.code === code)) found.push({ at, a: { code, lat: la, lng: ln, name } });
-    }
+  const words = (name: string) => name.toLowerCase().split(/[ ,]+/).filter((p) => p.length >= 6 && !['london', 'airport', 'international'].includes(p));
+  const byName: { code: string; at: number; hit: string[] }[] = [];
+  for (const [code, [, , name]] of Object.entries(A)) {
+    const hit = words(name).filter((p) => low.includes(p));
+    if (hit.length) byName.push({ code, at: Math.min(...hit.map((p) => low.indexOf(p))), hit });
+  }
+  // A city with two airports: "Bangkok Suvarnabhumi (BKK)" was read as Don Mueang, because the word Bangkok fits both
+  // (31 Dec 2026). A word goes to the airport whose code is written, then to the one with more of its name there, then the first.
+  const coded = new Set(found.map((f) => f.a.code));
+  const codedWords = new Set(found.flatMap((f) => words(f.a.name)));
+  for (const c of byName) {
+    if (coded.has(c.code)) continue;
+    const own = c.hit.filter((p) => !codedWords.has(p));
+    if (!own.length) continue;
+    if (byName.some((o, k) => o.code !== c.code && !coded.has(o.code) && c.hit.every((p) => o.hit.includes(p)) && (o.hit.length > c.hit.length || k < byName.indexOf(c)))) continue;
+    const [la, ln, name] = A[c.code];
+    found.push({ at: Math.min(...own.map((p) => low.indexOf(p))), a: { code: c.code, lat: la, lng: ln, name } });
   }
   return found.sort((x, y) => x.at - y.at).map((f) => f.a);
 }
