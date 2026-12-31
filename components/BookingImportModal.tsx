@@ -16,9 +16,11 @@ import {
 import { canReadCalendar, canReadScreenshots, canScanConfirmation, pickScreenshotText, readCalendar, scanConfirmation } from '../lib/bookingImportNative';
 import { lightImpact } from '../lib/haptics';
 import { rememberStayBookings } from '../lib/stayBookings';
+import { shortDate } from '../lib/dates';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
+import { NEW_TRIP, tripForBooking, tripsToOffer, type ImportTrip } from '../lib/importTrip';
 import { dropWaitingMail, tripMailOn } from '../lib/tripMail';
 import { TripMailCard } from './TripMailCard';
 import { dkTone } from '../lib/appearance';
@@ -36,16 +38,18 @@ export interface BookingImportModalProps {
   visible: boolean;
   onClose: () => void;
   hotels: Hotel[];
-  tripName?: string;
+  trips: ImportTrip[];
+  openTripId: string | null;
   /** text handed over by the share sheet; parsed as soon as the sheet opens */
   initialText?: string | null;
   initialLabel?: string | null;
   /** the forwarded email this text came from; it leaves the waiting list once added */
   initialMail?: string | null;
-  onApply: (items: ImportedItem[]) => void;
+  /** `into`: the trip's id, or NEW_TRIP */
+  onApply: (items: ImportedItem[], into: string) => void;
 }
 
-export function BookingImportModal({ visible, onClose, hotels, tripName, initialText, initialLabel, initialMail, onApply }: BookingImportModalProps) {
+export function BookingImportModal({ visible, onClose, hotels, trips, openTripId, initialText, initialLabel, initialMail, onApply }: BookingImportModalProps) {
   const { isDark } = useThemeColors();
   const c = {
     bg: isDark ? dkTone('#1B1815') : '#F7F0E3',
@@ -62,6 +66,8 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const mail = useRef<string | null>(null);
+  /** the trip tapped below; until then the one whose dates fit */
+  const [tapped, setTapped] = useState<string | null>(null);
 
   // the sheet sits on top of the keyboard, scrolled to the box being typed in (an open Fold hid it)
   const { height: winH } = useWindowDimensions();
@@ -121,6 +127,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
   useEffect(() => {
     if (!visible) return;
     mail.current = initialMail ?? null;
+    setTapped(null);
     if (initialText) {
       setText(initialText.slice(0, 20000));
       setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), rideLinkOnly(initialText) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : t('No flights, transfers or hotel dates found in what was shared.'), initialText, initialLabel || t('Shared booking'));
@@ -194,6 +201,11 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
   };
 
   const chosen = useMemo(() => items.filter((_, i) => picked[i]), [items, picked]);
+  const into = tapped ?? tripForBooking(chosen.length ? chosen : items, trips, openTripId, !initialText);
+  const offer = useMemo(() => tripsToOffer(items, trips, into), [items, trips, into]);
+  // two trips with the same name: the date tells them apart
+  const twins = new Set(offer.map((x) => x.name).filter((n, i, all) => all.indexOf(n) !== i));
+  const intoName = trips.find((x) => x.id === into)?.name ?? '';
 
   const apply = () => {
     if (!chosen.length) return;
@@ -201,7 +213,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
     // confirmation number, room, guests, price, booking site, hotel phone and address, for the Wallet pass
     void rememberStayBookings(chosen);
     if (mail.current) void dropWaitingMail(mail.current);
-    onApply(chosen);
+    onApply(chosen, into);
   };
 
   const SourceButton = ({ icon, label, onPress, id }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; id: string }) => (
@@ -228,7 +240,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
             <View style={{ flex: 1 }}>
               <Text style={[s.eyebrow, { color: c.orange }]}>{t('IMPORT BOOKINGS')}</Text>
               <Text style={[s.title, { color: c.ink }]} numberOfLines={1}>
-                {tripName ? t('Add to {name}', { name: tripName }) : t('Add flights, boats and stays')}
+                {into === NEW_TRIP && trips.length ? t('New trip') : intoName ? t('Add to {name}', { name: intoName }) : t('Add flights, boats and stays')}
               </Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
@@ -276,6 +288,25 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
                     </Pressable>
                   );
                 })}
+                {trips.length ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                    {[...offer, { id: NEW_TRIP, name: t('New trip') }].map((x) => {
+                      const on = x.id === into;
+                      return (
+                        <Pressable
+                          key={x.id}
+                          onPress={() => { lightImpact(); setTapped(x.id); }}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: on }}
+                          style={{ maxWidth: '100%', minHeight: 44, borderRadius: 22, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: on ? c.orange : c.border, backgroundColor: on ? c.orange : c.card }}
+                        >
+                          {x.id === NEW_TRIP ? <Ionicons name="add" size={18} color={on ? '#FFFFFF' : c.orange} /> : null}
+                          <Text style={{ flexShrink: 1, color: on ? '#FFFFFF' : c.ink, fontSize: 15.5, lineHeight: 20, fontWeight: '700' }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{twins.has(x.name) && 'start' in x && x.start ? `${x.name} · ${shortDate(x.start)}` : x.name}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
               </View>
             ) : null}
             {showScan ? (

@@ -98,6 +98,11 @@ export async function nextNewMail(): Promise<WaitingMail | null> {
   return m;
 }
 
+/** collects anything new and says whether there is mail the Import sheet hasn't opened for */
+export async function hasNewMail(): Promise<boolean> {
+  return (await collectTripMail().catch(() => waitingMail())).some((m) => !m.shown);
+}
+
 let running: Promise<WaitingMail[]> | null = null;
 
 /** collects anything new. It is kept on the phone first, and only then deleted from the postbox. Throws when offline. */

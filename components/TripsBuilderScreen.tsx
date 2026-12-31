@@ -106,7 +106,7 @@ import { TripShareCardModal } from './TripShareCardModal';
 import { SharePlayTripBar } from './SharePlayTripBar';
 import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
 import { tripCardColors } from './trips/tripCardColors';
-import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
+import { journeyWeatherStops, weatherInputs, townOf } from './trips/TripWeatherCard';
 import { NoTrips } from './trips/NoTrips';
 import { FlightBox } from './trips/FlightBox';
 import { tidyAllLegSlots } from '../lib/legSlots';
@@ -132,6 +132,7 @@ import { OwnStays, ownStayLetter } from './trips/OwnStays';
 import { addOwnStays, forgetOwnStays, placeOwnStays, useOwnStays } from '../lib/ownStays';
 import { knowAddresses } from '../lib/bookingImport';
 import { localNamesTable } from '../lib/travelExtras';
+import { NEW_TRIP, type ImportTrip } from '../lib/importTrip';
 import { StopControls } from './trips/StopControls';
 import { dayMonth, nightsLabel, stayRange } from './trips/tripFormat';
 import { addTripToCalendar, calendarAvailable } from '../lib/tripCalendar';
@@ -1598,7 +1599,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
 
   /** Adds what the booking import found: hotels (with their dates and nights) and the transport between them. */
   // flights in an import with no airports (e.g. just "BA 800" on a screenshot) get them from the free route lookup
-  const applyImportWithRoutes = async (items: ImportedItem[]) => {
+  const applyImportWithRoutes = async (items: ImportedItem[], into: string) => {
     const out = await Promise.all(
       items.map(async (it) => {
         if (it.kind !== 'transport' || it.mode !== 'flight' || (it.fromCode && it.toCode)) return it;
@@ -1617,13 +1618,26 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         } as ImportedLeg;
       })
     );
-    applyImport(out);
+    applyImport(out, into);
   };
 
-  const applyImport = (items: ImportedItem[]) => {
-    let tripOrNull: TripCollection | null = activeTrip;
+  /** a trip made for a booking is called after where it goes */
+  const nameForImport = (items: ImportedItem[]): string => {
+    for (const i of items) {
+      if (i.kind === 'stay') {
+        const ours = i.hotelId ? hotelById.get(i.hotelId) : undefined;
+        const town = ours ? townOf(ours) : i.hotelName === 'Hotel booking' ? '' : i.hotelName;
+        if (town) return town;
+      }
+    }
+    const fly = items.filter((i): i is ImportedLeg => i.kind === 'transport' && i.mode === 'flight' && Boolean(i.fromCode && i.toCode));
+    return fly.length ? `${airportTown(fly[0].fromCode)} ${t('to')} ${airportTown(fly[fly.length - 1].toCode)}` : t('My trip');
+  };
+
+  const applyImport = (items: ImportedItem[], into: string) => {
+    let tripOrNull: TripCollection | null = into === NEW_TRIP ? null : tripCollections.find((x) => x.id === into) ?? activeTrip;
     if (!tripOrNull) {
-      const created = createTripCollection(t('My trip'));
+      const created = createTripCollection(nameForImport(items));
       if (!created) return;
       tripOrNull = created;
       userPickedTripRef.current = true;
@@ -1646,12 +1660,15 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         ids.add(st.hotelId);
       }
     }
-    const currentOrder = trip.id === activeTrip?.id ? orderedStopHotels.map((h) => h.id) : [...trip.hotelIds];
+    const isOpen = trip.id === activeTrip?.id;
+    const savedOrder = metaMap[trip.id]?.order ?? [];
+    const currentOrder = isOpen ? orderedStopHotels.map((h) => h.id) : [...savedOrder.filter((k) => trip.hotelIds.includes(baseHotelId(k))), ...trip.hotelIds.filter((id) => !savedOrder.includes(id))];
     updateActiveMeta(tripId, (cur) => {
+      const firstDay = isOpen ? startDateIso : tripStart(cur) || startDateIso;
       const next: TripPlanMeta = { ...cur, nightsByHotel: { ...cur.nightsByHotel }, legsByPair: { ...cur.legsByPair } };
       const all = [...currentOrder, ...[...ids].filter((id) => !currentOrder.includes(id))];
       const checkIns: Record<string, string> = {};
-      let cursor = cur.startDate || startDateIso;
+      let cursor = cur.startDate || firstDay;
       for (const id of currentOrder) {
         checkIns[id] = cursor;
         cursor = addDaysIso(cursor, cur.nightsByHotel[id] ?? 3);
@@ -1691,7 +1708,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       else if (!all.length && !legs.length && !allTripLegs(cur).length) next.startDate = own.map((st) => st.checkIn).filter(Boolean).sort()[0] || next.startDate;
       // where each stop sits once the import is in
       const sched: { id: string; checkIn: string; checkOut: string }[] = [];
-      let c2 = next.startDate || startDateIso;
+      let c2 = next.startDate || firstDay;
       for (const id of next.order) {
         const n = next.nightsByHotel[id] ?? 3;
         sched.push({ id, checkIn: c2, checkOut: addDaysIso(c2, n) });
@@ -1776,6 +1793,10 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const ownPins = useMemo(
     () => ownStays.flatMap((s, i) => (s.lat != null && s.lng != null ? [{ id: `own-${i}-${s.checkIn || ''}`, num: i + 1, label: ownStayLetter(i), lat: s.lat, lng: s.lng, title: s.hotelName }] : [])),
     [ownStays]
+  );
+  const importTrips = useMemo<ImportTrip[]>(
+    () => sortedTrips.filter((x) => x.id !== SHOWCASE_TRIP_ID || x.id === activeTrip?.id).map((x) => ({ id: x.id, name: x.name, start: tripStart(metaMap[x.id]) || undefined, end: tripEnd(x, metaMap[x.id]) || undefined })),
+    [sortedTrips, metaMap, activeTrip?.id]
   );
   const addressesReady = useRef<Promise<void> | null>(null);
   useEffect(() => {
@@ -3105,11 +3126,12 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           setImportInitial(null);
         }}
         hotels={hotels}
-        tripName={activeTrip?.name}
         initialText={importInitial?.text}
         initialLabel={importInitial?.label}
         initialMail={importInitial?.mail}
-        onApply={(items) => void applyImportWithRoutes(items)}
+        trips={importTrips}
+        openTripId={activeTrip?.id ?? null}
+        onApply={(items, into) => void applyImportWithRoutes(items, into)}
       />
 
       {activeTrip && coverHotels.length ? <CoverPicker visible={coverPick} onClose={() => setCoverPick(false)} tripId={activeTrip.id} hotels={coverHotels} /> : null}

@@ -5,6 +5,7 @@ import { shareToQuery } from './pendingShare';
  * import sheet simply hides those buttons (pasting text still works everywhere).
  */
 import { Platform } from 'react-native';
+import { visitFullPage } from './simpleHome';
 import type { CalendarEventLite } from './bookingImport';
 
 export interface SharedPayload {
@@ -22,6 +23,8 @@ const payloadListeners = new Set<(p: SharedPayload) => void>();
 function deliver(p: SharedPayload | null): boolean {
   if (!p || !(p.text || p.extractedText)) return false;
   pendingPayload = p;
+  // the import sheet is on the trip's own page; on Quick view a shared booking opened Trips and nothing else (31 Dec 2026)
+  visitFullPage('trips');
   for (const l of payloadListeners) l(p);
   return true;
 }
