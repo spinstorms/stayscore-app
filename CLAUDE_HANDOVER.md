@@ -404,7 +404,7 @@ SIMPLE HOME (26 Dec 2026, Oliver's brother and a friend found the app too compli
 # START HERE — handover to Claude Code (3 Dec 2026, 18:40 UK)
 
 **31 Dec 2026: pictures left off stayodds.com, and where every backup is. CHECK THIS FIRST if a picture is missing (404) in the app or on a website.**
-- 106 old app screenshots and four old YouTube banners (18 MB) are no longer copied to the live site, because its packed size (994 MB) is close to GitHub's 1 GB limit. Nothing was deleted: the files are still in `uncharted-itinerary-live` under `assets/`, and the exact list is `data/not-on-site.txt` there.
+- 106 pictures (102 old app screenshots and four old YouTube banners, 18 MB) are no longer copied to the live site, because its packed size (994 MB) is close to GitHub's 1 GB limit. Nothing was deleted: the files are still in `uncharted-itinerary-live` under `assets/`, and the exact list is `data/not-on-site.txt` there.
 - Checked before doing it: no page, script, app version, email or saved post uses them. No hotel, plane, country or logo picture is on the list.
 - TO PUT ONE BACK: delete its line in `data/not-on-site.txt`, commit, push. `publish-stayodds.yml` puts it back at the same address in about 15 minutes. To put them all back, empty the file.
 - The publish stops by itself, before anything goes live, if a page uses a picture on the list. It also prints the packed size and warns above 1020 MB.
