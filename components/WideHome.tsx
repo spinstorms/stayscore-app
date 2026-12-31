@@ -560,8 +560,9 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   // facts fill the rest (Oliver, 28 Dec 2026: "not very efficient use of space")
   const { width: winW } = useWindowDimensions();
   const [cardW, setCardW] = useState(0);
-  // the top half of a phone folded like a laptop is wide and low: the plane stands on the left over the full height and the
-  // flight beside it. Stacked, the photo had no room and the box was mostly black (Oliver's Pixel, 30 Dec 2026)
+  // the top half of a phone folded like a laptop is wide and low: the flight's lines stand in two columns along the foot, so
+  // the photo has the rest. In one column it had no room and the box was mostly black (Oliver's Pixel, 30 Dec 2026); beside
+  // the lines it was a tall slice with the plane's nose and tail cut off (31 Dec 2026)
   const [box, setBox] = useState({ w: 0, h: 0 });
   const side = fill && box.w >= 560 && box.h < box.w * 0.75;
   const beside = !fill && cardW >= 520 && canMapFlight(leg.fromCode, leg.toCode);
@@ -595,6 +596,22 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       : stage === 'air'
         ? `${t('IN THE AIR')} · ${t('LANDS IN')}`
         : t('LANDED');
+  const tiled = tileRows.map((row) => (
+    <View key={row[0].k} style={{ flexDirection: 'row', gap: 8 }}>
+      {row.map((x: { k: string; v: string; color?: string }) => (
+        <View key={`${x.k}${Math.round(cardW)}`} style={{ /* as wide as its words need, so no label is cut ("FLIGHT…") */ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, backgroundColor: '#1C1916', borderRadius: 14, paddingVertical: 8, paddingHorizontal: row.length > 2 ? 8 : 10 }}>
+          <Text style={{ color: '#C9BFB3', fontSize: 10.5, fontWeight: '900', letterSpacing: row.length > 2 ? 0.2 : 0.7 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.k}</Text>
+          <Text style={{ color: x.color || '#FFFFFF', fontSize: 19, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.v}</Text>
+        </View>
+      ))}
+    </View>
+  ));
+  const foot = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <FlightHotelLine dest={dest} trip={tripNameFor(trip.name, leg, t('to'))} />
+      <ShareFlightChip leg={leg} stayHotel={dest ?? null} demo={demo} />
+    </View>
+  );
   const landing = `${(demo ? demoSt?.stage : stage) === 'landed' ? t('LANDED') : t('LANDS')}${town ? ` · ${upper(town)}` : ''}`;
   return (
     <PressableBounce scaleTo={0.97} wrapStyle={{ marginBottom, flex: fill ? 1 : undefined }}
@@ -605,15 +622,10 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       accessibilityRole="button"
       accessibilityLabel={`${tripNameFor(trip.name, leg, t('to'))}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${dest ? `${dest.name}${computeStayOdds(dest).greatStayOdds != null ? `, ${computeStayOdds(dest).greatStayOdds}% StayOdds` : ''}` : ''}`}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, overflow: 'hidden', flex: fill ? 1 : undefined, ...(side ? { paddingLeft: Math.round(box.w * 0.54) + 18, justifyContent: 'space-evenly' as const } : null) }}
+      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, overflow: 'hidden', flex: fill ? 1 : undefined }}
     >
       {fill ? <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setBox((b) => (Math.abs(b.w - w) < 1 && Math.abs(b.h - h) < 1 ? b : { w, h })); }} /> : null}
-      {side ? (
-        <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: Math.round(box.w * 0.54) }}>
-          <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
-          <View style={{ position: 'absolute', left: 14, bottom: 12 }}><AirlineBadge carrier={leg.carrier} height={32} /></View>
-        </View>
-      ) : fill ? (
+      {fill ? (
         <View style={{ flex: 1, minHeight: 0, marginHorizontal: -16, marginTop: -14, marginBottom: spare < 90 ? -12 : 0 }} onLayout={(e) => setSpare(e.nativeEvent.layout.height)}>
           {spare >= 90 ? (
             <>
@@ -698,17 +710,9 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         ) : null}
       </View>
       {/* flight day: terminal, gate, seat and live status as tiles, like the Live Activity (Oliver 11 Dec) */}
-      {tileRows.map((row) => (
-        <View key={row[0].k} style={{ flexDirection: 'row', gap: 8 }}>
-          {row.map((x: { k: string; v: string; color?: string }) => (
-            <View key={`${x.k}${Math.round(cardW)}`} style={{ /* as wide as its words need, so no label is cut ("FLIGHT…") */ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, backgroundColor: '#1C1916', borderRadius: 14, paddingVertical: 8, paddingHorizontal: row.length > 2 ? 8 : 10 }}>
-              <Text style={{ color: '#C9BFB3', fontSize: 10.5, fontWeight: '900', letterSpacing: row.length > 2 ? 0.2 : 0.7 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.k}</Text>
-              <Text style={{ color: x.color || '#FFFFFF', fontSize: 19, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.v}</Text>
-            </View>
-          ))}
-        </View>
-      ))}
+      {side ? null : tiled}
       </View>
+      {side ? <View style={{ flex: 1, minWidth: 0, justifyContent: 'space-between', gap: 12 }}>{tiled}{foot}</View> : null}
       {beside ? (
         <View style={{ flex: 1, minHeight: 200 }}>
           <FlightMiniMap carrier={leg.carrier} fromCode={leg.fromCode} toCode={leg.toCode} stage={mapStage} part={part} now={now} delay={delay} cancelled={cancelled} demo={demo} />
@@ -716,10 +720,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       ) : null}
       </View>
       {/* row 3: the hotel it takes you to and its score, like the hotel line under the island, and Share (Oliver 11 Dec) */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <FlightHotelLine dest={dest} trip={tripNameFor(trip.name, leg, t('to'))} />
-        <ShareFlightChip leg={leg} stayHotel={dest ?? null} demo={demo} />
-      </View>
+      {side ? null : foot}
     </PressableBounce>
   );
 }

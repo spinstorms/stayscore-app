@@ -164,6 +164,14 @@ export function TripBookView({
 
   // open on today when the trip is under way, else on day one
   const [idx, setIdx] = useState(() => Math.max(0, days.findIndex((d) => d.date === todayIso())));
+  // again when the journal is given another trip, or its dates arrive after it opened: it stayed on day one while today was
+  // day three (half-open Duo, 31 Dec 2026)
+  const book = `${tripId ?? ''}|${days[0]?.date ?? ''}`;
+  const [shownBook, setShownBook] = useState(book);
+  if (shownBook !== book) {
+    setShownBook(book);
+    setIdx(Math.max(0, days.findIndex((d) => d.date === todayIso())));
+  }
   useEffect(() => {
     if (idx > days.length - 1) setIdx(Math.max(0, days.length - 1));
   }, [days.length, idx]);
