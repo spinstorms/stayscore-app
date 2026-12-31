@@ -1,25 +1,18 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
-New in 1.8.11
-- Apple Watch: the menu boxes are all one size.
-- iPad: the tab bar at the top now follows Dark Mode.
-- Settings, Data saving: two switches, off at first, for less mobile data and less storage.
-- While a flight is in the air, its page follows the plane live: height, speed and wind, from the public service adsb.lol. Only the call sign is sent.
+New in 1.8.18
+- Tips (three consumable in-app purchases, sent with this version): Settings, "Support StayOdds". They are a thank-you only. Nothing is unlocked and nothing is held back: every feature works without one.
+- Airport boards: Flights, then Boards. Public timetables from the airports themselves. Only the airport's code is sent.
+- Airport maps: drawn by us from OpenStreetMap data for 16 airports, opened from a flight.
+- Make a widget: Settings, "Make a widget". It can go on the Home Screen or, through the Watch app, on the watch face.
+- Trips by email is optional: the app gives a random address, and a booking email forwarded to it is read by our server, held for the app to collect and then deleted.
+- A late-plane warning looks at where the aircraft is flying before your flight.
 
-New in 1.8.9
-- The Apple Watch app has a new design: Flights, My trip, Taxi, Near me and Clock are big buttons on its first page. "Running late?" on a flight sets your own delay for that flight on the watch, and it can be changed or cancelled there. Trips, flights and photos come from the iPhone app: to see them, add a trip in Trips, or Settings, All settings, Demo and try-outs, then Demo trip: Show.
-
-In 1.8.7
-- Apple Watch: the live flight card in the Smart Stack shows a countdown, the flight's length, the gate, terminal and seat, any delay, and where the plane is. To see it without a flight: Settings, All settings, Demo and try-outs, then play the demo flight.
-- On iPhone Duo, opening the phone like a laptop splits every page at the fold.
-
-New in 1.7.11
-- In the air, the live flight cards (Lock Screen, Dynamic Island, widgets, Apple Watch) add one line with where the plane is, its height, its speed and the distance left. To see it without a flight: Settings, All settings, Demo and try-outs, then play the demo flight.
-
-New in 1.7.10
-- Simple pages: Home, Trips, Explore, Compare and Insights open in a simple view. "Get the full experience" at the bottom of each page shows the full page, and Settings has a switch for all of them.
-- Ask StayOdds answers with the usual monthly weather and prices already in the app. On-device only.
-- The example trip is now off at first. To see the flight screens without booking anything: Settings, All settings, Demo and try-outs, then Demo trip: Show. The same page plays a demo flight and previews the flight board.
+Added since 1.7.10
+- The Apple Watch app opens on big buttons: Flights, My trip, Taxi, Near me and Clock. Trips, flights and photos come from the iPhone app.
+- While a flight is in the air, its page follows the plane live from the public service adsb.lol. Only the call sign is sent.
+- To see all flight screens without booking anything: Settings, All settings, Demo and try-outs, then Demo trip: Show. The same page plays a demo flight and a demo hotel card for the Lock Screen, Dynamic Island and Apple Watch.
+- Home, Trips, Explore, Compare and Insights open in a simple view. "Get the full experience" shows the full page.
 
 Added in 1.7.8
 - Flight number first: in Flights, tap the plus, then By flight number, and type for example EK4. The route shows at once and the day is chosen after. Where a plane can be found in the air, its position comes from the public service adsb.lol and the route from adsbdb.com. Only the flight number is sent to them.
@@ -32,6 +25,6 @@ Already in the app since 1.7.6
 - "Sync my devices" keeps trips on a person's own devices under a random private code. The Passport (past flights and photo trips) is kept on the device and, with that switch on, passes between the person's own Apple devices through their own iCloud. It is not saved on our server.
 - Live gate and delay information comes from a flight data provider and is shown where the provider has it. Otherwise the app shows the timetable and a countdown.
 
-Purchases: nothing is on sale in this version. Everything in the app is free, including every app icon (Settings, App icon). The code for an optional subscription for automatic flight updates is in the app but switched off: no price or purchase button is shown, nothing is locked, and no in-app purchase is submitted. It will come with its own submission.
+Purchases: only the three optional tips above. Everything else in the app is free. The code for a later optional subscription for automatic flight updates is in the app but switched off: no price or button for it is shown and nothing is locked. It would come with its own submission.
 
 Hotel scores come from public guest reviews, critics' lists and our own filmed stays. Booking links open partner sites and may be affiliate links.
