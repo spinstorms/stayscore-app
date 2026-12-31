@@ -87,7 +87,7 @@ export function TripMailCard({ onOpen }: { onOpen: (m: WaitingMail) => void }) {
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[s.title, { color: ink }]} numberOfLines={2}>{t('Forward a booking email')}</Text>
           <Text style={[s.sub, { color: sub }]} numberOfLines={3}>
-            {address ? t('Send it to your address below. It appears here.') : t('Tap to get your own StayOdds address.')}
+            {address ? t('Send it to your address below. We pick it up by itself.') : t('Tap to get your own StayOdds address.')}
           </Text>
         </View>
         {address ? null : <Ionicons name="chevron-forward" size={20} color={tap} />}

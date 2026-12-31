@@ -111,6 +111,39 @@ export function tidyLegSlots(m: TripPlanMeta, pts: LatLng[] = []): TripPlanMeta 
   return next;
 }
 
+const flightNo = (l: TransportLeg) => `${(l.carrier || '').replace(/\s/g, '').toUpperCase().replace(/^([A-Z0-9]{2})0+/, '$1')}|${iso(l.date)}`;
+const holds = (journey: TransportLeg | undefined, leg: TransportLeg) => !!leg.carrier && legFlights(journey).some((x) => flightNo(x) === flightNo(leg));
+
+/** An imported flight or boat put into a journey. The same one again takes the old one's place; anything else joins it. Nothing
+ *  already there is ever dropped: a transfer used to take the flight's place, and the way home the way there (31 Dec 2026). */
+export function joinLeg(old: TransportLeg | undefined, leg: TransportLeg): TransportLeg {
+  if (!old) return leg;
+  if (holds(old, leg)) return chainLegs(legFlights(old).map((x) => (flightNo(x) === flightNo(leg) ? leg : x)));
+  if (leg.date) return chainLegs([old, leg]);
+  const [first, ...rest] = legFlights(old);
+  return { ...first, connections: [...rest, leg] };
+}
+
+/** The same for a trip with no hotels yet: which journey a flight belongs to, there or back. */
+export function addToOpenTrip<T extends { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg }>(m: T, leg: TransportLeg): T {
+  const { arrivalLeg: there, departureLeg: back } = m;
+  if (holds(there, leg)) return { ...m, arrivalLeg: joinLeg(there, leg) };
+  if (holds(back, leg)) return { ...m, departureLeg: joinLeg(back, leg) };
+  if (!there) return back && leg.date && iso(leg.date) >= iso(legFlights(back)[0]?.date) ? { ...m, departureLeg: joinLeg(back, leg) } : { ...m, arrivalLeg: leg };
+  const day = iso(leg.date);
+  const out = legFlights(there), first = iso(out[0]?.date), last = iso(out[out.length - 1]?.date);
+  if (!day || !first) return { ...m, arrivalLeg: joinLeg(there, leg) };
+  const near = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) <= 86400000;
+  // back to where it all began is the way home, even the same day
+  const home = !!leg.toCode && leg.toCode === out[0]?.fromCode && day >= last;
+  if (!home && (near(day, first) || near(day, last))) return { ...m, arrivalLeg: joinLeg(there, leg) };
+  // the way home was read first
+  if (!back && day < first) return { ...m, arrivalLeg: leg, departureLeg: there };
+  if (!back) return { ...m, departureLeg: leg };
+  const homeDay = iso(legFlights(back)[0]?.date);
+  return homeDay && day < homeDay && !near(day, homeDay) ? { ...m, arrivalLeg: joinLeg(there, leg) } : { ...m, departureLeg: joinLeg(back, leg) };
+}
+
 /** Every trip in the map, tidied; the same map when nothing moved. */
 export function tidyAllLegSlots<T extends Record<string, TripPlanMeta>>(all: T, ptsOf?: (tripId: string) => LatLng[]): T {
   let out: T = all;

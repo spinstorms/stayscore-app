@@ -214,6 +214,10 @@ export interface Airport {
 /** every airport we know */
 export const airportCodes = (): string[] => Object.keys(A);
 
+/** the airports with a name written by hand, the busiest first: the ones to look for by name */
+export const namedAirports = (): Airport[] =>
+  [A, M].flatMap((list) => Object.entries(list).map(([code, [lat, lng, name]]) => ({ code, lat, lng, name })));
+
 export function airportByCode(code?: string | null): Airport | null {
   if (!code) return null;
   const c = code.trim().toUpperCase();

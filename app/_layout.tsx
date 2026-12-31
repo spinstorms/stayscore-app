@@ -25,6 +25,7 @@ import { StayOddsProvider } from '../lib/store';
 import { StayOddsSplashOverlay } from '../components/StayOddsSplashOverlay';
 import { SupportHost } from '../components/SupportModals';
 import { DirectionsHost } from '../components/DirectionsSheet';
+import { FoundTripHost } from '../components/FoundTripHost';
 import { Colors, Fonts, useThemeColors } from '../lib/theme';
 import { useNavButtonsLook } from '../lib/navButtons';
 import { useStatusBarLook } from '../lib/useScreenStatusBar';
@@ -82,6 +83,8 @@ function RootLayout() {
         <StayOddsSplashOverlay />
         <SupportHost />
         <DirectionsHost />
+        {/* a booking somebody forwarded: "We found a trip", on any page */}
+        {Platform.OS !== 'web' ? <FoundTripHost /> : null}
         {Platform.OS !== 'web' ? <UpdateReadyBanner /> : null}
       </StayOddsProvider>
     </SafeAreaProvider>

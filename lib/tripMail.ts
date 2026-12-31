@@ -17,7 +17,7 @@ const BOX_KEY = 'stayodds:trip-mail-box:v1';
 const WAITING_KEY = 'stayodds:trip-mail-waiting:v1';
 
 interface Box { id: string; secret: string; token: string; at: number }
-export interface WaitingMail { k: string; at: number; subject: string; text: string; /** the sheet has opened by itself for it */ shown?: boolean }
+export interface WaitingMail { k: string; at: number; subject: string; text: string; /** "We found a trip" has come up for it (it was `shown` until 31 Dec 2026: mail still waiting then comes up once more, read properly) */ seen?: boolean }
 
 export const tripMailOn = (): boolean => Boolean(TRIP_MAIL_URL);
 
@@ -89,18 +89,12 @@ export async function dropWaitingMail(k: string): Promise<WaitingMail[]> {
   return list;
 }
 
-/** the next mail the Import sheet hasn't opened for yet; it is marked as shown */
+/** the next mail nobody has been shown yet; it stays unshown until markMailShown, so one that could not come up is tried again */
 export async function nextNewMail(): Promise<WaitingMail | null> {
-  const list = await waitingMail();
-  const m = list.find((x) => !x.shown);
-  if (!m) return null;
-  await save(list.map((x) => (x.k === m.k ? { ...x, shown: true } : x)));
-  return m;
+  return (await waitingMail()).find((x) => !x.seen) ?? null;
 }
-
-/** collects anything new and says whether there is mail the Import sheet hasn't opened for */
-export async function hasNewMail(): Promise<boolean> {
-  return (await collectTripMail().catch(() => waitingMail())).some((m) => !m.shown);
+export async function markMailShown(k: string): Promise<void> {
+  await save((await waitingMail()).map((x) => (x.k === k ? { ...x, seen: true } : x)));
 }
 
 let running: Promise<WaitingMail[]> | null = null;

@@ -1,4 +1,5 @@
-import { airportByCode, airportsInText, airportTimeZone, localTimeToDate } from './airports';
+import { airportTimeZone, estimateFlightMinutes, localTimeToDate } from './airports';
+import { airportMarks, airportsOf } from './bookingAirports';
 /**
  * Reads booking confirmations (email text, a shared PDF's text, text recognised in a screenshot, or calendar
  * events) and pulls out flights, boats / seaplanes / trains / transfers and hotel stays.
@@ -132,13 +133,6 @@ export function findTimes(text: string): { hhmm: string; index: number }[] {
   return out;
 }
 
-const NOT_AIRPORTS = new Set([
-  'THE', 'AND', 'FOR', 'YOU', 'ARE', 'NOT', 'ALL', 'GMT', 'UTC', 'BST', 'CET', 'EST', 'PST', 'USD', 'GBP', 'EUR',
-  'AUD', 'CAD', 'CHF', 'JPY', 'SGD', 'AED', 'VAT', 'TAX', 'REF', 'PNR', 'SEAT', 'ROW', 'GATE', 'NON', 'YES', 'MON',
-  'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT',
-  'NOV', 'DEC', 'ECO', 'BUS', 'FIR', 'PRE', 'ADT', 'CHD', 'INF', 'MRS', 'MR', 'MS', 'DR', 'BAG', 'KGS', 'NEW',
-]);
-
 // Airline codes are two characters; a few common ones are listed so "QR836" is not mistaken for something else.
 const FLIGHT_RE = /\b([A-Z][A-Z0-9]|[A-Z0-9][A-Z])\s?-?\s?(\d{1,4})\b/g;
 
@@ -150,14 +144,25 @@ const KNOWN_AIRLINES: Record<string, string> = {
   UL: 'SriLankan', AI: 'Air India', '6E': 'IndiGo', FZ: 'flydubai', WY: 'Oman Air', SV: 'Saudia', IB: 'Iberia',
   AY: 'Finnair', SK: 'SAS', LX: 'SWISS', OS: 'Austrian', EI: 'Aer Lingus', U2: 'easyJet', FR: 'Ryanair', W6: 'Wizz Air',
   AK: 'AirAsia', FD: 'Thai AirAsia', QZ: 'Indonesia AirAsia', JQ: 'Jetstar', TR: 'Scoot', VN: 'Vietnam Airlines',
-  VJ: 'VietJet', PR: 'Philippine Airlines', CI: 'China Airlines', BR: 'EVA Air', CA: 'Air China', MU: 'China Eastern',
+  VJ: 'VietJet', '3K': 'Jetstar Asia', GK: 'Jetstar Japan', LS: 'Jet2', TP: 'TAP Air Portugal', LO: 'LOT', A3: 'Aegean', DY: 'Norwegian', VY: 'Vueling', WN: 'Southwest', B6: 'JetBlue', AS: 'Alaska Airlines',
+  HA: 'Hawaiian Airlines', LA: 'LATAM', ET: 'Ethiopian', MS: 'EgyptAir', RJ: 'Royal Jordanian', KQ: 'Kenya Airways', UX: 'Air Europa', SN: 'Brussels Airlines', BT: 'airBaltic', HU: 'Hainan Airlines', JX: 'Starlux', '5J': 'Cebu Pacific',
+  VZ: 'Thai Vietjet', DD: 'Nok Air', SL: 'Thai Lion Air', OD: 'Batik Air Malaysia', JT: 'Lion Air', VA: 'Virgin Australia', PR: 'Philippine Airlines', CI: 'China Airlines', BR: 'EVA Air', CA: 'Air China', MU: 'China Eastern',
   CZ: 'China Southern', HX: 'Hong Kong Airlines', PG: 'Bangkok Airways', Q2: 'Maldivian', '8Q': 'Maldivian', ID: 'Batik Air',
 };
 
-function looksLikeFlightCode(code: string, num: string, context: string): boolean {
+/** two letters that are an ordinary word in front of a number: "at 1925", "to 2026", "Flight no 87" */
+const WORD_CODES = new Set(['TO', 'AT', 'ON', 'IN', 'BY', 'OF', 'OR', 'NO', 'AM', 'PM', 'MR', 'RE', 'WE', 'IS', 'IT', 'AS', 'HA', 'LA', 'ID', 'DD']);
+function looksLikeFlightCode(text: string, index: number, code: string, num: string, all: string): boolean {
+  const before = text.slice(Math.max(0, index - 22), index), after = text.slice(index + all.length, index + all.length + 3);
+  // the plane ("Airbus A321", "Boeing 737"), a terminal beside a time ("T2 19:25"), a time ("AT 19:25")
+  if (/(?:airbus|boeing|aircraft|embraer)[\s:]*$/i.test(before) || (code === 'A3' && /^[1-58]\d$/.test(num) && !/aegean/i.test(text)) || /^T\d$/.test(code)) return false;
+  if (/^[:.]\d/.test(after)) return false;
+  // a code is written in capitals; "qr836" typed in one go is one too, "id 2027" is not
+  if (text.slice(index, index + 2) !== code && all.length !== code.length + num.length) return false;
+  if (WORD_CODES.has(code) && all.length !== code.length + num.length && !/flight\s*(?:number|no\.?)?\s*:?\s*$/i.test(before)) return false;
   if (KNOWN_AIRLINES[code]) return true;
   // otherwise only when the word "flight" is close by
-  return /flight|flt|vuelo|vol\b|flug/i.test(context) && num.length >= 2 && !/^\d+$/.test(code);
+  return /flight|flt|vuelo|vol\b|flug/i.test(text.slice(Math.max(0, index - 60), index + 60)) && num.length >= 2 && !/^\d+$/.test(code);
 }
 
 function nearest<T extends { index: number }>(list: T[], index: number, maxDistance = 400, after = false): T | undefined {
@@ -202,71 +207,66 @@ export function flightDuration(date?: string, dep?: string, arr?: string, from?:
   return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`;
 }
 
+/** a time that is not the plane's own: check-in, bag drop, boarding, when the email was written */
+const OTHER_TIME = /(?:board\w*|check-?\s?in|gate\s+(?:clos|open)\w*|bag(?:gage)?\s+drop|clos\w*|issued?|booked|sent|wrote)[^\n]{0,24}$/i;
+
 function parseFlights(text: string, source: string, now: Date): ImportedLeg[] {
   const upper = text.toUpperCase();
   const dates = findDates(text, now);
-  const times = findTimes(text);
-  const legs: ImportedLeg[] = [];
-  const seen = new Set<string>();
+  const times = findTimes(text)
+    .filter((x) => !OTHER_TIME.test(text.slice(Math.max(0, x.index - 40), x.index)))
+    // "7:25pm / 19:25" is one time said twice
+    .filter((x, i, all) => !(i && all[i - 1].hhmm === x.hhmm && x.index - all[i - 1].index < 14));
   // every flight number first, so each one only reads the text up to the next flight
   const hits: { code: string; num: string; index: number }[] = [];
   let m: RegExpExecArray | null;
   FLIGHT_RE.lastIndex = 0;
-  while ((m = FLIGHT_RE.exec(upper))) {
-    const ctx = text.slice(Math.max(0, m.index - 60), m.index + 60);
-    if (looksLikeFlightCode(m[1], m[2], ctx)) hits.push({ code: m[1], num: m[2], index: m.index });
-  }
+  while ((m = FLIGHT_RE.exec(upper))) if (looksLikeFlightCode(text, m.index, m[1], m[2], m[0])) hits.push({ code: m[1], num: m[2], index: m.index });
+  if (!hits.length) return [];
+  const places = airportMarks(text);
+  const within = <T,>(list: T[], at: (x: T) => number, a: number, b: number) => list.filter((x) => at(x) >= a && at(x) < b);
+  const ends = (a: number, b: number) => {
+    const p = airportsOf(within(places, (x) => x.at, a, b));
+    const to = p.findIndex((x) => x.code !== p[0]?.code);
+    return to > 0 ? [p[to - 1], p[to]] : p.slice(0, 1);
+  };
+  const firstBefore = ends(Math.max(0, hits[0].index - 240), hits[0].index).length === 2;
+  const lastAfter = ends(hits[hits.length - 1].index, hits[hits.length - 1].index + 400).length === 2;
+  // some airlines write the route above the flight number, most of them after it
+  const above = firstBefore && !lastAfter;
+  const found: (ImportedLeg & { sure: number })[] = [];
   for (let h = 0; h < hits.length; h++) {
     const { code, num } = hits[h];
     const start = hits[h].index;
-    const end = h + 1 < hits.length ? hits[h + 1].index : Math.min(upper.length, start + 400);
-    const prevEnd = h > 0 ? hits[h - 1].index + 6 : Math.max(0, start - 160);
-    // this flight's own text: from the flight number to the next one (a little before it for the airline name)
+    const end = h + 1 < hits.length ? hits[h + 1].index : Math.min(text.length, start + 400);
+    const prevEnd = Math.max(h > 0 ? hits[h - 1].index + 6 : 0, start - 240);
+    let from = start, till = end;
+    let route = ends(start, end);
+    const over = ends(prevEnd, start);
+    if (over.length === 2 && (above || route.length < 2)) { route = over; from = prevEnd; till = above ? Math.min(end, start + 160) : end; }
+    const [a, b] = route.length === 2 ? route : [undefined, undefined];
+    const fromCode = a?.code, toCode = b?.code;
+    const ownTimes = within(times, (x) => x.index, from, till);
+    const t1 = ownTimes[0] ?? nearest(within(times, (x) => x.index, prevEnd, end), start, 200);
+    const ownDates = within(dates, (x) => x.index, from, till);
+    // the date of a table row stands in front of the flight; the one after its times belongs to the next row
+    const ahead = within(dates, (x) => x.index, prevEnd, start).pop();
+    const usual = estimateFlightMinutes(fromCode, toCode);
+    const length = (t2: { hhmm: string }, d?: string) => minutesOf(flightDuration(d ?? '2027-01-01', t1?.hhmm, t2.hhmm, fromCode, toCode));
+    const later = ownTimes.slice(1);
+    // the landing time has to make sense for the distance (a check-in or boarding time does not)
+    const t2 = usual ? later.find((x) => { const n = length(x, ownDates[0]?.iso ?? ahead?.iso); return n != null && n >= usual * 0.6 && n <= usual * 1.7 + 60; }) : later[0];
+    const lastTime = (t2 ?? t1)?.index ?? end;
+    const row = ahead && start - ahead.index < 40;
+    const d = (ownDates[0] && (!ahead || ownDates[0].index <= lastTime + (row ? 0 : 30)) ? ownDates[0] : ahead) ?? nearest(within(dates, (x) => x.index, prevEnd, end), start, 400);
+    if (!fromCode && !t1 && !d) continue;
     const windowText = upper.slice(start, end);
-    const beforeText = upper.slice(Math.max(prevEnd, start - 160), start);
-    const airports = [...windowText.matchAll(/\b([A-Z]{3})\b/g)]
-      .map((a) => a[1])
-      .filter((a) => !NOT_AIRPORTS.has(a) && a !== code + num.slice(0, 1));
-    if (airports.length < 2) {
-      airports.unshift(
-        ...[...beforeText.matchAll(/\b([A-Z]{3})\b/g)].map((a) => a[1]).filter((a) => !NOT_AIRPORTS.has(a)).slice(-2)
-      );
-    }
-    // prefer an explicit "LHR - DOH", "LHR to DOH", "(LHR) → (DOH)" pair
-    const pair = windowText.match(/\(?\b([A-Z]{3})\b\)?\s*(?:-|–|—|→|>|TO)\s*\(?\b([A-Z]{3})\b\)?/);
-    let fromCode: string | undefined;
-    let toCode: string | undefined;
-    // airports written by name ("Heathrow (London)", "Keflavik (Reykjavik)") in this flight's own text
-    const named = airportsInText(text.slice(start, end)).filter((a) => !KNOWN_AIRLINES[a.code]);
-    // "Heathrow (LHR)" and "Suvarnabhumi (BKK)": two known codes in brackets say it best
-    const inBrackets = [...new Set([...windowText.matchAll(/\(([A-Z]{3})\)/g)].map((a) => a[1]).filter((a) => !NOT_AIRPORTS.has(a) && airportByCode(a)))];
-    if (pair && !NOT_AIRPORTS.has(pair[1]) && !NOT_AIRPORTS.has(pair[2]) && pair[1] !== pair[2]) {
-      fromCode = pair[1];
-      toCode = pair[2];
-    } else if (inBrackets.length >= 2) {
-      [fromCode, toCode] = inBrackets;
-    } else if (named.length >= 2 && named[0].code !== named[1].code) {
-      fromCode = named[0].code;
-      toCode = named[1].code;
-    } else if (airports.length >= 2 && airports[0] !== airports[1] && airportByCode(airports[0]) && airportByCode(airports[1])) {
-      fromCode = airports[0];
-      toCode = airports[1];
-    } else if (airports.length >= 2 && airports[0] !== airports[1]) {
-      fromCode = airports[0];
-      toCode = airports[1];
-    }
-    const own = <T extends { index: number }>(list: T[]): T[] => list.filter((x) => x.index >= start && x.index < end);
-    const ownTimes = own(times);
-    const t1 = ownTimes[0] ?? nearest(times.filter((x) => x.index >= prevEnd && x.index < end), start, 200);
-    if (!fromCode && !t1) continue;
-    const key = `${code}${num}-${fromCode || ''}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const d = own(dates)[0] ?? nearest(dates.filter((x) => x.index >= prevEnd && x.index < end), start, 400);
-    const t2 = ownTimes[1];
     const seat = windowText.match(/\bSEAT\s*:?\s*(\d{1,2}[A-K])\b/);
-    const terminal = windowText.match(/\bTERMINAL\s*:?\s*([0-9A-Z]{1,2})\b/);
-    legs.push({
+    const term = /\bTERMINAL\s*:?\s*([0-9A-Z]{1,2})\b/.exec(upper.slice(from, till));
+    // under a landing place it is the terminal you land at
+    const landsAt = term && b && from + term.index > b.at && b.at - (a?.end ?? b.at) > 12;
+    found.push({
+      sure: (fromCode ? 4 : 0) + (t1 ? 2 : 0) + (t2 ? 2 : 0) + (d ? 1 : 0),
       kind: 'transport',
       mode: 'flight',
       code: `${code} ${num}`,
@@ -275,22 +275,35 @@ function parseFlights(text: string, source: string, now: Date): ImportedLeg[] {
       toCode,
       date: d?.iso,
       departTime: t1?.hhmm,
-      // a second time that would make the flight implausibly long (e.g. a check-in or boarding time) is not the arrival
-      arriveTime: t2?.hhmm && (flightDuration(d?.iso, t1?.hhmm, t2?.hhmm, fromCode, toCode) || !airportTimeZone(fromCode) || !airportTimeZone(toCode)) ? t2.hhmm : undefined,
+      arriveTime: t2?.hhmm,
       duration: flightDuration(d?.iso, t1?.hhmm, t2?.hhmm, fromCode, toCode),
       seat: seat?.[1],
-      terminal: terminal?.[1],
+      terminal: landsAt ? undefined : term?.[1],
       bookingRef: bookingRefNear(text),
       source,
     });
   }
+  // the same flight in the subject, the heading and the table is one flight: the fullest wins. Twice in a booking
+  // (there in June, again in July) stays two, when each has its own route and day
+  const legs: ImportedLeg[] = [];
+  for (const f of found) {
+    const same = found.filter((x) => x.code === f.code);
+    const best = same.reduce((p, q) => (q.sure > p.sure ? q : p));
+    const own = f.fromCode && f.date && f.sure === best.sure && same.find((x) => x.date === f.date && x.fromCode === f.fromCode && x.sure === f.sure) === f;
+    if (f !== best && !own) continue;
+    const { sure: _, ...leg } = f;
+    // what only the other mentions say
+    for (const x of same) { leg.seat ??= x.seat; leg.date ??= x.date; leg.departTime ??= x.departTime; }
+    legs.push(leg);
+  }
   return legs;
 }
+const minutesOf = (x?: string) => { const m = /(\d+)h (\d+)m/.exec(x || ''); return m ? +m[1] * 60 + +m[2] : null; };
 
 const MODE_WORDS: { mode: TransportMode; re: RegExp }[] = [
   { mode: 'seaplane', re: /\b(seaplane|sea\s?plane|float\s?plane|trans maldivian|TMA)\b/i },
   { mode: 'boat', re: /\b(speedboat|speed boat|ferry|fast boat|boat transfer|yacht|catamaran|launch|dhoni)\b/i },
-  { mode: 'train', re: /\b(train|rail|shinkansen|eurostar|coach\s+\d+|carriage)\b/i },
+  { mode: 'train', re: /\b(train|rail|shinkansen|eurostar|coach\s+\d+|carriage\s+\d+)\b/i },
   { mode: 'transfer', re: /\b(private (?:car|transfer|driver)|car transfer|chauffeur|limousine|taxi|pick-?up|airport transfer|drive)\b/i },
 ];
 

@@ -21,7 +21,7 @@ import { visitFullPage } from '../lib/simpleHome';
 import { FullPageBar } from './SimplePageBar';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, BackHandler, FlatList, PermissionsAndroid, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, FlatList, PermissionsAndroid, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { distanceKm, getCurrentLocation, getLocationStatus } from '../lib/nearby';
 import { directionsToHotel } from '../lib/directionsSheet';
 import { Modal } from './FadeModal';
@@ -81,15 +81,14 @@ import { type Airport, airportByCode, airportsInText, homeAirportGuess, nearestA
 import { PaidVsLive } from './PaidVsLive';
 import { WalletPassButton } from './WalletPassButton';
 import FlightTimesStrip from './FlightTimesStrip';
-import { airportTown, tripNameAfter } from '../lib/legSlots';
+import { addToOpenTrip, airportTown, joinLeg, tripNameAfter } from '../lib/legSlots';
 import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
 import { REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import LegEditorSheet, { type LegEditorSeed } from './LegEditorSheet';
 import { AddFamilySheet, AddMyFlightSheet, type FlightSheetTarget } from './FlightsScreen';
 import SwipeToDelete from './SwipeToDelete';
 import { directionsDeepLink } from '../lib/directions';
-import { lookupFlightRoute, primeFlightRoutes } from '../lib/flightLookup';
-import { flightDuration } from '../lib/bookingImport';
+import { primeFlightRoutes } from '../lib/flightLookup';
 import { HOME_ZONES, legTimes, setHomeTimeZone, useHomeTimeZone } from '../lib/homeTime';
 import { DateRangePicker } from './DateRangePicker';
 import { SHOWCASE_ID, withShowcaseDemo } from '../lib/demoTrip';
@@ -99,7 +98,8 @@ import { autoLiveEnabled } from '../lib/liveSettings';
 import { aircraftShort, flightLogoKeys } from '../lib/aircraft';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
-import { collectTripMail, nextNewMail, tripMailOn } from '../lib/tripMail';
+import { onSentToTrips, routeOf, takeForTrips, withRoutes } from '../lib/foundBooking';
+import { importTripsOf } from '../lib/importTripsOf';
 import { MapSizeButton } from './map/FullMap';
 import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
@@ -1622,28 +1622,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   };
 
   /** Adds what the booking import found: hotels (with their dates and nights) and the transport between them. */
-  // flights in an import with no airports (e.g. just "BA 800" on a screenshot) get them from the free route lookup
-  const applyImportWithRoutes = async (items: ImportedItem[], into: string) => {
-    const out = await Promise.all(
-      items.map(async (it) => {
-        if (it.kind !== 'transport' || it.mode !== 'flight' || (it.fromCode && it.toCode)) return it;
-        const r = await lookupFlightRoute(it.code || it.carrier);
-        if (!r) return it;
-        const ok =
-          (!it.fromCode && !it.toCode) || (it.fromCode && it.fromCode === r.fromCode) || (it.toCode && it.toCode === r.toCode);
-        if (!ok) return it;
-        const fromCode = it.fromCode || r.fromCode;
-        const toCode = it.toCode || r.toCode;
-        return {
-          ...it,
-          fromCode,
-          toCode,
-          duration: it.duration || flightDuration(it.date, it.departTime, it.arriveTime, fromCode, toCode),
-        } as ImportedLeg;
-      })
-    );
-    applyImport(out, into);
-  };
+  const applyImportWithRoutes = async (items: ImportedItem[], into: string) => applyImport(await withRoutes(items), into);
 
   /** a trip made for a booking is called after where it goes */
   const nameForImport = (items: ImportedItem[]): string => {
@@ -1654,8 +1633,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         if (town) return town;
       }
     }
-    const fly = items.filter((i): i is ImportedLeg => i.kind === 'transport' && i.mode === 'flight' && Boolean(i.fromCode && i.toCode));
-    return fly.length ? `${airportTown(fly[0].fromCode)} ${t('to')} ${airportTown(fly[fly.length - 1].toCode)}` : t('My trip');
+    const r = routeOf(items);
+    return r ? `${airportTown(r.from)} ${t('to')} ${airportTown(r.to)}` : t('My trip');
   };
 
   const applyImport = (items: ImportedItem[], into: string) => {
@@ -1740,15 +1719,6 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         c2 = addDaysIso(c2, n);
       }
       let unplaced = 0;
-      // a booking with two flights the same way (TOS to WAW, WAW to LHR) is one journey: the second joins the first
-      // instead of overwriting it (Oliver 19 Dec)
-      const join = (old: TransportLeg | undefined, leg: TransportLeg): TransportLeg => {
-        const air = (l?: TransportLeg) => !!l && (l.mode === 'flight' || l.mode === 'seaplane');
-        if (!old || !air(old) || !air(leg) || !leg.date) return leg;
-        const days = legFlights(old).map((x) => x.date).filter(Boolean) as string[];
-        const close = days.some((d) => Math.abs(Date.parse(d) - Date.parse(leg.date!)) <= 86400000);
-        return close ? chainLegs([old, leg]) : leg;
-      };
       for (const lg of legs) {
         const leg: TransportLeg = {
           mode: lg.mode,
@@ -1767,7 +1737,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           terminal: lg.terminal,
         };
         if (!sched.length) {
-          next.arrivalLeg = join(next.arrivalLeg, leg);
+          Object.assign(next, addToOpenTrip(next, leg));
           continue;
         }
         if (!lg.date) {
@@ -1785,9 +1755,9 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           continue;
         }
         if (lg.date <= sched[0].checkIn) {
-          next.arrivalLeg = join(next.arrivalLeg, leg);
+          next.arrivalLeg = joinLeg(next.arrivalLeg, leg);
         } else if (lg.date >= sched[sched.length - 1].checkOut) {
-          next.departureLeg = join(next.departureLeg, leg);
+          next.departureLeg = joinLeg(next.departureLeg, leg);
         } else {
           let best = 0;
           let bestD = Infinity;
@@ -1798,8 +1768,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               best = i;
             }
           }
-          if (sched.length >= 2) next.legsByPair[legPairKey(sched[best].id, sched[best + 1].id)] = join(next.legsByPair[legPairKey(sched[best].id, sched[best + 1].id)], leg);
-          else next.departureLeg = join(next.departureLeg, leg);
+          if (sched.length >= 2) next.legsByPair[legPairKey(sched[best].id, sched[best + 1].id)] = joinLeg(next.legsByPair[legPairKey(sched[best].id, sched[best + 1].id)], leg);
+          else next.departureLeg = joinLeg(next.departureLeg, leg);
         }
       }
       if (unplaced) setTimeout(() => showToast(t('Some transport had no date; open a stop to add it')), 2800);
@@ -1821,8 +1791,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     [ownStays]
   );
   const importTrips = useMemo<ImportTrip[]>(
-    () => sortedTrips.filter((x) => x.id !== SHOWCASE_TRIP_ID || x.id === activeTrip?.id).map((x) => ({ id: x.id, name: x.name, start: tripStart(metaMap[x.id]) || undefined, end: tripEnd(x, metaMap[x.id]) || undefined })),
-    [sortedTrips, metaMap, activeTrip?.id]
+    () => importTripsOf(sortedTrips.filter((x) => x.id !== SHOWCASE_TRIP_ID || x.id === activeTrip?.id), metaMap, hotelById),
+    [sortedTrips, metaMap, hotelById, activeTrip?.id]
   );
   const addressesReady = useRef<Promise<void> | null>(null);
   useEffect(() => {
@@ -1850,26 +1820,16 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     };
   }, []);
 
-  // A booking forwarded to the person's StayOdds address: Trips collects it and opens the import sheet with it, once
+  // a booking found on another page (components/FoundTripHost.tsx) becomes a trip here, once the saved trips are read
+  const applyNow = useRef(applyImportWithRoutes);
+  useEffect(() => { applyNow.current = applyImportWithRoutes; });
   useFocusEffect(
     useCallback(() => {
-      if (!tripMailOn()) return;
-      let alive = true;
-      const look = () =>
-        void collectTripMail()
-          .catch(() => null)
-          // our hotels' addresses first, so the booking is matched by name and address
-          .then(() => Promise.race([addressesReady.current, new Promise((r) => setTimeout(r, 2500))]))
-          .then(() => (alive ? nextNewMail() : null))
-          .then((m) => {
-            if (!alive || !m) return;
-            setImportInitial({ text: m.text, label: t('Forwarded email'), mail: m.k });
-            setImportOpen(true);
-          });
-      look();
-      const sub = AppState.addEventListener('change', (st) => { if (st === 'active') look(); });
-      return () => { alive = false; sub.remove(); };
-    }, [])
+      if (!metaReady) return;
+      const take = () => { const w = takeForTrips(); if (w) void applyNow.current(w.items, w.into); };
+      take();
+      return onSentToTrips(take);
+    }, [metaReady])
   );
 
   const saveRateEditor = () => {

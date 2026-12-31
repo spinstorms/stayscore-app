@@ -11,7 +11,7 @@ import { fmtNum } from '../lib/format';
 import { isKind } from '../lib/hotelKinds';
 import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, BackHandler, FlatList, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, FlatList, Keyboard, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { facePhoto } from '../lib/photoSharp';
 import { hotelClimate } from '../lib/climateMath';
 import { useClimateFile } from '../lib/climateYear';
@@ -43,7 +43,6 @@ import { matchTripInfo, parseTripQuery, sortTripResults } from '../lib/tripQuery
 import { Text, TextInput } from '../lib/TText';
 import type { Hotel } from '../lib/types';
 import { tripEnd, tripLeaves, tripStart } from '../lib/pastTrips';
-import { hasNewMail, tripMailOn } from '../lib/tripMail';
 import { usePastTrips } from '../lib/usePastTrips';
 import { planeBelongs, watchBelongs } from '../lib/watchPlaces';
 import { ScorePlate } from './GapChip';
@@ -347,17 +346,6 @@ const toPlace = (place: string) => router.push({ pathname: '/explore', params: {
 const useTripMeta = (trips: TripCollection[]) => usePastTrips(trips);
 
 export function SimpleTrips() {
-  // a forwarded booking is waiting: the trip's own page has the sheet that reads it. Quick view never looked, so for
-  // anybody new it did not appear (31 Dec 2026)
-  const here = useIsFocused();
-  useEffect(() => {
-    if (!here || !tripMailOn()) return undefined;
-    let alive = true;
-    const look = () => void hasNewMail().then((yes) => { if (alive && yes) visitFullPage('trips'); }).catch(() => undefined);
-    look();
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') look(); });
-    return () => { alive = false; sub.remove(); };
-  }, [here]);
   const { colors, isDark } = useThemeColors();
   const { hotels, tripCollections } = useStayOdds();
   const d = useSite();

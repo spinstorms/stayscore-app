@@ -6,6 +6,8 @@ export interface ImportTrip {
   name: string;
   start?: string;
   end?: string;
+  /** the airports of its flights and its hotels */
+  places?: { lat: number; lng: number }[];
 }
 export const NEW_TRIP = 'new';
 
@@ -39,6 +41,20 @@ export function tripForBooking(items: ImportedItem[], trips: ImportTrip[], openI
   const near = trips.map((x) => ({ id: x.id, d: daysApart(b, x) })).filter((x) => x.d <= NEAR).sort((p, q) => p.d - q.d)[0];
   if (near) return near.id;
   return open && (openedHere || !open.start) ? open.id : NEW_TRIP;
+}
+
+/**
+ * Do the booking's flights touch the trip at all? Singapore to Bali two days after London to Mexico City is another trip, close
+ * in time or not (31 Dec 2026). Not known on either side = yes, as before.
+ */
+export function sameWay(items: ImportedItem[], trip: ImportTrip, where: (code: string) => { lat: number; lng: number } | null): boolean {
+  if (!trip.places?.length || items.some((i) => i.kind === 'stay')) return true;
+  const ends = items.flatMap((i) => (i.kind === 'transport' ? [i.fromCode, i.toCode] : [])).flatMap((c) => (c ? [where(c)] : [])).filter((x): x is { lat: number; lng: number } => !!x);
+  if (!ends.length) return true;
+  const rad = Math.PI / 180;
+  const near = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
+    Math.hypot((a.lat - b.lat) * 111, (((a.lng - b.lng + 540) % 360) - 180) * 111 * Math.cos(((a.lat + b.lat) / 2) * rad)) < 200;
+  return ends.some((e) => trip.places!.some((x) => near(e, x)));
 }
 
 /** the trips worth offering: the chosen one, then the nearest in time */

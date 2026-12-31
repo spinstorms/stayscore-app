@@ -1256,6 +1256,44 @@ export async function aiReadBookingStays(text: string, hotels: Hotel[], source: 
   return out;
 }
 
+/**
+ * Flights from an email the plain reader could not make out (Oliver, 31 Dec 2026: "read the email in context"). The model only
+ * points: the flight number, both places, the date and the times must all be written in the email, or it is dropped.
+ */
+export async function aiReadBookingFlights(text: string, source: string) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const bi = require('./bookingImport') as typeof import('./bookingImport');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { airportsWritten } = require('./bookingAirports') as typeof import('./bookingAirports');
+  const raw = await generate(
+    [
+      'Find the flights the passenger has booked in this email. Reply with JSON only: an array of',
+      '{"flight": "<flight number as written>", "from": "<departure city or airport as written>", "to": "<arrival city or airport as written>", "date": "YYYY-MM-DD", "departs": "HH:MM", "arrives": "HH:MM"}.',
+      'Use only what the email states, leave a field empty when it does not say. Ignore adverts, prices and addresses. If there are none, reply [].',
+    ].join(' '),
+    text.slice(0, 5000),
+    300,
+    0
+  );
+  const arr = parseJson<{ flight?: string; from?: string; to?: string; date?: string; departs?: string; arrives?: string }[]>(raw) || [];
+  const days = new Set(bi.findDates(text).map((d) => d.iso));
+  const times = new Set(bi.findTimes(text).map((x) => x.hhmm));
+  const lower = norm(text);
+  const place = (x?: string) => { const v = String(x || '').trim(); return v && lower.includes(norm(v)) ? airportsWritten(v)[0]?.code : undefined; };
+  const out: import('./bookingImport').ImportedLeg[] = [];
+  for (const x of Array.isArray(arr) ? arr.slice(0, 6) : []) {
+    const m = /^([A-Z][A-Z0-9]|[A-Z0-9][A-Z])\s?-?(\d{1,4})$/.exec(String(x?.flight || '').trim().toUpperCase());
+    const fromCode = place(x?.from), toCode = place(x?.to);
+    if (!m || !new RegExp(`${m[1]}\\s?-?0*${Number(m[2])}(?!\\d)`, 'i').test(text) || fromCode === toCode) continue;
+    const date = x.date && days.has(x.date) ? x.date : undefined;
+    const departTime = x.departs && times.has(x.departs) ? x.departs : undefined;
+    const arriveTime = x.arrives && times.has(x.arrives) ? x.arrives : undefined;
+    if (!date) continue;
+    out.push({ kind: 'transport', mode: 'flight', code: `${m[1]} ${m[2]}`, fromCode, toCode, date, departTime, arriveTime, duration: bi.flightDuration(date, departTime, arriveTime, fromCode, toCode), source });
+  }
+  return out;
+}
+
 // ---------- Price-drop alerts written on the phone (N72) ----------
 
 /** One friendly sentence for a price-drop alert, from the real old and new prices. Falls back to the plain text. */

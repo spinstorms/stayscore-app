@@ -1,14 +1,17 @@
-import { aiReadBookingStays, aiStatus } from '../lib/onDeviceAI';
+import { aiReadBookingFlights, aiReadBookingStays, aiStatus } from '../lib/onDeviceAI';
 import { Ionicons } from '../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from '../lib/safeArea';
+import { Modal } from './SheetModal';
+import { FoundTrip } from './FoundTrip';
+import { importSheetUp, withRoutes } from '../lib/foundBooking';
+import { airportByCode } from '../lib/airports';
 import { useClearOfColumn } from '../lib/clearOfColumn';
 import { Text, TextInput } from '../lib/TText';
 import {
   dedupe,
-  describeItem,
   parseBooking,
   rideLinkOnly,
   parseCalendarEvents,
@@ -17,24 +20,14 @@ import {
 import { canReadCalendar, canReadScreenshots, canScanConfirmation, pickScreenshotText, readCalendar, scanConfirmation } from '../lib/bookingImportNative';
 import { lightImpact } from '../lib/haptics';
 import { rememberStayBookings } from '../lib/stayBookings';
-import { shortDate } from '../lib/dates';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
-import { NEW_TRIP, tripForBooking, tripsToOffer, type ImportTrip } from '../lib/importTrip';
-import { dropWaitingMail, tripMailOn } from '../lib/tripMail';
+import { NEW_TRIP, sameWay, tripForBooking, tripsToOffer, type ImportTrip } from '../lib/importTrip';
+import { collectTripMail, dropWaitingMail, markMailShown, nextNewMail, tripMailOn } from '../lib/tripMail';
 import { TripMailCard } from './TripMailCard';
 import { dkTone } from '../lib/appearance';
 import { closeUnlessTyping } from '../lib/tapAway';
-
-const MODE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
-  flight: 'airplane-outline',
-  seaplane: 'paper-plane-outline',
-  boat: 'boat-outline',
-  train: 'train-outline',
-  transfer: 'car-outline',
-  stay: 'bed-outline',
-};
 
 export interface BookingImportModalProps {
   visible: boolean;
@@ -53,9 +46,11 @@ export interface BookingImportModalProps {
   onAddFlight?: () => void;
   /** `into`: the trip's id, or NEW_TRIP */
   onApply: (items: ImportedItem[], into: string) => void;
+  /** it is on the screen */
+  onShown?: () => void;
 }
 
-export function BookingImportModal({ visible, onClose, hotels, trips, openTripId, initialText, initialLabel, initialMail, fresh, onAddFlight, onApply }: BookingImportModalProps) {
+export function BookingImportModal({ visible, onClose, hotels, trips, openTripId, initialText, initialLabel, initialMail, fresh, onAddFlight, onApply, onShown }: BookingImportModalProps) {
   const { isDark } = useThemeColors();
   const c = {
     bg: isDark ? dkTone('#1B1815') : '#F7F0E3',
@@ -72,6 +67,8 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const mail = useRef<string | null>(null);
+  /** something was found, but the person wants the other ways in, or to look at the words */
+  const [ways, setWays] = useState(false);
   /** the trip tapped below; until then the one whose dates fit */
   const [tapped, setTapped] = useState<string | null>(null);
 
@@ -108,36 +105,45 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
     };
   }, [visible]);
 
+  const reading = useRef(0);
   const setFound = (found: ImportedItem[], emptyNote: string, raw?: string, source?: string) => {
+    const mine = (reading.current += 1);
+    const show = (list: ImportedItem[]) => {
+      if (reading.current !== mine) return;
+      setItems(list);
+      setPicked(Object.fromEntries(list.map((_, i) => [i, true])));
+      setNote(list.length ? null : emptyNote);
+      if (list.length) setWays(false);
+    };
     const all = dedupe(found);
-    setItems(all);
-    setPicked(Object.fromEntries(all.map((_, i) => [i, true])));
-    setNote(all.length ? null : emptyNote);
-    if (all.length) setTimeout(() => scroll.current?.scrollTo({ y: 0, animated: true }), 60);
-    // no hotel stay found: let on-device AI read it (N71); every date it returns must be written in the email
-    if (raw && !all.some((x) => x.kind === 'stay')) {
-      void (async () => {
-        try {
-          const ai = await aiStatus();
-          if (!ai.available) return;
-          const stays = await aiReadBookingStays(raw, hotels, source || t('Shared booking'));
-          if (!stays.length) return;
-          const merged = dedupe([...all, ...stays]);
-          setItems(merged);
-          setPicked(Object.fromEntries(merged.map((_, i) => [i, true])));
-          setNote(null);
-        } catch {}
-      })();
-    }
+    show(all);
+    void (async () => {
+      let list = all;
+      // the airports a booking does not name, from the free list by flight number, before anybody is asked anything
+      if (list.some((x) => x.kind === 'transport' && x.mode === 'flight' && !(x.fromCode && x.toCode))) show((list = await withRoutes(list)));
+      // still nothing sure: the phone's own AI reads it in context; whatever it says must be written in the email
+      const vague = !list.length || list.some((x) => x.kind === 'transport' && x.mode === 'flight' && !(x.fromCode && x.toCode));
+      if (!raw || !vague) return;
+      try {
+        if (!(await aiStatus()).available) return;
+        const flights = await aiReadBookingFlights(raw, source || t('Shared booking'));
+        const stays = list.length ? [] : await aiReadBookingStays(raw, hotels, source || t('Shared booking'));
+        const better = flights.filter((f) => f.fromCode && f.toCode);
+        const kept = list.filter((x) => !(x.kind === 'transport' && !(x.fromCode && x.toCode) && better.some((f) => f.code === x.code)));
+        if (better.length || stays.length) show(dedupe([...better, ...kept, ...stays]));
+      } catch {}
+    })();
   };
 
   useEffect(() => {
     if (!visible) return;
     mail.current = initialMail ?? null;
     setTapped(fresh ? NEW_TRIP : null);
+    setWays(false);
     if (initialText) {
       setText(initialText.slice(0, 20000));
-      setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), rideLinkOnly(initialText) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : t('No flights, transfers or hotel dates found in what was shared.'), initialText, initialLabel || t('Shared booking'));
+      lastRead.current = initialText.slice(0, 20000);
+      setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), rideLinkOnly(initialText) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : initialMail ? t('We got your email, but found no flight or hotel in it.') : t('No flights, transfers or hotel dates found in what was shared.'), initialText, initialLabel || t('Shared booking'));
     } else {
       setItems([]);
       setPicked({});
@@ -147,11 +153,33 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, initialText]);
 
+  const lastRead = useRef('');
   const readText = (raw: string, source: string, from: string | null = null) => {
+    lastRead.current = raw.slice(0, 20000);
     mail.current = from;
     setText(raw.slice(0, 20000));
     setFound(parseBooking(raw, hotels, source), rideLinkOnly(raw) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : t('Nothing recognisable yet. Paste the whole confirmation email, including dates and times.'), raw, source);
   };
+
+  // an email that arrives while this is open (the address was just copied) is read here, with nothing to tap
+  const waits = visible && !items.length && !text.trim() && tripMailOn();
+  const readNow = useRef(readText);
+  useEffect(() => { readNow.current = readText; });
+  useEffect(() => {
+    if (!waits) return;
+    let live = true;
+    const look = async () => {
+      await collectTripMail().catch(() => null);
+      const m = live ? await nextNewMail() : null;
+      if (!live || !m) return;
+      await markMailShown(m.k);
+      readNow.current(m.text, t('Forwarded email'), m.k);
+    };
+    const first = setTimeout(() => void look(), 1500);
+    const id = setInterval(() => void look(), 10000);
+    return () => { live = false; clearTimeout(first); clearInterval(id); };
+  }, [waits]);
+  useEffect(() => (visible ? importSheetUp() : undefined), [visible]);
 
   const pasteClipboard = async () => {
     lightImpact();
@@ -210,19 +238,24 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
   };
 
   const chosen = useMemo(() => items.filter((_, i) => picked[i]), [items, picked]);
-  const into = tapped ?? tripForBooking(chosen.length ? chosen : items, trips, openTripId, !initialText);
+  const into = useMemo(() => {
+    if (tapped) return tapped;
+    const list = chosen.length ? chosen : items;
+    // a trip on the same days somewhere else in the world is not the one
+    const fits = trips.filter((x) => sameWay(list, x, airportByCode));
+    return tripForBooking(list, fits, fits.some((x) => x.id === openTripId) ? openTripId : null, !initialText);
+  }, [tapped, chosen, items, trips, openTripId, initialText]);
   const offer = useMemo(() => tripsToOffer(items, trips, into), [items, trips, into]);
-  // two trips with the same name: the date tells them apart
-  const twins = new Set(offer.map((x) => x.name).filter((n, i, all) => all.indexOf(n) !== i));
   const intoName = trips.find((x) => x.id === into)?.name ?? '';
 
-  const apply = () => {
+  const found = items.length > 0 && !ways;
+  const apply = (to?: string) => {
     if (!chosen.length) return;
     lightImpact();
     // confirmation number, room, guests, price, booking site, hotel phone and address, for the Wallet pass
     void rememberStayBookings(chosen);
     if (mail.current) void dropWaitingMail(mail.current);
-    onApply(chosen, into);
+    onApply(chosen, to ?? into);
   };
 
   const SourceButton = ({ icon, label, onPress, id }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; id: string }) => (
@@ -241,81 +274,41 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
   );
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={visible} transparent reachesClock animationType="slide" statusBarTranslucent onRequestClose={onClose} onShow={onShown}>
       <View style={s.backdrop}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
         <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, beside, keys ? { marginBottom: keys, maxHeight: winH - keys - 40, paddingBottom: 14 } : null]}>
           <View style={s.head}>
             <View style={{ flex: 1 }}>
-              <Text style={[s.eyebrow, { color: c.orange }]}>{t('IMPORT BOOKINGS')}</Text>
-              <Text style={[s.title, { color: c.ink }]} numberOfLines={1}>
-                {into === NEW_TRIP && trips.length ? t('New trip') : intoName ? t('Add to {name}', { name: intoName }) : t('Add flights, boats and stays')}
+              <Text style={[s.title, { color: c.ink }]} numberOfLines={2} accessibilityRole="header">
+                {found ? (into === NEW_TRIP ? t('We found a trip') : t('We found a booking')) : intoName && !items.length ? t('Add to {name}', { name: intoName }) : t('Add your bookings')}
               </Text>
             </View>
             <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
-              <Ionicons name="close" size={22} color={c.ink} />
+              <Ionicons name="close" size={26} color={c.ink} />
             </Pressable>
           </View>
 
+          {found ? (
+            <FoundTrip
+              items={items}
+              picked={picked}
+              onPick={(i) => setPicked((p) => ({ ...p, [i]: !p[i] }))}
+              hotels={hotels}
+              trips={offer}
+              into={into}
+              intoName={intoName}
+              onInto={setTapped}
+              onAdd={apply}
+              onWrong={() => setWays(true)}
+            />
+          ) : (
+          <>
           <ScrollView keyboardDismissMode="on-drag" ref={scroll} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
-            {/* what was found comes first: it sat out of sight under the pasted words (31 Dec 2026) */}
-            {items.length ? (
-              <View style={{ gap: 8 }}>
-                <Text style={[s.found, { color: c.ink }]}>
-                  {t('Found {n}', { n: items.length })} · {t('tap to leave one out')}
-                </Text>
-                {items.map((it, i) => {
-                  const { title, detail } = describeItem(it);
-                  const on = Boolean(picked[i]);
-                  const icon = it.kind === 'stay' ? MODE_ICON.stay : MODE_ICON[it.mode];
-                  const unmatched = it.kind === 'stay' && !it.hotelId;
-                  return (
-                    <Pressable
-                      key={i}
-                      onPress={() => setPicked((p) => ({ ...p, [i]: !p[i] }))}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on }}
-                      style={[s.item, { backgroundColor: c.card, borderColor: on ? c.orange : c.border, opacity: on ? 1 : 0.55 }]}
-                    >
-                      <Ionicons name={icon} size={18} color={c.orange} />
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={[s.itemTitle, { color: c.ink }]} numberOfLines={2}>
-                          {title}
-                        </Text>
-                        {detail ? (
-                          <Text style={[s.itemDetail, { color: c.sub }]} numberOfLines={2}>
-                            {detail}
-                          </Text>
-                        ) : null}
-                        {unmatched ? (
-                          <Text style={[s.itemDetail, { color: c.muted }]} numberOfLines={2}>
-                            {t('Not in StayOdds yet, so no score. It still goes in your trip.')}
-                          </Text>
-                        ) : null}
-                      </View>
-                      <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? c.orange : c.muted} />
-                    </Pressable>
-                  );
-                })}
-                {trips.length ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-                    {[...offer, { id: NEW_TRIP, name: t('New trip') }].map((x) => {
-                      const on = x.id === into;
-                      return (
-                        <Pressable
-                          key={x.id}
-                          onPress={() => { lightImpact(); setTapped(x.id); }}
-                          accessibilityRole="radio"
-                          accessibilityState={{ checked: on }}
-                          style={{ maxWidth: '100%', minHeight: 44, borderRadius: 22, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: on ? c.orange : c.border, backgroundColor: on ? c.orange : c.card }}
-                        >
-                          {x.id === NEW_TRIP ? <Ionicons name="add" size={18} color={on ? '#FFFFFF' : c.orange} /> : null}
-                          <Text style={{ flexShrink: 1, color: on ? '#FFFFFF' : c.ink, fontSize: 15.5, lineHeight: 20, fontWeight: '700' }} numberOfLines={1} maxFontSizeMultiplier={1.3}>{twins.has(x.name) && 'start' in x && x.start ? `${x.name} · ${shortDate(x.start)}` : x.name}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
+            {note ? (
+              <View style={[s.noteBox, { backgroundColor: isDark ? '#51301F' : '#FFDCC9' }]}>
+                <Ionicons name="information-circle" size={24} color={isDark ? '#FF8B5E' : '#C2410C'} />
+                <Text style={[s.note, { color: c.ink }]}>{note}</Text>
               </View>
             ) : null}
             {showScan ? (
@@ -367,7 +360,7 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
               value={text}
               onLayout={(e) => { boxY.current = e.nativeEvent.layout.y; }}
               onChangeText={setText}
-              onEndEditing={() => text.trim() && readText(text, t('Pasted text'))}
+              onEndEditing={() => text.trim() && text !== lastRead.current && readText(text, t('Pasted text'))}
               placeholder={t('…or paste the booking confirmation here')}
               placeholderTextColor={c.muted}
               multiline
@@ -379,19 +372,19 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
               </Pressable>
             ) : null}
 
-            {note ? <Text style={[s.note, { color: c.sub }]}>{note}</Text> : null}
           </ScrollView>
 
+          {items.length ? (
           <Pressable
-            onPress={apply}
-            disabled={!chosen.length}
-            style={[s.apply, { backgroundColor: c.orange, opacity: chosen.length ? 1 : 0.4 }]}
+            onPress={() => setWays(false)}
+            style={[s.apply, { backgroundColor: '#C2410C' }]}
             accessibilityRole="button"
           >
-            <Text style={s.applyText}>
-              {chosen.length ? t('Add {n} to trip', { n: chosen.length }) : t('Add to trip')}
-            </Text>
+            <Text style={s.applyText}>{t('Back to what we found')}</Text>
           </Pressable>
+          ) : null}
+          </>
+          )}
         </View>
       </View>
     </Modal>
@@ -413,8 +406,7 @@ const s = StyleSheet.create({
     alignSelf: 'center',
   },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  eyebrow: { fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
-  title: { fontSize: 20, fontWeight: '800', marginTop: 2 },
+  title: { fontSize: 25, lineHeight: 30, fontWeight: '800' },
   sources: { flexDirection: 'row', gap: 8 },
   scan: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14 },
   scanIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -425,11 +417,8 @@ const s = StyleSheet.create({
   help: { fontSize: 12, lineHeight: 17 },
   input: { borderWidth: 1, borderRadius: 14, padding: 12, minHeight: 90, maxHeight: 180, fontSize: 13, textAlignVertical: 'top' },
   readBtn: { alignSelf: 'flex-start', borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
-  note: { fontSize: 13, lineHeight: 18 },
-  found: { fontSize: 14, fontWeight: '800' },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: 14, padding: 12 },
-  itemTitle: { fontSize: 14, fontWeight: '800' },
-  itemDetail: { fontSize: 12, marginTop: 2 },
+  noteBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 14 },
+  note: { flexGrow: 1, flexShrink: 1, flexBasis: 0, fontSize: 16, lineHeight: 21, fontWeight: '700' },
   apply: { borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
   applyText: { color: '#FFFFFF', fontWeight: '900', fontSize: 15 },
 });

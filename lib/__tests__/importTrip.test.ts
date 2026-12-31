@@ -29,3 +29,16 @@ test('an open trip with no dates takes it; no dates in the booking stays put', (
 test('the chosen trip is offered first, then the nearest', () => {
   assert.deepEqual(tripsToOffer(stay('2027-01-18'), trips, 'jul').map((x: any) => x.id), ['jul', 'jan', 'empty']);
 });
+test('close in time but on the other side of the world is another trip (Oliver, 31 Dec 2026)', async () => {
+  // @ts-ignore node --test reads the .ts file directly
+  const { sameWay } = await import('../importTrip.ts');
+  const at: Record<string, { lat: number; lng: number }> = { LHR: { lat: 51.5, lng: -0.45 }, MEX: { lat: 19.4, lng: -99 }, SIN: { lat: 1.36, lng: 104 }, DPS: { lat: -8.7, lng: 115 }, NAN: { lat: -17.7, lng: 179.5 } };
+  const where = (c: string) => at[c] ?? null;
+  const leg = (fromCode?: string, toCode?: string) => [{ kind: 'transport', mode: 'flight', date: '2027-01-01', fromCode, toCode }] as any;
+  const mexico = { id: 'm', name: 'London to Mexico City', places: [at.LHR, at.MEX] };
+  const singapore = { id: 's', name: 'London to Singapore', places: [at.LHR, at.SIN] };
+  assert.equal(sameWay(leg('SIN', 'DPS'), mexico, where), false);
+  assert.equal(sameWay(leg('SIN', 'DPS'), singapore, where), true);
+  assert.equal(sameWay(leg(), mexico, where), true);
+  assert.equal(sameWay(leg('SIN', 'DPS'), { id: 'x', name: 'Someday' }, where), true);
+});
