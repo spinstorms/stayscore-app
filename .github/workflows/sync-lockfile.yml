@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: "22"
       - name: Update lockfile
-        run: npm install --package-lock-only --no-audit --no-fund
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Commit if changed
         run: |
           if git diff --quiet package-lock.json; then echo "lockfile already in sync"; exit 0; fi

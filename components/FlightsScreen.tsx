@@ -2627,11 +2627,7 @@ export function AddMyFlightSheet({
                   <Text style={[s.chipText, { color: p.CORAL }]} numberOfLines={1}>{t('New trip')}</Text>
                 </Pressable>
               </View>
-            ) : mode === 'route' && found ? null : (
-              <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, (pressed || busy) && { opacity: 0.75 }]}>
-                {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : old ? t('Save') : iso && !asNewTrip && longFlown({ mode: 'flight', date: iso }) ? t('Add a flight') : 'Add to my trip'}</Text>}
-              </Pressable>
-            )}
+            ) : null}
             {old && onMore ? (
               <Pressable
                 onPress={() => { lightImpact(); Keyboard.dismiss(); onMore(untouched() ? null : { carrier: flight.trim(), date: iso || old.date, fromCode: part?.from, toCode: part?.to }); }}
@@ -2684,6 +2680,12 @@ export function AddMyFlightSheet({
               <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>Import a booking email, screenshot or calendar</Text>
             </Pressable>}
           </ScrollView>
+          {/* outside the scrolling part, so a two-part flight number or an open calendar never pushes it off the sheet */}
+          {choose || (mode === 'route' && found) ? null : (
+            <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { marginTop: 12 }, (pressed || busy) && { opacity: 0.75 }]}>
+              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : old ? t('Save') : iso && !asNewTrip && longFlown({ mode: 'flight', date: iso }) ? t('Add a flight') : 'Add to my trip'}</Text>}
+            </Pressable>
+          )}
         </View>
       </View>
     </Modal>
