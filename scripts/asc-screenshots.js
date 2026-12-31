@@ -139,6 +139,12 @@ async function main() {
       const il = (await api('GET', `/v1/appInfos/${inf.id}/appInfoLocalizations`)).data;
       for (const x of il) console.log(`appinfo ${inf.attributes.appStoreState || inf.attributes.state} ${x.attributes.locale}: name="${x.attributes.name}" subtitle="${x.attributes.subtitle}"`);
     }
+    // what App Review holds, the banner and watch pictures sent on their own too
+    const subs = (await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=20`)).data;
+    for (const x of subs.sort((m, n) => String(n.attributes.submittedDate || '').localeCompare(String(m.attributes.submittedDate || ''))).slice(0, 5)) {
+      const items = (await api('GET', `/v1/reviewSubmissions/${x.id}/items?limit=50`).catch(() => ({ data: [] }))).data;
+      console.log(`REVIEW ${x.attributes.submittedDate || 'not sent'} ${x.attributes.state} items=${items.length} ${items.map((i) => i.attributes.state).join(',')}`);
+    }
     for (const v of vers.slice(0, cfg.versions || 1)) {
       const b = (await api('GET', `/v1/appStoreVersions/${v.id}/build`).catch(() => ({}))).data;
       console.log(`== ${v.attributes.versionString} state=${v.attributes.appStoreState} build=${b?.attributes?.version || 'none'} release=${v.attributes.releaseType}`);
