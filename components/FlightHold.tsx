@@ -7,6 +7,7 @@ import { countryPhoto } from '../lib/countryPhotos';
 import { readTripMeta } from '../lib/demoTrip';
 import { removeFamilyFlight } from '../lib/familyFlights';
 import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
+import { tripHoldsMore } from '../lib/tripHolds';
 import { cachedLiveFlight, legEnds } from '../lib/flightStatus';
 import { removeFlightFromTrips } from '../lib/flightTrips';
 import { lightImpact } from '../lib/haptics';
@@ -58,7 +59,7 @@ export function useDeleteFlight() {
     // a trip that was only ever this flight goes with it, and the question says so
     const trip = tripCollections.find((c) => c.id === f.tripId);
     const meta = readTripMeta(await AsyncStorage.getItem('stayodds_trip_plan_meta_v2').catch(() => null));
-    const alone = !!trip && isOnlyThisFlight(trip, meta[trip.id], f.key, airportTown(f.leg.fromCode), airportTown(f.leg.toCode), (l) => legFlights(l).map(flightLegKey));
+    const alone = !!trip && isOnlyThisFlight(trip, meta[trip.id], f.key, airportTown(f.leg.fromCode), airportTown(f.leg.toCode), (l) => legFlights(l).map(flightLegKey)) && !(await tripHoldsMore(trip.id));
     ask(alone ? t('The trip {trip} goes too, as nothing else is in it.', { trip: f.tripName }) : t('It comes off {trip} too.', { trip: f.tripName }), () => {
       void removeFlightFromTrips(f.key).then(() => {
         if (alone) deleteTripCollection(trip.id);

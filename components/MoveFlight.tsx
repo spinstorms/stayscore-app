@@ -6,6 +6,7 @@ import { airportCountry } from '../lib/airports';
 import { countryPhoto } from '../lib/countryPhotos';
 import { readTripMeta, SHOWCASE_ID } from '../lib/demoTrip';
 import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
+import { tripHoldsMore } from '../lib/tripHolds';
 import { moveFlight } from '../lib/flightTrips';
 import { lightImpact, mediumImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
@@ -63,7 +64,7 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: Transp
     const from = airportTown(leg.fromCode), dest = airportTown(leg.toCode);
     const target = to ? tripCollections.find((x) => x.id === to.id) : createTripCollection(`${from} ${t('to')} ${dest}`);
     const old = tripCollections.find((x) => x.id === tripId);
-    const alone = isOnlyThisFlight(old, meta[tripId], key, from, dest, (l) => legFlights(l).map(flightLegKey));
+    const alone = isOnlyThisFlight(old, meta[tripId], key, from, dest, (l) => legFlights(l).map(flightLegKey)) && !(await tripHoldsMore(tripId));
     const ok = target ? await moveFlight(key, tripId, target, (id) => byId.get(baseHotelId(id))?.name ?? id, (id) => byId.get(baseHotelId(id))).catch(() => false) : false;
     if (!ok || !target) return onClose();
     // a trip that was only ever this flight has nothing left in it

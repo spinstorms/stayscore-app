@@ -10,13 +10,13 @@ export function hotelMoment(day: string, hour: number, zone: string | null | und
 }
 
 /** When each stay's cards come up: check-in day from 08:00 (after you land, if you fly in that day), each full day at 10:00, the last
- * morning at 08:00. `landings` are the flights' landing times. */
+ * morning at 08:00. `landings` are the flights' landing times; only one around the first day is you arriving, not the flight home. */
 export function stayCardTimes(r: { checkIn: string; checkOut: string; nights: number }, zone: string | null | undefined, landings: number[], off: Offset): { kind: 'checkin' | 'stay'; night: number; startAt: number; targetAt: number }[] {
   const inAt = hotelMoment(r.checkIn, 15, zone, off), outAt = hotelMoment(r.checkOut, 11, zone, off);
   if (!Number.isFinite(inAt) || !Number.isFinite(outAt) || outAt <= inAt) return [];
   const dayStart = hotelMoment(r.checkIn, 0, zone, off);
   // the flight keeps the Lock Screen until two hours after it lands, as in startStayLiveIfDue
-  const landed = Math.max(0, ...landings.filter((x) => x > dayStart - 6 * 3600000 && x < outAt)) + 2 * 3600000;
+  const landed = Math.max(0, ...landings.filter((x) => x > dayStart - 6 * 3600000 && x < Math.min(outAt, dayStart + 30 * 3600000))) + 2 * 3600000;
   const first = Math.max(hotelMoment(r.checkIn, 8, zone, off), landed);
   const out: ReturnType<typeof stayCardTimes> = [];
   if (first < inAt) out.push({ kind: 'checkin', night: 1, startAt: first, targetAt: inAt });

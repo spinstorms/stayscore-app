@@ -2164,6 +2164,12 @@ struct MyFace {
     let compare = w.deepLink?.contains("compare") == true
     if compare || w.deepLink?.contains("hotel/") == true { link = "stayodds-watch://shortlist" }
     var must: [[String]] = [], extra: [[String]] = []
+    // the picks under the big one, in the order they were tapped. The trip's hotels were left out unless they came first (N349,
+    // Oliver, 31 Dec 2026: "it's not clear why sometimes the information isn't shown")
+    var picks = w.tiles.map { Self.line($0, s, now) }
+    if w.hero != nil, w.rowsFirst != true, let at = w.rowsAt, let r = w.rows?.first {
+      picks.insert(([r.title] + FitWords.shorter(r.title)).map { r.value.isEmpty ? $0 : "\($0) \(r.value)" }, at: min(max(0, at), picks.count))
+    }
     if let h = w.hero, w.rowsFirst != true || w.rows?.isEmpty != false {
       symbol = h.symbol ?? "sparkles"
       big = h.value; short = h.value
@@ -2200,7 +2206,9 @@ struct MyFace {
         must = [[h.label]]; extra = [detail].compactMap { $0 }
       } else if Self.isWeather(h) {
         short = h.value.components(separatedBy: " ").first ?? h.value; unit = ""
-        must = [[Self.place(h, s) ?? h.label, h.label]]; extra = [detail].compactMap { $0 }
+        // two more picks fill both lines: the photo and the hotel under it say where
+        if picks.count < 2 { must = [[Self.place(h, s) ?? h.label, h.label]] }
+        extra = [detail].compactMap { $0 }
       } else if h.symbol == "star.fill", h.value.hasSuffix("%") {
         isScore = true; unit = "score"
         must = [compare ? h.detail ?? w.title : w.title].map { [$0] + FitWords.shorter($0) }; extra = [[h.label]]
@@ -2220,7 +2228,7 @@ struct MyFace {
       big = w.title; short = FitWords.shorter(w.title).last ?? w.title; symbol = "photo"
     }
     var seen: Set<String> = [big]
-    lines = Array((must + w.tiles.map { Self.line($0, s, now) } + extra).filter { !($0.first ?? "").isEmpty && seen.insert($0[0]).inserted }.prefix(2))
+    lines = Array((must + picks + extra).filter { !($0.first ?? "").isEmpty && seen.insert($0[0]).inserted }.prefix(2))
     switch w.look {
     case "dark": ground = .dark
     case "light": ground = .cream

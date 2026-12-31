@@ -366,6 +366,10 @@ export interface WidgetCustom {
   rowStyle?: 'cards' | 'list';
   /** the hotels are block number 1: on the watch the first hotel is the big one (1.8.14) */
   rowsFirst?: boolean;
+  /** the hotels were picked after the big one: how many of `tiles` come before them (the watch, 1.8.18) */
+  rowsAt?: number;
+  /** what was picked, so the iPhone can tell a changed widget from new numbers in an old one and wake the watch (1.8.18) */
+  picks?: string;
   hero?: CustomTile;
   tiles: CustomTile[];
   rows?: CustomRow[];
@@ -572,9 +576,10 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
     try {
       const tiles: CustomTile[] = [];
       let rows: CustomRow[] | undefined;
+      let rowsAt = 0;
       let onMap: { id: string; name: string; logoKey?: string; stayOdds?: number | null; lat?: number; lng?: number }[] = [];
       let relevance = 10;
-      const base: Omit<WidgetCustom, 'tiles'> = { id: r.id, name: r.name, title: r.name, accent: r.accent, look: r.look, rowStyle: hotelsAsCards(r) ? 'cards' : 'list' };
+      const base: Omit<WidgetCustom, 'tiles'> = { id: r.id, name: r.name, title: r.name, accent: r.accent, look: r.look, rowStyle: hotelsAsCards(r) ? 'cards' : 'list', picks: [...r.blocks, r.backgroundPlace ? 'place' : r.backgroundHotelId ?? ''].join(' ') };
 
       if (r.subject.kind === 'trip') {
         const tripId = r.subject.tripId;
@@ -652,6 +657,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
             const s = t.stops.find((x) => x.checkInISO && x.checkInISO >= today);
             if (s?.checkInISO) tiles.push({ label: 'Next check-in', value: shortDate(s.checkInISO), symbol: 'key.fill', detail: s.name, countdownMs: hero ? localMidnight(s.checkInISO) + 15 * 3600000 : undefined });
           } else if (b === 'stops') {
+            rowsAt = tiles.length;
             rows = t.stops.slice(0, 4).map((s) => ({
               hotelId: s.id,
               title: s.name,
@@ -732,6 +738,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
             const pt = priceTile(d.priceWatches, [a.id, other.id]);
             if (pt) tiles.push(pt);
           } else if (b === 'stops') {
+            rowsAt = tiles.length;
             rows = [a, other].map((h) => ({ hotelId: h.id, title: h.name, value: h.stayOdds != null ? `${h.stayOdds}%` : '', detail: [h.location, h.country].filter(Boolean).join(', '), imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey }));
           }
         }
@@ -750,6 +757,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
             const pt = priceTile(d.priceWatches, d.shortlist.map((h) => h.id));
             if (pt) tiles.push(pt);
           } else if (b === 'shortlist') {
+            rowsAt = tiles.length;
             rows = list.map((h) => ({ hotelId: h.id, title: h.name, value: h.stayOdds != null ? `${h.stayOdds}%` : '', detail: [h.location, h.country].filter(Boolean).join(', '), imageKey: h.imageKey, regionKey: h.regionKey, logoKey: h.logoKey }));
           }
         }
@@ -796,7 +804,7 @@ export function resolveCustomWidgets(recipes: WidgetRecipe[], d: ResolveData): W
       if (!tiles.length && !rows?.length && r.blocks.length) tiles.push({ label: 'StayOdds', value: 'Nothing yet', symbol: 'sparkles', detail: r.subject.kind === 'trip' ? 'Add dates or flights' : r.subject.kind === 'hotel' ? 'Watch its price' : r.subject.kind === 'shortlist' ? 'Save a hotel' : 'Pick two hotels' }); // short: it must fit a watch
       // the first tile is the big one; the rest sit beside or under it
       const [hero, ...rest] = tiles;
-      out.push({ ...base, hero: hero ?? undefined, tiles: rest, rows: rows?.length ? rows : undefined, ...(rows?.length && r.blocks[0] && isHotelsBlock(r.blocks[0]) ? { rowsFirst: true } : {}), pins, relevance });
+      out.push({ ...base, hero: hero ?? undefined, tiles: rest, rows: rows?.length ? rows : undefined, ...(rows?.length && r.blocks[0] && isHotelsBlock(r.blocks[0]) ? { rowsFirst: true } : rows?.length ? { rowsAt: Math.max(0, rowsAt - 1) } : {}), pins, relevance });
     } catch {
       // one broken recipe never stops the others
     }
@@ -813,7 +821,15 @@ export function recipeHotelIds(recipes: WidgetRecipe[]): string[] {
  * The made widget on the watch face, for the picture on the Make a widget page: the first block big, the next two as lines
  * (the same words as MyFace in targets/watch-widgets/StayOddsWatchWidgets.swift, which draws the real one).
  */
-export function watchFace(w: WidgetCustom, now = Date.now()): { big: string; score: boolean; lines: string[]; ground: 'photo' | 'dark' | 'cream' | 'sun' | 'ours' | 'teal' } {
+/** the picks under the big one as lines, in the order they were tapped. Watch apps before 1.8.18 leave the hotels out */
+function picksOf(w: WidgetCustom, line: (x: CustomTile) => string, hotels: boolean): string[] {
+  const out = w.tiles.map(line);
+  const row = w.rows?.[0];
+  if (hotels && row && w.hero && !w.rowsFirst && w.rowsAt != null) out.splice(w.rowsAt, 0, `${row.title} ${row.value}`.trim());
+  return out;
+}
+
+export function watchFace(w: WidgetCustom, now = Date.now(), /** this watch app draws the hotels under the big one too */ hotels = false): { big: string; score: boolean; lines: string[]; ground: 'photo' | 'dark' | 'cream' | 'sun' | 'ours' | 'teal' } {
   const isWx = (x: CustomTile) => x.value.includes('°');
   const days = (x: CustomTile) => (x.countdownMs && x.countdownMs - now > 36 * 3600000 ? `${calDays(now, x.countdownMs)} days` : null);
   const line = (x: CustomTile): string => {
@@ -826,7 +842,7 @@ export function watchFace(w: WidgetCustom, now = Date.now()): { big: string; sco
   let big = w.title;
   let score = false;
   let lines: (string | undefined)[] = [];
-  const rest = w.tiles.map(line);
+  const rest = picksOf(w, line, hotels);
   if (h && !(w.rowsFirst && row)) {
     const d = days(h);
     const left = h.countdownMs ? h.countdownMs - now : 0;
@@ -844,7 +860,8 @@ export function watchFace(w: WidgetCustom, now = Date.now()): { big: string; sco
       big = h.value;
       score = h.symbol === 'star.fill' && h.value.endsWith('%');
       const named = score || h.symbol === 'tag.fill';
-      lines = [named ? (score && w.deepLink === 'stayodds://compare' ? h.detail : w.title) : h.label, ...rest, named ? h.label : h.detail];
+      if (hotels && isWx(h) && rest.length > 1) lines = rest;
+      else lines = [named ? (score && w.deepLink === 'stayodds://compare' ? h.detail : w.title) : h.label, ...rest, named ? h.label : h.detail];
     }
   } else if (row) {
     big = row.value || row.title;
@@ -859,7 +876,7 @@ export function watchFace(w: WidgetCustom, now = Date.now()): { big: string; sco
  * The made widget on an Android watch, for the picture on the Make a widget page: a small line, the first block big and the next
  * two as lines, on black (the same words as MyFace in targets/wear MyWidget.kt, which draws the real one).
  */
-export function wearFace(w: WidgetCustom, now = Date.now()): { top: string; big: string; score: number | null; lines: string[]; photo: boolean; colour: 'score' | 'sun' | 'teal' | null } {
+export function wearFace(w: WidgetCustom, now = Date.now(), hotels = false): { top: string; big: string; score: number | null; lines: string[]; photo: boolean; colour: 'score' | 'sun' | 'teal' | null } {
   const isWx = (x: CustomTile) => x.value.includes('°');
   const far = (x: CustomTile) => (x.countdownMs && x.countdownMs - now > 36 * 3600000 ? calDays(now, x.countdownMs) : null);
   const line = (x: CustomTile): string => {
@@ -869,7 +886,7 @@ export function wearFace(w: WidgetCustom, now = Date.now()): { top: string; big:
   };
   const h = w.hero;
   const row = w.rows?.[0];
-  const rest = w.tiles.map(line);
+  const rest = picksOf(w, line, hotels);
   let top = '';
   let big = w.title;
   let lines: (string | undefined)[] = [];

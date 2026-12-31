@@ -64,6 +64,8 @@ export const WATCH_READY = IOS && !(Platform as { isPad?: boolean }).isPad && at
  *  Not on big tablets, which cannot be paired with a watch (an open folding phone is narrower than they are) */
 export const WEAR_READY = Platform.OS === 'android' && atLeastVersion(1, 8, 15) && Math.min(Dimensions.get('screen').width, Dimensions.get('screen').height) < 780;
 const ANY_WATCH = WATCH_READY || WEAR_READY;
+/** the watch app that comes with 1.8.18 shows the trip's hotels under the big one too */
+const HOTELS_UNDER = atLeastVersion(1, 8, 18);
 const SF_TO_ION: Record<string, keyof typeof Ionicons.glyphMap> = {
   'airplane.departure': 'airplane',
   'car.fill': 'car',
@@ -152,7 +154,7 @@ function heroValue(tile: { value: string; countdownMs?: number }): string {
 const WATCH_GROUND = { dark: '#141210', cream: '#F7F0E3', sun: '#F9C74F', ours: '#E8501A', teal: '#0B6E73' };
 /** the made widget in the wide slot of a watch face (targets/watch-widgets MyWatchView), a little larger than life */
 function WatchPreview({ w, hotelsById, width }: { w: WidgetCustom; hotelsById: Map<string, Hotel>; width: number }) {
-  const f = watchFace(w);
+  const f = watchFace(w, undefined, HOTELS_UNDER);
   const W = Math.min(width, 330);
   const u = W / 184;
   const h = w.photoHotelId ? hotelsById.get(w.photoHotelId) : undefined;
@@ -181,7 +183,7 @@ function WatchPreview({ w, hotelsById, width }: { w: WidgetCustom; hotelsById: M
 const WEAR_COLOUR = { score: '#FF8C5A', sun: '#F9C74F', teal: '#45C4C9' };
 /** the made widget as the round tile of an Android watch (targets/wear MyWidget.kt) */
 function WearPreview({ w, hotelsById, width }: { w: WidgetCustom; hotelsById: Map<string, Hotel>; width: number }) {
-  const f = wearFace(w);
+  const f = wearFace(w, undefined, HOTELS_UNDER);
   const W = Math.min(width, 250);
   const u = W / 227;
   const h = f.photo && w.photoHotelId ? hotelsById.get(w.photoHotelId) : undefined;
@@ -509,7 +511,7 @@ export default function WidgetMakerScreen() {
     const face = (blocks: WidgetBlock[]) => {
       const w = previewCustomWidget({ ...recipe, blocks });
       if (!w) return '';
-      const f = WEAR_READY ? wearFace(w) : watchFace(w);
+      const f = WEAR_READY ? wearFace(w, undefined, HOTELS_UNDER) : watchFace(w, undefined, HOTELS_UNDER);
       return [f.big, ...f.lines].join('|');
     };
     for (const b of recipe.blocks) {

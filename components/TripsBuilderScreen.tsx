@@ -131,6 +131,7 @@ import { voteLink } from '../lib/voteLink';
 import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
 import { StopRow } from './trips/StopRow';
 import { OwnStays, ownStayLetter } from './trips/OwnStays';
+import { useDayPlans } from '../lib/dayPlans';
 import { addOwnStays, forgetOwnStays, placeOwnStays, useOwnStays } from '../lib/ownStays';
 import { knowAddresses } from '../lib/bookingImport';
 import { localNamesTable } from '../lib/travelExtras';
@@ -1301,7 +1302,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const setNights = (tripId: string, hotelId: string, delta: number) => {
     lightImpact();
     updateActiveMeta(tripId, (cur) => {
-      const n = Math.max(1, Math.min(21, (cur.nightsByHotel[hotelId] ?? 3) + delta));
+      const n = Math.max(1, Math.min(90, (cur.nightsByHotel[hotelId] ?? 3) + delta));
       return { ...cur, nightsByHotel: { ...cur.nightsByHotel, [hotelId]: n } };
     });
   };
@@ -1474,7 +1475,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const simpleFlight = (l?: TransportLeg): l is TransportLeg => l?.mode === 'flight' && !!l.carrier;
 
   /** a trip that adding this one flight made: it goes when the flight goes, never left behind blank (Oliver, 29 Dec 2026) */
-  const onlyFlight = (l?: TransportLeg) => !!activeTrip && !!l && isOnlyThisFlight(activeTrip, activeMeta, flightLegKey(l), airportTown(l.fromCode), airportTown(l.toCode), (x) => legFlights(x).map(flightLegKey));
+  const onlyFlight = (l?: TransportLeg) => !!activeTrip && !!l && !ownStays.length && !ownPlans.length && isOnlyThisFlight(activeTrip, activeMeta, flightLegKey(l), airportTown(l.fromCode), airportTown(l.toCode), (x) => legFlights(x).map(flightLegKey));
 
   /** a number or day picked on the simple page and not saved: its times and seat are not the old flight's */
   const withDraft = (l: TransportLeg | undefined, draft?: FlightDraft | null) => (l && draft ? swapFlight(l, { mode: 'flight', ...draft }) : l);
@@ -1749,7 +1750,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           booked[key] = st.checkIn;
           datedImport = true;
         }
-        if (st.nights) next.nightsByHotel[key] = Math.min(21, Math.max(1, st.nights));
+        if (st.nights) next.nightsByHotel[key] = Math.min(90, Math.max(1, st.nights));
       }
       next.bookedCheckIn = booked;
       const dated = all.filter((id) => checkIns[id]).sort((a, b) => checkIns[a].localeCompare(checkIns[b]));
@@ -1830,6 +1831,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
 
   // hotels booked elsewhere that we do not have: in the plan, and on the trip map by their address (Oliver, 31 Dec 2026)
   const ownStays = useOwnStays(activeTrip?.id);
+  const { plans: ownPlans } = useDayPlans(activeTrip?.id);
   useEffect(() => {
     if (activeTrip?.id) void placeOwnStays(activeTrip.id, ownStays);
   }, [activeTrip?.id, ownStays]);
@@ -2210,7 +2212,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       const res = await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS' as never);
       if (res !== PermissionsAndroid.RESULTS.GRANTED) return showToast(t('Allow notifications for StayOdds to see your hotel there.'));
     }
-    const ok = await startStayCard(activeTrip.id, activeTrip.name, h, checkIn, checkOut, nights, odds);
+    const ok = await startStayCard(activeTrip.id, activeTrip.name, { ...h, id: baseHotelId(h.id) }, checkIn, checkOut, nights, odds);
     if (Platform.OS === 'ios') showToast(ok ? t('{name} is on your Lock Screen').replace('{name}', h.name) : t('Turn on Live Activities for StayOdds in Settings.'));
     else showToast(ok ? t('{name} is in your notifications').replace('{name}', h.name) : t('Not available'));
   };

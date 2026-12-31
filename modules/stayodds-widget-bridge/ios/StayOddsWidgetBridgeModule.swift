@@ -84,7 +84,9 @@ final class StayOddsWatchLink: NSObject, WCSessionDelegate {
   /// next looks; this kind wakes it, and Apple allows about 50 a day, so only for news about a flight within a day.
   private func wakeFace(_ json: String, _ session: WCSession) {
     guard session.isComplicationEnabled, let data = json.data(using: .utf8), data.count < 60_000,
-          let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let b = o["flightBoard"] as? [String: Any],
+          let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
+    if wakeForWidget(json, o, session) { return }
+    guard let b = o["flightBoard"] as? [String: Any],
           let dep = (b["departEpochMs"] as? NSNumber)?.doubleValue, let arr = (b["arriveEpochMs"] as? NSNumber)?.doubleValue else { return }
     let now = Date().timeIntervalSince1970 * 1000
     guard dep - now < 24 * 3_600_000, now < arr + 3_600_000 else { return }
@@ -93,6 +95,20 @@ final class StayOddsWatchLink: NSObject, WCSessionDelegate {
     guard d.string(forKey: "stayodds_watch_face_news") != news, session.remainingComplicationUserInfoTransfers > 0 else { return }
     d.set(news, forKey: "stayodds_watch_face_news")
     session.transferCurrentComplicationUserInfo(["stayodds_widget_snapshot_v1": json])
+  }
+
+  /// N349: a widget you just made or changed wakes the face as well: it could take ten seconds and another look (Oliver, 31 Dec 2026).
+  /// Only what you chose counts, never the numbers in it, so an ordinary day spends none of Apple's 50.
+  private func wakeForWidget(_ json: String, _ o: [String: Any], _ session: WCSession) -> Bool {
+    let made = (o["customWidgets"] as? [[String: Any]] ?? []).prefix(12)
+      .map { w in ["id", "name", "look", "picks"].map { "\(w[$0] ?? "")" }.joined(separator: ",") }.joined(separator: "|")
+    let d = UserDefaults.standard, key = "stayodds_watch_made_widgets"
+    let before = d.string(forKey: key)
+    guard before != made else { return false }
+    d.set(made, forKey: key)
+    guard before != nil || !made.isEmpty, session.remainingComplicationUserInfoTransfers > 5 else { return false }
+    session.transferCurrentComplicationUserInfo(["stayodds_widget_snapshot_v1": json])
+    return true
   }
 
   /// N303: which photos this Watch has. Kept in the folder iOS deletes with the Watch app, so a Watch app installed again

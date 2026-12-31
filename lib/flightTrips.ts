@@ -16,7 +16,7 @@ import { tripStartDate } from './packing';
 import type { TripCollection } from './store';
 import { airportByCode } from './airports';
 import { sameWay } from './importTrip';
-import { directionOf, type LatLng } from './legSlots';
+import { addToOpenTrip, directionOf, kmBetween, type LatLng } from './legSlots';
 import { addDaysIso, chainLegs, flightLegKey, legFlights, legPairKey, orderedStopIds, type TransportLeg, type TripPlanMeta } from './tripExport';
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
@@ -58,6 +58,11 @@ export async function removeFlightFromTrips(key: string, only?: string): Promise
     if (a !== false) {
       if (a) next.arrivalLeg = a;
       else delete next.arrivalLeg;
+      // moved to its own trip: a start date that only came from it was never this trip's
+      if (only && !a && m.startFrom === key && m.startDate === legFlights(m.arrivalLeg)[0]?.date && !Object.keys(m.bookedCheckIn || {}).length) {
+        delete next.startDate;
+        delete next.startFrom;
+      }
       hit = true;
     }
     const d = without(m.departureLeg);
@@ -204,6 +209,9 @@ export function matchTrip(
       const at = (c?: string) => { const a = airportByCode(c); return a ? [a as LatLng] : []; };
       const flights = [m?.arrivalLeg, m?.departureLeg, ...Object.values(m?.legsByPair || {})].flatMap((l) => legFlights(l));
       const home = [...at(legFlights(m?.arrivalLeg)[0]?.fromCode), ...at(legFlights(m?.departureLeg).slice(-1)[0]?.toCode)];
+      // a trip with hotels only knows no home yet: on the way out it is where you leave from (London to Doha, for Bali)
+      const from = at(leg.fromCode)[0], via = at(leg.toCode)[0];
+      if (!home.length && date <= start && from && via && pts.some((p) => kmBetween(via, p) < kmBetween(from, p))) home.push(from);
       const places = [...pts, ...flights.flatMap((l) => [...at(l.fromCode), ...at(l.toCode)])];
       if (!sameWay([{ kind: 'transport', mode: 'flight', fromCode: leg.fromCode, toCode: leg.toCode, source: '' }], { id: t.id, name: t.name, places, home }, (c) => at(c)[0] ?? null)) continue;
     }
@@ -217,7 +225,17 @@ export function matchTrip(
     const end = cursor;
     if (!anyDate && (date < addDaysIso(start, -1) || date > addDaysIso(end, 1))) continue;
     let mt: TripMatch | null = null;
-    if (date <= start || !stops.length) {
+    if (leg && !stops.length && (m?.arrivalLeg || m?.departureLeg)) {
+      // only flights so far: there or back by the flights themselves. The flight home moved into London to Singapore was saved as a
+      // second way there, and the trip turned round (31 Dec 2026)
+      const r = addToOpenTrip({ arrivalLeg: m.arrivalLeg, departureLeg: m.departureLeg }, { ...leg, date });
+      const there = r.arrivalLeg !== m.arrivalLeg, back = r.departureLeg !== m.departureLeg;
+      mt = there && back
+        ? { tripId: t.id, tripName: t.name, slot: { kind: 'arrival' }, where: 'your flight there', moveFrom: { kind: 'arrival' } }
+        : there
+          ? { tripId: t.id, tripName: t.name, slot: { kind: 'arrival' }, where: 'your flight there', existing: m.arrivalLeg }
+          : { tripId: t.id, tripName: t.name, slot: { kind: 'departure' }, where: 'your flight home', existing: m.departureLeg };
+    } else if (date <= start || !stops.length) {
       mt = { tripId: t.id, tripName: t.name, slot: { kind: 'arrival' }, where: 'your flight there', existing: m?.arrivalLeg };
     } else if (date >= end) {
       mt = { tripId: t.id, tripName: t.name, slot: { kind: 'departure' }, where: 'your flight home', existing: m?.departureLeg };
@@ -351,7 +369,10 @@ export async function addFlightToTrip(match: TripMatch, leg: TransportLeg, how: 
   const put = (old?: TransportLeg) => (how === 'add' && old ? chainLegs([old, leg]) : leg);
   if (match.slot.kind === 'arrival') {
     next.arrivalLeg = put(next.arrivalLeg);
-    if (!next.startDate && next.arrivalLeg.date) next.startDate = next.arrivalLeg.date;
+    if (!next.startDate && next.arrivalLeg.date) {
+      next.startDate = next.arrivalLeg.date;
+      next.startFrom = flightLegKey(legFlights(next.arrivalLeg)[0]);
+    }
   } else if (match.slot.kind === 'departure') next.departureLeg = put(next.departureLeg);
   else next.legsByPair[match.slot.pair] = put(cur.legsByPair?.[match.slot.pair]);
   meta[match.tripId] = next;

@@ -32,3 +32,8 @@ test('it waits for the flight: landing 10:00 gives noon, landing in the evening 
 test('dates that make no sense give no card', () => {
   assert.deepEqual(stayCardTimes({ checkIn: '2027-01-18', checkOut: '2027-01-15', nights: 0 }, null, [], off), []);
 });
+
+test('a flight home early on the last morning is not you arriving', () => {
+  const c = stayCardTimes(stay, 'Asia/Bangkok', [Date.parse('2027-01-18T01:00Z')], off);
+  assert.deepEqual([c[0].kind, at(c[0].startAt)], ['checkin', '2027-01-15T01:00']);
+});

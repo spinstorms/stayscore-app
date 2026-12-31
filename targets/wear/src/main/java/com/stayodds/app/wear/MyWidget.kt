@@ -16,7 +16,7 @@ data class MadeRow(val title: String, val value: String, val pic: Pic)
 /** one widget a person made (WidgetCustom in lib/widgetMaker.ts) */
 data class Made(
     val id: String, val title: String, val look: String, val pic: Pic, val logoKey: String?, val hero: MadeTile?, val tiles: List<MadeTile>,
-    val rows: List<MadeRow>, val rowsFirst: Boolean, val deepLink: String?,
+    val rows: List<MadeRow>, val rowsFirst: Boolean, val rowsAt: Int?, val deepLink: String?,
 ) {
     companion object {
         private fun pic(o: JSONObject) = Pic(o.str("imageKey"), o.str("photoUrl"), o.str("regionKey"))
@@ -25,7 +25,7 @@ data class Made(
             id = o.optString("id"), title = o.str("title") ?: o.optString("name"), look = o.str("look") ?: "photo", pic = pic(o), logoKey = o.str("logoKey"),
             hero = o.optJSONObject("hero")?.let(::tile), tiles = o.optJSONArray("tiles")?.objects()?.map(::tile).orEmpty(),
             rows = o.optJSONArray("rows")?.objects()?.map { MadeRow(it.optString("title"), it.optString("value"), pic(it)) }.orEmpty(),
-            rowsFirst = o.optBoolean("rowsFirst", false), deepLink = o.str("deepLink"),
+            rowsFirst = o.optBoolean("rowsFirst", false), rowsAt = o.optInt("rowsAt", -1).takeIf { it >= 0 }, deepLink = o.str("deepLink"),
         )
     }
 }
@@ -110,6 +110,9 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
         var onTile: List<String>? = null
         var must = emptyList<List<String>>(); var extra = emptyList<List<String>>()
         val h = w.hero; val row = w.rows.firstOrNull()
+        // the picks under the big one, in the order they were tapped; the trip's hotels too (N349, Oliver, 31 Dec 2026)
+        val picks = w.tiles.map { line(it, snap, now) }.toMutableList()
+        if (h != null && !w.rowsFirst && w.rowsAt != null && row != null) picks.add(w.rowsAt.coerceIn(0, picks.size), names(row.title).map { "$it ${row.value}".trim() })
         val compare = w.deepLink?.contains("compare") == true
         val hotel = w.deepLink?.substringAfter("/hotel/", "")?.ifBlank { null }?.substringBefore("?")?.let { android.net.Uri.decode(it) }
             ?: w.deepLink?.substringAfter("://hotel/", "")?.ifBlank { null }?.substringBefore("?")?.let { android.net.Uri.decode(it) }
@@ -169,7 +172,7 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
                 val where = place(h, snap)
                 unit = FitWords.tiny(where ?: "", t(R.string.c_wx))
                 val words = h.value.substringAfter(" ", "")
-                if (words.isNotBlank()) { if (w.tiles.size < 2) must = listOf(listOf(words)) else extra = listOf(listOf(words)) }
+                if (words.isNotBlank()) { if (picks.size < 2) must = listOf(listOf(words)) else extra = listOf(listOf(words)) }
                 extra = extra + listOfNotNull(parts(h.detail))
             } else if (h.symbol == "star.fill" && h.value.endsWith("%")) {
                 score(h.value)
@@ -201,7 +204,7 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
             icon = R.drawable.ic_suitcase
         }
         val said = hashSetOf(big.lowercase(), kicker.lowercase())
-        lines = (must + w.tiles.map { line(it, snap, now) } + extra).filter { l -> l.firstOrNull()?.isNotBlank() == true && said.add(l[0].lowercase()) }.take(2)
+        lines = (must + picks + extra).filter { l -> l.firstOrNull()?.isNotBlank() == true && said.add(l[0].lowercase()) }.take(2)
         if (onTile != null) besideCode = listOf(onTile!!) + lines.drop(1)
     }
 

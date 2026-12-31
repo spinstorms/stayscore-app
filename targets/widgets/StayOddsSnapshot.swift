@@ -653,6 +653,8 @@ public struct WidgetCustom: Codable, Hashable, Identifiable {
   public var rowStyle: String? = nil
   /// 1.8.14: the hotels were picked as number 1, so on the watch the first hotel is the big one
   public var rowsFirst: Bool? = nil
+  /// 1.8.18: the hotels were picked after the big one; how many of `tiles` come before them, so the watch keeps the order
+  public var rowsAt: Int? = nil
 
   public static let sample = WidgetCustom(
     id: "sample", name: "Koh Samui", title: "Koh Samui", subtitle: "Four Seasons Resort",

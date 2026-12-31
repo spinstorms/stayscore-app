@@ -477,7 +477,8 @@ async function syncPersonal(shared: SharedMap, tries = 0): Promise<void> {
 async function syncShared(shared: SharedMap) {
   if (!handlers || !Object.keys(shared).length) return;
   const meta = await readMeta();
-  let metaChanged = false;
+  // plans that came in, and what this phone had when we asked
+  const came: Record<string, { now: unknown; was: string }> = {};
   let changed = false;
   for (const [tripId, entry] of Object.entries(shared)) {
     if (isDeleted(deleted, tripId)) continue;
@@ -490,8 +491,7 @@ async function syncShared(shared: SharedMap) {
           const doc = remote.data;
           applySharedTrip({ ...doc.trip, id: tripId });
           if (doc.meta) {
-            meta[tripId] = doc.meta;
-            metaChanged = true;
+            came[tripId] = { now: doc.meta, was: hash(meta[tripId] ?? null) };
           }
           entry.version = remote.version;
           entry.lastHash = hash({ trip: { ...doc.trip, id: tripId }, meta: doc.meta ?? null });
@@ -525,8 +525,7 @@ async function syncShared(shared: SharedMap) {
           const doc = remote.data;
           applySharedTrip({ ...doc.trip, id: tripId });
           if (doc.meta) {
-            meta[tripId] = doc.meta;
-            metaChanged = true;
+            came[tripId] = { now: doc.meta, was: hash(meta[tripId] ?? null) };
           }
           entry.version = remote.version;
           entry.lastHash = hash({ trip: { ...doc.trip, id: tripId }, meta: doc.meta ?? null });
@@ -537,7 +536,17 @@ async function syncShared(shared: SharedMap) {
       // try again next time
     }
   }
-  if (metaChanged) await writeMeta(meta);
+  if (Object.keys(came).length) {
+    // read again: a flight moved or deleted here while we waited for the network must not come back (31 Dec 2026)
+    const latest = await readMeta();
+    let any = false;
+    for (const [id, c] of Object.entries(came)) {
+      if (hash(latest[id] ?? null) !== c.was) continue; // changed here meanwhile: ours goes out next time
+      latest[id] = c.now;
+      any = true;
+    }
+    if (any) await writeMeta(latest);
+  }
   if (changed) await writeShared(shared);
 }
 

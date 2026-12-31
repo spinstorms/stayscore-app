@@ -1956,7 +1956,7 @@ export async function startStayCard(tripId: string, tripName: string, hotel: Hot
     // the phone's own hotel card, brought back even when it was swiped away; a flight's makes way for it, as on the iPhone
     await AsyncStorage.setItem(ANDROID_STAY_HAND, JSON.stringify({ id: `${tripId}:${hotel.id}:${checkIn}`, checkIn, n: Date.now() }));
     await getNativeBridge()?.endLiveFlightNotification?.();
-    await (require('./liveFlight') as typeof import('./liveFlight')).syncAndroidCards(true);
+    await (require('./liveFlight') as typeof import('./liveFlight')).syncAndroidCards(await (require('./liveSettings') as typeof import('./liveSettings')).autoLiveEnabled());
     return true;
   }
   const { zoneOffsetMinutes } = require('./airports') as typeof import('./airports');
@@ -2750,7 +2750,7 @@ export async function saveAndroidLiveSchedule(flights: { id: string; startAtMs: 
     payload: { ...f.card, words },
     register: { url: LIVE_PUSH_URL, key: BRAND.supabasePublishableKey, body: JSON.stringify(await androidSignUp(f.card as unknown as Record<string, unknown>)) },
   })));
-  const all = JSON.parse((on && (await AsyncStorage.getItem(STAY_SCHEDULE_KEY))) || '{}') as Record<string, { name: string; rows: StayRow[] }>;
+  const all = JSON.parse((await AsyncStorage.getItem(STAY_SCHEDULE_KEY)) || '{}') as Record<string, { name: string; rows: StayRow[] }>;
   const today = new Date();
   const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   // asked for with the hotel's own button: a new name, so an old swipe doesn't hide it, and an earlier stay doesn't stand in front
@@ -2758,7 +2758,7 @@ export async function saveAndroidLiveSchedule(flights: { id: string; startAtMs: 
   const stays = Object.entries(all)
     .filter(([id]) => id !== 'trip_showcase_asia_maldives' && (!Object.keys(tripNames).length || tripNames[id]))
     .flatMap(([id, trip]) => trip.rows.filter((r) => r.checkIn && r.checkOut >= ymd).map((r) => ({
-      id: `${id}:${r.hotelId}:${r.checkIn}`,
+      id: `${id}:${baseHotelId(r.hotelId)}:${r.checkIn}`,
       name: r.name,
       place: r.location || '',
       trip: tripNames[id] || trip.name,
@@ -2770,6 +2770,8 @@ export async function saveAndroidLiveSchedule(flights: { id: string; startAtMs: 
       logoKey: widgetLogoKey(lastArgs?.hotels.find((x) => x.id === r.hotelId)?.brand, r.hotelId) ?? '',
       words,
     })))
+    // cards switched off in Settings: only the one asked for by hand
+    .filter((x) => on || x.id === hand?.id)
     .filter((x, _i, list) => !hand || x.checkIn >= hand.checkIn || !list.some((y) => y.id === hand.id))
     .map((x) => (hand && x.id === hand.id ? { ...x, id: `${x.id}#${hand.n}` } : x))
     .sort((a, b) => (a.checkIn < b.checkIn ? -1 : 1))

@@ -172,6 +172,8 @@ export function chainLegs(legs: TransportLeg[]): TransportLeg {
 
 export interface TripPlanMeta {
   startDate?: string; // YYYY-MM-DD
+  /** the flight (flightLegKey) that gave the trip its start date, when nobody chose one: moved away, the date goes with it */
+  startFrom?: string;
   nightsByHotel: Record<string, number>;
   rateByHotel: Record<string, number>;
   order: string[];
