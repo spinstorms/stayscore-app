@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { Modal as RNModal, Platform, StatusBar as RNStatusBar, type ModalProps } from 'react-native';
 import { hingeIsShut, useFoldablePosture } from '../lib/layout';
+import { noteStep } from '../lib/crashTrail';
 import { useThemeColors } from '../lib/theme';
 import { useOverlayStatusBar } from '../lib/useScreenStatusBar';
 
@@ -33,6 +34,8 @@ export function Modal({ bar, reachesClock, ...props }: ModalProps & { bar?: 'lig
   const visible = Boolean(props.visible);
   const style = bar ?? (isDark ? 'light' : 'dark');
   const clock = visible && covers && Platform.OS === 'ios';
+  // for a crash report: that a sheet was open, not which (lib/crashTrail.ts)
+  useEffect(() => { if (!visible) return undefined; noteStep('sheet'); return () => noteStep('sheet shut'); }, [visible]);
   const [ready, setReady] = useState(false);
   const [up, setUp] = useState(false);
   useEffect(() => {

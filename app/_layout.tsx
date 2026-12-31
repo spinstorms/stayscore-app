@@ -38,6 +38,7 @@ import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { useAnimationsOff } from '../lib/reduceMotion';
 import { CUSTOM_FONTS, FONT_FILES, markFontsReady } from '../lib/fonts';
 import { tapAwayFromKeyboard } from '../lib/tapAway';
+import { CrashTrail } from '../components/CrashTrail';
 
 // Debug builds only: two native notices filled the yellow "Open debugger to view warnings" banner and hid real ones
 // (QA 12 Dec 2026). "(ADVICE) ... has a shadow set" is React Native's performance tip for shadows on views without
@@ -76,6 +77,7 @@ function RootLayout() {
         {animationsOff ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
         {/* Android: starts Google Maps from a place no page can take away (black maps, 29 Dec 2026) */}
         <GoogleMapsStarter />
+        <CrashTrail />
         <RootStack key={lang} />
         <PageRail tabs={TABS} />
         {/* iPhone Duo / foldable stood up half-folded on a flight day: a live flight board on the map (Oliver 11 Dec) */}

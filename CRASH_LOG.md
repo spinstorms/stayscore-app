@@ -6,6 +6,14 @@ check and fix", 8:10 every morning on Oliver's Mac) reads this first and adds to
 Sources: TestFlight, Expo Observe (real users, both platforms), Google Play, and `python3 scripts/mac-crash-reports.py` (the
 simulators, with the watch and the widgets).
 
+## How to read a crash since 31 Dec 2026 (lib/crashTrail.ts)
+
+- **CrashTrail** (same session id as the crash): the last pages, sheets and screen shapes with seconds, how long the app was open, memory.
+  "shape" again and again = the screen edges kept changing, which is what the 1.8.9 crash below looked like.
+- **EndedSuddenly** (sent at the next opening): the app stopped without going to the background first. With no crash beside it, the phone
+  closed it, most often for memory. Ignore it from our own test phones ("sdk_gphone", simulators): closing an app by hand there looks the same.
+- They are sent as errors because the free Expo plan does not show events, sessions or pages. "PRETEND" reports on 31 Dec, 14:29 to 14:34 are the test.
+
 ## 31 Dec 2026: everything read up to 14:15
 
 - **A real person's iPhone (17 Pro Max, 1.8.9 as downloaded, before any update), 04:53, once:** "Maximum update depth exceeded".
