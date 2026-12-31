@@ -34,6 +34,7 @@ import {
 } from '../../../lib/features';
 import { lightImpact } from '../../../lib/haptics';
 import { t } from '../../../lib/i18n';
+import { placeName } from '../../../lib/format';
 import { getBrandCategories, getMonthShortName, getPartnerPrograms, isBestInMonth } from '../../../lib/insights';
 import { FLOAT_GAP, floatBox, floatRoom, screenCorners } from '../../../lib/floatBox';
 import { useAdaptiveLayout, useAndroidBarSpace, useFoldablePosture, useRailInsets } from '../../../lib/layout';
@@ -528,13 +529,13 @@ function StayOddsHomeScreen() {
   const mapPill = searchArea ? (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('Show {area} on the map').replace('{area}', searchArea.label)}
+        accessibilityLabel={t('Show {area} on the map').replace('{area}', placeName(searchArea.label))}
         onPress={openSearchOnMap}
         style={({ pressed }) => [styles.mapBtn, { backgroundColor: isDark ? '#F5F2EC' : '#1B1A17', opacity: pressed ? 0.85 : 1 }]}
       >
         <Ionicons name="map" size={18} color={isDark ? dkTone('#1B1A17') : '#FFFFFF'} />
         <Text style={[styles.mapBtnText, { color: isDark ? dkTone('#1B1A17') : '#FFFFFF' }]} numberOfLines={1}>
-          {searchArea.label.split(/\s+/).length >= 4 ? t('Show on the map') : t('Map of {area}').replace('{area}', searchArea.label)}
+          {searchArea.label.split(/\s+/).length >= 4 ? t('Show on the map') : t('Map of {area}').replace('{area}', placeName(searchArea.label))}
         </Text>
       </Pressable>
   ) : null;

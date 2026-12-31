@@ -26,6 +26,17 @@ export function setNumberLanguage(lang: string) {
   marks = MARKS[lang] ?? [',', '.'];
 }
 
+/**
+ * "10 to 26 Jul 2027 · 5 hotels · 16 nights": a line that wraps breaks between the facts, never inside a short one
+ * ("16 / nights" on the folded Duo). Only short facts: a long one glued together could be wider than its box.
+ */
+export const wholeFacts = (s: string) =>
+  s.includes(' \u00b7 ') ? s.split(' \u00b7 ').map((x) => (x.length <= 14 ? x.replace(/ /g, NBSP) : x)).join(`${NBSP}\u00b7 `) : s;
+
+/** a place as somebody typed it, "koh samui", written as a name: "Koh Samui". Words with a capital already are left alone. */
+export const placeName = (s: string) =>
+  s !== s.toLowerCase() ? s : s.replace(/(^|[\s-])(\p{L})(\p{L}*)/gu, (m, gap: string, first: string, rest: string, at: number) => (at > 0 && /^(of|and|the|in|de|la|di|da|du|del|sur)$/.test(first + rest) ? m : gap + first.toUpperCase() + rest));
+
 /** English marks whatever the language, for text the on-device AI reads (4.000 would be four to it) */
 export const fmtNumEn = (value: number | null | undefined) => write(value, ',', '.');
 /** a number as people write it in the app's language */

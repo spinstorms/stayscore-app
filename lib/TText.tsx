@@ -2,6 +2,7 @@ import React, { forwardRef } from 'react';
 import { Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps } from 'react-native';
 import { getLanguage, tr } from './i18n';
 import { withAppFont } from './fonts';
+import { wholeFacts } from './format';
 
 /**
  * The app's Text: the same as React Native's, but any English text inside it is shown in the chosen
@@ -9,7 +10,8 @@ import { withAppFont } from './fonts';
  * Text pieces with numbers between them ("{n} reviews") are joined first so the whole phrase is translated.
  */
 /** no long dashes in the middle of a sentence, whoever wrote it (hotel texts are full of them) */
-const say = (x: string) => {
+const say = (x: string) => wholeFacts(clean(x));
+const clean = (x: string) => {
   const s = tr(x);
   if (s.includes('\u2014')) return s.replace(/(\S)\s+\u2014\s+(?=\S)/g, '$1, ');
   // "Jan\u2013Aug", "2\u20134 nights": "Jan to Aug", "2 to 4 nights"
