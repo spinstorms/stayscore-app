@@ -1,3 +1,8 @@
+**31 Dec 2026 13:00 (Mac Claude, Gemini chat): NEW APP STORE PROMO LINE WRITTEN TO THE LIVE 1.8.11; GOOGLE TEXT WAITS ON AN HOURLY CHECK**
+
+- Oliver, 31 Dec: "Send it to the App Store now and change it". The promotional text (13 languages, `store/i18n-promo-31dec`) went on 1.8.11 without a new version. The full description (`store/i18n-next`) needs the next iPhone version.
+- Google: 1.8.10 (113) and Wear 900108071 were still in review at 12:57. The scheduled task `stayodds-google-text-after-1810` looks hourly and, once 1.8.10 is approved and nothing else is in review or unsent, sends `store/google-play-next` (short and full descriptions only). If a newer Android version replaces 1.8.10 in the review, put the new text in that same submission and pause the task.
+
 **31 Dec 2026 02:35 (Mac Claude): NEW APP STORE BANNERS AND WATCH PICTURES WITH APPLE, SEPARATE FROM 1.8.11**
 
 - Reported by the App PR Outreach session: one submission of 9 pictures went to Apple 31 Dec 02:28 (two banners and seven framed Apple Watch pictures, Asset Library). It replaced the 01:38 one, which was cancelled: Apple allows two submissions in review at once, and both places are now taken (this one and 1.8.11 (114), which was not touched). Check the state in App Store Connect before using any of them.

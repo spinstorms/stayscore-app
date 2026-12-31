@@ -158,7 +158,7 @@ async function main() {
           console.log(`---- ${a.locale} keywords: ${a.keywords}`);
           console.log(`---- ${a.locale} whatsNew:\n${a.whatsNew}`);
           console.log(`---- ${a.locale} description:\n${a.description}`);
-        } else console.log(`---- ${a.locale} (desc ${String(a.description || '').length} chars, whatsNew ${a.whatsNew ? 'yes' : 'none'})`);
+        } else console.log(`---- ${a.locale} (desc ${String(a.description || '').length} chars, whatsNew ${a.whatsNew ? 'yes' : 'none'}) promo: ${a.promotionalText || 'none'}`);
         const sets = (await api('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?include=appScreenshots`)).data;
         for (const s of sets) {
           const shots = (await api('GET', `/v1/appScreenshotSets/${s.id}/appScreenshots`)).data;
