@@ -8,6 +8,7 @@ import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.ConsumeParams
 import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
@@ -20,12 +21,15 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
  * Subscriptions through Google Play, for lib/flightPlus.ts. The same calls as the iPhone module. Google Play is only
- * contacted when one of them is called, which happens only when the paywall is switched on.
+ * contacted when one of them is called: when the paywall is switched on, or when Settings opens (lib/support.ts).
+ *
+ * Tips (ids with ".tip.") are one-off products, used up at once so the same one can be given again (N336).
  */
 class StayOddsPurchasesModule : Module() {
   private var client: BillingClient? = null
   private var buying: Promise? = null
   private val found = HashMap<String, ProductDetails>()
+  private fun isTip(id: String) = ".tip." in id
 
   override fun definition() = ModuleDefinition {
     Name("StayOddsPurchases")
@@ -33,8 +37,12 @@ class StayOddsPurchasesModule : Module() {
 
     AsyncFunction("products") { ids: List<String>, promise: Promise ->
       withClient({ promise.resolve(emptyList<Any>()) }) { c ->
+        // Google answers for one kind at a time; the app never asks for both together
+        val tips = ids.any { isTip(it) }
+        val kind = if (tips) BillingClient.ProductType.INAPP else BillingClient.ProductType.SUBS
+        if (tips) useUpTips(c)
         val params = QueryProductDetailsParams.newBuilder()
-          .setProductList(ids.map { QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(BillingClient.ProductType.SUBS).build() })
+          .setProductList(ids.filter { isTip(it) == tips }.map { QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(kind).build() })
           .build()
         c.queryProductDetailsAsync(params) { _, r ->
           r.productDetailsList.forEach { found[it.productId] = it }
@@ -47,13 +55,13 @@ class StayOddsPurchasesModule : Module() {
       val activity = appContext.currentActivity
       val details = found[id]
       val offer = details?.let { bestOffer(it) }
-      if (activity == null || details == null || offer == null || buying != null) {
+      if (activity == null || details == null || (offer == null && !isTip(id)) || buying != null) {
         promise.resolve("failed")
       } else {
         withClient({ promise.resolve("failed") }) { c ->
           buying = promise
           val params = BillingFlowParams.newBuilder()
-            .setProductDetailsParamsList(listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details).setOfferToken(offer.offerToken).build()))
+            .setProductDetailsParamsList(listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details).apply { offer?.let { setOfferToken(it.offerToken) } }.build()))
             .build()
           activity.runOnUiThread {
             val r = c.launchBillingFlow(activity, params)
@@ -107,7 +115,18 @@ class StayOddsPurchasesModule : Module() {
     }
   }
 
+  /** a tip whose thank-you never finished (the app closed, or the bank said yes later): Google gives the money back after three days otherwise */
+  private fun useUpTips(c: BillingClient) {
+    c.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) { r, list ->
+      if (r.responseCode == BillingResponseCode.OK) list.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }.forEach { acknowledge(c, it) }
+    }
+  }
+
   private fun acknowledge(c: BillingClient, p: Purchase) {
+    if (p.products.any { isTip(it) }) {
+      c.consumeAsync(ConsumeParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) { _, _ -> }
+      return
+    }
     if (p.isAcknowledged) return
     c.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) { }
   }
@@ -155,6 +174,7 @@ class StayOddsPurchasesModule : Module() {
   }
 
   private fun row(d: ProductDetails): Map<String, Any>? {
+    d.oneTimePurchaseOfferDetails?.let { return mapOf("id" to d.productId, "name" to d.name, "price" to it.formattedPrice) }
     val phases = bestOffer(d)?.pricingPhases?.pricingPhaseList ?: return null
     val price = phases.lastOrNull { it.priceAmountMicros > 0L } ?: return null
     val out = HashMap<String, Any>()

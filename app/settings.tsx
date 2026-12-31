@@ -33,6 +33,8 @@ import { appVersion, openStoreReviewPage } from '../lib/storeReview';
 import { phoneUsesFahrenheit, setTempChoice, getTempChoice, useTempUnit, type TempChoice } from '../lib/temperature';
 import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
 import { Text } from '../lib/TText';
+import { SupportSheet } from '../components/SupportSheet';
+import { useTips } from '../lib/support';
 import { useThemeColors } from '../lib/theme';
 import { setSimplePages, SIMPLE_PAGES, useSimpleViews, type SimplePageKey } from '../lib/simpleHome';
 
@@ -198,6 +200,11 @@ export default function SettingsScreen() {
     { k: 'dark', label: t('Night'), on: night },
   ];
   // the settings people change, and one button to all of them (Oliver, 27 Dec 2026)
+  // hidden until the App Store or Google Play lists the tips (lib/support.ts)
+  const tips = useTips();
+  const [tipping, setTipping] = useState(false);
+  const tipSheet = tips.length ? <SupportSheet visible={tipping} tips={tips} onClose={() => setTipping(false)} /> : null;
+  const openTips = () => { lightImpact(); setTipping(true); };
   const simplePage = (
     <>
       <View style={{ gap: 10 }}>
@@ -232,6 +239,7 @@ export default function SettingsScreen() {
         <SettingsItem ion="sparkles-outline" md="auto-awesome" title={t('Quick tour')} sub={t('The best of StayOdds in six short steps')} onPress={startWalk} chevron="right" />
         <SettingsItem ion="grid-outline" md="apps" title={t('Everything StayOdds can do')} onPress={() => router.push('/features' as never)} chevron="right" />
         <SettingsItem ion="chatbubble-ellipses-outline" md="chat-bubble-outline" title={t('Feedback and ideas')} onPress={back(openFeedback)} chevron="right" />
+        {tips.length ? <SettingsItem ion="heart-outline" md="favorite-border" title={t('Support StayOdds')} sub={t('Leave a tip')} onPress={openTips} chevron="right" /> : null}
       </SettingsGroup>
       <FullButton page="settings" label={t('All settings')} />
     </>
@@ -335,6 +343,7 @@ export default function SettingsScreen() {
     suggest: line('suggest', 'add-circle-outline', t('Suggest a hotel'), back(openSuggestHotel)),
     ideas: line('ideas', 'chatbubble-ellipses-outline', t('Feedback and ideas'), back(openFeedback)),
     rate: line('rate', 'star-outline', t('Rate StayOdds'), () => void openStoreReviewPage()),
+    support: tips.length ? line('support', 'heart-outline', t('Support StayOdds'), openTips, t('Leave a tip')) : null,
     contact: line('contact', 'mail-outline', t('Contact us'), () => void openExternalUrl('mailto:hello@uncharteditinerary.com?subject=StayOdds')),
     site: line('site', 'globe-outline', t('StayOdds website'), () => void openExternalUrl('https://stayodds.com/')),
     terms: line('terms', 'document-text-outline', t('Terms of use'), () => void openExternalUrl('https://stayodds.com/terms/')),
@@ -378,6 +387,7 @@ export default function SettingsScreen() {
       {leaf('connect')}
       {holder('fun', 'game-controller-outline', t('AI and fun'), ['phoneAi', 'oliver', 'game'])}
       {holder('help', 'help-circle-outline', t('Help, tour and contact'), ['all', 'guide', 'news', 'tour', 'fulltour', 'flighttour', 'demo', 'suggest', 'ideas', 'rate', 'contact'])}
+      {leaf('support')}
       {holder('about', 'document-text-outline', t('About and privacy'), ['site', 'terms', 'privacy', 'credits'])}
     </Group>
   );
@@ -409,6 +419,7 @@ export default function SettingsScreen() {
       </ScrollView>
       <LaptopTop lap={lap}><LaptopPlace k="switzerland" /></LaptopTop>
       {loyaltySheets}
+      {tipSheet}
       </>
     );
   }
@@ -442,6 +453,7 @@ export default function SettingsScreen() {
         <Text style={[st.foot, { color: c.secondary }]}>{`StayOdds ${appVersion()}`}</Text>
       </ScrollView>
       <LaptopTop lap={lap}><LaptopPlace k="switzerland" /></LaptopTop>
+      {tipSheet}
     </>
   );
 }
