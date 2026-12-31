@@ -1234,7 +1234,7 @@ function CompareScreen() {
                 ['all', 'All'],
                 ['visited', 'First-Hand'],
                 ['global', 'Global'],
-                ['saved', `♥ Saved (${shortlist.length})`],
+                ['saved', `${t('Saved')} (${shortlist.length})`],
               ] as const
             ).map(([key, label]) => (
               <Pressable accessibilityRole="button"
@@ -1242,6 +1242,7 @@ function CompareScreen() {
                 style={[styles.scopeChip, pickerScope === key && styles.scopeChipActive]}
                 onPress={() => setPickerScope(key)}
               >
+                {key === 'saved' ? <Ionicons name="heart" size={14} color={pickerScope === key ? Colors.accentInk : Colors.inkSecondary} /> : null}
                 <Text style={[styles.scopeChipText, pickerScope === key && styles.scopeChipTextActive]}>
                   {label}
                 </Text>
@@ -1295,14 +1296,12 @@ function CompareScreen() {
                       {item.name}
                     </Text>
                     <Text style={styles.pickerLoc}>
-                      {[item.location, item.country].filter(Boolean).join(", ")} · {o.tierLabel}
+                      {[item.location, item.country].filter(Boolean).join(', ')}
                     </Text>
                   </View>
-                  <View style={styles.pickerScorePill}>
-                    <Text style={styles.pickerScoreText}>
-                      {o.greatStayOdds != null ? `${o.greatStayOdds}%` : '—'}
-                    </Text>
-                  </View>
+                  {o.greatStayOdds != null ? (
+                    <Text style={[styles.pickerScoreText, { color: isDark ? '#FF8454' : '#D9480F' }]}>{`${o.greatStayOdds}%`}</Text>
+                  ) : null}
                 </Pressable>
               );
             }}
@@ -1621,24 +1620,27 @@ const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 12,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    height: 46,
     backgroundColor: Colors.bgWhite,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  modalInput: { flex: 1, fontSize: 14, color: Colors.inkPrimary },
-  modalScopeRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
+  modalInput: { flex: 1, height: 46, paddingVertical: 0, fontSize: 16, color: Colors.inkPrimary },
+  modalScopeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 16, paddingVertical: 10 },
   scopeChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 36,
+    paddingHorizontal: 10.5,
     borderRadius: 999,
     backgroundColor: Colors.bgWhite,
     borderWidth: 1,
     borderColor: Colors.border,
   },
   scopeChipActive: { backgroundColor: '#E8501A', borderColor: Colors.accent },
-  scopeChipText: { fontSize: 12, fontWeight: '700', color: Colors.inkSecondary },
+  scopeChipText: { fontSize: 14, fontWeight: '700', color: Colors.inkSecondary },
   scopeChipTextActive: { color: Colors.accentInk },
   pickerItem: {
     flexDirection: 'row',
@@ -1650,16 +1652,11 @@ const makeStyles = (Colors: ThemePalette) => StyleSheet.create({
     borderBottomColor: Colors.borderSoft,
   },
   pickerItemSelected: { backgroundColor: Colors.accentSoft },
-  pickerThumb: { width: 52, height: 42, borderRadius: 8, backgroundColor: Colors.bgCanvas },
-  pickerName: { fontSize: 14.5, fontWeight: '700', color: Colors.inkPrimary },
-  pickerLoc: { fontSize: 12, color: Colors.inkMuted, marginTop: 2 },
-  pickerScorePill: {
-    backgroundColor: Colors.charcoal,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  pickerScoreText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
+  pickerThumb: { width: 72, height: 54, borderRadius: 12, backgroundColor: Colors.bgCanvas },
+  pickerName: { fontSize: 16.5, fontWeight: '700', color: Colors.inkPrimary },
+  pickerLoc: { fontSize: 14, color: Colors.inkSecondary, marginTop: 2 },
+  // every score is a big orange number, as in the brand list on Insights
+  pickerScoreText: { fontSize: 20, fontWeight: '900' },
 });
 
 export default lazyTab(withRailShortcuts(withSimple('compare', CompareScreen, SimpleCompare, (p) => (p.a && p.b ? `${p.a}|${p.b}|${p.c ?? ''}` : ''))), ComparePlaceholder);

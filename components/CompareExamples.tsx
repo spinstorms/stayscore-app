@@ -16,6 +16,7 @@ import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { fmtRoadKm } from '../lib/units';
 import { shortHotel } from './CompareMapSheet';
+import { ScorePlate } from './GapChip';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { Modal } from './SheetModal';
@@ -114,8 +115,7 @@ export function CompareNeighboursSheet({ visible, onClose, hotels, current, onPi
                   return (
                     <View key={h.id} style={styles.half}>
                       <Image {...sharpHotelPhoto(h.id, h.thumbnail, sharpPhotoUri(h.id))} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-                      <View style={styles.shade} />
-                      {pct != null ? <Text style={styles.pct}>{pct}%</Text> : null}
+                      {pct != null ? <View style={styles.pct}><ScorePlate value={pct} size={24} /></View> : null}
                     </View>
                   );
                 })}
@@ -139,12 +139,11 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 20 },
   close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 24, fontWeight: '800' },
-  sub: { fontSize: 14, lineHeight: 19, marginTop: 2 },
+  sub: { fontSize: 15, lineHeight: 20, marginTop: 2 },
   card: { borderRadius: 22, overflow: 'hidden', ...photoBox },
   photos: { flexDirection: 'row', height: 150, gap: 2 },
   half: { flex: 1, overflow: 'hidden', backgroundColor: '#2C4A3E' },
-  shade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, experimental_backgroundImage: 'linear-gradient(to bottom, rgba(18,15,13,0) 45%, rgba(18,15,13,0.7) 100%)' } as never,
-  pct: { position: 'absolute', left: 10, bottom: 7, color: '#FFFFFF', fontSize: 21, fontWeight: '900' },
+  pct: { position: 'absolute', left: 10, bottom: 10 },
   place: { fontSize: 17, fontWeight: '800' },
-  names: { fontSize: 13.5, lineHeight: 18 },
+  names: { fontSize: 14.5, lineHeight: 19 },
 });
