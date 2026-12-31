@@ -5,7 +5,6 @@ import { Image as ExpoImage } from 'expo-image';
 import React, { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { airlineCode } from '../../lib/aircraft';
-import { airlineTint } from '../../lib/airlineColours';
 import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { calendarDaysUntil, flightCountdown, flightInHours } from '../../lib/countdown';
 import { flightStatusColor } from '../../lib/flightColors';
@@ -23,19 +22,6 @@ import { useStayWeather } from '../StayWeather';
 import { WeatherTile } from '../weather/WeatherTile';
 import { dayMonth } from './tripFormat';
 import type { TripCardColors } from './tripCardColors';
-
-/** With no photo of the plane, a flight wears a soft tint of its airline's own colour instead (lilac for Thai, pale blue for KLM), so it
- *  never passes for a stay; sky blue when we don't know the airline (Oliver, 27 and 28 Dec 2026). */
-const flightBoxColors = (c: TripCardColors, carrier?: string | null): TripCardColors => {
-  const own = airlineTint(carrier, c.dark);
-  if (own) return { ...c, rowBg: own.bg, line: own.line, ink: own.ink, sub: own.sub, deep: own.accent };
-  return {
-    ...c,
-    ...(c.dark
-      ? { rowBg: '#174A68', line: 'rgba(255,255,255,0.2)', ink: '#FFFFFF', sub: '#D3E5F0', deep: '#FFB693' }
-      : { rowBg: '#DCEEF9', line: '#B4D4E8', ink: '#0B2A3B', sub: '#33566A', deep: '#B0360A' }),
-  };
-};
 
 /**
  * One flight in the same box as the stays (Oliver, 27 Dec 2026, design B: "Just put the flights in boxes as well"): airline,
@@ -88,8 +74,8 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
   const [boxW, setBoxW] = useState(0);
   const [failed, setFailed] = useState<string[]>([]);
   const plane = planePhotos(leg.carrier, live?.aircraft ?? leg.aircraft).find((x) => !failed.includes(x.uri));
-  // white like the stays under the photo: the plane says it is a flight (Oliver, 28 Dec 2026)
-  const c = plane ? card : flightBoxColors(card, leg.carrier);
+  // white like the stays, with or without a photo of the plane (Oliver, 31 Dec 2026: the coloured flight cards "are no longer part of this")
+  const c = card;
   const beside = boxW >= 560;
   const planeView = plane && boxW ? (
     <View style={beside ? { width: 290, alignSelf: 'stretch' } : { width: '100%', height: Math.round(boxW / 2.05) }}>
