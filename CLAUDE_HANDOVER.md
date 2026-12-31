@@ -1,9 +1,10 @@
-**31 Dec 2026 02:00 (Mac Claude): APPLE WATCH STORE PICTURES, FOR THE NEXT IPHONE VERSION**
+**31 Dec 2026 02:35 (Mac Claude): NEW APP STORE BANNERS AND WATCH PICTURES WITH APPLE, SEPARATE FROM 1.8.11**
 
-- Reported by the App PR Outreach session: seven framed Apple Watch pictures went to Apple for review on their own, 31 Dec 01:38 (Asset Library, 7 items). 1.8.11 (114) was not touched. Check their state in App Store Connect before using them.
-- Once approved, the NEXT version's APP_WATCH_ULTRA set is `press-kit-apple/store-watch-31dec/stayodds-watch-framed-01..07-*.png` (422x514, in that order) in place of the five bare ones in `app-store-screenshots/watch-ultra-1.8.9`. They are on the Mac only, not in git; made by `press-kit-apple/make_store_watch_31dec.py`.
-- Do not pull 1.8.11 for this. Wear OS pictures stay bare (Google's rule).
-- Still to do: new store banners. The phone and Duo screens in `promo-artwork/final-189` are from 29 Dec, before the flight page changes, so take new captures from the latest version first.
+- Reported by the App PR Outreach session: one submission of 9 pictures went to Apple 31 Dec 02:28 (two banners and seven framed Apple Watch pictures, Asset Library). It replaced the 01:38 one, which was cancelled: Apple allows two submissions in review at once, and both places are now taken (this one and 1.8.11 (114), which was not touched). Check the state in App Store Connect before using any of them.
+- Banners: `press-kit-apple/store-watch-31dec/stayodds-header-31dec.png` and `stayodds-search-31dec.jpg`, made by `press-kit-apple/make_store_banners_31dec.py`. Once approved they go on the live version's Header and Search Results (Browse Assets); no new version needed. If 1.8.11 is live by then, put them on that page. Get Oliver's yes in the main chat first, as this changes the public listing.
+- Watch: the NEXT version's APP_WATCH_ULTRA set is `press-kit-apple/store-watch-31dec/stayodds-watch-framed-01..07-*.png` (422x514, in that order) in place of the five bare ones in `app-store-screenshots/watch-ultra-1.8.9`. Do not pull 1.8.11 for this. Wear OS pictures stay bare (Google's rule).
+- All of these files are on the Mac only, not in git.
+- Known flaw in the banners: the Trip button covers part of the LHR label on the phone's globe, as the app itself does today. Fix it in the app, then take the picture again with the next banner change.
 
 **30 Dec 2026 07:02 (Mac Claude): ANDROID 1.8.10 (113) SENT TO GOOGLE IN PLACE OF 1.8.9; IPHONE STAYS ON 1.8.9 (112) WITH APPLE**
 
