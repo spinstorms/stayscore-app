@@ -356,4 +356,8 @@
     <string name="f_drive">Fahrt</string>
     <string name="f_length">Flugzeit</string>
     <string name="more_journeys">Weitere Reisen</string>
+    <string name="label_my_widget">Mein Widget</string>
+    <string name="desc_tile_my">Ein Widget von dir</string>
+    <string name="my_make">Widget erstellen</string>
+    <string name="my_make_sub">In StayOdds auf dem Handy</string>
 </resources>

@@ -235,7 +235,8 @@ export function AirportMapView({ map, w, h, cover, floor, want, picked, mine, tr
   );
 }
 const size = (b: Box) => (b[2] - b[0]) * (b[3] - b[1]);
-const picture = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+// Android's picture loader only reads base64; the drawing is plain letters and numbers, so btoa is enough
+const picture = (svg: string) => (Platform.OS === 'android' ? `data:image/svg+xml;base64,${btoa(svg)}` : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
 /** "Terminal 1" in your language; a concourse, a pier or Jewel as the signs write it */
 export const partName = (n: string) => { const m = /^Terminal (\w{1,2})$/.exec(n); return m ? t('Terminal {n}', { n: m[1] }) : n; };
 

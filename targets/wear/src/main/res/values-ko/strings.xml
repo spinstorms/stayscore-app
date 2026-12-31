@@ -340,4 +340,8 @@
     <string name="f_drive">차로</string>
     <string name="f_length">비행시간</string>
     <string name="more_journeys">다른 이동</string>
+    <string name="label_my_widget">내 위젯</string>
+    <string name="desc_tile_my">내가 만든 위젯</string>
+    <string name="my_make">위젯 만들기</string>
+    <string name="my_make_sub">휴대폰의 StayOdds에서</string>
 </resources>

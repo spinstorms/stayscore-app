@@ -356,4 +356,8 @@
     <string name="f_drive">Drive there</string>
     <string name="f_length">Flight time</string>
     <string name="more_journeys">More journeys</string>
+    <string name="label_my_widget">My Widget</string>
+    <string name="desc_tile_my">A widget you made</string>
+    <string name="my_make">Make a widget</string>
+    <string name="my_make_sub">In StayOdds on your phone</string>
 </resources>

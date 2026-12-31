@@ -340,4 +340,8 @@
     <string name="f_drive">車で</string>
     <string name="f_length">飛行時間</string>
     <string name="more_journeys">その他の移動</string>
+    <string name="label_my_widget">マイウィジェット</string>
+    <string name="desc_tile_my">自分で作ったウィジェット</string>
+    <string name="my_make">ウィジェットを作る</string>
+    <string name="my_make_sub">スマホのStayOddsで</string>
 </resources>

@@ -56,6 +56,8 @@ data class TileFace(
     val ticking: Long? = null,
     /** the comparison map: its finished picture fills the tile, the words sit at its foot */
     val map: Compare? = null,
+    /** a widget the person made: its own column of words (MyWidget.kt) */
+    val made: MyFace? = null,
 )
 
 /** Wear OS's largest text setting */
@@ -63,6 +65,10 @@ private const val MAX_FONT = 1.24f
 
 abstract class StayTile : TileService() {
     abstract fun face(ctx: Context, snap: Snapshot?, now: Long): TileFace
+    /** how sharp the photo is sent to the tile */
+    protected open val photoSide get() = PhotoStore.TILE_SIDE
+    /** a tile that lays out its own words; null for the usual column */
+    protected open fun column(f: TileFace, screenDp: Float, fontScale: Float): LayoutElement? = null
 
     private fun current(): TileFace {
         val snap = SnapshotStore.load(this)
@@ -97,10 +103,10 @@ abstract class StayTile : TileService() {
             ).build())
         }
         // WO-V13: a tile's background is black. The photo is a picture on it (a rounded band above the words), never behind them
-        val bg = PhotoStore.tileBackground(this, f.pic, darkness = 0.25f)
+        val bg = PhotoStore.tileBackground(this, f.pic, darkness = 0.25f, side = photoSide)
         if (bg != null) {
             b.addIdToImageMapping("bg", ResourceBuilders.ImageResource.Builder().setInlineResource(
-                ResourceBuilders.InlineImageResource.Builder().setData(bg).setWidthPx(PhotoStore.TILE_SIDE).setHeightPx(PhotoStore.TILE_SIDE)
+                ResourceBuilders.InlineImageResource.Builder().setData(bg).setWidthPx(photoSide).setHeightPx(photoSide)
                     .setFormat(ResourceBuilders.IMAGE_FORMAT_UNDEFINED).build()
             ).build())
         }
@@ -115,7 +121,7 @@ abstract class StayTile : TileService() {
 
     /** never "…" and never a cut word (Wear quality WO-V1, rejected 23 Dec): the caller sizes each line to the room it
      *  has ([fit]); should a line still be longer than measured, it wraps onto another line instead of being cut */
-    private fun text(s: String, size: Float, color: Long, bold: Int = LayoutElementBuilders.FONT_WEIGHT_BOLD, lines: Int = 1): LayoutElement =
+    protected fun text(s: String, size: Float, color: Long, bold: Int = LayoutElementBuilders.FONT_WEIGHT_BOLD, lines: Int = 1): LayoutElement =
         LayoutElementBuilders.Text.Builder().setText(s).setMaxLines(lines + 2)
             .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_TRUNCATE)
             .setMultilineAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
@@ -133,7 +139,7 @@ abstract class StayTile : TileService() {
             .build()
     }
 
-    private fun spacer(h: Float): LayoutElement = LayoutElementBuilders.Spacer.Builder().setHeight(dp(h)).build()
+    protected fun spacer(h: Float): LayoutElement = LayoutElementBuilders.Spacer.Builder().setHeight(dp(h)).build()
 
     private fun ring(fraction: Float, color: Long, track: Long): LayoutElement {
         fun arc(len: Float, c: Long) = LayoutElementBuilders.Arc.Builder()
@@ -177,6 +183,10 @@ abstract class StayTile : TileService() {
                 .addContent(spacer(screenDp * CompareMap.WORDS_TOP))
             CompareMap.foot(f.map, f.big?.takeIf { !it.endsWith("%") }, screenDp, fontScale).forEach { foot.addContent(text(it.text, it.sp, if (it.gold) APRICOT else 0xFFFFFFFFL)) }
             return root.addContent(foot.build()).build()
+        }
+        column(f, screenDp, fontScale)?.let { own ->
+            f.ring?.let { root.addContent(ring(it, f.ringColor, 0x40FFFFFFL)) }
+            return root.addContent(own).build()
         }
         val hasBg = PhotoStore.bitmap(this, f.pic, 1000) != null
         val logo = Logos.get(this, f.logoKey)
@@ -496,6 +506,7 @@ class CompareTileService : StayTile() {
 val TILE_SERVICES = listOf(
     TripTileService::class.java, StayTileService::class.java, FlightTileService::class.java,
     NearYouTileService::class.java, WeatherTileService::class.java, TaxiTileService::class.java, CompareTileService::class.java,
+    MyWidgetTileService::class.java,
 )
 
 @Suppress("unused") private val keepWrap = wrap()

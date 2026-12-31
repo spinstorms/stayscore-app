@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 31 Dec 2026, 17:33 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 31 Dec 2026, 17:44 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**321 of 321 ready**
+**322 of 322 ready**
 
-## For the next build (188)
+## For the next build (189)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -197,6 +197,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N340** ✓ code written · iPhone / Watch: Apple Watch face: a new gate, delay or belt gets there sooner. The face asks for flight news itself near a flight (free answers only) and the iPhone wakes it when something changes (Oliver, 31 Dec 2026)
 - **N341** ✓ code written · iPhone: Share a screenshot or a PDF of a booking straight into StayOdds from Photos, Mail or Files on iPhone and iPad; it is read on the phone (Oliver, 31 Dec 2026)
 - **N342** ✓ code written · Both: Airport maps: 16 airports drawn in our own look, with your gate flagged, food, shops, lounges and toilets, floor by floor; works offline once opened (Oliver, 31 Dec 2026)
+- **N343** ✓ code written · Both: My Widget on Android watches: the widget you make on the phone as a tile and on the watch face, with a photo, colour or dark look; every line measured against the round edge (Oliver, 31 Dec 2026)
 
 ## Every item, with what is already built
 
@@ -523,6 +524,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N340 | Apple Watch face: a new gate, delay or belt gets there sooner. The face asks for flight news itself near a flight (free answers only) and the iPhone wakes it when something changes (Oliver, 31 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N341 | Share a screenshot or a PDF of a booking straight into StayOdds from Photos, Mail or Files on iPhone and iPad; it is read on the phone (Oliver, 31 Dec 2026) | iPhone | ✓ | **new** |
 | N342 | Airport maps: 16 airports drawn in our own look, with your gate flagged, food, shops, lounges and toilets, floor by floor; works offline once opened (Oliver, 31 Dec 2026) | Both | ✓ | **new** |
+| N343 | My Widget on Android watches: the widget you make on the phone as a tile and on the watch face, with a photo, colour or dark look; every line measured against the round edge (Oliver, 31 Dec 2026) | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

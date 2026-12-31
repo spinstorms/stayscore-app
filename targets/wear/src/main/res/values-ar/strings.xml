@@ -420,4 +420,8 @@
     <string name="f_drive">الطريق</string>
     <string name="f_length">مدة الرحلة</string>
     <string name="more_journeys">رحلات أخرى</string>
+    <string name="label_my_widget">أداتي</string>
+    <string name="desc_tile_my">أداة صنعتها بنفسك</string>
+    <string name="my_make">أنشئ أداة</string>
+    <string name="my_make_sub">في StayOdds على هاتفك</string>
 </resources>

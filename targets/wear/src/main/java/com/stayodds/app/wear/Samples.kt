@@ -36,6 +36,8 @@ object Samples {
           "passport":{"year":${today.year},"flights":14,"flown":11,"miles":41260,"hours":92,"airports":9,"laps":1.7,"route":["LHR","BKK","DPS","SIN","MLE","LHR"]},
           "priceWatch":{"hotelId":"four-seasons-koh-samui","hotelName":"Four Seasons Resort Koh Samui","checkIn":"2027-01-20","checkOut":"2027-01-24","symbol":"£","total":7349,"startTotal":7713,"dropFrom":7713,"booked":false},
           "packing":{"tripId":"sample","tripName":"Thailand","done":9,"total":16,"inDays":3,"start":"${today.plusDays(3)}"},
+          "customWidgets":[{"id":"sample","name":"Thailand","title":"Thailand","look":"photo","regionKey":"thailand","deepLink":"stayodds://trips",
+            "hero":{"label":"${t(R.string.next_trip)}","value":"","symbol":"airplane.departure","countdownMs":${now + 14L * 86_400_000L}},"tiles":[{"label":"${t(R.string.mode_flight)}","value":"TG917 · 21:25","symbol":"airplane.departure","airlineLogoKey":"airline_tg"},{"label":"Bangkok","value":"33° ${t(R.string.wx_sunny)}","symbol":"sun.max.fill"}]}],
           "watchExtras":{"currentId":"capella-bangkok","stays":[{"hotelId":"capella-bangkok","lang":"th","localName":"คาเพลลา กรุงเทพฯ","localAddress":"300/2 ถนนเจริญกรุง แขวงยานนาวา เขตสาทร กรุงเทพฯ","head":"กรุณาไปส่งที่","translated":false,"timeZone":"Asia/Bangkok"}]}
         }
         """.trimIndent()

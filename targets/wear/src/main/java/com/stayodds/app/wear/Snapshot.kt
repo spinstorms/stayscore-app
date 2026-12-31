@@ -357,6 +357,8 @@ data class Snapshot(
     val packing: Packing?,
     val pinnedIds: List<String>,
     val extras: Extras?,
+    /** the widgets the person made on the phone, the newest first (lib/widgetMaker.ts) */
+    val made: List<Made> = emptyList(),
 ) {
     /** all trips to flip through: the list when the app sent one, else just the upcoming trip */
     val allTrips: List<Trip> get() = trips.ifEmpty { listOfNotNull(upcomingTrip) }
@@ -364,6 +366,8 @@ data class Snapshot(
     /** every photo the snapshot names, for PhotoStore to fetch */
     fun pics(): List<Pic> {
         val out = ArrayList<Pic>()
+        // the made widget the watch shows, so its photo is one of the first to arrive
+        made.firstOrNull()?.let { m -> out += m.pic; m.rows.firstOrNull()?.let { out += it.pic } }
         for (t in allTrips + listOfNotNull(upcomingTrip)) {
             out += t.pic; t.stops.forEach { out += it.pic }; t.topRated?.let { out += it.pic }
         }
@@ -537,6 +541,7 @@ data class Snapshot(
                 },
                 pinnedIds = o.optJSONArray("pinnedIds")?.let { r -> (0 until r.length()).map { r.optString(it) } }.orEmpty(),
                 extras = o.optJSONObject("watchExtras")?.let(::extras),
+                made = o.optJSONArray("customWidgets")?.objects()?.map(Made::of).orEmpty(),
             )
         }
 

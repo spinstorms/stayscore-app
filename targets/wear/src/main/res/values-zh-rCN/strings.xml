@@ -340,4 +340,8 @@
     <string name="f_drive">车程</string>
     <string name="f_length">飞行时间</string>
     <string name="more_journeys">其他行程</string>
+    <string name="label_my_widget">我的小组件</string>
+    <string name="desc_tile_my">你制作的小组件</string>
+    <string name="my_make">制作小组件</string>
+    <string name="my_make_sub">在手机上的 StayOdds 中</string>
 </resources>

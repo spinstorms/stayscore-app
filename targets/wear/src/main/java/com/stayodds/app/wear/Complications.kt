@@ -219,6 +219,7 @@ val COMPLICATION_SERVICES = listOf(
     WindowSeatComplicationService::class.java,
     PriceWatchComplicationService::class.java,
     PackingComplicationService::class.java,
+    MyWidgetComplicationService::class.java,
 )
 
 fun refreshComplications(context: Context) {

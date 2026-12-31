@@ -372,4 +372,8 @@
     <string name="f_drive">Tragitto</string>
     <string name="f_length">Durata</string>
     <string name="more_journeys">Altri viaggi</string>
+    <string name="label_my_widget">Il mio widget</string>
+    <string name="desc_tile_my">Un widget creato da te</string>
+    <string name="my_make">Crea un widget</string>
+    <string name="my_make_sub">In StayOdds sul telefono</string>
 </resources>

@@ -5,7 +5,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import { atLeastVersion } from '../lib/nativeVersion';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ChipRow } from './FitRow';
 import { usePageInsets } from '../lib/layout';
 import { BrandPlate } from './BrandPlate';
@@ -35,6 +35,7 @@ import {
   recipeFromText,
   saveRecipe,
   watchFace,
+  wearFace,
   type MakerContext,
   type WidgetBlock,
   type WidgetCustom,
@@ -59,6 +60,10 @@ export const MAP_READY = atLeastVersion(1, 6, 6);
 const IOS = Platform.OS === 'ios';
 /** N337: the Apple Watch draws the widgets you make too */
 export const WATCH_READY = IOS && !(Platform as { isPad?: boolean }).isPad && atLeastVersion(1, 8, 13);
+/** the Android watch draws them as a tile and on the watch face from 1.8.15. Kept apart from WATCH_READY, whose words say Apple Watch.
+ *  Not on big tablets, which cannot be paired with a watch (an open folding phone is narrower than they are) */
+export const WEAR_READY = Platform.OS === 'android' && atLeastVersion(1, 8, 15) && Math.min(Dimensions.get('screen').width, Dimensions.get('screen').height) < 780;
+const ANY_WATCH = WATCH_READY || WEAR_READY;
 const SF_TO_ION: Record<string, keyof typeof Ionicons.glyphMap> = {
   'airplane.departure': 'airplane',
   'car.fill': 'car',
@@ -169,6 +174,35 @@ function WatchPreview({ w, hotelsById, width }: { w: WidgetCustom; hotelsById: M
       {f.lines.map((x, i) => (
         <Text key={x} maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: i === 1 && !pale && f.ground !== 'ours' ? '#FFD9A8' : ink, fontSize: 13 * u, lineHeight: 16 * u, fontWeight: '700' }}>{x}</Text>
       ))}
+    </View>
+  );
+}
+
+const WEAR_COLOUR = { score: '#FF8C5A', sun: '#F9C74F', teal: '#45C4C9' };
+/** the made widget as the round tile of an Android watch (targets/wear MyWidget.kt) */
+function WearPreview({ w, hotelsById, width }: { w: WidgetCustom; hotelsById: Map<string, Hotel>; width: number }) {
+  const f = wearFace(w);
+  const W = Math.min(width, 250);
+  const u = W / 227;
+  const h = f.photo && w.photoHotelId ? hotelsById.get(w.photoHotelId) : undefined;
+  const uri = h ? widgetPhotoUrl(h) : null;
+  const place = uri || !f.photo ? undefined : regionalPhotoForKey(w.regionKey);
+  const tint = f.colour ? WEAR_COLOUR[f.colour] : null;
+  const alone = !f.top && !f.lines.length;
+  const icon = w.hero?.symbol ? SF_TO_ION[w.hero.symbol] : undefined;
+  const line = (x: string, size: number, color: string, weight: '700' | '900' = '700', rows: 1 | 2 = 1) => (
+    <Text key={x} maxFontSizeMultiplier={1} numberOfLines={rows} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color, fontSize: size * u, lineHeight: size * 1.2 * u, fontWeight: weight, textAlign: 'center' }}>{x}</Text>
+  );
+  return (
+    <View style={{ width: W, height: W, borderRadius: W / 2, overflow: 'hidden', backgroundColor: '#000000', borderWidth: tint ? 6 * u : 0, borderColor: tint ?? '#000000', paddingHorizontal: (tint ? 24 : 30) * u, justifyContent: 'center' }}>
+      {uri || place ? (
+        <View style={{ alignSelf: 'center', width: (alone ? 160 : 128) * u, height: (alone ? 100 : 48) * u, borderRadius: 14 * u, overflow: 'hidden', marginBottom: 6 * u }}>
+          <Image source={uri ? { uri } : place} style={StyleSheet.absoluteFill} contentFit="cover" />
+        </View>
+      ) : icon ? <Ionicons name={icon} size={20 * u} color={tint ?? '#FF8C5A'} style={{ alignSelf: 'center', marginBottom: 4 * u }} /> : null}
+      {f.top ? line(f.top, 13, '#FF8C5A') : null}
+      {line(f.big, alone ? 24 : 36, tint ?? '#FFFFFF', '900', alone ? 2 : 1)}
+      {f.lines.map((x, i) => line(x, 14, i === 0 ? '#FFFFFF' : '#FFD9A8'))}
     </View>
   );
 }
@@ -474,7 +508,7 @@ export default function WidgetMakerScreen() {
     lightImpact();
     setBusy(true);
     setJustSaved(false);
-    if (WATCH_READY && /watch/i.test(q)) setSize('watch');
+    if (ANY_WATCH && /watch/i.test(q)) setSize('watch');
     try {
       const { recipe: made, usedAI } = await recipeFromText(q, ctx, recipe);
       // before 1.4.6 the widgets have no Colour look or hotel cards: keep to what the Home Screen can draw
@@ -541,7 +575,7 @@ export default function WidgetMakerScreen() {
 
   const watchW = Math.min(winW, 720) - 64 - insets.left - insets.right, watchCols = watchW >= 500 ? 4 : 2;
   const watchTile = Math.floor((watchW - 10 * (watchCols - 1)) / watchCols) - 1;
-  const watchFaces = useMemo(() => (WATCH_READY ? WATCH_STARTS.map((x) => previewCustomWidget({ id: 'start', name: ctx.trips[0]?.name ?? '', subject: { kind: 'trip' }, blocks: x.blocks, look: x.look, accent: 'coral', created: 0 })) : []), [ctx]);
+  const watchFaces = useMemo(() => (ANY_WATCH ? WATCH_STARTS.map((x) => previewCustomWidget({ id: 'start', name: ctx.trips[0]?.name ?? '', subject: { kind: 'trip' }, blocks: x.blocks, look: x.look, accent: 'coral', created: 0 })) : []), [ctx]);
   /** only what this trip really has: no weather yet, no weather button; an even number so no hole is left */
   const watchStarts = useMemo(() => {
     const has = WATCH_STARTS.map((x, i) => ({ x, w: watchFaces[i] })).filter(({ x, w }) => {
@@ -552,16 +586,18 @@ export default function WidgetMakerScreen() {
     });
     return watchCols === 2 && has.length === 3 ? has.slice(0, 2) : has;
   }, [watchFaces, watchCols]);
-  const watchCard = WATCH_READY ? (
+  const watchWords = WEAR_READY ? t('Android watch') : t('Apple Watch');
+  const WatchPicture = WEAR_READY ? WearPreview : WatchPreview;
+  const watchCard = ANY_WATCH ? (
     <View style={[styles.askCard, { backgroundColor: card }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Ionicons name="watch-outline" size={20} color={accent} />
-        <Text style={[styles.h2, { color: label, flex: 1 }]}>{t('Apple Watch')}</Text>
+        <Text style={[styles.h2, { color: label, flex: 1 }]}>{watchWords}</Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {watchStarts.map(({ x, w }) => (
-          <Pressable key={x.key} onPress={() => { selectionTick(); setSize('watch'); setRecipe(startOf(x, ctx.trips[0]?.name ?? t('My widget'))); setJustSaved(false); setText(''); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} accessibilityRole="button" accessibilityLabel={`${t('Apple Watch')}. ${t(x.name)}`} style={({ pressed }) => [{ width: watchTile, gap: 5 }, pressed && { opacity: 0.7 }]}>
-            {w ? <WatchPreview w={w} hotelsById={hotelsById} width={watchTile} /> : null}
+          <Pressable key={x.key} onPress={() => { selectionTick(); setSize('watch'); setRecipe(startOf(x, ctx.trips[0]?.name ?? t('My widget'))); setJustSaved(false); setText(''); scrollRef.current?.scrollTo({ y: 0, animated: true }); }} accessibilityRole="button" accessibilityLabel={`${watchWords}. ${t(x.name)}`} style={({ pressed }) => [{ width: watchTile, gap: 5 }, pressed && { opacity: 0.7 }]}>
+            {w ? <WatchPicture w={w} hotelsById={hotelsById} width={watchTile} /> : null}
             <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '700', color: label, textAlign: 'center' }}>{t(x.name)}</Text>
           </Pressable>
         ))}
@@ -663,16 +699,16 @@ export default function WidgetMakerScreen() {
           <>
             <View style={{ alignItems: 'center', gap: 12 }}>
               <View style={[styles.segment, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}>
-                {((WATCH_READY ? ['small', 'medium', 'large', 'watch'] : ['small', 'medium', 'large']) as Size[]).map((s) => (
-                  <Pressable key={s} onPress={() => { selectionTick(); setSize(s); }} style={[styles.segmentItem, size === s && { backgroundColor: isDark ? '#3A3430' : '#fff' }]}>
-                    <Text style={[styles.segmentText, { color: label }]}>{s === 'small' ? t('Small') : s === 'medium' ? t('Medium') : s === 'large' ? t('Large') : t('Watch')}</Text>
+                {((ANY_WATCH ? ['small', 'medium', 'large', 'watch'] : ['small', 'medium', 'large']) as Size[]).map((s) => (
+                  <Pressable key={s} onPress={() => { selectionTick(); setSize(s); }} style={[styles.segmentItem, WEAR_READY && { paddingHorizontal: 11 }, size === s && { backgroundColor: isDark ? '#3A3430' : '#fff' }]}>
+                    <Text style={[styles.segmentText, { color: label }]}>{s === 'small' ? t('Small') : s === 'medium' ? t('Medium') : s === 'large' ? t('Large') : WEAR_READY ? t('My watch') : t('Watch')}</Text>
                   </Pressable>
                 ))}
               </View>
               {lap.on && preview ? null : preview && size === 'watch' ? (
                 // on black, as on a watch: the light one was lost on the cream page
                 <View style={{ backgroundColor: '#000000', borderRadius: 40, padding: 14 }}>
-                  <WatchPreview w={preview} hotelsById={hotelsById} width={Math.min(previewW, 344) - 28} />
+                  <WatchPicture w={preview} hotelsById={hotelsById} width={Math.min(previewW, 344) - 28} />
                 </View>
               ) : preview ? (
                 <WidgetPreview w={preview} size={size} hotelsById={hotelsById} width={previewW} />
@@ -705,8 +741,8 @@ export default function WidgetMakerScreen() {
               <Text style={[styles.h3, { color: label }]}>{t('Look')}</Text>
               <View style={styles.wrap}>
                 {/* the watch has no map, no accent colours and no big hotel cards: only what works there is offered (Oliver, 31 Dec 2026) */}
-                {(size === 'watch' ? (['photo', 'colour', 'dark', 'light'] as const) : MAP_READY ? (['photo', 'map', 'colour', 'dark', 'light'] as const) : CARDS_READY ? (['photo', 'colour', 'dark', 'light'] as const) : (['photo', 'dark', 'light'] as const)).map((l) => (
-                  <Chip key={l} label={l === 'photo' ? t('Photo') : l === 'map' ? t('Map') : l === 'colour' ? t('Colour') : l === 'dark' ? t('Dark') : t('Light')} icon={l === 'photo' ? 'image-outline' : l === 'map' ? 'map-outline' : l === 'colour' ? 'color-palette-outline' : l === 'dark' ? 'moon-outline' : 'sunny-outline'} on={recipe.look === l || (size === 'watch' && l === 'photo' && recipe.look === 'map')} onPress={() => change({ look: l })} dark={isDark} />
+                {(size === 'watch' ? (WEAR_READY ? (['photo', 'colour', 'dark'] as const) : (['photo', 'colour', 'dark', 'light'] as const)) : MAP_READY ? (['photo', 'map', 'colour', 'dark', 'light'] as const) : CARDS_READY ? (['photo', 'colour', 'dark', 'light'] as const) : (['photo', 'dark', 'light'] as const)).map((l) => (
+                  <Chip key={l} label={l === 'photo' ? t('Photo') : l === 'map' ? t('Map') : l === 'colour' ? t('Colour') : l === 'dark' ? t('Dark') : t('Light')} icon={l === 'photo' ? 'image-outline' : l === 'map' ? 'map-outline' : l === 'colour' ? 'color-palette-outline' : l === 'dark' ? 'moon-outline' : 'sunny-outline'} on={recipe.look === l || (size === 'watch' && l === 'photo' && recipe.look === 'map') || (WEAR_READY && size === 'watch' && l === 'dark' && recipe.look === 'light')} onPress={() => change({ look: l })} dark={isDark} />
                 ))}
               </View>
               {(recipe.look === 'photo' || (size === 'watch' && recipe.look === 'map')) && (bgChoices.length > 1 || placePic) ? (
@@ -766,6 +802,11 @@ export default function WidgetMakerScreen() {
                   <Text style={[styles.h3, { color: label }]}>{t('Put it on your Apple Watch')}</Text>
                   <Text style={[styles.body, { color: secondary }]}>{t('Touch and hold your watch face, tap Edit and swipe to the pieces on it. Tap one, turn the crown to StayOdds and choose My Widget.')}</Text>
                 </View>
+              ) : WEAR_READY ? (
+                <View style={[styles.askCard, { backgroundColor: card }]}>
+                  <Text style={[styles.h3, { color: label }]}>{t('Put it on your Android watch')}</Text>
+                  <Text style={[styles.body, { color: secondary }]}>{t('On your watch, swipe left from the watch face. Touch and hold a tile, tap + and choose My Widget from StayOdds. It shows the widget you saved last.')}</Text>
+                </View>
               ) : null}
               <View style={[styles.askCard, { backgroundColor: card }]}>
                 <Text style={[styles.h3, { color: label }]}>{t('Put it on your Home Screen')}</Text>
@@ -792,7 +833,7 @@ export default function WidgetMakerScreen() {
             <LaptopPlace k="iceland" />
             {recipe && preview && size === 'watch' ? (
               <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-                <WatchPreview w={preview} hotelsById={hotelsById} width={Math.min(w - 48, 330)} />
+                <WatchPicture w={preview} hotelsById={hotelsById} width={Math.min(w - 48, 330)} />
               </View>
             ) : recipe && preview ? (
               <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>

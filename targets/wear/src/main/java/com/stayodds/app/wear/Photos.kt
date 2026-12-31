@@ -204,17 +204,17 @@ object PhotoStore {
      * The tile background (ComplicationBackdrop on the Apple Watch): the photo cropped square, darkened top and bottom
      * so white text reads, as JPEG bytes. Null when there's no photo (the tile draws the dark card).
      */
-    fun tileBackground(ctx: Context, pic: Pic?, darkness: Float = 1f): ByteArray? {
+    fun tileBackground(ctx: Context, pic: Pic?, darkness: Float = 1f, side: Int = TILE_SIDE): ByteArray? {
         val src = bitmap(ctx, pic, 200_000) ?: return null
-        val sq = cover(src, TILE_SIDE, TILE_SIDE)
+        val sq = cover(src, side, side)
         val c = Canvas(sq)
         c.drawColor(android.graphics.Color.argb((70 * darkness).toInt(), 0, 0, 0))
         val p = Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, TILE_SIDE.toFloat(),
+            shader = LinearGradient(0f, 0f, 0f, side.toFloat(),
                 intArrayOf(android.graphics.Color.argb((150 * darkness).toInt(), 0, 0, 0), android.graphics.Color.argb((60 * darkness).toInt(), 0, 0, 0), android.graphics.Color.argb((215 * darkness).toInt(), 0, 0, 0)),
                 floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
         }
-        c.drawRect(0f, 0f, TILE_SIDE.toFloat(), TILE_SIDE.toFloat(), p)
+        c.drawRect(0f, 0f, side.toFloat(), side.toFloat(), p)
         return ByteArrayOutputStream().use { o -> sq.compress(Bitmap.CompressFormat.JPEG, 82, o); o.toByteArray() }
     }
 

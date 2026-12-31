@@ -356,4 +356,8 @@
     <string name="f_drive">رانندگی</string>
     <string name="f_length">مدت پرواز</string>
     <string name="more_journeys">سفرهای دیگر</string>
+    <string name="label_my_widget">ویجت من</string>
+    <string name="desc_tile_my">ویجتی که خودتان ساخته‌اید</string>
+    <string name="my_make">ویجت بسازید</string>
+    <string name="my_make_sub">در StayOdds روی گوشی</string>
 </resources>

@@ -76178,5 +76178,83 @@
   "fa": "یک طبقه پایین‌تر",
   "zh-Hans": "下一层",
   "ko": "한 층 아래로"
+ },
+ "Android watch": {
+  "es": "Reloj Android",
+  "pt-BR": "Relógio Android",
+  "fr": "Montre Android",
+  "de": "Android-Uhr",
+  "it": "Orologio Android",
+  "ar": "ساعة Android",
+  "ja": "Androidウォッチ",
+  "id": "Jam tangan Android",
+  "fa": "ساعت Android",
+  "zh-Hans": "Android 手表",
+  "ko": "Android 워치"
+ },
+ "My watch": {
+  "es": "Mi reloj",
+  "pt-BR": "Meu relógio",
+  "fr": "Ma montre",
+  "de": "Meine Uhr",
+  "it": "Il mio orologio",
+  "ar": "ساعتي",
+  "ja": "時計",
+  "id": "Jam saya",
+  "fa": "ساعت من",
+  "zh-Hans": "我的手表",
+  "ko": "내 워치"
+ },
+ "Put it on your Android watch": {
+  "es": "Ponlo en tu reloj Android",
+  "pt-BR": "Coloque no seu relógio Android",
+  "fr": "Mets-le sur ta montre Android",
+  "de": "Auf deine Android-Uhr damit",
+  "it": "Mettilo sul tuo orologio Android",
+  "ar": "ضعها على ساعة Android",
+  "ja": "Androidウォッチに追加",
+  "id": "Pasang di jam tangan Android Anda",
+  "fa": "آن را روی ساعت Android بگذارید",
+  "zh-Hans": "放到您的 Android 手表上",
+  "ko": "Android 워치에 추가하기"
+ },
+ "On your watch, swipe left from the watch face. Touch and hold a tile, tap + and choose My Widget from StayOdds. It shows the widget you saved last.": {
+  "es": "En el reloj, desliza a la izquierda desde la esfera. Mantén pulsada una tarjeta, toca + y elige Mi widget de StayOdds. Muestra el último widget que guardaste.",
+  "pt-BR": "No relógio, deslize para a esquerda no mostrador. Toque e segure um bloco, toque em + e escolha Meu widget do StayOdds. Ele mostra o último widget que você salvou.",
+  "fr": "Sur ta montre, balaie vers la gauche depuis le cadran. Touche une carte de façon prolongée, touche + et choisis Mon widget de StayOdds. Il affiche le dernier widget que tu as enregistré.",
+  "de": "Wische auf der Uhr vom Zifferblatt nach links. Halte eine Kachel gedrückt, tippe auf + und wähle Mein Widget von StayOdds. Es zeigt das Widget, das du zuletzt gespeichert hast.",
+  "it": "Sull'orologio, scorri verso sinistra dal quadrante. Tocca e tieni premuto un riquadro, tocca + e scegli Il mio widget di StayOdds. Mostra l'ultimo widget che hai salvato.",
+  "ar": "على ساعتك، اسحب إلى اليسار من وجه الساعة. المس إحدى البطاقات مطولاً، ثم اضغط على + واختر أداتي من StayOdds. تعرض آخر أداة حفظتها.",
+  "ja": "時計の文字盤から左にスワイプします。タイルを長押しして「+」をタップし、StayOddsのマイウィジェットを選びます。最後に保存したウィジェットが表示されます。",
+  "id": "Di jam tangan, geser ke kiri dari tampilan jam. Sentuh dan tahan kartu, ketuk +, lalu pilih Widget saya dari StayOdds. Yang tampil adalah widget yang terakhir Anda simpan.",
+  "fa": "در ساعت، از صفحهٔ ساعت به چپ بکشید. یکی از کاشی‌ها را نگه دارید، + را بزنید و ویجت من را از StayOdds انتخاب کنید. آخرین ویجتی که ذخیره کرده‌اید نشان داده می‌شود.",
+  "zh-Hans": "在手表上从表盘向左滑动。按住一个功能块，点按 +，然后选择 StayOdds 的“我的小组件”。它会显示您最后保存的小组件。",
+  "ko": "워치의 시계 화면에서 왼쪽으로 쓸어 넘기세요. 타일을 길게 누르고 +를 탭한 다음 StayOdds의 내 위젯을 선택하세요. 마지막으로 저장한 위젯이 표시됩니다."
+ },
+ "For your Home Screen and Android watch": {
+  "es": "Para tu pantalla de inicio y tu reloj Android",
+  "pt-BR": "Para sua tela de início e seu relógio Android",
+  "fr": "Pour votre écran d’accueil et votre montre Android",
+  "de": "Für deinen Startbildschirm und deine Android-Uhr",
+  "it": "Per la schermata Home e il tuo orologio Android",
+  "ar": "لشاشتك الرئيسية وساعة Android",
+  "ja": "ホーム画面とAndroidウォッチに",
+  "id": "Untuk Layar Utama dan jam tangan Android",
+  "fa": "برای صفحهٔ اصلی و ساعت Android",
+  "zh-Hans": "适用于主屏幕和 Android 手表",
+  "ko": "홈 화면과 Android 워치용"
+ },
+ "{0} hr {1} min": {
+  "es": "{0} h {1} min",
+  "pt-BR": "{0} h {1} min",
+  "fr": "{0} h {1} min",
+  "de": "{0} Std. {1} Min.",
+  "it": "{0} h {1} min",
+  "ar": "{0} س {1} د",
+  "ja": "{0}時間{1}分",
+  "id": "{0} jam {1} mnt",
+  "fa": "{0} ساعت و {1} دقیقه",
+  "zh-Hans": "{0}小时{1}分钟",
+  "ko": "{0}시간 {1}분"
  }
 }

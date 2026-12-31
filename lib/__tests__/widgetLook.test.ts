@@ -33,3 +33,16 @@ test('the watch face shows the first block big and the next two under it (Oliver
   assert.deepEqual([s.big, s.score, s.lines[0], s.ground], ['92%', true, 'Capella Bangkok', 'ours']);
   assert.equal(maker.watchFace({ ...w, tiles: [], look: 'photo' }, now).big, 'Thailand');
 });
+
+test('an Android watch shows a made widget as a small line, the big block and two lines (Oliver, 31 Dec 2026)', () => {
+  const now = Date.now();
+  const day = 86400000;
+  const w = { id: 'a', name: 'Thailand', title: 'Thailand', look: 'map', deepLink: 'stayodds://trips', tiles: [{ label: 'Next flight', value: 'TG917 · 21:25', airlineLogoKey: 'airline_tg' }, { label: 'Weather in Bangkok', value: '31° Sunny' }] };
+  const go = maker.wearFace({ ...w, hero: { label: 'Leave for the airport', value: '14 days', countdownMs: now + 14 * day } }, now);
+  assert.deepEqual([go.top, go.big, ...go.lines, go.photo, go.colour], ['Leave for the airport', '14 days', 'TG917 · 21:25', '31° Sunny', true, null]);
+  const none = maker.wearFace({ ...w, look: 'light', tiles: [], title: 'StayOdds', hero: { label: 'Add one in StayOdds', value: 'No trip yet', symbol: 'suitcase' } }, now);
+  assert.deepEqual([none.top, none.big, none.lines, none.photo], ['StayOdds', 'No trip yet', ['Add one in StayOdds'], false]);
+  const s = maker.wearFace({ ...w, title: 'Capella Bangkok', tiles: [], hero: { label: 'StayOdds', value: '92%', symbol: 'star.fill' } }, now);
+  assert.deepEqual([s.big, s.score, s.lines[0], s.colour], ['92%', 92, 'Capella Bangkok', 'score']);
+  assert.deepEqual(maker.wearFace({ ...w, tiles: [], look: 'photo' }, now), { top: '', big: 'Thailand', score: null, lines: [], photo: true, colour: null });
+});

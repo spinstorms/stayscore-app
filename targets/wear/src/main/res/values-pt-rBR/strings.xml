@@ -372,4 +372,8 @@
     <string name="f_drive">Trajeto</string>
     <string name="f_length">Duração</string>
     <string name="more_journeys">Mais trajetos</string>
+    <string name="label_my_widget">Meu widget</string>
+    <string name="desc_tile_my">Um widget criado por você</string>
+    <string name="my_make">Crie um widget</string>
+    <string name="my_make_sub">No StayOdds, no celular</string>
 </resources>

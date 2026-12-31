@@ -11,6 +11,8 @@
  * the "My Widget" widget draws one (iPhone, iPad, Lock Screen, Android).
  */
 import { widgetName } from './widgetName';
+import { inTime, timeLength } from './countdown';
+import { t } from './i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { generate, aiStatus } from './onDeviceAI';
 import { nightsBetween } from './dates';
@@ -851,4 +853,66 @@ export function watchFace(w: WidgetCustom, now = Date.now()): { big: string; sco
   }
   const ground = w.look === 'dark' ? 'dark' : w.look === 'light' ? 'cream' : w.look === 'colour' ? (score ? 'ours' : h && isWx(h) ? 'sun' : 'teal') : 'photo';
   return { big, score, lines: [...new Set(lines.filter((x): x is string => Boolean(x) && x !== big))].slice(0, 2), ground };
+}
+
+/**
+ * The made widget on an Android watch, for the picture on the Make a widget page: a small line, the first block big and the next
+ * two as lines, on black (the same words as MyFace in targets/wear MyWidget.kt, which draws the real one).
+ */
+export function wearFace(w: WidgetCustom, now = Date.now()): { top: string; big: string; score: number | null; lines: string[]; photo: boolean; colour: 'score' | 'sun' | 'teal' | null } {
+  const isWx = (x: CustomTile) => x.value.includes('°');
+  const far = (x: CustomTile) => (x.countdownMs && x.countdownMs - now > 36 * 3600000 ? calDays(now, x.countdownMs) : null);
+  const line = (x: CustomTile): string => {
+    const d = far(x);
+    if (d && x.symbol !== 'key.fill') return inTime(d);
+    return isWx(x) || x.airlineLogoKey || x.value.includes(' · ') ? x.value : `${x.label} ${x.value}`;
+  };
+  const h = w.hero;
+  const row = w.rows?.[0];
+  const rest = w.tiles.map(line);
+  let top = '';
+  let big = w.title;
+  let lines: (string | undefined)[] = [];
+  if (h && !(w.rowsFirst && row)) {
+    const d = far(h);
+    const left = h.countdownMs ? h.countdownMs - now : 0;
+    const parts = (h.detail ?? '').split(' · ');
+    top = h.label;
+    big = h.value;
+    if (h.symbol === 'suitcase' || h.symbol === 'sparkles') {
+      top = 'StayOdds';
+      lines = [h.label, h.detail];
+    } else if (h.airlineLogoKey && parts.length > 2 && left > 0) {
+      big = parts[parts.length - 1];
+      lines = [left > DAY ? `${h.value} · ${parts[1]}` : `${h.value} · ${parts[0]}`, ...rest];
+    } else if (d) {
+      big = timeLength(d);
+      lines = [h.symbol === 'key.fill' ? h.value : undefined, ...rest, h.symbol === 'key.fill' ? h.detail : undefined, w.title];
+    } else if (left > 0) {
+      big = t('{0} hr {1} min', { 0: Math.floor(left / 3600000), 1: Math.floor((left % 3600000) / 60000) });
+      lines = [...rest, h.detail, w.title];
+    } else if (isWx(h)) {
+      const at = h.value.indexOf(' ');
+      big = at > 0 ? h.value.slice(0, at) : h.value;
+      const words = at > 0 ? h.value.slice(at + 1) : undefined;
+      lines = rest.length < 2 ? [words, ...rest, h.detail] : [...rest, words];
+    } else {
+      const scored = h.symbol === 'star.fill' && h.value.endsWith('%');
+      const named = scored || h.symbol === 'tag.fill';
+      lines = [named ? (scored && w.deepLink === 'stayodds://compare' ? h.detail : w.title) : undefined, ...rest, h.detail, w.title];
+    }
+  } else if (row) {
+    top = w.title;
+    big = row.value || row.title;
+    lines = [row.value ? row.title : undefined, h ? line(h) : undefined, ...rest, w.rows?.[1] ? `${w.rows[1].title} ${w.rows[1].value}` : undefined];
+  }
+  const score = /^\d+%$/.test(big) ? parseInt(big, 10) : null;
+  return {
+    top,
+    big,
+    score,
+    lines: [...new Set(lines.filter((x): x is string => Boolean(x) && x !== big && x !== top))].slice(0, 2),
+    photo: (w.look ?? 'photo') === 'photo' || w.look === 'map',
+    colour: score != null ? 'score' : w.look !== 'colour' ? null : h && isWx(h) ? 'sun' : 'teal',
+  };
 }
