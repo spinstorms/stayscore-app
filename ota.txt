@@ -1120,3 +1120,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-31 14:45 airport boards: says so when your own phone has no internet, and the flights come in by themselves when it is back
 2026-12-31 15:22 airport boards: a Boards button in the row at the top of Flights, and a photo of its own in Quick view
 2026-12-31 15:33 late plane warning: before you leave, says when your plane is too far away to be ready in time, or left its first airport late (Taipei to London by Bangkok)
+2026-12-31 15:42 Quick view of Flights: your next flight stays the biggest picture on a folded phone

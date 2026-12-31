@@ -150,13 +150,13 @@ export function SimpleFlights() {
           // half folded like a laptop: the flight stands in the top half, these three side by side in the lower one
           if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}><View style={{ flex: 1 }}>{family}</View><View style={{ flex: 1 }}>{boards}</View><View style={{ flex: 1 }}>{passport}</View></View>;
           const side = w >= 600 && w > room * 1.1;
-          const h = Math.max(side ? 340 : 520, room);
+          const h = Math.max(side ? 340 : 610, room);
           const big = card(side, w);
           return (
             <View style={{ minHeight: h, height: soon && !side ? undefined : h, flexDirection: side ? 'row' : 'column', gap: GAP }}>
-              <View style={soon && !side ? undefined : { flex: side ? 1.3 : 1.4 }}>{big}</View>
+              <View style={soon && !side ? undefined : { flex: 1.3 }}>{big}</View>
               {/* one above the other, so both photos stay wide */}
-              <View style={{ flex: side ? 1 : 1.5, minHeight: side ? undefined : 320, gap: GAP }}>{family}{boards}{passport}</View>
+              <View style={{ flex: side ? 1 : 2, minHeight: soon && !side ? 320 : undefined, gap: GAP }}>{family}{boards}{passport}</View>
             </View>
           );
         }}
