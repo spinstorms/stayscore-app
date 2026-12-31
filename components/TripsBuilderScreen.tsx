@@ -21,7 +21,7 @@ import { visitFullPage } from '../lib/simpleHome';
 import { FullPageBar } from './SimplePageBar';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, FlatList, PermissionsAndroid, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, AppState, BackHandler, FlatList, PermissionsAndroid, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { distanceKm, getCurrentLocation, getLocationStatus } from '../lib/nearby';
 import { directionsToHotel } from '../lib/directionsSheet';
 import { Modal } from './FadeModal';
@@ -99,6 +99,7 @@ import { autoLiveEnabled } from '../lib/liveSettings';
 import { aircraftShort, flightLogoKeys } from '../lib/aircraft';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
 import { onShareReceived, takeSharedPayload } from '../lib/bookingImportNative';
+import { collectTripMail, nextNewMail, tripMailOn } from '../lib/tripMail';
 import { MapSizeButton } from './map/FullMap';
 import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
@@ -339,7 +340,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
 
   // Booking import sheet (paste / screenshot / calendar / share sheet)
   const [importOpen, setImportOpen] = useState(false);
-  const [importInitial, setImportInitial] = useState<{ text: string; label?: string } | null>(null);
+  const [importInitial, setImportInitial] = useState<{ text: string; label?: string; mail?: string } | null>(null);
 
   // Nightly rate editor modal
   const [rateEditor, setRateEditor] = useState<{ hotel: Hotel; rate: string } | null>(null);
@@ -1776,6 +1777,26 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     };
   }, []);
 
+  // A booking forwarded to the person's StayOdds address: Trips collects it and opens the import sheet with it, once
+  useFocusEffect(
+    useCallback(() => {
+      if (!tripMailOn()) return;
+      let alive = true;
+      const look = () =>
+        void collectTripMail()
+          .catch(() => null)
+          .then(() => (alive ? nextNewMail() : null))
+          .then((m) => {
+            if (!alive || !m) return;
+            setImportInitial({ text: m.text, label: t('Forwarded email'), mail: m.k });
+            setImportOpen(true);
+          });
+      look();
+      const sub = AppState.addEventListener('change', (st) => { if (st === 'active') look(); });
+      return () => { alive = false; sub.remove(); };
+    }, [])
+  );
+
   const saveRateEditor = () => {
     if (!activeTrip || !rateEditor) return;
     lightImpact();
@@ -3056,6 +3077,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         tripName={activeTrip?.name}
         initialText={importInitial?.text}
         initialLabel={importInitial?.label}
+        initialMail={importInitial?.mail}
         onApply={(items) => void applyImportWithRoutes(items)}
       />
 

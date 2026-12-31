@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "trip-mail",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  // One small SQLite store per box. Made by the first deploy, nothing to fill in.
+  "durable_objects": { "bindings": [{ "name": "BOX", "class_name": "MailBox" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MailBox"] }],
+  // Calls per caller per minute (approximate, per Cloudflare location).
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "OTHER_LIMIT", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Logs and traces stay off on purpose: Cloudflare's own log line for an email carries the addresses.
+  "observability": { "enabled": false, "logs": { "enabled": false }, "traces": { "enabled": false } }
+  // Optional, once the domain is on Cloudflare: a fixed web address for the app to call.
+  // , "routes": [{ "pattern": "trip-mail.stayodds.com", "custom_domain": true }]
+}

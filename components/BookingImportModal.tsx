@@ -19,6 +19,8 @@ import { rememberStayBookings } from '../lib/stayBookings';
 import { t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
+import { dropWaitingMail, tripMailOn } from '../lib/tripMail';
+import { TripMailCard } from './TripMailCard';
 import { dkTone } from '../lib/appearance';
 
 const MODE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -38,10 +40,12 @@ export interface BookingImportModalProps {
   /** text handed over by the share sheet; parsed as soon as the sheet opens */
   initialText?: string | null;
   initialLabel?: string | null;
+  /** the forwarded email this text came from; it leaves the waiting list once added */
+  initialMail?: string | null;
   onApply: (items: ImportedItem[]) => void;
 }
 
-export function BookingImportModal({ visible, onClose, hotels, tripName, initialText, initialLabel, onApply }: BookingImportModalProps) {
+export function BookingImportModal({ visible, onClose, hotels, tripName, initialText, initialLabel, initialMail, onApply }: BookingImportModalProps) {
   const { isDark } = useThemeColors();
   const c = {
     bg: isDark ? dkTone('#1B1815') : '#F7F0E3',
@@ -57,6 +61,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
   const [picked, setPicked] = useState<Record<number, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const mail = useRef<string | null>(null);
 
   // the sheet sits on top of the keyboard, scrolled to the box being typed in (an open Fold hid it)
   const { height: winH } = useWindowDimensions();
@@ -95,6 +100,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
     setItems(all);
     setPicked(Object.fromEntries(all.map((_, i) => [i, true])));
     setNote(all.length ? null : emptyNote);
+    if (all.length) setTimeout(() => scroll.current?.scrollTo({ y: 0, animated: true }), 60);
     // no hotel stay found: let on-device AI read it (N71); every date it returns must be written in the email
     if (raw && !all.some((x) => x.kind === 'stay')) {
       void (async () => {
@@ -114,6 +120,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
 
   useEffect(() => {
     if (!visible) return;
+    mail.current = initialMail ?? null;
     if (initialText) {
       setText(initialText.slice(0, 20000));
       setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), rideLinkOnly(initialText) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : t('No flights, transfers or hotel dates found in what was shared.'), initialText, initialLabel || t('Shared booking'));
@@ -126,7 +133,8 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, initialText]);
 
-  const readText = (raw: string, source: string) => {
+  const readText = (raw: string, source: string, from: string | null = null) => {
+    mail.current = from;
     setText(raw.slice(0, 20000));
     setFound(parseBooking(raw, hotels, source), rideLinkOnly(raw) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : t('Nothing recognisable yet. Paste the whole confirmation email, including dates and times.'), raw, source);
   };
@@ -181,6 +189,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
       return;
     }
     setText('');
+    mail.current = null;
     setFound(parseCalendarEvents(events, hotels), t('No flights or hotel stays found in your calendar for the coming year.'));
   };
 
@@ -191,6 +200,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
     lightImpact();
     // confirmation number, room, guests, price, booking site, hotel phone and address, for the Wallet pass
     void rememberStayBookings(chosen);
+    if (mail.current) void dropWaitingMail(mail.current);
     onApply(chosen);
   };
 
@@ -227,60 +237,7 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
           </View>
 
           <ScrollView keyboardDismissMode="on-drag" ref={scroll} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
-            {showScan ? (
-              <Pressable
-                onPress={fromCamera}
-                disabled={Boolean(busy)}
-                accessibilityRole="button"
-                accessibilityLabel={t('Scan a printed confirmation')}
-                accessibilityHint={t('Opens the camera and reads the booking from the paper')}
-                style={({ pressed }) => [
-                  s.scan,
-                  { backgroundColor: isDark ? dkTone('#3A1E12') : '#FFF1EA', borderColor: isDark ? dkTone('#6A3420') : '#F6C9B3', opacity: busy && busy !== 'scan' ? 0.5 : pressed ? 0.85 : 1 },
-                ]}
-              >
-                <View style={[s.scanIcon, { backgroundColor: c.orange }]}>
-                  {busy === 'scan' ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="scan" size={22} color="#FFFFFF" />}
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[s.scanTitle, { color: c.ink }]} numberOfLines={2}>
-                    {t('Scan a printed confirmation')}
-                  </Text>
-                  <Text style={[s.scanSub, { color: c.sub }]} numberOfLines={2}>
-                    {t('Point your camera at the paper. It is read on your phone.')}
-                  </Text>
-                </View>
-                <Ionicons name="camera-outline" size={22} color={c.orange} />
-              </Pressable>
-            ) : null}
-            <View style={s.sources}>
-              <SourceButton id="paste" icon="clipboard-outline" label={t('Paste copied email')} onPress={pasteClipboard} />
-              {showScreenshot ? <SourceButton id="screenshot" icon="image-outline" label={t('Read a screenshot')} onPress={fromScreenshot} /> : null}
-              {showCalendar ? <SourceButton id="calendar" icon="calendar-outline" label={t('Find in my calendar')} onPress={fromCalendar} /> : null}
-            </View>
-
-            <Text style={[s.help, { color: c.muted }]}>
-              {t('Tip: in Mail or Gmail you can also tap Share on a booking email or PDF and pick StayOdds. Everything is read on your phone; nothing is uploaded.')}
-            </Text>
-
-            <TextInput
-              value={text}
-              onLayout={(e) => { boxY.current = e.nativeEvent.layout.y; }}
-              onChangeText={setText}
-              onEndEditing={() => text.trim() && readText(text, t('Pasted text'))}
-              placeholder={t('…or paste the booking confirmation here')}
-              placeholderTextColor={c.muted}
-              multiline
-              style={[s.input, { backgroundColor: c.card, borderColor: c.border, color: c.ink }]}
-            />
-            {text.trim() ? (
-              <Pressable accessibilityRole="button" onPress={() => readText(text, t('Pasted text'))} style={[s.readBtn, { borderColor: c.orange }]}>
-                <Text style={{ color: c.orange, fontWeight: '800', fontSize: 13 }}>{t('Read this text')}</Text>
-              </Pressable>
-            ) : null}
-
-            {note ? <Text style={[s.note, { color: c.sub }]}>{note}</Text> : null}
-
+            {/* what was found comes first: it sat out of sight under the pasted words (31 Dec 2026) */}
             {items.length ? (
               <View style={{ gap: 8 }}>
                 <Text style={[s.found, { color: c.ink }]}>
@@ -321,6 +278,62 @@ export function BookingImportModal({ visible, onClose, hotels, tripName, initial
                 })}
               </View>
             ) : null}
+            {showScan ? (
+              <Pressable
+                onPress={fromCamera}
+                disabled={Boolean(busy)}
+                accessibilityRole="button"
+                accessibilityLabel={t('Scan a printed confirmation')}
+                accessibilityHint={t('Opens the camera and reads the booking from the paper')}
+                style={({ pressed }) => [
+                  s.scan,
+                  { backgroundColor: isDark ? dkTone('#3A1E12') : '#FFF1EA', borderColor: isDark ? dkTone('#6A3420') : '#F6C9B3', opacity: busy && busy !== 'scan' ? 0.5 : pressed ? 0.85 : 1 },
+                ]}
+              >
+                <View style={[s.scanIcon, { backgroundColor: c.orange }]}>
+                  {busy === 'scan' ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="scan" size={22} color="#FFFFFF" />}
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[s.scanTitle, { color: c.ink }]} numberOfLines={2}>
+                    {t('Scan a printed confirmation')}
+                  </Text>
+                  <Text style={[s.scanSub, { color: c.sub }]} numberOfLines={2}>
+                    {t('Point your camera at the paper. It is read on your phone.')}
+                  </Text>
+                </View>
+                <Ionicons name="camera-outline" size={22} color={c.orange} />
+              </Pressable>
+            ) : null}
+            <TripMailCard onOpen={(m) => readText(m.text, t('Forwarded email'), m.k)} />
+            <View style={s.sources}>
+              <SourceButton id="paste" icon="clipboard-outline" label={t('Paste copied email')} onPress={pasteClipboard} />
+              {showScreenshot ? <SourceButton id="screenshot" icon="image-outline" label={t('Read a screenshot')} onPress={fromScreenshot} /> : null}
+              {showCalendar ? <SourceButton id="calendar" icon="calendar-outline" label={t('Find in my calendar')} onPress={fromCalendar} /> : null}
+            </View>
+
+            <Text style={[s.help, { color: c.muted }]}>
+              {tripMailOn()
+                ? t('You can also share a booking PDF to StayOdds from your mail app. Bookings are read on your phone.')
+                : t('Tip: in Mail or Gmail you can also tap Share on a booking email or PDF and pick StayOdds. Everything is read on your phone; nothing is uploaded.')}
+            </Text>
+
+            <TextInput
+              value={text}
+              onLayout={(e) => { boxY.current = e.nativeEvent.layout.y; }}
+              onChangeText={setText}
+              onEndEditing={() => text.trim() && readText(text, t('Pasted text'))}
+              placeholder={t('…or paste the booking confirmation here')}
+              placeholderTextColor={c.muted}
+              multiline
+              style={[s.input, { backgroundColor: c.card, borderColor: c.border, color: c.ink }]}
+            />
+            {text.trim() ? (
+              <Pressable accessibilityRole="button" onPress={() => readText(text, t('Pasted text'))} style={[s.readBtn, { borderColor: c.orange }]}>
+                <Text style={{ color: c.orange, fontWeight: '800', fontSize: 13 }}>{t('Read this text')}</Text>
+              </Pressable>
+            ) : null}
+
+            {note ? <Text style={[s.note, { color: c.sub }]}>{note}</Text> : null}
           </ScrollView>
 
           <Pressable
