@@ -35,9 +35,24 @@ export function tripEnd(trip: Trip, m: TripPlanMeta | null | undefined): string 
   return home > out ? home : out;
 }
 
-/** Over since yesterday or before. A trip with no dates is never past: it may still be an idea. */
-export function isPastTrip(trip: Trip, m: TripPlanMeta | null | undefined, today = new Date().toISOString().slice(0, 10)): boolean {
+type Leg = NonNullable<TripPlanMeta['arrivalLeg']>;
+/** The trip's last day once its last flight is down. One that lands the next morning keeps the trip open that day too: at midnight a
+ *  trip with only its flight went to Past trips with the plane still over the ocean (31 Dec 2026). `far`: a flight so long that a
+ *  later clock time can still be the next day (Los Angeles 11:00, Tokyo 15:30). */
+function overAfter(trip: Trip, m: TripPlanMeta | null | undefined, far?: (l: Leg) => boolean): string {
   const end = tripEnd(trip, m);
+  if (!end || !m) return end;
+  const clock = (v?: string) => /^\d{1,2}:\d{2}/.exec(v ?? '')?.[0].padStart(5, '0') ?? '';
+  const night = [m.arrivalLeg, m.departureLeg]
+    .flatMap((l) => (l ? [l, ...(l.connections ?? [])] : []))
+    .some((l) => l.mode === 'flight' && l.date === end && (!clock(l.arriveTime) || /\+\d/.test(l.arriveTime ?? '') || clock(l.arriveTime) <= clock(l.departTime) || !!far?.(l)));
+  return night ? addDays(end, 1) : end;
+}
+
+/** Over since yesterday or before. A trip with no dates is never past: it may still be an idea. The app asks lib/tripOver.ts,
+ *  which knows how far each flight goes. */
+export function isPastTrip(trip: Trip, m: TripPlanMeta | null | undefined, today = new Date().toISOString().slice(0, 10), far?: (l: Leg) => boolean): boolean {
+  const end = overAfter(trip, m, far);
   return end !== '' && end < today;
 }
 
@@ -45,7 +60,7 @@ export function isPastTrip(trip: Trip, m: TripPlanMeta | null | undefined, today
  * Trips in the order widgets, the Watch and Siri show them: under way or coming up first (soonest first), then trips with
  * no dates yet, then finished ones (latest first).
  */
-export function nextTripFirst<T extends Trip & { id: string }>(trips: T[], metaAll: Record<string, TripPlanMeta | undefined> | null | undefined, today: string): T[] {
+export function nextTripFirst<T extends Trip & { id: string }>(trips: T[], metaAll: Record<string, TripPlanMeta | undefined> | null | undefined, today: string, far?: (l: Leg) => boolean): T[] {
   // a trip dated only by its flight or a booking counts too, as everywhere else
   const start = (t: T) => isoDay(tripStart(metaAll?.[t.id]));
   const end = (t: T) => {
@@ -54,7 +69,7 @@ export function nextTripFirst<T extends Trip & { id: string }>(trips: T[], metaA
     if (!m || !s) return '';
     return addDays(s, (m.order?.length ? m.order : t.hotelIds).reduce((n, id) => n + (m.nightsByHotel?.[id] ?? 3), 0));
   };
-  const rank = (t: T) => (!start(t) ? 1 : end(t) >= today ? 0 : 2);
+  const rank = (t: T) => (!start(t) ? 1 : end(t) >= today || overAfter(t, metaAll?.[t.id], far) >= today ? 0 : 2);
   return [...trips].sort((a, b) => {
     const ra = rank(a);
     const rb = rank(b);

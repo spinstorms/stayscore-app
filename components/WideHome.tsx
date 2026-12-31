@@ -1,6 +1,7 @@
 import { calendarDaysUntil, inTime, upper } from '../lib/countdown';
 import { ScorePlate } from './GapChip';
-import { isPastTrip, tripLeaves } from '../lib/pastTrips';
+import { tripLeaves } from '../lib/pastTrips';
+import { isPastTrip } from '../lib/tripOver';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import { SmoothShade } from './SmoothShade';

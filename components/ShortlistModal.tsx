@@ -14,7 +14,7 @@ import { Image } from 'expo-image';
 import { TAP } from '../lib/palette';
 import { baseHotelId } from '../lib/tripExport';
 import { tripCover, useTripCovers } from '../lib/tripCover';
-import { hotelsNearPlace, tripPlace } from '../lib/tripPlace';
+import { goesTo, hotelsNearPlace } from '../lib/tripPlace';
 import { t } from '../lib/i18n';
 
 interface ShortlistModalProps {
@@ -92,7 +92,7 @@ export function ShortlistModal({ visible, hotelId, hotelName, onClose }: Shortli
     const used = new Set<string>();
     for (const c of [...ahead, ...past]) {
       const own = c.hotelIds.flatMap((id) => byId.get(baseHotelId(id)) ?? byId.get(id) ?? []);
-      const goes = own.length ? null : tripPlace(meta[c.id]);
+      const goes = own.length ? null : goesTo(meta[c.id], c.name);
       const near = own.length ? own : hotelsNearPlace(hotels, goes);
       // its hotel is not in our list: a hotel of the country in the trip's name, as on the Trips page
       const named = near.length || goes ? undefined : hotels.find((h) => h.country && c.name.toLowerCase().includes(h.country.toLowerCase()));

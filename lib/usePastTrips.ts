@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { isPastTrip } from './pastTrips';
+import { isPastTrip } from './tripOver';
 import type { TripCollection } from './store';
 import type { TripPlanMeta } from './tripExport';
 

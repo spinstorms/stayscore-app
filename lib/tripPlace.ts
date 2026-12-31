@@ -15,7 +15,16 @@ export interface TripPlace { code: string; town: string; iso: string; country: s
 export function tripPlace(meta?: Partial<TripPlanMeta> | null): TripPlace | null {
   const out = legFlights(meta?.arrivalLeg);
   const home = legFlights(meta?.departureLeg);
-  const a = airportByCode(out[out.length - 1]?.toCode) ?? airportByCode(home[0]?.fromCode);
+  // the last airport reached without a break: a flight that starts somewhere else (one to London, added the same day as London to
+  // Singapore) is not where the trip goes (31 Dec 2026)
+  let end = out[0]?.toCode;
+  for (const l of out.slice(1)) {
+    const here = airportByCode(end);
+    const next = airportByCode(l.fromCode);
+    if (l.fromCode !== end && !(here && next && kmBetween(here, next) < 200)) break;
+    end = l.toCode ?? end;
+  }
+  const a = airportByCode(end) ?? airportByCode(home[0]?.fromCode);
   if (!a) return null;
   const iso = airportCountry(a.code) ?? '';
   return { code: a.code, town: airportTown(a.code), iso, country: iso ? countryName(iso) : '', lat: a.lat, lng: a.lng };
@@ -32,6 +41,16 @@ export function placeFromName(name?: string): TripPlace | null {
     if (a) return tripPlace({ arrivalLeg: { mode: 'flight', toCode: a.code } });
   }
   return null;
+}
+
+const named = new Map<string, TripPlace | null>();
+/** where a trip with no hotels goes: its flights, else its own name. Every page asks this one, so a trip whose flight was
+ *  taken out ("Helsinki to Bangkok") never wears some other place's photo */
+export function goesTo(meta: Partial<TripPlanMeta> | null | undefined, name?: string): TripPlace | null {
+  const byFlight = tripPlace(meta);
+  if (byFlight || !name) return byFlight;
+  if (!named.has(name)) named.set(name, placeFromName(name));
+  return named.get(name) ?? null;
 }
 
 const last: { key: string; list: Hotel[] } = { key: '', list: [] };

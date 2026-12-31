@@ -63,7 +63,7 @@ import { useLaptop } from '../lib/laptop';
 import { noWatchHeader } from './WatchHeader';
 import { useNextFlight } from './WideHome';
 import { tripCover, useTripCovers } from '../lib/tripCover';
-import { hotelsNearPlace, tripPlace } from '../lib/tripPlace';
+import { goesTo, hotelsNearPlace } from '../lib/tripPlace';
 
 export { FullPageBar };
 
@@ -441,11 +441,11 @@ export function SimpleTrips() {
   const photo = (c: TripCollection, not?: string) => {
     const list = stays(c);
     // the photo somebody chose, or a flight with no hotels yet: where it goes
-    const place = list.length ? null : tripPlace(meta[c.id]);
+    const place = list.length ? null : goesTo(meta[c.id], c.name);
     // the very cover the trip has on its own page (Thailand's boats, not an office block across the road from its hotel), and
     // another one for a second trip to the same place
     const cover = (x: string, l: Hotel[], pl: typeof place, skip?: Set<string>) => tripCover(covers[x], l.length ? l : hotelsNearPlace(hotels, pl), skip, pl);
-    const main = next.id !== c.id ? cover(next.id, stays(next), stays(next).length ? null : tripPlace(meta[next.id]))?.k : undefined;
+    const main = next.id !== c.id ? cover(next.id, stays(next), stays(next).length ? null : goesTo(meta[next.id], next.name))?.k : undefined;
     const own1 = cover(c.id, list, place, main ? new Set([main]) : undefined);
     if (own1?.source) return { photo: own1.source, ...(own1.placeholder != null ? { tiny: own1.placeholder, backup: own1.placeholder } : null) } as ReturnType<typeof faceFor>;
     const h = list.find((x) => x.id !== not) ?? undefined;

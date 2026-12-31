@@ -21,7 +21,8 @@ import { FAINT_BRAND_LOGO_TINT, FAINT_HOTEL_LOGO_TINT } from './faintLogos';
 import { flightLogoKeys } from './aircraft';
 import { airportTown } from './legSlots';
 import { countryName } from './regionFlags';
-import { isPastTrip, nextTripFirst, tripLeaves } from './pastTrips';
+import { nextTripFirst, tripLeaves } from './pastTrips';
+import { farFlight, isPastTrip } from './tripOver';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { regionalKeyForPlace, regionalKeyNear } from './regionalPhotos';
 import { REGIONAL_COUNTRY_KEYS } from './regionalPhotoAssets';
@@ -1383,7 +1384,7 @@ export async function syncWidgetsAndWatch(args: {
     try {
       const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
       const metaAll = raw ? JSON.parse(raw) : {};
-      ordered = nextTripFirst(args.tripCollections, metaAll, new Date().toISOString().slice(0, 10));
+      ordered = nextTripFirst(args.tripCollections, metaAll, new Date().toISOString().slice(0, 10), farFlight);
       for (const c of args.tripCollections) {
         const at = c.hotelIds.length || isPastTrip(c, metaAll[c.id]) ? undefined : landingOf(metaAll[c.id]);
         if (at) landings[c.id] = at;

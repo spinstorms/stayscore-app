@@ -14,6 +14,7 @@ export function stayRange(checkIn: string, checkOut: string): string {
   const [, m1, d1] = checkIn.split('-').map(Number);
   const [, m2] = checkOut.split('-').map(Number);
   if (!m1 || !d1 || !m2) return `${checkIn} ${checkOut}`;
+  if (checkIn === checkOut) return dayMonth(checkIn); // never "30 to 30 Dec"
   return t('{a} to {b}', { a: m1 === m2 ? String(d1) : dayMonth(checkIn), b: dayMonth(checkOut) });
 }
 

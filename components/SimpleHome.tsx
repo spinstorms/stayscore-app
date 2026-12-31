@@ -21,6 +21,7 @@ import { SHOWCASE_ID } from '../lib/demoTrip';
 import { tripLeaves } from '../lib/pastTrips';
 import { REGIONAL_COUNTRY_KEYS, REGIONAL_PHOTO_ASSETS } from '../lib/regionalPhotoAssets';
 import { tripCover, useTripCovers } from '../lib/tripCover';
+import { goesTo, hotelsNearPlace } from '../lib/tripPlace';
 import { usePastTrips } from '../lib/usePastTrips';
 import { useSplashVisible } from '../lib/splashState';
 import { setSimpleHome, visitFullHome } from '../lib/simpleHome';
@@ -283,8 +284,11 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
     // the flight's card shows that country already: this one shows the hotel
     const key = stays[0] ? REGIONAL_COUNTRY_KEYS[stays[0].country] : undefined;
     const twice = key && isoForCountry(stays[0].country) === flightLand ? new Set([`country:${key}`]) : undefined;
-    return stays.length ? tripCover(covers[nextTrip.id], stays, twice) : null;
-  }, [nextTrip, hotels, covers, flightLand]);
+    if (stays.length) return tripCover(covers[nextTrip.id], stays, twice);
+    // only a flight so far: the place it goes to, or a hotel there when the flight's card shows that country already
+    const goes = goesTo(meta[nextTrip.id], nextTrip.name);
+    return tripCover(covers[nextTrip.id], hotelsNearPlace(hotels, goes), goes && goes.iso === flightLand ? new Set([`place:${goes.iso}`]) : undefined, goes);
+  }, [nextTrip, hotels, covers, flightLand, meta]);
   const toTrips = () => router.push('/my-trips' as never);
   const tripsCard = spot('trips', nextTrip && tripFace?.source ? (
     <Choice
