@@ -17,7 +17,7 @@ import { buildCompareInsights, type CompareInsight } from '../../../lib/compareI
 import { loadGuestRanks } from '../../../lib/ranks';
 import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Modal } from '../../../components/SheetModal';
-import { PressableBounce } from '../../../components/Motion';
+import { BoxIn, PressableBounce } from '../../../components/Motion';
 import { Text, TextInput } from '../../../lib/TText';
 import { BrandPlate } from '../../../components/BrandPlate';
 import { CompareNeighboursSheet, NeighboursButton, useNeighboursUsed } from '../../../components/CompareExamples';
@@ -1069,7 +1069,9 @@ function CompareScreen() {
             scores: enough ? <CompareBreakdown hotels={priceHotels} sc={sc} /> : null,
             hotels: null,
           }[tab];
-          return body ? <View style={{ paddingHorizontal: horizontalPadding, gap: 14 }}>{body}</View> : null;
+          if (!body) return null;
+          const Box = tab === 'map' ? View : BoxIn;
+          return <Box key={tab} style={{ paddingHorizontal: horizontalPadding, gap: 14 }}>{body}</Box>;
         })()}
         {hotelA && hotelB && tab === 'verdict' ? (
           <View style={[styles.genWrap, { marginHorizontal: horizontalPadding }]}>

@@ -102,7 +102,7 @@ import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
-import { PressableBounce, Rise } from './Motion';
+import { BoxIn, PressableBounce } from './Motion';
 import { HotelPassport } from './flights/HotelPassport';
 import { PassportBook } from './flights/PassportBook';
 import { SmoothShade } from './SmoothShade';
@@ -3206,7 +3206,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     return (
       <View style={{ gap: 14 }}>
         {withBig && big ? (
-          <Rise key={big.key} i={0}>
+          <BoxIn key={big.key}>
             {bigLive ? (
               <View style={{ gap: 10 }}>
                 <HeroCard onLive={(at) => toLive(pageScroll, at)} key={big.key} f={big} live={liveOf(big)} still={cardOpen && hero?.key !== big.key} onRemoved={flightChanged} onShare={() => { lightImpact(); setSharing(big); }} width={bigW} mapH={Math.round(rightW * 0.55)} now={now} noMap={!WEB} onClose={tappedOne && !(bigNear && big === live[0]) ? () => showCard(false) : undefined} />
@@ -3215,10 +3215,9 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
             ) : (
               swipeRow(big, <NextFlightCard f={big} now={now} width={bigW} onPress={() => open(big)} />)
             )}
-          </Rise>
+          </BoxIn>
         ) : null}
-        {rows.length ? <Rise i={1}><Group>{rows.map(lineOf)}</Group></Rise> : null}
-        <Rise i={2}>
+        {rows.length ? <Group>{rows.map(lineOf)}</Group> : null}
           <Group>
             {flown.length ? (
               // open by itself when there is nothing else to see
@@ -3236,7 +3235,6 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
             {tab !== 'family' && !WEB ? <LoyaltyRow key="hotel" kind="hotel" onOpen={openLoyalty} /> : null}
             <FeaturesButton key="can-do" />
           </Group>
-        </Rise>
       </View>
     );
   };
@@ -3257,7 +3255,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   );
 
   const log = list.length ? (
-    <View style={{ gap: 12, marginTop: 4 }}>
+    <BoxIn style={{ gap: 12, marginTop: 4 }}>
       <YearChips years={years} year={year} onPick={setYearPick} />
       {passportGlobe}
       {WEB ? null : <PassportBook list={list} year={year} now={now} home={homeIso(list, home)} onOpen={(k) => { setPick(k); setTab('flights'); showCard(true); }} />}
@@ -3273,9 +3271,9 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
       <PassportCountries open={country} setOpen={setCountry} list={list} year={year} now={now} homeZone={home} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) showCard(true); }} />
       {!WEB && tab === 'passport' ? <View style={{ borderRadius: 22, paddingHorizontal: 14, paddingVertical: 4, backgroundColor: p.dark ? '#26211D' : '#FFFFFF' }}><PassportExpiry list={list} home={homeIso(list, home)} now={now} /></View> : null}
       <LongestFlights list={list} year={year} onOpen={(k) => { setPick(k); setTab('flights'); if (!WEB) { showCard(true); } }} />
-    </View>
+    </BoxIn>
   ) : !WEB && tab === 'passport' ? (
-    <View style={{ gap: 12, marginTop: 4 }}>
+    <BoxIn style={{ gap: 12, marginTop: 4 }}>
       {/* nobody's first Passport is an empty globe: a picture and the one thing to do (28 Dec 2026) */}
       <PictureStart photo={require('../assets/images/home-flights.webp') as number} title={t('Bring your past flights')} sub={t('From Flighty, myFlightradar24 or OpenFlights')} onPress={() => { lightImpact(); setMoving(false); setHistory(true); }} />
       <PassportBook list={list} year="all" now={now} home={null} onOpen={() => undefined} />
@@ -3286,7 +3284,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         <PassportExpiry list={list} home={null} now={now} />
       </View>
       <PassportCountries open={country} setOpen={setCountry} list={list} year="all" now={now} homeZone={home} onOpen={() => undefined} />
-    </View>
+    </BoxIn>
   ) : null;
 
   // the wide row only while there is nothing yet; after that the plus by the title does it

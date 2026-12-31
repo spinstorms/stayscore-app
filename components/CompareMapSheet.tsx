@@ -28,7 +28,7 @@ import { brandLogoSource, setMapBottomInset } from '../lib/widgetSync';
 import { BrandPlate } from './BrandPlate';
 import CompareMap from './CompareMap';
 import type { CompareMapHotel, CompareMapPlace } from './CompareMap.types';
-import { PressableBounce } from './Motion';
+import { BoxIn, SlideIn, PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 
 /** each hotel keeps one colour on the map lines and in the table */
@@ -254,9 +254,9 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onOpen, onChange, 
   if (wide) {
     const list = (
       <ScrollView style={beside ? { width: listW, flexGrow: 0 } : { flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: beside ? 12 : bottom + 12 }} contentInsetAdjustmentBehavior="never" showsVerticalScrollIndicator={false}>
-        {photos}
-        {doing}
-        {body}
+        <BoxIn>{photos}</BoxIn>
+        <BoxIn>{doing}</BoxIn>
+        {body ? <BoxIn>{body}</BoxIn> : null}
       </ScrollView>
     );
     return (
@@ -278,10 +278,11 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onOpen, onChange, 
   return (
     <View style={{ flex: 1, backgroundColor: '#0B0F14', overflow: 'hidden' }}>
       {boxH ? <CompareMap key={mapKey} hotels={pins} places={places} lines={lines} fit={fit} isDark={isDark} coverTop={top + (together ? 60 : 130)} coverBottom={full ? bottom + 8 + fullH : bottom + boxH} coverLeft={left} coverRight={right + 40} onTap={() => { if (open) setOpen(false); else setFull((v) => !v); }} /> : null}
-      <View pointerEvents={full ? 'none' : 'auto'} style={{ position: 'absolute', top, left: left + 16, right: right + 16, opacity: full ? 0 : 1 }}>{tabs}</View>
+      <SlideIn from="top" pointerEvents={full ? 'none' : 'auto'} style={{ position: 'absolute', top, left: left + 16, right: right + 16, opacity: full ? 0 : 1 }}>{tabs}</SlideIn>
       <MapSizeButton full={full} onPress={() => setFull((v) => !v)} style={{ position: 'absolute', top: full ? top : top + 56, right: right + 14, width: 44, height: 44, borderRadius: 22 }} />
       {full ? fullBox : null}
-      <View
+      <SlideIn
+        from="bottom"
         pointerEvents={full ? 'none' : 'auto'}
         onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setBoxH((o) => (Math.abs(o - h) < 2 ? o : h)); }}
         style={[styles.floatBox, { left: left + 12, right: right + 12, bottom: bottom + 8, padding: low ? 8 : 10, gap: low ? 7 : 10, opacity: full ? 0 : 1, backgroundColor: isDark ? '#26211D' : '#FFFFFF' }]}
@@ -315,7 +316,7 @@ export function CompareMapPage({ hotels, wide, tabs, actions, onOpen, onChange, 
             {body}
           </ScrollView>
         ) : doing}
-      </View>
+      </SlideIn>
     </View>
   );
 }

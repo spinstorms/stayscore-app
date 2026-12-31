@@ -111,7 +111,7 @@ import { NoTrips } from './trips/NoTrips';
 import { FlightBox } from './trips/FlightBox';
 import { tidyAllLegSlots } from '../lib/legSlots';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
-import { PressableBounce, Rise } from './Motion';
+import { BoxIn, PressableBounce } from './Motion';
 import { TripBagsCard } from './TripBagsCard';
 import { openTripWeather } from '../lib/weatherDetail';
 import { LegLine } from './trips/LegLine';
@@ -2309,7 +2309,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     const odds = computeStayOdds(h).greatStayOdds;
     const bestSeason = activeTrip.targetMonth ? isBestInMonth(h, activeTrip.targetMonth) : null;
     return (
-      <Rise key={h.id} i={idx}>
+      <View key={h.id}>
       <SwipeToDelete label={t('Remove')} onDelete={() => swipeDeleteStop(h)}>
         <StopRow
           num={item.stopNumber}
@@ -2341,7 +2341,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           />
         </StopRow>
       </SwipeToDelete>
-      </Rise>
+      </View>
     );
   };
 
@@ -2384,6 +2384,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     const looseWeather = weatherStops.filter((w) => w.flight && !boxed.has(w.key));
     return (
       <View>
+        <BoxIn>
         <NextUpBlock
           tripId={activeTrip.id}
           flights={nextUpFlights}
@@ -2393,24 +2394,26 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           onOpenHotel={openHotel}
           recap={<TripRecapButton trip={activeTrip} meta={activeMeta} schedule={schedule} part="card" />}
         />
+        </BoxIn>
         <OwnStays tripId={activeTrip.id} stays={ownStays} c={cc} showToast={showToast} />
         {schedule.length ? (
           <>
             {renderLegRow('arrive', 'arrival', schedule[0].hotel, null)}
             {schedule.map((item, i) => (
-              <View key={item.hotel.id}>
+              <BoxIn key={item.hotel.id}>
                 {i ? renderLegRow(`leg${i - 1}`, 'pair', schedule[i - 1].hotel, item.hotel) : null}
                 {renderStop(item, i)}
-              </View>
+              </BoxIn>
             ))}
             {renderLegRow('depart', 'departure', schedule[schedule.length - 1].hotel, null)}
             {/* each stay's weather is with the stay, and a flight's with the flight; only what has no line is left for here */}
-            {looseWeather.length ? <TripWeatherTeaser title={activeTrip.name || t('Weather')} stops={looseWeather} /> : null}
-            <TripBagsCard tripId={activeTrip.id} flights={nextUpFlights} c={cc} compact={compactCard} flightsShownAbove />
+            {looseWeather.length ? <BoxIn><TripWeatherTeaser title={activeTrip.name || t('Weather')} stops={looseWeather} /></BoxIn> : null}
+            <BoxIn><TripBagsCard tripId={activeTrip.id} flights={nextUpFlights} c={cc} compact={compactCard} flightsShownAbove /></BoxIn>
           </>
         ) : (
           <>
             {place || activeMeta.arrivalLeg ? renderLegRow('arrive', 'arrival', placeStop, null) : null}
+            <BoxIn>
             <WhereToStay
               place={place?.town ?? null}
               hotels={hotelsNearPlace(hotels, place)}
@@ -2419,11 +2422,12 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               onAdd={(h) => { toggleHotelInCollection(activeTrip.id, h.id); showToast(t('{name} added', { name: h.name })); }}
               onAll={() => { setPickerSearch(place ? place.country || place.town : ''); setPickerOpen(true); }}
             />
+            </BoxIn>
             {place || activeMeta.departureLeg ? renderLegRow('depart', 'departure', placeStop, null) : (
               <LegLine icon="airplane-outline" text={t('Add a flight')} empty c={cc} onPress={addFlight} />
             )}
-            {looseWeather.length ? <TripWeatherTeaser title={activeTrip.name || t('Weather')} stops={looseWeather} /> : null}
-            {nextUpFlights.length ? <TripBagsCard tripId={activeTrip.id} flights={nextUpFlights} c={cc} compact={compactCard} flightsShownAbove /> : null}
+            {looseWeather.length ? <BoxIn><TripWeatherTeaser title={activeTrip.name || t('Weather')} stops={looseWeather} /></BoxIn> : null}
+            {nextUpFlights.length ? <BoxIn><TripBagsCard tripId={activeTrip.id} flights={nextUpFlights} c={cc} compact={compactCard} flightsShownAbove /></BoxIn> : null}
           </>
         )}
         {renderTripSettings()}

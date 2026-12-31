@@ -10,7 +10,7 @@ import { Image } from '../../../components/SafeImage';
 import { ActivityIndicator, FlatList, Keyboard, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../../../lib/TText';
 import { useSafeAreaInsets } from '../../../lib/safeArea';
-import { PressableBounce, Rise } from '../../../components/Motion';
+import { BoxIn, PressableBounce } from '../../../components/Motion';
 import { ExploreFilters, featureName, type ExploreOrder, type Scope } from '../../../components/ExploreFilters';
 import { ExploreHotelCard } from '../../../components/ExploreHotelCard';
 import { ExploreHotelRow } from '../../../components/ExploreHotelRow';
@@ -729,8 +729,12 @@ function StayOddsHomeScreen() {
   const cols = !isSplitScreen && listW >= 600 ? 2 : 1;
   const cardW = (listW - PAD * 2 - 16 * (cols - 1)) / cols;
   const photoH = Math.round(Math.max(224, Math.min(310, cardW * 0.65)));
-  const renderResult = ({ item: h, index }: { item: Hotel; index: number }) => (
-    <Rise i={index} style={[cols > 1 ? { width: cardW } : { marginHorizontal: PAD }, resultsStale ? { opacity: 0.35 } : null]}>
+  const renderResult = ({ item: h, index }: { item: Hotel; index: number }) => {
+    // the ones in sight open again every time you come back; further down the list they are simply there
+    const Box = index < 6 ? BoxIn : View;
+    return (
+    <Box style={[cols > 1 ? { width: cardW } : { marginHorizontal: PAD }]}>
+    <View style={resultsStale ? { opacity: 0.35 } : null}>
       {spot ? (
         <ExploreHotelRow
           h={h}
@@ -761,8 +765,10 @@ function StayOddsHomeScreen() {
         onHeart={onHeart}
       />
       )}
-    </Rise>
-  );
+    </View>
+    </Box>
+    );
+  };
   const rowData = [spot, resultsStale, dp, shortlist, besideId, comparing, cardW, activeTripCollection];
 
   // what is on besides the tab, each with its own cross under the search box

@@ -146,11 +146,15 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
     if (!replayOnFocus || !navigation) return;
     // coming back from a page on top, this one was in view already as that slid away: fading it in again made it blink
     let under = false;
+    let hidden = false;
     let ready: ReturnType<typeof setTimeout> | undefined;
     const offBlur = navigation.addListener('blur', () => {
-      under = pageOnTop(root as never);
+      under = pageOnTop(root as never) || pageInside(navigation);
       // Android: lowered while out of sight, so the next visit only rises. Lowering it on arrival showed as a small drop first
       if (solid && !under && !stillRef.current) ready = setTimeout(() => { y.value = 28; }, 260);
+      // iPhone and iPad: hidden once out of sight. It used to show whole for a moment, vanish and then float in, so half the
+      // time the page seemed to just pop up (Oliver's film, 31 Dec 2026)
+      if (!ANDROID && !under && !stillRef.current) ready = setTimeout(() => { hidden = true; o.value = 0; y.value = 34; sc.value = 0.985; }, 260);
     });
     const offFocus = navigation.addListener('focus', () => {
       clearTimeout(ready);
@@ -158,8 +162,10 @@ export function ScreenEnter({ navigation, replayOnFocus = false, children }: { n
         first.current = false;
         return;
       }
-      if (!under) play(true);
+      // back before it was hidden: it is in sight already, so it stays
+      if (!under && (ANDROID || hidden)) play(true);
       under = false;
+      hidden = false;
     });
     return () => {
       clearTimeout(ready);
@@ -180,6 +186,12 @@ const nextTurn = () => {
   turnNo = now - turnAt > 120 ? 0 : turnNo + 1;
   turnAt = now;
   return Math.min(turnNo, 6);
+};
+
+/** did this page open another one on top of itself, in its own tab? */
+const pageInside = (navigation: unknown): boolean => {
+  const st = (navigation as { getState?: () => { type?: string; index?: number } | undefined } | undefined)?.getState?.();
+  return st?.type === 'stack' && (st.index ?? 0) > 0;
 };
 
 /** is another page lying over the tabs? (then the tab under it is seen again while you swipe back) */
@@ -204,7 +216,7 @@ function pageOnTop(root: { getRootState?: () => unknown } | null): boolean {
  * in, it just pops up immediately"): the whole opening on a tab you return to; a soft ripple when the cards were in view
  * already, coming back from a page on top or from another app, where starting from nothing would make them blink.
  */
-export function useCardOpening(seen: boolean, calm = false) {
+export function useCardOpening(seen: boolean, calm = false, /** a plain box, not a photo: on Android it fades a little too */ box = false) {
   const still = useReduceMotion();
   const root = useNavigationContainerRef();
   const navigation = useNavigation();
@@ -248,7 +260,7 @@ export function useCardOpening(seen: boolean, calm = false) {
     const subs = [
       navigation.addListener('blur' as never, () => {
         if (!opened.current) return;
-        left = pageOnTop(root as never) ? 'under' : 'tab';
+        left = pageOnTop(root as never) || pageInside(navigation) ? 'under' : 'tab';
         if (left === 'under') return;
         // ready for the next visit once this tab is out of sight
         timer = setTimeout(() => {
@@ -284,8 +296,8 @@ export function useCardOpening(seen: boolean, calm = false) {
   }, [calm, still, navigation]);
   const card = useAnimatedStyle(() => ({
     // Android changes tab at once, so cards that start invisible left an empty cream page for a moment: there they only rise
-    opacity: Platform.OS === 'android' ? 1 : Math.min(1, p.get() * 1.6),
-    transform: [{ translateY: still ? 0 : (1 - p.get()) * RISE + dip.get() * 9 }, { scale: 1 - dip.get() * 0.035 }],
+    opacity: Platform.OS === 'android' ? (box ? Math.min(1, 0.3 + p.get() * 0.9) : 1) : Math.min(1, p.get() * 1.6),
+    transform: [{ translateY: still ? 0 : (1 - p.get()) * (box && Platform.OS === 'android' ? 30 : RISE) + dip.get() * 9 }, { scale: 1 - dip.get() * 0.035 }],
   }));
   const photo = useAnimatedStyle(() => ({ transform: [{ scale: still ? 1 : 1.12 - 0.12 * zoom.get() + dip.get() * 0.05 }] }));
   return { card, photo, p };
@@ -296,6 +308,18 @@ export function FloatIn({ style, onLayout, children }: { style?: StyleProp<ViewS
   const splashUp = useSplashVisible();
   const { card } = useCardOpening(useIsFocused() && !splashUp);
   return <Animated.View style={[style, card]} onLayout={onLayout}>{children}</Animated.View>;
+}
+
+/**
+ * A box on a full page: every white card, group of buttons and stop floats into place after the one above it, when the page
+ * opens, when you change its tab and when you come back (Oliver, 31 Dec 2026: "I really like the animations. Can we try and
+ * make them consistent? And the same with Android too"). The shared boxes in components/FullPage.tsx are made of it, so a new
+ * page has it by itself. Not for maps or glass.
+ */
+export function BoxIn({ children, ...rest }: ViewProps & { children?: React.ReactNode }) {
+  const splashUp = useSplashVisible();
+  const { card } = useCardOpening(useIsFocused() && !splashUp, false, true);
+  return <Animated.View {...rest} style={[rest.style, card]}>{children}</Animated.View>;
 }
 
 /** a panel over a map, which slides in from its own edge as the map opens. It never fades: Apple's glass goes missing at

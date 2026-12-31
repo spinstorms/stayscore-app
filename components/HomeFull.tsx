@@ -46,7 +46,7 @@ import { gapInfo, GapTag, ScorePlate } from './GapChip';
 import { openGuide } from './GuideSheet';
 import { InsightBox } from './InsightBox';
 import { Choice, useWeatherFace } from './SimpleHome';
-import { PressableBounce } from './Motion';
+import { BoxIn, PressableBounce } from './Motion';
 import { PackingCard } from './PackingCard';
 import { PriceDropCards } from './PriceDropCard';
 import { Private } from './Private';
@@ -193,6 +193,7 @@ function Title({ children, action, onAction }: { children: string; action?: stri
 /** A photo with its name on it: a collection, a hotel, a film. */
 function PhotoCard({ w, h, photo, name, line, score, brand, hotelId, play, onPress }: { w: number; h: number; photo: React.ComponentProps<typeof Image>['source']; name: string; line?: string; score?: number; brand?: string | null; hotelId?: string; play?: boolean; onPress: () => void }) {
   return (
+    <BoxIn style={{ width: w }}>
     <PressableBounce
       scaleTo={0.97}
       wrapStyle={{ width: w }}
@@ -214,6 +215,7 @@ function PhotoCard({ w, h, photo, name, line, score, brand, hotelId, play, onPre
         {score != null ? <ScorePlate value={score} size={20} /> : null}
       </View>
     </PressableBounce>
+    </BoxIn>
   );
 }
 
@@ -235,7 +237,7 @@ function StartTrip({ hotels, avoid, stretch }: { hotels: Hotel[]; /** already on
   const src = h ? resolveHotelPhotoSource(h.id, h.thumbnail) : undefined;
   const btn = { minHeight: 46, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 18, borderRadius: 23 };
   return (
-    <View style={{ flexGrow: stretch ? 1 : 0, minHeight: 230, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1D1916', justifyContent: 'flex-end' }}>
+    <BoxIn style={{ flexGrow: stretch ? 1 : 0, minHeight: 230, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1D1916', justifyContent: 'flex-end' }}>
       {src ? <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <SmoothShade stops={[[0, 0], [0.35, 0.12], [1, 0.95]]} />
       <View style={{ padding: 16, gap: 4 }}>
@@ -252,7 +254,7 @@ function StartTrip({ hotels, avoid, stretch }: { hotels: Hotel[]; /** already on
           </PressableBounce>
         </View>
       </View>
-    </View>
+    </BoxIn>
   );
 }
 
@@ -302,7 +304,7 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
   // drawn dot by dot: iOS turned one of two dotted borders into a solid line
   const dots = <View style={{ flex: 1, height: 3, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', gap: 4 }}>{Array.from({ length: 60 }, (_, i) => <View key={i} style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: isDark ? '#5B5047' : '#CDBFAE' }} />)}</View>;
   return (
-    <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', ...photoBox }}>
+    <BoxIn style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', ...photoBox }}>
       {hold.sheet}
       <PressableBounce
         scaleTo={0.98}
@@ -344,7 +346,7 @@ function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; tri
         </Pressable>
         <ShareFlightChip leg={leg} stayHotel={stay ?? null} demo={demo} />
       </View>
-    </View>
+    </BoxIn>
   );
 }
 
@@ -462,7 +464,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   if (example && next) lines.push(<ExampleFlightRow key="example-flight" next={next} />);
   const flight = example || (lap && flying && flying.trip.id === trip?.id) ? null : trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={() => (trip.id && trip.hotelIds.length ? go({ pathname: '/my-trips', params: { trip: trip.id } }) : toFlight(next.leg))} /> : trip ? (
     // without a flight this photo is all there is in its column, so it stands as tall as the column beside it
-    <View style={{ flexDirection: 'row', flexGrow: two ? 1 : 0 }}><TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={openTrip} height={two ? 280 : 230} stretch={two} /></View>
+    <BoxIn style={{ flexDirection: 'row', flexGrow: two ? 1 : 0 }}><TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={openTrip} height={two ? 280 : 230} stretch={two} /></BoxIn>
   ) : <NextFlightCard hotels={hotels} trips={trips} onOpen={openTrip} />;
   // without a flight the photo above is the hotel already
   const checkIn = trip && next && trip.hotelIds.length ? <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={openTrip} fill={two} marginBottom={0} /> : null;
@@ -488,7 +490,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
       <View>
         {top}
         <View style={{ gap: GAP }}>
-          {example && sotd ? <View style={{ flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={300} /></View> : flight}
+          {example && sotd ? <BoxIn style={{ flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={300} /></BoxIn> : flight}
           {group}
           <InsightBox page="home" />
           {checkIn}
@@ -508,12 +510,12 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
           <View style={{ width: half, gap }}>
             {flight}
             {checkIn}
-            {moved ? <View style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></View> : null}
+            {moved ? <BoxIn style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></BoxIn> : null}
             {trip ? null : <StartTrip hotels={hotels} avoid={sotd?.h.id} stretch />}
           </View>
           <View style={{ width: half, gap }}>
             {/* takes the height the cards beside it leave, so both sides end level */}
-            {(lap && !flying) || moved ? null : <View style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></View>}
+            {(lap && !flying) || moved ? null : <BoxIn style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></BoxIn>}
             {moved ? <WeatherTile height={176} /> : null}
             {group}
             <InsightBox page="home" />
@@ -529,7 +531,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
               <PackingCard trips={trips} hotels={hotels} grow />
             </View>
           ) : null}
-          <View style={{ width: scout.pick ? half : w, flexDirection: 'row' }}><AskHomeCard onAsk={onAsk} /></View>
+          <BoxIn style={{ width: scout.pick ? half : w, flexDirection: 'row' }}><AskHomeCard onAsk={onAsk} /></BoxIn>
         </View>
         {tip}
       </View>

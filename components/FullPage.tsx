@@ -22,7 +22,7 @@ import { planeBelongs, watchBelongs } from '../lib/watchPlaces';
 import { FitRow } from './FitRow';
 import { FullWalk } from './HomeWalk';
 import { Pic, type Photo } from './HotelPhotoWall';
-import { PressableBounce } from './Motion';
+import { BoxIn, PressableBounce } from './Motion';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { StayOddsWordmark } from './TabStack';
 import { FlightsRound, SimpleAgain } from './SimplePageBar';
@@ -194,14 +194,14 @@ export function Group({ children, style }: { children: React.ReactNode; style?: 
   const { isDark } = useThemeColors();
   const kids = React.Children.toArray(children).filter(Boolean);
   return (
-    <View style={[{ borderRadius: 20, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderColor: isDark ? '#3A322B' : '#EADDCD' }, style]}>
+    <BoxIn style={[{ borderRadius: 20, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderColor: isDark ? '#3A322B' : '#EADDCD' }, style]}>
       {kids.map((k, i) => (
         <View key={(k as React.ReactElement).key ?? i}>
           {i ? <View style={{ height: StyleSheet.hairlineWidth, marginLeft: 14, marginRight: 14, backgroundColor: isDark ? '#3A322B' : '#E8DCCB' }} /> : null}
           {k}
         </View>
       ))}
-    </View>
+    </BoxIn>
   );
 }
 
@@ -257,7 +257,7 @@ export function ToolGrid({ title, items, width }: { title?: string; items: { ico
   const across = Math.min(items.length > 4 && width >= 560 ? 6 : Math.min(4, items.length), Math.max(3, Math.floor((width + 9) / 87)));
   const w = Math.floor((width - 9 * (across - 1)) / across);
   return (
-    <View style={{ gap: 9 }}>
+    <BoxIn style={{ gap: 9 }}>
       {title ? <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: STRONG, letterSpacing: -0.3, color: colors.inkPrimary }} maxFontSizeMultiplier={1.4}>{t(title)}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
         {items.map((x) => (
@@ -268,7 +268,7 @@ export function ToolGrid({ title, items, width }: { title?: string; items: { ico
           </PressableBounce>
         ))}
       </View>
-    </View>
+    </BoxIn>
   );
 }
 
