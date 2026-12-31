@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 31 Dec 2026, 19:06 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 31 Dec 2026, 20:25 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**324 of 324 ready**
+**325 of 325 ready**
 
-## For the next build (191)
+## For the next build (192)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -200,6 +200,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N343** ✓ code written · Both: My Widget on Android watches: the widget you make on the phone as a tile and on the watch face, with a photo, colour or dark look; every line measured against the round edge (Oliver, 31 Dec 2026)
 - **N344** ✓ code written · iPhone: iPhone hotel card on the Lock Screen and in the Dynamic Island in the app's own look: the whole photo, clear, the white score plate, the logo, the name and three facts (Oliver chose it from now-and-new pictures, 31 Dec 2026)
 - **N345** ✓ code written · Both: Android watch tiles and My Widget in the watch app's own look: the photo fills the round screen, a gate is a full teal screen, weather yellow, the taxi card white, scores orange on the white plate, no rings or capitals; sharper country photos; new pictures in the watch's own list (Oliver, 31 Dec 2026: 'follows the same path'; Google's WO-V13 asks for black, Oliver chose to try it, as Spotify does)
+- **N346** ✓ code written · iPhone / Watch: Apple Watch flight box in the air: 'Lands in' over the countdown so it never reads as a time of day, the landing time with its airport, and room for the whole home clock (Oliver's yes, 31 Dec 2026)
 
 ## Every item, with what is already built
 
@@ -529,6 +530,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N343 | My Widget on Android watches: the widget you make on the phone as a tile and on the watch face, with a photo, colour or dark look; every line measured against the round edge (Oliver, 31 Dec 2026) | Both | ✓ | **new** |
 | N344 | iPhone hotel card on the Lock Screen and in the Dynamic Island in the app's own look: the whole photo, clear, the white score plate, the logo, the name and three facts (Oliver chose it from now-and-new pictures, 31 Dec 2026) | iPhone | ✓ | **new** |
 | N345 | Android watch tiles and My Widget in the watch app's own look: the photo fills the round screen, a gate is a full teal screen, weather yellow, the taxi card white, scores orange on the white plate, no rings or capitals; sharper country photos; new pictures in the watch's own list (Oliver, 31 Dec 2026: 'follows the same path'; Google's WO-V13 asks for black, Oliver chose to try it, as Spotify does) | Both | ✓ | **new** |
+| N346 | Apple Watch flight box in the air: 'Lands in' over the countdown so it never reads as a time of day, the landing time with its airport, and room for the whole home clock (Oliver's yes, 31 Dec 2026) | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
