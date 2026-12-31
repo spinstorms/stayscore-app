@@ -76386,5 +76386,57 @@
   "fa": "منتقل شد",
   "zh-Hans": "已移动",
   "ko": "옮겼습니다"
+ },
+ "Number 1 is the big one. One or two more fit under it.": {
+  "es": "El número 1 va en grande. Debajo caben uno o dos más.",
+  "pt-BR": "O número 1 fica em destaque. Cabem mais um ou dois embaixo.",
+  "fr": "Le numéro 1 est en grand. Un ou deux autres tiennent dessous.",
+  "de": "Nummer 1 steht groß. Darunter passen noch ein oder zwei.",
+  "it": "Il numero 1 è in grande. Sotto ce ne stanno altri uno o due.",
+  "ar": "الرقم 1 هو الكبير. ويتسع المكان لواحد أو اثنين تحته.",
+  "ja": "1番が大きく表示されます。その下にあと1つか2つ入ります。",
+  "id": "Nomor 1 tampil besar. Satu atau dua lagi muat di bawahnya.",
+  "fa": "شماره ۱ بزرگ است. یک یا دو مورد دیگر زیر آن جا می‌شود.",
+  "zh-Hans": "第 1 项显示得最大，下面还能放一到两项。",
+  "ko": "1번이 크게 표시됩니다. 그 아래에 한두 개가 더 들어갑니다."
+ },
+ "Nothing to show yet: {0}": {
+  "es": "Aún no hay nada que mostrar: {0}",
+  "pt-BR": "Ainda não há nada para mostrar: {0}",
+  "fr": "Rien à afficher pour l’instant : {0}",
+  "de": "Noch nichts zu zeigen: {0}",
+  "it": "Ancora niente da mostrare: {0}",
+  "ar": "لا يوجد ما يُعرض بعد: {0}",
+  "ja": "まだ表示できるものがありません: {0}",
+  "id": "Belum ada yang bisa ditampilkan: {0}",
+  "fa": "هنوز چیزی برای نمایش نیست: {0}",
+  "zh-Hans": "暂无内容可显示：{0}",
+  "ko": "아직 표시할 내용이 없습니다: {0}"
+ },
+ "No room on the watch: {0}. Make it number 1 to see it.": {
+  "es": "No cabe en el reloj: {0}. Ponlo como número 1 para verlo.",
+  "pt-BR": "Não cabe no relógio: {0}. Coloque como número 1 para ver.",
+  "fr": "Pas de place sur la montre : {0}. Mettez-le en numéro 1 pour le voir.",
+  "de": "Kein Platz auf der Uhr: {0}. Mach es zur Nummer 1, um es zu sehen.",
+  "it": "Non c’è spazio sull’orologio: {0}. Mettilo al numero 1 per vederlo.",
+  "ar": "لا مكان في الساعة: {0}. اجعله رقم 1 لتراه.",
+  "ja": "ウォッチに入りきりません: {0}。1番にすると表示されます。",
+  "id": "Tidak muat di jam: {0}. Jadikan nomor 1 untuk melihatnya.",
+  "fa": "روی ساعت جا نمی‌شود: {0}. برای دیدنش آن را شماره ۱ کنید.",
+  "zh-Hans": "手表上放不下：{0}。设为第 1 项即可显示。",
+  "ko": "시계에 자리가 없습니다: {0}. 1번으로 바꾸면 보입니다."
+ },
+ "Your watch can take a few seconds. Lower your wrist, then look again.": {
+  "es": "El reloj puede tardar unos segundos. Baja la muñeca y vuelve a mirar.",
+  "pt-BR": "O relógio pode levar alguns segundos. Abaixe o pulso e olhe de novo.",
+  "fr": "La montre peut mettre quelques secondes. Baissez le poignet, puis regardez à nouveau.",
+  "de": "Deine Uhr braucht vielleicht ein paar Sekunden. Senke das Handgelenk und schau noch mal.",
+  "it": "L’orologio può impiegare qualche secondo. Abbassa il polso e guarda di nuovo.",
+  "ar": "قد تحتاج ساعتك إلى بضع ثوانٍ. أنزل معصمك ثم انظر مرة أخرى.",
+  "ja": "ウォッチへの反映には数秒かかることがあります。手首を下ろして、もう一度見てください。",
+  "id": "Jam mungkin perlu beberapa detik. Turunkan pergelangan tangan, lalu lihat lagi.",
+  "fa": "ساعت ممکن است چند ثانیه طول بکشد. مچتان را پایین بیاورید و دوباره نگاه کنید.",
+  "zh-Hans": "手表可能需要几秒钟。放下手腕，再看一次。",
+  "ko": "시계에 반영되기까지 몇 초 걸릴 수 있습니다. 손목을 내렸다가 다시 보세요."
  }
 }

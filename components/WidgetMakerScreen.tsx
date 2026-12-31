@@ -501,6 +501,26 @@ export default function WidgetMakerScreen() {
   useEffect(reload, [reload]);
 
   const preview = useMemo(() => (recipe ? previewCustomWidget(recipe) : null), [recipe]);
+  /** what you picked that the picture leaves out, and why (Oliver, 31 Dec 2026: "it's not clear why sometimes the information isn't
+   *  shown"): nothing to show yet, or no room on a watch, which is asked of the watch picture itself: the same with and without it */
+  const leftOut = useMemo(() => {
+    const none: string[] = [], noRoom: string[] = [];
+    if (!recipe || !preview) return { none, noRoom };
+    const face = (blocks: WidgetBlock[]) => {
+      const w = previewCustomWidget({ ...recipe, blocks });
+      if (!w) return '';
+      const f = WEAR_READY ? wearFace(w) : watchFace(w);
+      return [f.big, ...f.lines].join('|');
+    };
+    for (const b of recipe.blocks) {
+      const name = BLOCKS.find((x) => x.id === b)?.label;
+      const alone = previewCustomWidget({ ...recipe, blocks: [b] });
+      if (!name || !alone) continue;
+      if (!alone.rows?.length && (!alone.hero || alone.hero.symbol === 'sparkles')) none.push(t(name));
+      else if (size === 'watch' && recipe.blocks.length > 1 && face(recipe.blocks) === face(recipe.blocks.filter((x) => x !== b))) noRoom.push(t(name));
+    }
+    return { none, noRoom };
+  }, [recipe, preview, size]);
 
   const make = async (words: string) => {
     const q = words.trim();
@@ -728,7 +748,9 @@ export default function WidgetMakerScreen() {
                   return <Chip key={b.id} label={t(b.label)} icon={b.icon as keyof typeof Ionicons.glyphMap} on={i >= 0} number={i >= 0 ? i + 1 : undefined} onPress={() => toggleBlock(b.id)} dark={isDark} />;
                 })}
               </View>
-              <Text style={[styles.small, { color: secondary }]}>{size === 'watch' ? t('Number 1 is the big one. The next two are the lines under it.') : t('Number 1 is the big one. Up to four, or none for just the photo.')}</Text>
+              <Text style={[styles.small, { color: secondary }]}>{size === 'watch' ? t('Number 1 is the big one. One or two more fit under it.') : t('Number 1 is the big one. Up to four, or none for just the photo.')}</Text>
+              {leftOut.none.length ? <Text style={[styles.small, { color: label, fontWeight: '700' }]}>{t('Nothing to show yet: {0}', { 0: leftOut.none.join(', ') })}</Text> : null}
+              {leftOut.noRoom.length ? <Text style={[styles.small, { color: label, fontWeight: '700' }]}>{t('No room on the watch: {0}. Make it number 1 to see it.', { 0: leftOut.noRoom.join(', ') })}</Text> : null}
               {CARDS_READY && size !== 'watch' && recipe.blocks.some(isHotelsBlock) ? (
                 <>
                   <Text style={[styles.h3, { color: label }]}>{t('Hotel photos')}</Text>
@@ -801,11 +823,13 @@ export default function WidgetMakerScreen() {
                 <View style={[styles.askCard, { backgroundColor: card }]}>
                   <Text style={[styles.h3, { color: label }]}>{t('Put it on your Apple Watch')}</Text>
                   <Text style={[styles.body, { color: secondary }]}>{t('Touch and hold your watch face, tap Edit and swipe to the pieces on it. Tap one, turn the crown to StayOdds and choose My Widget.')}</Text>
+                  <Text style={[styles.body, { color: label }]}>{t('Your watch can take a few seconds. Lower your wrist, then look again.')}</Text>
                 </View>
               ) : WEAR_READY ? (
                 <View style={[styles.askCard, { backgroundColor: card }]}>
                   <Text style={[styles.h3, { color: label }]}>{t('Put it on your Android watch')}</Text>
                   <Text style={[styles.body, { color: secondary }]}>{t('On your watch, swipe left from the watch face. Touch and hold a tile, tap + and choose My Widget from StayOdds. It shows the widget you saved last.')}</Text>
+                  <Text style={[styles.body, { color: label }]}>{t('Your watch can take a few seconds. Lower your wrist, then look again.')}</Text>
                 </View>
               ) : null}
               <View style={[styles.askCard, { backgroundColor: card }]}>

@@ -1132,3 +1132,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2026-12-31 21:10 the shared sheets and pop-ups tell Android to colour its three buttons by StayOdds' own look (works from Android 1.8.17); iPhone and Android
 2026-12-31 21:25 the feedback form's three buttons: icon over the words, nothing squashed, and clear in night mode; iPhone and Android
 2026-12-31 21:50 trips with only a flight show where it goes, never home, and the Move list uses each trip's own photo; iPhone and Android
+2026-12-31 22:05 Make a widget says what is left out and why (nothing to show yet, or no room on the watch), and that a watch can take a few seconds; iPhone and Android
