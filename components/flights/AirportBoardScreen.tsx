@@ -256,7 +256,7 @@ function Airports() {
   const side = useSideInsetStyle(), lap = useLaptop(); // only to measure: the page is already padded by app/_layout
   // the row measures itself: beside the Duo's clock column a page has less room than its insets say
   const [room, setRoom] = useState(() => Math.min(1100, width - side.paddingLeft - side.paddingRight - 32));
-  const cols = room >= 860 ? 4 : room >= 560 ? 3 : 2, w = Math.floor((room - 12 * (cols - 1)) / cols);
+  const cols = room >= 860 ? 4 : room >= 560 ? 3 : 2, w = Math.floor((room - 1 - 12 * (cols - 1)) / cols); // a hair to spare: Android rounds each tile up to a whole dot, and the last one dropped a line
   const [, again] = useState(0);
   const [typed, setTyped] = useState('');
   useEffect(() => { void askBoardAirports().then(() => again((n) => n + 1)); }, []);
@@ -264,9 +264,11 @@ function Airports() {
   const all = Object.entries(boardAirports()).map(([country, v]) => ({ country, codes: v.split(' ').filter(Boolean) }));
   const flat = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/gi, 'o').toLowerCase();
   const fits = (code: string, country: string) => !typed.trim() || flat(`${nameOf(code)} ${airportByCode(code)?.name ?? ''} ${code} ${t(country)}`).includes(flat(typed.trim()));
-  const tiles = all.map((a) => ({ country: a.country, code: a.codes[0] })).filter((x) => x.code && fits(x.code, x.country));
+  const found = all.map((a) => ({ country: a.country, code: a.codes[0] })).filter((x) => x.code && fits(x.code, x.country));
+  // half folded on a table the first airport fills the top half, so its photo is not there twice
+  const top = lap.on ? found[0] : undefined, tiles = top ? found.slice(1) : found;
   // never one tile alone at the end: what is over goes first, wider
-  const over = tiles.length % cols, wideW = over ? Math.floor((room - 12 * (over - 1)) / over) : w, high = Math.round(w * 0.74);
+  const over = tiles.length % cols, wideW = over ? Math.floor((room - 1 - 12 * (over - 1)) / over) : w, high = Math.round(w * 0.74);
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <ScrollView style={[{ flex: 1 }, lap.body]} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: 1132, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 120, gap: 14 }}>
@@ -301,9 +303,20 @@ function Airports() {
             </View>
           );
         })}
-        {!tiles.length && !all.some((a) => a.codes.some((x) => fits(x, a.country))) ? <Text style={{ fontSize: 16.5, lineHeight: 23, color: c.soft, textAlign: 'center', paddingVertical: 24 }}>{t('No free board for that airport yet')}</Text> : null}
+        {!found.length && !all.some((a) => a.codes.some((x) => fits(x, a.country))) ? <Text style={{ fontSize: 16.5, lineHeight: 23, color: c.soft, textAlign: 'center', paddingVertical: 24 }}>{t('No free board for that airport yet')}</Text> : null}
       </ScrollView>
-      <LaptopTop lap={lap}><View style={{ flex: 1 }}><ExpoImage source={countryPhoto('NO')} style={StyleSheet.absoluteFill} contentFit="cover" /></View></LaptopTop>
+      <LaptopTop lap={lap}>
+        <Pressable disabled={!top} onPress={() => { if (top) open(top.code); }} accessibilityRole="button" accessibilityLabel={top ? `${nameOf(top.code)} ${top.code}` : t('Airport boards')} style={{ flex: 1, justifyContent: 'flex-end', padding: 18 }}>
+          <ExpoImage source={top ? boardPhoto(top.code, ISO[top.country]) : countryPhoto('NO')} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="disk" />
+          {top ? (
+            <>
+              <SmoothShade stops={[[0, 0], [0.5, 0], [0.88, 0.62], [1, 0.66]]} />
+              <Text style={{ color: '#FFFFFF', fontSize: 34, lineHeight: 39, fontWeight: '900', letterSpacing: -0.8 }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{nameOf(top.code)}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(top.country)}</Text>
+            </>
+          ) : null}
+        </Pressable>
+      </LaptopTop>
     </View>
   );
 }
