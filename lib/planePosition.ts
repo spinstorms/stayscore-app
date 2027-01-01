@@ -179,6 +179,15 @@ export function useLivePlane(carrier: string | undefined, from: P | null | undef
   }, [id]);
 }
 
+/** The widgets and the watch hear where the plane is the moment the app does, then every ten minutes: they waited for the next change
+ *  to anything else (KL 1013 climbed away from Amsterdam and the watch knew nothing of it, 1 Jan 2027). */
+const toldWidgets: Record<string, number> = {};
+function tellWidgets(flight: string, p: PlaneSeen): void {
+  if (p.ground || Date.now() - p.at > 12 * 60_000 || Date.now() - (toldWidgets[flight] ?? 0) < 10 * 60_000) return;
+  toldWidgets[flight] = Date.now();
+  (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();
+}
+
 export function usePlanePosition(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined, inAir: boolean, now: number, /** how far along it should be by its times, 0 to 1 */ part?: number, times?: FlightTimes) {
   const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
   const id = inAir && from && to && /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(flight) ? `${flight}|${from.lat},${from.lng}|${to.lat},${to.lng}` : '';
@@ -217,7 +226,7 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
           }
           watchers.forEach((tell) => tell());
           const heard = seen[id]?.p;
-          if (heard) await tellCard(flight, heard);
+          if (heard) { tellWidgets(flight, heard); await tellCard(flight, heard); }
         })
         // no internet, or only a plane's messaging Wi-Fi: try again within the minute, so it goes live as soon as there is some
         .catch(() => { if (seen[id]) seen[id].asked = Math.min(seen[id].asked, Date.now() - EVERY + 45_000); });

@@ -225,7 +225,15 @@ export default function FlightCardMap({ from, to, width, height, progress, color
     return (((Math.round((Math.atan2(dx, dy) * 180) / Math.PI / 5) * 5) % 360) + 360) % 360;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cut, key]);
-  const jetItems = useMemo(() => (jetAt ? [{ id: 'fc:plane', name: '', jet: { turn, label: plane?.name } }] : []), [!!jetAt, turn, plane?.name]);
+  // "Over the North Sea" lay under the AMS tag and across "United Kingdom": a short route has no room for it, and the card says it
+  const over = useMemo(() => {
+    const a = coords[0], b = coords[coords.length - 1];
+    if (!a || !b) return undefined;
+    const x = ((((b.longitude - a.longitude + 540) % 360) - 180) * Math.cos(((a.latitude + b.latitude) * Math.PI) / 360)), y = b.latitude - a.latitude;
+    return Math.hypot(x, y) * 111 < 1200 ? undefined : plane?.name;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, plane?.name]);
+  const jetItems = useMemo(() => (jetAt ? [{ id: 'fc:plane', name: '', jet: { turn, label: over } }] : []), [!!jetAt, turn, over]);
   const { icons: jetIcons, factory: jetFactory } = useLogoPinIcons(jetItems);
   const { icons: tagIcons, factory: tagFactory } = useLogoPinIcons(tagItems, Platform.OS !== 'ios');
   // where all that is on screen, for the panel that keeps out of its way
