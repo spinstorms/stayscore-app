@@ -3,3 +3,4 @@
 • Crea il tuo widget per la schermata Home o il tuo orologio Wear OS
 • Un avviso quando l'aereo prima del tuo è in ritardo
 • Inoltra un'e-mail di prenotazione e finisce nel tuo viaggio
+• Sull’orologio: una foto di dove parti, poi il cielo, poi dove atterri

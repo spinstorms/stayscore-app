@@ -3,3 +3,4 @@
 • Buat widget sendiri untuk layar utama atau jam Wear OS
 • Peringatan saat pesawat sebelum penerbangan Anda terlambat
 • Teruskan email pemesanan dan isinya masuk ke perjalanan Anda
+• Di jam tangan: foto tempat berangkat, lalu langit, lalu tempat mendarat

@@ -3,3 +3,4 @@
 • Make your own widget for your home screen or Wear OS watch
 • A warning when the plane before yours is running late
 • Forward a booking email and it goes into your trip
+• On your watch: a photo of where you leave, then the sky, then where you land

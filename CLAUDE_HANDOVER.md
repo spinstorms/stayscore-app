@@ -1,3 +1,9 @@
+**1 Jan 2027 03:45 (Mac Claude): NEWEST TO SEND TO GOOGLE: PHONE 1.9.0 (version code 124, on internal testing); WATCH STILL 1.8.18 (900108180) until a line above this one names the rebuilt 1.9.0 watch**
+
+- Phone 1.9.0: the finished file was installed over 1.8.18 and as new (phone and open fold): opens, flights add, no crash. The home screen countdown, flight board and next flight were drawn from a test page of the same code: days counted afresh, next flight after a landing, nothing invented after a trip.
+- Watch 900109000 (on wear:internal) must NOT go to production: its small face countdown rounds up ("3d" for 2 days 4 hours). Fixed as N356; rebuilt as 900109001 (`WEAR_REBUILD=1`).
+- Release notes for both: store/google-play-1818/<lang>/release_notes.txt (watch photo line added today).
+
 **1 Jan 2027 03:20 (Mac Claude): iPHONE 1.9.0 (124) ON TESTFLIGHT; 1.8.19 (122) STAYS WITH APPLE; ANDROID 1.9.0 BEING BUILT**
 
 - Apple: 1.8.19 (122) with the three tips is WAITING FOR REVIEW since 02:12 on Oliver's yes. Never replace it. 1.8.20 and 1.9.0 are TestFlight only until Oliver has tested and says yes.

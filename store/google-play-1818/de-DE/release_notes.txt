@@ -3,3 +3,4 @@
 • Gestalten Sie Ihr eigenes Widget für den Startbildschirm oder Ihre Wear OS Uhr
 • Eine Warnung, wenn das Flugzeug vor Ihrem Flug Verspätung hat
 • Leiten Sie eine Buchungs-E-Mail weiter, und sie landet in Ihrer Reise
+• Auf der Uhr: ein Foto vom Abflugort, dann der Himmel, dann das Ziel

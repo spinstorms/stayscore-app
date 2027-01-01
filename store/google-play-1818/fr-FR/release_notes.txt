@@ -3,3 +3,4 @@
 • Créez votre propre widget pour l'écran d'accueil ou votre montre Wear OS
 • Une alerte quand l'avion qui précède votre vol est en retard
 • Transférez un e-mail de réservation et il s'ajoute à votre voyage
+• Sur la montre : une photo du départ, puis le ciel, puis l’arrivée

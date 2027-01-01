@@ -3,3 +3,4 @@
 • Crie seu próprio widget para a tela inicial ou seu relógio Wear OS
 • Um aviso quando o avião anterior ao seu está atrasado
 • Encaminhe um e-mail de reserva e ele entra na sua viagem
+• No relógio: uma foto de onde você sai, depois o céu, depois onde pousa
