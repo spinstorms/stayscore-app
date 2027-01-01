@@ -82,7 +82,8 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     do {
       try FileManager.default.copyItem(at: file.fileURL, to: dest)
       WatchThumb.forget()
-      WidgetCenter.shared.reloadAllTimelines()
+      // N350: once, after the last of a batch of photos
+      if !session.hasContentPending { WidgetCenter.shared.reloadAllTimelines() }
       DispatchQueue.main.async { self.photoVersion += 1 }
     } catch {}
   }
@@ -222,6 +223,8 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     // the phone's own snapshot is kept as it came; what the Watch shows has the Watch's delays on top
     if fromPhone { UserDefaults(suiteName: stayOddsAppGroup)?.set(incoming, forKey: "stayodds_phone_snapshot") }
     let raw = withManualDelays(incoming)
+    // N350: the iPhone sends the same news up to three ways at once; each used to start the whole face drawing again
+    if fromPhone, hasSynced, UserDefaults(suiteName: stayOddsAppGroup)?.string(forKey: stayOddsSnapshotKey) == raw { return }
     if let defaults = UserDefaults(suiteName: stayOddsAppGroup) {
       defaults.set(raw, forKey: stayOddsSnapshotKey)
     }

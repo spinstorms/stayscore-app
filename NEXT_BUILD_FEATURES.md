@@ -1,14 +1,15 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 31 Dec 2026, 22:12 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 01 Jan 2027, 01:25 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**328 of 328 ready**
+**327 of 329 ready** · items marked ✗ still need code
 
-## For the next build (195)
+## For the next build (197)
 
+- **N109** ✗ code still to write · iPhone + Android: Flight board widget (iPhone small/medium + Android): next or current flight with airline logo, codes and times, countdown, arc with the plane, status and the hotel logo with its StayOdds %
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
 - **N138** ✓ code written · iPhone: In-air Live Activity: no stranded plane on the moving bar (a Live Activity can't move a picture between pushes, so with no Wi-Fi the plane sat near the start while the bar filled, Oliver 13 Dec); landed widget row shows TERMINAL 5 when the app sends T5
@@ -16,7 +17,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N140** ✓ code written · iPhone: iPhone: the plane on the Lock Screen flight card moves with each 5-minute update while the phone has signal; when updates stop (no Wi-Fi) the card hands over to Apple's own moving bar with no plane left behind (Oliver 13 Dec: "why can't we put a plane which moves?")
 - **N141** ✓ code written · iPhone: Duo narrow Dynamic Island: a countdown of a day or more shows the days big over "days" (it read "2…d", Oliver 14 Dec)
 - **N142** ✓ code written · Android: Android live alert a day or more out says "in 2 days" instead of a ticking "49:12:03", matching the iPhone island (Oliver 14 Dec)
-- **N143** ✓ code written · iPhone + Android: Trip weather widget (iPhone small/medium/large + Lock Screen, Apple Watch complication, Android): the hotel you're at or the next one on its own photo with its logo, today's weather and the days to come, the rest of the trip on the large one; tapping opens the weather page on that trip (Oliver 14 Dec)
+- **N143** ✗ code still to write · iPhone + Android: Trip weather widget (iPhone small/medium/large + Lock Screen, Apple Watch complication, Android): the hotel you're at or the next one on its own photo with its logo, today's weather and the days to come, the rest of the trip on the large one; tapping opens the weather page on that trip (Oliver 14 Dec)
 - **N144** ✓ code written · iPhone: Weather on the Live Activities: the flight card shows the weather where you land (before take-off, in the air, after landing), the hotel card today's weather at the hotel; Supabase pushes keep it (Oliver 14 Dec)
 - **N145** ✓ code written · iPhone + Android: A widget and a complication for everything (Oliver 14 Dec): iPhone Passport, Price watch and Packing widgets; Watch Top pick, Flight board, Head to head, Passport, Price watch and Packing complications (and their links open the right Watch page); Android Top pick, Next leg, Head to head, Passport, Price watch and Packing widgets
 - **N146** ✓ code written · iPhone + Android: Flight Board shows your next journey of any kind (Oliver 14 Dec: it and Next Flight or Transfer showed the same flight; now both follow the same next flight, seaplane, boat, train or car, each in its own look): iPhone and Android boards and the Watch complication
@@ -204,6 +205,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N347** ✓ code written · iPhone + Android: Lines that run from edge to edge: every Apple Watch box (date, time and flight number; gate, terminal and seat; trip, passport, weather, packing, price), the terminal, gate and seat on the iPhone and Android flight widget, and the passport numbers; the smallest watch keeps home's clock; Packing's line can be read over a pale photo (Oliver, 31 Dec 2026: 'why is the time and the flight number left aligned instead of being spread out')
 - **N348** ✓ code written · Android: Android with three buttons (back, home, recent): on every sheet and pop-up they follow StayOdds' own day or night look, not the phone's dark mode, so they are never white on a cream sheet (Oliver's Pixel, 31 Dec 2026)
 - **N349** ✓ code written · iPhone / Watch: Make your own widget on the Apple Watch and the Android watch: the trip's hotel shows under the big one, with its score, in the order it was picked; a widget you make or change on the iPhone wakes the watch face straight away (Oliver, 31 Dec 2026)
+- **N350** ✓ code written · iPhone / Watch: Apple Watch flight boxes appear much sooner in the air: about a third of the pictures to draw (85 for a London to Singapore flight left Next leg blank), and the same news from the iPhone no longer starts the face drawing again (Oliver, 1 Jan 2027)
 
 ## Every item, with what is already built
 
@@ -315,7 +317,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N106 | Home Screen quick actions (press and hold the icon): My trip, Around me, Search hotels, Rate Scout | iPhone | ✓ | ✓ in iPhone 1.3.9 |
 | N107 | Scan a printed booking confirmation with the camera (VisionKit iOS 16+, Google document scanner on Android) | iPhone + Android | ✓ | ✓ in both 1.3.9 builds |
 | N108 | Plan together (SharePlay, iOS 15+): on a FaceTime call everyone sees the same trip live, hotels opened on one phone open on all, add hotels, a heart each. iPhone only | iPhone | ✓ | ✓ in iPhone 1.3.9 |
-| N109 | Flight board widget (iPhone small/medium + Android): next or current flight with airline logo, codes and times, countdown, arc with the plane, status and the hotel logo with its StayOdds % | iPhone + Android | ✓ | ✓ in both 1.3.9 builds |
+| N109 | Flight board widget (iPhone small/medium + Android): next or current flight with airline logo, codes and times, countdown, arc with the plane, status and the hotel logo with its StayOdds % | iPhone + Android | ✗ | ✓ in both 1.3.9 builds |
 | N110 | Airport map after landing: Airport map pill zooms to the arrival terminal; Google indoor floor plans, Apple 3D buildings | Both | ✓ | ✓ in both 1.3.9 builds |
 | N111 | Apple Watch taxi card and bedside clock, with a Taxi card complication | iPhone / Watch | ✓ | ✓ in iPhone 1.3.9 |
 | N112 | Apple Wallet stay passes, signed by the wallet-pass Edge Function (key never in the app). iPhone only | iPhone | ✓ | ✓ in iPhone 1.3.9 |
@@ -349,7 +351,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N140 | iPhone: the plane on the Lock Screen flight card moves with each 5-minute update while the phone has signal; when updates stop (no Wi-Fi) the card hands over to Apple's own moving bar with no plane left behind (Oliver 13 Dec: "why can't we put a plane which moves?") | iPhone | ✓ | **new** |
 | N141 | Duo narrow Dynamic Island: a countdown of a day or more shows the days big over "days" (it read "2…d", Oliver 14 Dec) | iPhone | ✓ | **new** |
 | N142 | Android live alert a day or more out says "in 2 days" instead of a ticking "49:12:03", matching the iPhone island (Oliver 14 Dec) | Android | ✓ | **new for Android** |
-| N143 | Trip weather widget (iPhone small/medium/large + Lock Screen, Apple Watch complication, Android): the hotel you're at or the next one on its own photo with its logo, today's weather and the days to come, the rest of the trip on the large one; tapping opens the weather page on that trip (Oliver 14 Dec) | iPhone + Android | ✓ | **new** |
+| N143 | Trip weather widget (iPhone small/medium/large + Lock Screen, Apple Watch complication, Android): the hotel you're at or the next one on its own photo with its logo, today's weather and the days to come, the rest of the trip on the large one; tapping opens the weather page on that trip (Oliver 14 Dec) | iPhone + Android | ✗ | **new** |
 | N144 | Weather on the Live Activities: the flight card shows the weather where you land (before take-off, in the air, after landing), the hotel card today's weather at the hotel; Supabase pushes keep it (Oliver 14 Dec) | iPhone | ✓ | **new** |
 | N145 | A widget and a complication for everything (Oliver 14 Dec): iPhone Passport, Price watch and Packing widgets; Watch Top pick, Flight board, Head to head, Passport, Price watch and Packing complications (and their links open the right Watch page); Android Top pick, Next leg, Head to head, Passport, Price watch and Packing widgets | iPhone + Android | ✓ | **new** |
 | N146 | Flight Board shows your next journey of any kind (Oliver 14 Dec: it and Next Flight or Transfer showed the same flight; now both follow the same next flight, seaplane, boat, train or car, each in its own look): iPhone and Android boards and the Watch complication | iPhone + Android | ✓ | **new** |
@@ -537,6 +539,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N347 | Lines that run from edge to edge: every Apple Watch box (date, time and flight number; gate, terminal and seat; trip, passport, weather, packing, price), the terminal, gate and seat on the iPhone and Android flight widget, and the passport numbers; the smallest watch keeps home's clock; Packing's line can be read over a pale photo (Oliver, 31 Dec 2026: 'why is the time and the flight number left aligned instead of being spread out') | iPhone + Android | ✓ | **new** |
 | N348 | Android with three buttons (back, home, recent): on every sheet and pop-up they follow StayOdds' own day or night look, not the phone's dark mode, so they are never white on a cream sheet (Oliver's Pixel, 31 Dec 2026) | Android | ✓ | **new for Android** |
 | N349 | Make your own widget on the Apple Watch and the Android watch: the trip's hotel shows under the big one, with its score, in the order it was picked; a widget you make or change on the iPhone wakes the watch face straight away (Oliver, 31 Dec 2026) | iPhone / Watch | ✓ | **new** |
+| N350 | Apple Watch flight boxes appear much sooner in the air: about a third of the pictures to draw (85 for a London to Singapore flight left Next leg blank), and the same news from the iPhone no longer starts the face drawing again (Oliver, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

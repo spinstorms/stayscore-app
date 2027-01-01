@@ -260,14 +260,20 @@ struct WatchComplicationProvider: TimelineProvider {
 }
 
 /// while a flight is in the air (or about to be), an entry every few minutes up to landing, so the plane on the line
-/// moves along with the flight (Oliver 19 Dec). At most 72 steps and never closer than 5 minutes apart.
+/// moves along with the flight (Oliver 19 Dec). Never closer than 5 minutes apart.
+/// N350: closely only for the next hour, and hourly after the half-hourly entries every face has for 6 hours. The face shows nothing until
+/// every picture is drawn, and it asks for a new set each half hour anyway: 85 pictures for BA 15 left Oliver's Next leg blank (1 Jan 2027).
 func inAirSteps(_ depart: Date, _ arrive: Date, now: Date, snap: StayOddsWidgetSnapshot?, from slot: Int) -> [WatchComplicationEntry] {
   let start = max(now, depart), span = arrive.timeIntervalSince(start)
   guard span > 0, arrive.timeIntervalSince(now) < 20 * 3600 else { return [] }
   let step = max(300, span / 72)
   var out: [WatchComplicationEntry] = []
   var t = start.addingTimeInterval(step)
-  while t < arrive { out.append(WatchComplicationEntry(date: t, snapshot: snap, slot: slot + out.count)); t = t.addingTimeInterval(step) }
+  while t < arrive {
+    out.append(WatchComplicationEntry(date: t, snapshot: snap, slot: slot + out.count))
+    let next = t.addingTimeInterval(step)
+    t = next < now.addingTimeInterval(3600) ? next : max(t.addingTimeInterval(3600), now.addingTimeInterval(7 * 3600))
+  }
   return out
 }
 
