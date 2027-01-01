@@ -35,7 +35,7 @@ const TOOLS: (Go & { icon: React.ComponentProps<typeof Ionicons>['name'] })[] = 
   { key: 'guide', label: 'Guide', sub: 'How StayOdds works, the tours and tips again', icon: 'help-circle-outline', action: () => openGuide() },
   // StayOdds inside ChatGPT, Claude, Gemini and Grok (Oliver 15 Dec)
   { key: 'connectai', label: 'Connect AI', sub: 'Use StayOdds in ChatGPT, Claude, Gemini or Grok', icon: 'sparkles', href: () => '/connect-ai' },
-  { key: 'suggest', label: 'Suggest a hotel', sub: "Missing one? We'll add it with its score", icon: 'add-circle-outline', action: () => openSuggestHotel() },
+  { key: 'suggest', label: 'Suggest a hotel', sub: "Loved one that is missing? Tell us", icon: 'add-circle-outline', action: () => openSuggestHotel() },
   { key: 'feedback', label: 'Feedback', sub: 'Feature ideas or something not working', icon: 'chatbubble-ellipses-outline', action: () => openFeedback() },
 ];
 const GAP = 10;

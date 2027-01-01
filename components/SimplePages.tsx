@@ -4,6 +4,7 @@
  * choice for each page; Settings has a switch for each. The Watch button is on top of every one ("we want people to
  * know about that").
  */
+import { SuggestMissing } from './SuggestMissing';
 import { routes } from '../lib/nav';
 import { ChipRow } from './FitRow';
 import { findByWeather, HEAT, type Extra, type Heat } from '../lib/weatherFinder';
@@ -674,7 +675,7 @@ export function SimpleExplore() {
           const cols = w >= 1000 ? 3 : w >= 600 ? 2 : 1;
           const shown = list.slice(lap ? 1 : 0, lap ? more + 1 : more);
           if (lap && list.length === 1) return null;
-          if (!shown.length) return <Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.inkSecondary, paddingVertical: 20 }}>{t('No hotels match that. Try just the place, like Bali.')}</Text>;
+          if (!shown.length) return <SuggestMissing name={q} />;
           const rows = Array.from({ length: Math.ceil(shown.length / cols) }, (_, i) => shown.slice(i * cols, i * cols + cols));
           return (
             <View style={{ gap: GAP }}>
@@ -844,7 +845,7 @@ export function SimpleCompare() {
             keyboardDismissMode="on-drag"
             contentContainerStyle={{ gap: GAP, paddingBottom: insets.bottom + 20 }}
             initialNumToRender={6}
-            ListEmptyComponent={<Text style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.inkSecondary, paddingVertical: 20 }}>{t('No hotels match that. Try just the place, like Bali.')}</Text>}
+            ListEmptyComponent={<SuggestMissing name={q} close={() => setSide(null)} />}
             renderItem={({ item }) => (
               <HotelCard
                 h={item}

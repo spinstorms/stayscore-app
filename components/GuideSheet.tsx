@@ -200,7 +200,7 @@ export function GuideSheet() {
     {
       icon: 'add-circle-outline',
       title: 'Suggest a hotel',
-      sub: "Missing one? We'll add it with its score",
+      sub: "Loved one that is missing? Tell us",
       run: () => {
         close();
         setTimeout(openSuggestHotel, 350);

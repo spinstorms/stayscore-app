@@ -21,7 +21,7 @@ import type { Hotel } from '../lib/types';
 import type { SectionColors } from './HotelSections';
 
 type Odds = ReturnType<typeof computeStayOdds>;
-type Why = { lines: [string, string, string]; facts: string };
+type Why = { lines: [string, string, string]; facts: string; /** what pulled it down, in two or three words: "Critics 88%" */ held?: string };
 
 const GREEN = '#0F7A5C';
 const AMBER = '#B45309';
@@ -113,10 +113,20 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
   } else if (reviews != null && reviews > 0 && reviews < 100) {
     higher = t('It rests on only {0} guest reviews, so it can still move.', { 0: fmtNum(reviews) });
   } else if (g != null && c == null && ours == null) {
-    higher = t('There are no published critic scores yet to lift it.');
+    // never as if the missing critics were the reason (Reddit feedback, 1 Jan 2027: "critics usually skip places like that")
+    higher = t('It is simply what guests say. No critic has scored it, and that never counts against a hotel.');
   } else {
     higher = t('Little holds it back: every source sits close to {0}%.', { 0: score });
   }
+
+  const held =
+    o.scoreTrack === 'verified' && ours != null && o.marketOdds != null && o.marketOdds < ours
+      ? c != null && (g == null || c < g) ? `${t('Critics')} ${c}%` : g != null ? `${t('Guests')} ${g}%` : undefined
+      : weakest && weakest.v < 5 ? `${cap(t(weakest.label))} ${num(weakest.v)}/5`
+      : g != null && c != null && c < g ? `${lowCritic ? lowCritic.name : criticName} ${lowCritic ? lowCritic.v : c}%`
+      : g != null && c != null && g < c ? `${t('Guests')} ${g}%`
+      : lowSite && highSite && highSite.pct - lowSite.pct >= 2 ? `${lowSite.name} ${num(lowSite.rating)}/${lowSite.scale}`
+      : undefined;
 
   // 3. why not lower
   const parts = [
@@ -156,7 +166,7 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
       : 'Worked out as: critics only',
     g != null ? `Guests: ${g}%${reviews ? ` from ${fmtNumEn(reviews)} reviews` : ''}` : 'Guests: no score yet',
     sites.length ? `Guest sites: ${sites.map((s) => `${s.name} ${num(s.rating)}/${s.scale}${s.reviews ? ` (${fmtNumEn(s.reviews)} reviews)` : ''}`).join('; ')}` : '',
-    c != null ? `Critics: ${c}% from ${critics.length} critic${critics.length === 1 ? '' : 's'}: ${critics.map((x) => `${x.name} ${x.v}%`).join('; ')}` : 'Critics: no score yet',
+    c != null ? `Critics: ${c}% from ${critics.length} critic${critics.length === 1 ? '' : 's'}: ${critics.map((x) => `${x.name} ${x.v}%`).join('; ')}` : 'Critics: no score yet (this does not lower the score)',
     ours != null ? `Our own stay: ${ours}%${ourLabel ? `, scored ${ourLabel}` : ''}${subs.length ? ` (${subs.map((s) => `${s.label} ${num(s.v)}/5`).join(', ')})` : ''}` : 'We have not stayed here ourselves.',
     weakest ? `Our weakest sub-score: ${weakest.label} ${num(weakest.v)}/5` : '',
     awards.length ? `Awards: ${awards.join('; ')}` : '',
@@ -166,7 +176,7 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
     `3. ${lower}`,
   ].filter(Boolean).join('\n');
 
-  return { lines: [built, higher, lower], facts };
+  return { lines: [built, higher, lower], facts, held };
 }
 
 const cache = new Map<string, { key: string; lines: string[]; ai: boolean }>();
@@ -235,7 +245,8 @@ export function WhyThisScore({ hotel, odds, c, start = false }: { hotel: Hotel; 
 
   return (
     <View style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
-      <Pressable
+      {/* opened from "Why 94%?" right above it: the heading would say the same again */}
+      {start ? null : <Pressable
         onPress={toggle}
         style={({ pressed }) => [s.head, pressed && { opacity: 0.6 }]}
         accessibilityRole="button"
@@ -252,9 +263,9 @@ export function WhyThisScore({ hotel, odds, c, start = false }: { hotel: Hotel; 
           </Text>
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
-      </Pressable>
+      </Pressable>}
       {open ? (
-        <View style={[s.body, { borderTopColor: c.border }]}>
+        <View style={[s.body, { borderTopColor: c.border }, start && { borderTopWidth: 0, paddingTop: 14 }]}>
           {busy && !res ? (
             <View style={s.loading}>
               <ActivityIndicator color={c.orange} />

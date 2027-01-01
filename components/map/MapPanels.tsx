@@ -2,6 +2,7 @@
  * What lies over the Map (Oliver, 27 Dec 2026: "the map gets the room back"): one slim bar, a short column of round
  * buttons, one hotel card, and two sheets, "On this map" with every choice and the hotels as a list.
  */
+import { SuggestMissing } from '../SuggestMissing';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, useWindowDimensions, View, type ViewProps } from 'react-native';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
@@ -249,7 +250,7 @@ export function MapListSheet({ visible, title, onClose, all, hotels, scoreFor, s
             keyExtractor={(s, i) => `${s.kind}-${s.id ?? s.label}-${i}`}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 16 }}
-            ListEmptyComponent={<Text style={{ paddingVertical: 24, fontSize: 16, textAlign: 'center', color: colors.inkSecondary }}>{t('No hotels match')}</Text>}
+            ListEmptyComponent={<View style={{ paddingTop: 10 }}><SuggestMissing name={q} close={onClose} /></View>}
             renderItem={({ item: s }) => {
               const h = s.kind === 'hotel' && s.id ? byId?.get(s.id) : undefined;
               if (h) return <MapRow h={h} pct={scoreFor(h)} active={false} price="" sub={placeLine(h, me)} onPick={pick} />;

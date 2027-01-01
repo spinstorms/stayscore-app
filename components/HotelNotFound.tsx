@@ -11,6 +11,7 @@ import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { LaptopHotel } from './LaptopTop';
 import { BigButton } from './SimplePages';
+import { SuggestMissing } from './SuggestMissing';
 
 /**
  * A link to a hotel that is not in the app (taken out, renamed, or added to the website since this phone last fetched
@@ -40,6 +41,7 @@ export function HotelNotFound({ asked, hotels }: { asked: string; hotels: Hotel[
           </View>
         ))}
       </View>
+      <SuggestMissing name={asked.replace(/-/g, ' ')} />
       <BigButton icon="search" title={t('Find a hotel')} onPress={() => router.replace('/explore')} />
     </ScrollView>
   );

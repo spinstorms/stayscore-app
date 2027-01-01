@@ -7,6 +7,9 @@ import { fmtNum } from '../lib/format';
 import type { Hotel } from '../lib/types';
 import { ScoreLogo } from './ScoreLogo';
 import { logoTier } from '../lib/scoreLogo';
+import { lightImpact } from '../lib/haptics';
+import { Ionicons } from '../lib/SystemIcon';
+import { PressableBounce } from './Motion';
 
 /**
  * The StayOdds Gap in plain words: how real guests compare with our filmed stay (when we stayed)
@@ -74,7 +77,19 @@ export function GapTag({ hotel, size = 13 }: { hotel: Hotel; size?: number }) {
  * Our score on a photo, with what guests think of it on a strip under it (Oliver, 27 Dec 2026: "the plus and minus with the
  * consensus. That's really important"). The same plate on the hotel page, in Explore and on Home.
  */
-export function ScorePlate({ value, size = 34, hotel, logoFor }: { value: number; size?: number; hotel?: Hotel; /** for our logo alone, without the line of guests against critics */ logoFor?: Hotel }) {
+/** `onWhy`: a tap on the score opens what it is made of, and the plate says so (Oliver, 1 Jan 2027: "make it more prominent") */
+export function ScorePlate({ onWhy, ...rest }: PlateProps & { onWhy?: () => void }) {
+  if (!onWhy) return <Plate {...rest} />;
+  return (
+    <PressableBounce scaleTo={0.94} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Why {0}%?', { 0: rest.value })} onPress={() => { lightImpact(); onWhy(); }}>
+      <Plate {...rest} why />
+    </PressableBounce>
+  );
+}
+
+type PlateProps = { value: number; size?: number; hotel?: Hotel; /** for our logo alone, without the line of guests against critics */ logoFor?: Hotel };
+
+function Plate({ value, size = 34, hotel, logoFor, why }: PlateProps & { why?: boolean }) {
   const g = hotel ? gapInfo(hotel) : null;
   const c = g ? TONE[g.tone] : null;
   const small = Math.max(12, Math.round(size * 0.37));
@@ -88,6 +103,12 @@ export function ScorePlate({ value, size = 34, hotel, logoFor }: { value: number
         <View style={{ backgroundColor: g.tone === 'eq' ? '#F1EAE0' : c.bg, paddingHorizontal: 9, paddingTop: 3, paddingBottom: 5, alignItems: 'center' }}>
           <Text style={{ fontSize: small, lineHeight: small * 1.3, fontWeight: HEAVY, color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{c.mark} {shortGap(g)}</Text>
           {size >= 30 ? <Text style={{ fontSize: 12, lineHeight: 15, fontWeight: '700', color: c.fg }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{g.tone === 'eq' ? (g.vs === 'our stay' ? t('with our stay') : t('with critics')) : g.vs === 'our stay' ? t('vs our stay') : t('vs critics')}</Text> : null}
+        </View>
+      ) : null}
+      {why ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 10, paddingTop: g ? 5 : 0, paddingBottom: 7 }}>
+          <Text style={{ fontSize: 15, lineHeight: 19, fontWeight: '800', color: '#C2410C' }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{t('Why?')}</Text>
+          <Ionicons name="chevron-forward" size={14} color="#C2410C" />
         </View>
       ) : null}
     </View>

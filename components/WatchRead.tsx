@@ -142,7 +142,7 @@ function OurMark({ size, color, tier = 'plain' }: { tier?: LogoTier; size: numbe
 }
 
 /** the StayOdds score and what it is made of */
-export interface WallScore { value: number; tier: LogoTier; parts: { name: string; value: number; weight: number; color: string }[]; /** the figures behind it, opened by a tap */ why?: React.ReactNode }
+export interface WallScore { value: number; tier: LogoTier; parts: { name: string; value: number; weight: number; color: string }[]; /** the figures behind it, opened by a tap */ why?: React.ReactNode; /** what pulled it down: "Critics 88%" */ held?: string }
 
 /** the number one thing on the page (Oliver, 28 Dec 2026: "surely it should say 97% ... that should be the number 1 at the top") */
 function ScoreFace({ s, wide, open, c }: { s: WallScore; wide: boolean; open: boolean; c: SectionColors }) {
@@ -168,9 +168,15 @@ function ScoreFace({ s, wide, open, c }: { s: WallScore; wide: boolean; open: bo
             </View>
           </View>
         ))}
+        {s.held ? (
+          <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: shade('care', c.isDark).bg }}>
+            <Ionicons name="trending-down" size={20} color={shade('care', c.isDark).ink} />
+            <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 21, fontWeight: '800', color: shade('care', c.isDark).ink }} maxFontSizeMultiplier={1.25}>{t('Held back by: {0}', { 0: s.held })}</Text>
+          </View>
+        ) : null}
         {s.why ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: c.isDark ? '#FF8B5E' : '#C2410C' }} maxFontSizeMultiplier={1.25}>{t('How the score works')}</Text>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: c.isDark ? '#FF8B5E' : '#C2410C' }} maxFontSizeMultiplier={1.25}>{t('Why {0}%?', { 0: s.value })}</Text>
             <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={c.isDark ? '#FF8B5E' : '#C2410C'} />
           </View>
         ) : null}
@@ -181,10 +187,10 @@ function ScoreFace({ s, wide, open, c }: { s: WallScore; wide: boolean; open: bo
 
 export interface WallSite { name: string; rating: number; url?: string }
 
-export function WatchRead({ score, films, pages, awards, oursSub, sites, guest100, guestCount, guests, bring, c }: { /** scrolls the page so that what stands at this height of the window comes to the top */ bring?: (windowY: number) => void; /** only where the page has no score of its own above */ score?: WallScore; films: Film[]; pages: Page[]; awards: OfficialAward[]; /** "Rooms 5/5 \u00b7 Food 5/5" under our own score */ oursSub?: string; sites: WallSite[]; guest100?: number | null; guestCount?: string; /** the guest scores in full, folded away under the wall */ guests?: React.ReactNode; c: SectionColors }) {
+export function WatchRead({ score, films, pages, awards, oursSub, sites, guest100, guestCount, guests, bring, c, startWhy = false }: { /** the score was tapped: what is behind it is open already */ startWhy?: boolean; /** scrolls the page so that what stands at this height of the window comes to the top */ bring?: (windowY: number) => void; /** only where the page has no score of its own above */ score?: WallScore; films: Film[]; pages: Page[]; awards: OfficialAward[]; /** "Rooms 5/5 \u00b7 Food 5/5" under our own score */ oursSub?: string; sites: WallSite[]; guest100?: number | null; guestCount?: string; /** the guest scores in full, folded away under the wall */ guests?: React.ReactNode; c: SectionColors }) {
   const [w, setW] = useState(0);
   const [open, setOpen] = useState(false);
-  const [whyOpen, setWhyOpen] = useState(false);
+  const [whyOpen, setWhyOpen] = useState(startWhy);
   const guestRow = useRef<React.ComponentRef<typeof View>>(null);
   // the details open right under the green box, and the page moves up so they are in sight (Oliver, 28 Dec 2026, Amanpuri: they
   // opened below every other box, so the button seemed to do nothing)

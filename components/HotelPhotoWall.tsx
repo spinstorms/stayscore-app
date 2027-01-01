@@ -86,8 +86,10 @@ function Words({ x, bigSize = 30, left, right, narrow }: { x: WallTopic; bigSize
   );
 }
 
-export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, alert, topics, padding, onPick, onPhotos, onHold, tall, noHero, tools, corner, paddingless }: {
+export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, alert, topics, padding, onPick, onPhotos, onHold, tall, noHero, tools, corner, paddingless, onWhy }: {
   hotel: Hotel;
+  /** a tap on the score: what it is made of */
+  onWhy?: () => void;
   score: number | null;
   photo: Photo;
   /** how many photos the hotel has */
@@ -152,8 +154,8 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
                   {paddingless && padding.top > 30 ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: padding.top + 24, experimental_backgroundImage: 'linear-gradient(to bottom, rgba(18,15,13,0.5), rgba(18,15,13,0))' }} /> : null}
                   {/* folded Duo: the clock and buttons run down the right edge */}
                   {Platform.OS === 'ios' && padding.right > 60 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: padding.right + 30, experimental_backgroundImage: `linear-gradient(to left, ${isDark ? 'rgba(20,19,18,0.8)' : 'rgba(18,15,13,0.55)'}, rgba(18,15,13,0))` }} /> : null}
-                  <View pointerEvents="none" style={{ position: 'absolute', left: paddingless ? padding.left : 16, right: paddingless ? padding.right : 14, bottom: 16, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-                    <View style={{ flex: 1, minWidth: 0 }}>
+                  <View pointerEvents="box-none" style={{ position: 'absolute', left: paddingless ? padding.left : 16, right: paddingless ? padding.right : 14, bottom: 16, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+                    <View pointerEvents="none" style={{ flex: 1, minWidth: 0 }}>
                       {alert ? (
                         <View style={{ alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 6, backgroundColor: alert.danger ? '#B91C1C' : '#9A4A07' }}>
                           <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>{alert.text}</Text>
@@ -171,7 +173,7 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
                       <Text accessibilityRole="header" style={[onPhoto, { fontSize: hotel.name.length > 24 ? 24 : 30, lineHeight: hotel.name.length > 24 ? 28 : 35, fontWeight: STRONG, letterSpacing: -0.7 }]} numberOfLines={3} maxFontSizeMultiplier={1.2}>{hotel.name}</Text>
                       <Text style={[onPhoto, { fontSize: 15.5, lineHeight: 20, fontWeight: '600', marginTop: 2 }]} numberOfLines={3} maxFontSizeMultiplier={1.2}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
                     </View>
-                    {score != null ? <ScorePlate value={score} size={36} hotel={hotel} /> : null}
+                    {score != null ? <ScorePlate value={score} size={36} hotel={hotel} onWhy={onWhy} /> : null}
                   </View>
                 </PressableBounce>
                 {corner ? <View style={{ position: 'absolute', right: 12, top: 12 }}>{corner}</View> : null}
@@ -214,8 +216,8 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
                       </View>
                     ) : null}
                   </View>
-                  <View pointerEvents="none" style={[st.words, { flexDirection: 'row', alignItems: 'flex-end', gap: 12 }]}>
-                    <View style={{ flex: 1, minWidth: 0 }}>
+                  <View pointerEvents="box-none" style={[st.words, { flexDirection: 'row', alignItems: 'flex-end', gap: 12 }]}>
+                    <View pointerEvents="none" style={{ flex: 1, minWidth: 0 }}>
                       {alert ? (
                         <View style={{ alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 6, backgroundColor: alert.danger ? '#B91C1C' : '#9A4A07' }}>
                           <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>{alert.text}</Text>
@@ -224,7 +226,7 @@ export function HotelPhotoWall<K extends string>({ hotel, score, photo, count, a
                       <Text accessibilityRole="header" style={[onPhoto, { fontSize: hotel.name.length > 30 ? 25 : 31, lineHeight: hotel.name.length > 30 ? 29 : 36, fontWeight: STRONG, letterSpacing: -0.7 }]} numberOfLines={3} maxFontSizeMultiplier={1.15}>{hotel.name}</Text>
                       <Text style={[onPhoto, { fontSize: 15.5, lineHeight: 20, fontWeight: '600', marginTop: 2 }]} numberOfLines={3} maxFontSizeMultiplier={1.2}>{[hotel.location, hotel.country].filter(Boolean).join(', ')}</Text>
                     </View>
-                    {score != null ? <ScorePlate value={score} size={38} hotel={hotel} /> : null}
+                    {score != null ? <ScorePlate value={score} size={38} hotel={hotel} onWhy={onWhy} /> : null}
                   </View>
                 </PressableBounce>
               </Rise>

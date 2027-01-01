@@ -82,7 +82,7 @@ import { dkTone } from '../lib/appearance';
 import { noteGoodMoment } from '../lib/nearby';
 import { AIInsightCard } from './AIInsightCard';
 import { AskHotel } from './AskHotel';
-import { WhyThisScore } from './WhyThisScore';
+import { buildWhyThisScore, WhyThisScore } from './WhyThisScore';
 import { logoTier } from '../lib/scoreLogo';
 import { onePerAward, withoutAwardRepeats } from '../lib/awardTiles';
 
@@ -200,6 +200,7 @@ export function HotelDetailContent({
   const [photoAt, setPhotoAt] = useState<number | null>(null);
   // open folding phone: a wall of photos, or the subject whose photo was tapped (Oliver 27 Dec 2026, "photos you tap")
   const [spreadTab, setSpreadTab] = useState<SpreadTab | null>(() => (toPrices ? 'prices' : null));
+  const [askedWhy, setAskedWhy] = useState(false); // the score itself was tapped
   const guideMoney = useGuideMoney();
   const climate = useHotelClimate(hotel.id);
   const focused = useIsFocused();
@@ -747,11 +748,12 @@ export function HotelDetailContent({
       ...(o.weights.critics > 0 && o.critic100 != null ? [{ name: t('Critics'), value: Math.round(o.critic100), weight: o.weights.critics, color: isDark ? '#CFC6BB' : '#15110F' }] : []),
       ...(o.weights.guests > 0 && o.guest100 != null ? [{ name: t('Guests'), value: Math.round(o.guest100), weight: o.weights.guests, color: isDark ? '#4CC79E' : '#0F7A5C' }] : []),
     ],
+    held: o.greatStayOdds < 95 ? buildWhyThisScore(hotel, o)?.held : undefined, // at 95 and up nothing really did
     why: <WhyThisScore hotel={hotel} odds={o} c={secC} start />,
   } : undefined;
   const critics = wallScore || films.length + pages.length + o.officialAwards.length > 0 ? (
     <View>
-      <WatchRead bring={(y) => scrollRef.current?.scrollTo({ y: Math.max(0, atY.current + y - 70), animated: true })} score={wallScore} films={films} pages={pages} awards={onePerAward(o.officialAwards)} oursSub={ourParts} sites={wallSites} guest100={o.guest100} guestCount={guestTotal ? `${fmtNum(guestTotal)} ${t('reviews')}` : undefined} guests={guestGroup} c={secC} />
+      <WatchRead startWhy={askedWhy} bring={(y) => scrollRef.current?.scrollTo({ y: Math.max(0, atY.current + y - 70), animated: true })} score={wallScore} films={films} pages={pages} awards={onePerAward(o.officialAwards)} oursSub={ourParts} sites={wallSites} guest100={o.guest100} guestCount={guestTotal ? `${fmtNum(guestTotal)} ${t('reviews')}` : undefined} guests={guestGroup} c={secC} />
     </View>
   ) : null;
 
@@ -1115,7 +1117,8 @@ export function HotelDetailContent({
         alert={propStatus.tone === 'danger' || propStatus.tone === 'warn' ? { text: propStatus.badge, danger: propStatus.tone === 'danger' } : undefined}
         topics={wall}
         padding={{ left: 18 + railL, right: 18 + railR, top: wallTop, bottom: wallBottom }}
-        onPick={setSpreadTab}
+        onPick={(k) => { setAskedWhy(false); setSpreadTab(k); }}
+        onWhy={() => { setAskedWhy(true); setSpreadTab('reviews'); }}
         onPhotos={() => setPhotoAt(0)}
         onHold={() => void pinToWidget()}
         tall={!landscapeWall}

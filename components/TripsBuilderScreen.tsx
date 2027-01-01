@@ -1,4 +1,5 @@
 import { useLocalPriceRange } from '../lib/localPriceRange';
+import { SuggestMissing } from './SuggestMissing';
 import { routes } from '../lib/nav';
 import { openFlightLink } from '../lib/openFlightLink';
 import { isTripShared, noteLocalChange, onSyncedMeta } from '../lib/sync';
@@ -3630,11 +3631,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             // a search with no hotels said nothing at all (final test 12 Dec, iPhone): say so
             ListEmptyComponent={
               pickerSearch.trim() ? (
-                <View style={{ alignItems: 'center', paddingVertical: 36, paddingHorizontal: 24, gap: 6 }}>
-                  <Ionicons name="search" size={26} color={sc.sub} />
-                  <Text style={{ color: sc.ink, fontSize: 17, fontWeight: '800', textAlign: 'center' }}>{t('No hotels match')}</Text>
-                  <Text style={{ color: sc.sub, fontSize: 14, textAlign: 'center' }}>{t('Try the hotel name, a town or a country')}</Text>
-                </View>
+                <SuggestMissing name={pickerSearch} close={() => setPickerOpen(false)} />
               ) : undefined
             }
             renderItem={({ item: h }) => {

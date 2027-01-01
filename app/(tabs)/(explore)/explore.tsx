@@ -1,4 +1,5 @@
 import { visitFullPage } from '../../../lib/simpleHome';
+import { SuggestMissing } from '../../../components/SuggestMissing';
 import { fuzzyMatch } from '../../../lib/fuzzy';
 import { areaFor, inArea } from '../../../lib/placeAreas';
 import { countryFilter } from '../../../lib/countrySearch';
@@ -1178,7 +1179,7 @@ function StayOddsHomeScreen() {
     </View>
   );
 
-  const emptyList = (
+  const emptyList = search.trim() && scope !== 'saved' ? <View style={{ padding: 16 }}><SuggestMissing name={search} /></View> : (
     <View style={{ padding: 32, alignItems: 'center', gap: 8 }}>
       <Ionicons
         name={scope === 'saved' ? 'heart-outline' : 'search-outline'}

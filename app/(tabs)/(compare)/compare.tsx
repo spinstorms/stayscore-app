@@ -1,4 +1,5 @@
 import { HotelStrip, shortHotel } from '../../../components/CompareMapSheet';
+import { SuggestMissing } from '../../../components/SuggestMissing';
 import { CompareActions } from '../../../components/CompareActions';
 import { ComparePen } from '../../../components/ComparePen';
 import { fmtNum } from '../../../lib/format';
@@ -1269,7 +1270,7 @@ function CompareScreen() {
                 />
               ) : undefined
             }
-            ListEmptyComponent={
+            ListEmptyComponent={pickerQuery.trim() && pickerScope === 'all' ? <SuggestMissing name={pickerQuery} close={() => setPickerTarget(null)} /> :
               <View style={styles.emptyBox}>
                 <Text style={styles.emptyText}>
                   {pickerQuery.trim() ? t('No hotels matched “{0}”. Try clearing your search or switching tabs.', { 0: pickerQuery.trim() }) : t('Tap the heart on a hotel and it shows here.')}

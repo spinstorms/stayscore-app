@@ -18,7 +18,7 @@ function useBackdropInsets() {
 
 /** Open "Suggest a hotel" or "Send feedback" from anywhere (tour, Home, Guide, Explore). */
 type SupportKind = 'hotel' | 'feedback';
-const supportListeners = new Set<(k: SupportKind) => void>();
+const supportListeners = new Set<(k: SupportKind, name?: string) => void>();
 /** Dark Mode colours for these forms (they were always white, even in Dark Mode). */
 function useFormDark() {
   const { isDark, colors: c } = useThemeColors();
@@ -31,8 +31,9 @@ function useFormDark() {
   };
 }
 
-export function openSuggestHotel() {
-  supportListeners.forEach((l) => l('hotel'));
+/** with the name someone searched for, when it found nothing */
+export function openSuggestHotel(name?: string) {
+  supportListeners.forEach((l) => l('hotel', typeof name === 'string' ? name : undefined));
 }
 export function openFeedback() {
   supportListeners.forEach((l) => l('feedback'));
@@ -40,8 +41,9 @@ export function openFeedback() {
 /** Mounted once at the app root so every screen can open the two forms. */
 export function SupportHost() {
   const [open, setOpen] = useState<SupportKind | null>(null);
+  const [name, setName] = useState('');
   React.useEffect(() => {
-    const l = (k: SupportKind) => setOpen(k);
+    const l = (k: SupportKind, n?: string) => { setName(n ?? ''); setOpen(k); };
     supportListeners.add(l);
     return () => {
       supportListeners.delete(l);
@@ -49,7 +51,7 @@ export function SupportHost() {
   }, []);
   return (
     <>
-      <RequestResortModal visible={open === 'hotel'} onClose={() => setOpen(null)} />
+      <RequestResortModal key={name} name={name} visible={open === 'hotel'} onClose={() => setOpen(null)} />
       <QuickFeedbackModal visible={open === 'feedback'} onClose={() => setOpen(null)} />
     </>
   );
@@ -57,14 +59,16 @@ export function SupportHost() {
 
 interface RequestResortModalProps {
   visible: boolean;
+  /** already filled in */
+  name?: string;
   onClose: () => void;
 }
 
-export function RequestResortModal({ visible, onClose }: RequestResortModalProps) {
+export function RequestResortModal({ visible, name: given = '', onClose }: RequestResortModalProps) {
   useFootInPopUp(visible);
   const pad = useBackdropInsets();
   const dk = useFormDark();
-  const [resortName, setResortName] = useState('');
+  const [resortName, setResortName] = useState(given);
   const [destination, setDestination] = useState('');
   const [compareNote, setCompareNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -84,7 +88,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
     const name = resortName.trim();
     const dest = destination.trim();
     if (!name || !dest) {
-      setError('Please enter both the resort name and country/destination.');
+      setError('Please fill in the hotel and the place.');
       return;
     }
     setError('');
@@ -98,11 +102,11 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
         },
         body: JSON.stringify({
           access_key: BRAND.web3FormsKey,
-          subject: 'StayOdds App - Resort Request',
+          subject: 'StayOdds App - Hotel suggestion',
           botcheck: false,
           resort_name: name,
           destination: dest,
-          comparing_against: compareNote.trim() || '(none)',
+          loved_about_it: compareNote.trim() || '(none)',
           platform: Platform.OS,
         }),
       });
@@ -129,7 +133,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>{t('Suggest a hotel')}</Text>
-              <Text style={styles.sub}>{t('Missing a hotel? Tell us and we will add it, with its StayOdds score.')}</Text>
+              <Text style={styles.sub}>{t('Loved one that is missing? We add the good ones, at any price.')}</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={resetAndClose} hitSlop={10}>
               <Ionicons name="close" size={22} color="#FFFFFF" />
@@ -143,7 +147,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
               </View>
               <Text style={styles.successTitle}>Request received!</Text>
               <Text style={styles.successSub}>
-                Thanks — we&rsquo;ve added your resort to the StayOdds queue.
+                Thank you. We will look at it, and add it if guests love it.
               </Text>
               <Pressable accessibilityRole="button" style={styles.primaryBtn} onPress={resetAndClose}>
                 <Text style={styles.primaryBtnText}>Done</Text>
@@ -151,30 +155,30 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
             </View>
           ) : (
             <View style={styles.body}>
-              <Text style={[styles.label, dk?.ink]}>Resort Name *</Text>
+              <Text style={[styles.label, dk?.ink]}>Hotel name</Text>
               <TextInput
                 style={[styles.input, dk?.input]}
                 value={resortName}
                 onChangeText={setResortName}
-                placeholder="e.g. Amanpulo, Soneva Secret..."
+                placeholder="e.g. Mosaic House"
                 placeholderTextColor={Colors.inkMuted}
               />
 
-              <Text style={[styles.label, dk?.ink]}>Country / Destination *</Text>
+              <Text style={[styles.label, dk?.ink]}>Town or country</Text>
               <TextInput
                 style={[styles.input, dk?.input]}
                 value={destination}
                 onChangeText={setDestination}
-                placeholder="e.g. Philippines, Maldives, Amalfi Coast..."
+                placeholder="e.g. Prague"
                 placeholderTextColor={Colors.inkMuted}
               />
 
-              <Text style={[styles.label, dk?.ink]}>Comparing it against another hotel? (Optional)</Text>
+              <Text style={[styles.label, dk?.ink]}>What did you love about it? (Optional)</Text>
               <TextInput
                 style={[styles.input, dk?.input, styles.textArea]}
                 value={compareNote}
                 onChangeText={setCompareNote}
-                placeholder="Optional note..."
+                placeholder="The breakfast, the view, the people..."
                 placeholderTextColor={Colors.inkMuted}
                 multiline
               />
@@ -189,7 +193,7 @@ export function RequestResortModal({ visible, onClose }: RequestResortModalProps
                 {submitting ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
-                  <Text style={styles.primaryBtnText}>Submit Request</Text>
+                  <Text style={styles.primaryBtnText}>Send</Text>
                 )}
               </Pressable>
             </View>
