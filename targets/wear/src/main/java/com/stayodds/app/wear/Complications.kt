@@ -33,6 +33,9 @@ import androidx.wear.watchface.complications.datasource.SuspendingTimelineCompli
 import androidx.wear.watchface.complications.datasource.TimeInterval
 import androidx.wear.watchface.complications.datasource.TimelineEntry
 import java.time.Instant
+import java.util.concurrent.TimeUnit
+import java.time.temporal.ChronoUnit
+import java.time.ZoneId
 
 /**
  * One description of a complication, turned into whichever shape the watch face asks for. Same idea as the Apple
@@ -74,10 +77,32 @@ fun countdown(atMs: Long, around: String? = null, style: TimeDifferenceStyle = T
         val left = if (style == TimeDifferenceStyle.SHORT_SINGLE_UNIT) shortLeft(atMs, now) ?: t(R.string.short_now) else countdownText(atMs - now)
         return plain(around?.replace("^1", left) ?: left)
     }
+    if (style == TimeDifferenceStyle.SHORT_SINGLE_UNIT) return oneUnit(atMs)
     return TimeDifferenceComplicationText.Builder(style, CountDownTimeReference(Instant.ofEpochMilli(atMs)))
         .apply { around?.let { setText(it) } }
         .build()
 }
+
+private const val HOUR = 3_600_000L
+
+/** the moment a box is being drawn for (its later steps are drawn ahead of time), and what it counts down to */
+class DrawnFor(val at: Long, val to: MutableSet<Long> = HashSet())
+val drawingFor: ThreadLocal<DrawnFor?> = ThreadLocal()
+
+/** one short unit, for a ring or a small box: "2d", "5h", "40m". Wear OS rounds one unit up ("3d" for 2d 4h, "2h" for 1h 10m,
+ *  1 Jan 2027) and two units run over the ring, so: days by the calendar as the phone counts them, then whole hours, then minutes */
+private fun oneUnit(atMs: Long): ComplicationText {
+    val d = drawingFor.get(); d?.to?.add(atMs)
+    val now = d?.at ?: System.currentTimeMillis(); val left = atMs - now
+    if (left >= 24 * HOUR) return plain(shortDays(maxOf(1, ChronoUnit.DAYS.between(localDay(now), localDay(atMs)).toInt())))
+    val hours = left >= HOUR
+    return TimeDifferenceComplicationText.Builder(TimeDifferenceStyle.SHORT_SINGLE_UNIT, CountDownTimeReference(Instant.ofEpochMilli(if (hours) atMs - 59 * 60_000L else atMs)))
+        .setMinimumTimeUnit(if (hours) TimeUnit.HOURS else TimeUnit.MINUTES).build()
+}
+
+/** when `oneUnit` changes unit, and the midnight that takes a day off */
+private fun unitChanges(to: Set<Long>, now: Long): List<Long> =
+    to.flatMap { listOf(it - 24 * HOUR, it - HOUR) } + localDay(now).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 /** true while a gallery preview is being built */
 val inPreview: ThreadLocal<Boolean> = ThreadLocal()
@@ -189,11 +214,17 @@ abstract class StayComplication : SuspendingTimelineComplicationDataSourceServic
         val snap = SnapshotStore.load(this)
         val shapes = Shapes(this, preview = false)
         val type = request.complicationType
-        val first = shapes.build(spec(snap, now), type, tapFor(this, page(snap, now)))
-        val times = moments(snap, now).filter { it > now && it < now + 12 * 3_600_000L }.distinct().sorted().take(6)
+        val seen = HashSet<Long>()
+        fun at(t: Long): Spec { val d = DrawnFor(t, seen); drawingFor.set(d); try { return spec(snap, t) } finally { drawingFor.remove() } }
+        val first = shapes.build(at(now), type, tapFor(this, page(snap, now)))
+        fun soon(l: List<Long>) = l.filter { it > now && it < now + 12 * HOUR }.distinct().sorted()
+        val own = soon(moments(snap, now)).take(6)
+        // only the small boxes show one unit, and they carry no photo, so the extra steps weigh nothing
+        val small = type == ComplicationType.SHORT_TEXT || type == ComplicationType.RANGED_VALUE || type == ComplicationType.GOAL_PROGRESS
+        val times = if (!small) own else { own.forEach { at(it + 1000) }; soon(own + unitChanges(seen, now)).take(12) }
         val entries = times.mapIndexed { i, t ->
             val end = times.getOrNull(i + 1) ?: (now + 24 * 3_600_000L)
-            TimelineEntry(TimeInterval(Instant.ofEpochMilli(t), Instant.ofEpochMilli(end)), shapes.build(spec(snap, t + 1000), type, tapFor(this, page(snap, t + 1000))))
+            TimelineEntry(TimeInterval(Instant.ofEpochMilli(t), Instant.ofEpochMilli(end)), shapes.build(at(t + 1000), type, tapFor(this, page(snap, t + 1000))))
         }
         return ComplicationDataTimeline(first, entries)
     }
