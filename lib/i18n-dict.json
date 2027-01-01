@@ -76997,5 +76997,31 @@
   "fa": "پایین‌ترین امتیاز مهمانان {1}/{2} از {0} است که میانگین را پایین می‌آورد.",
   "zh-Hans": "住客评分最低的是{0}的{1}/{2}，拉低了平均分。",
   "ko": "가장 낮은 투숙객 평점은 {0}의 {1}/{2}로, 평균을 낮춥니다."
+ },
+ "Still on the ground": {
+  "es": "Aún en tierra",
+  "pt-BR": "Ainda no solo",
+  "fr": "Encore au sol",
+  "de": "Noch am Boden",
+  "it": "Ancora a terra",
+  "ar": "لا تزال على الأرض",
+  "ja": "まだ地上です",
+  "id": "Masih di darat",
+  "fa": "هنوز روی زمین",
+  "zh-Hans": "仍在地面",
+  "ko": "아직 지상에 있음"
+ },
+ "No take-off seen yet": {
+  "es": "Aún no se ha visto el despegue",
+  "pt-BR": "Decolagem ainda não vista",
+  "fr": "Décollage pas encore vu",
+  "de": "Noch kein Start gesehen",
+  "it": "Decollo non ancora rilevato",
+  "ar": "لم يُرصد الإقلاع بعد",
+  "ja": "離陸はまだ確認されていません",
+  "id": "Belum terlihat lepas landas",
+  "fa": "هنوز پروازی دیده نشده",
+  "zh-Hans": "尚未看到起飞",
+  "ko": "아직 이륙이 확인되지 않음"
  }
 }

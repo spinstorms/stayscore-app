@@ -732,7 +732,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
             </>
           )}
           <Text style={[s.bannerSub, { textAlign: 'center' }]} numberOfLines={3}>
-            {stage === 'landed' && live ? offsetNote(arrDiff) : stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : f.leg.usualTimes && !live && !cancelled && stage === 'upcoming' ? t('Usual times. We check them again nearer the day.') : statusLabel(stage, delay, cancelled, !!live)}
+            {stage === 'landed' && live ? offsetNote(arrDiff) : stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : f.leg.usualTimes && !live && !cancelled && stage === 'upcoming' ? t('Usual times. We check them again nearer the day.') : stage === 'boarding' && now >= dep && !cancelled ? (planeSays(f.leg.carrier, dep, now) === 'ground' ? t('Still on the ground') : t('No take-off seen yet')) : statusLabel(stage, delay, cancelled, !!live)}
             {gateWas && signGate ? ` · ${t('was {n}', { n: gateWas })}` : ''}
             {homeNow && !old && !(f.leg.usualTimes && !live) ? ` · ${t('now {time}', { time: homeNow })}` : ''}
           </Text>
