@@ -21,6 +21,11 @@ import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
 import { loadFamilyFlights } from './familyFlights';
 import { legFlights, orderedStopIds, type TransportLeg } from './tripExport';
 
+const airportsAt = (from?: string, to?: string) => {
+  const at = (c?: string): [number, number] | undefined => { const a = airportByCode(c); return a ? [a.lat, a.lng] : undefined; };
+  return { fromAt: at(from), toAt: at(to) };
+};
+
 /**
  * Places whose widget photo changed in 1.7.12 (Singapore was fireworks at night; Oliver, 28 Dec 2026: "light, daytime,
  * beautiful widgets"). The widgets carry their photos inside the store app, so an older version downloads the new one.
@@ -89,6 +94,9 @@ export interface WidgetFlightBoard {
   plane?: ReturnType<typeof heardForWidgets>;
   /** N361: past its time and still on the ground at this moment (ms) */
   downAt?: number;
+  /** N363: where the two airports are, so the Watch can ask where the plane is by itself */
+  fromAt?: [number, number];
+  toAt?: [number, number];
 }
 
 type HotelBrief = { name: string; logoKey?: string; stayOdds: number | null; city?: string; zone?: string } | null;
@@ -289,6 +297,7 @@ export async function buildFlightBoard(
     regionKey: region(leg.toCode),
     demo: isDemo || undefined,
     plane: flight && !isDemo && dep < now && arr > now ? heardForWidgets(leg.carrier, now) : undefined,
+    ...(flight && !isDemo ? airportsAt(leg.fromCode, leg.toCode) : null),
     downAt: flight && !isDemo && arr > now ? downForWidgets(leg.carrier, dep, now) : undefined,
     deepLink: openFlightLink(leg),
   };

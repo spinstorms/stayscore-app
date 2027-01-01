@@ -52,6 +52,12 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     }
   }
 
+  /// N363: opened, or still open: the flight's news and the plane's place, asked for by the Watch itself (at most every four minutes)
+  func freshNews() async {
+    guard let s = await WatchNews.shared.snapshot() else { return }
+    await MainActor.run { self.snapshot = s }
+  }
+
   func reloadFromAppGroup() {
     guard let loaded = SnapshotStore.loadIfSynced() else { return }
     Self.freshChoices(loaded)
@@ -256,7 +262,8 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     Self.freshChoices(decoded)
     let extras = WatchExtrasStore.decode(raw)
     DispatchQueue.main.async {
-      self.snapshot = decoded
+      // N363: with what the face has heard by itself since (it said 17:06 while this page still said 17:08, 1 Jan 2027)
+      self.snapshot = SnapshotStore.loadIfSynced() ?? decoded
       self.extras = extras
       self.hasSynced = true
     }
@@ -1715,6 +1722,7 @@ final class StayOddsWatchDelegate: NSObject, WKApplicationDelegate {
 
 @main
 struct StayOddsWatchApp: App {
+  @Environment(\.scenePhase) private var phase
   @WKApplicationDelegateAdaptor(StayOddsWatchDelegate.self) private var delegate
   @StateObject private var store = WatchDataStore.shared
   @State private var path: [WatchPage] = []
@@ -1766,6 +1774,7 @@ struct StayOddsWatchApp: App {
       // the hotel (Oliver 19 Dec: "if you're flying, the flight information should be the top")
       // set again a moment later: on a cold start a change made as the page appears can be lost (20 Dec watch sim)
       .onAppear { if travelling(store.snapshot) { go(.flights) } }
+      .task(id: phase) { while phase == .active, !Task.isCancelled { await store.freshNews(); try? await Task.sleep(nanoseconds: 60_000_000_000) } }
       .onReceive(NotificationCenter.default.publisher(for: WKApplication.willResignActiveNotification)) { _ in leftAt = Date() }
       .onReceive(NotificationCenter.default.publisher(for: WKApplication.didBecomeActiveNotification)) { _ in
         // a wrist raised again within two minutes stays where it was: the taxi card is still up for the driver
