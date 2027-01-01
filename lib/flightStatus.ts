@@ -299,6 +299,10 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
     || ((window === 'H' || window === 'D') && !!hit && !hit.data?.depart?.runway && hit.data?.flightStatus !== 'active' && Date.now() - hit.at >= 10 * MIN)
     // an airport's own board is free and changes all day, so it is read again too (27 Dec 2026)
     || ((flying || !!hit?.data?.airports?.length) && !!hit && Date.now() - hit.at >= 10 * MIN);
+  // landed, and the belt is known or half an hour has gone: nothing more can come. It went on asking every 10 min for an hour, and
+  // KLM's own free limit (100 a day for everybody) was nearly used up by two flights (1 Jan 2027)
+  const over = hit?.data?.flightStatus === 'landed' && (!!hit.data.arrive.baggage || (toLand != null && toLand < -30 * MIN));
+  if (hit && !again && over) return hit.data;
   if (hit && !again && !gRetry && order[hit.window] >= order[window]) return hit.data;
   if (!again && key in inflight) return inflight[key];
   inflight[key] = (async () => {

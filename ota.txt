@@ -1165,3 +1165,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2027-01-01 16:37 A hotel added since the phone last looked opens at once, not We can't find that hotel
 2027-01-01 17:03 Landed as soon as the plane is heard on the ground; the watch is told where the two airports are
 1 Jan 17:25 A hotel with 100% no longer shows a "Why not higher" box
+1 Jan 18:02 After landing the app stops asking about a flight once the bag belt is known, or after half an hour
