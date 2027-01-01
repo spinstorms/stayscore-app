@@ -83,6 +83,14 @@ async function nextFlightLive(opts: { auto?: boolean }): Promise<boolean> {
       const added = await justAdded(coming, planned);
       if (added) return await put(added).then(async (ok) => { if (ok) await noteStarted(added.leg); return ok; });
     }
+    // Android starts cards itself, but it remembers each flight it has shown: one taken out and added again never came back (1 Jan 2027)
+    if (opts.auto && Platform.OS === 'android' && raw) {
+      const added = await justAdded(coming, planned);
+      if (added && (await startAndroidFlight(added, names[added.tripId] || 'Your trip', home, now, false))) {
+        await noteStarted(added.leg);
+        return true;
+      }
+    }
     if (opts.auto && Platform.OS === 'ios' && liveActivityRunningNow() === true) {
       // the flight was changed or taken out of the trip before it left: its card stayed up, and kept the card of the
       // flight you are really on away (AM 8 over TG910, 29 Dec 2026). The demo's card and stays' cards are left alone.
@@ -212,6 +220,16 @@ async function justAdded<T extends { leg: TransportLeg; dep: number }>(coming: T
   await AsyncStorage.setItem(SEEN_KEY, JSON.stringify(coming.map((c) => id(c.leg)))).catch(() => undefined);
   const one = fresh[0];
   if (!one) return null;
+  if (Platform.OS === 'android') {
+    const { androidFlightOn } = require('./widgetSync') as typeof import('./widgetSync');
+    const cur = androidFlightOn();
+    if (cur && !cur.hidden) {
+      if (cur.fromCode === one.leg.fromCode && cur.flightDate === one.leg.date) return null;
+      const lands = cur.arriveAtMs ?? (cur.departAtMs ?? 0) + 3 * 3600000;
+      if (lands > now && lands <= one.dep) return null;
+    }
+    return one;
+  }
   if (liveActivityRunningNow() === true) {
     const cur = JSON.parse((await AsyncStorage.getItem('stayodds_live_payload_v1').catch(() => null)) || 'null') as LiveActivityPayload | null;
     if (cur?.mode === 'flight') {

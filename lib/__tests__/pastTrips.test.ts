@@ -88,3 +88,11 @@ test('a flight in the air comes before a stay under way in another trip', () => 
   const all = { lon: m({ startDate: '2026-12-30', nightsByHotel: { a: 4 } }), sing: m({ startDate: '2027-08-10', arrivalLeg: { mode: 'flight', date: '2026-12-31', departTime: '20:30', arriveTime: '17:25' } }) };
   assert.equal(nextTripFirst([{ id: 'lon', hotelIds: ['a'] }, { id: 'sing', hotelIds: ['b'] }], all, '2027-01-01')[0].id, 'sing');
 });
+
+test('a trip that takes a flight date starts the day the flight lands', () => {
+  const p = (departTime: string, arriveTime: string) => plannedStart(m({ startDate: '2027-08-10', arrivalLeg: { mode: 'flight', date: '2026-12-31', departTime, arriveTime } }));
+  assert.equal(p('20:30', '17:25'), '2027-01-01');
+  assert.equal(p('09:25', '12:15'), '2026-12-31');
+  assert.equal(p('09:25', '12:15 +1d'), '2027-01-01');
+  assert.equal(p('', ''), '2026-12-31');
+});

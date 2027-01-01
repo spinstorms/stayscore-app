@@ -21,14 +21,19 @@ export const ownEnds: Record<string, string> = {};
 
 /**
  * The trip's start date, when somebody chose it. A trip with only a month gets the 10th of that month as a stand-in; once its
- * flight there has another date, that is when it starts. Tonight's flight to Singapore sat in a trip "from 10 August", so the widgets
+ * flight there has another date, it starts the day that flight lands. Tonight's flight to Singapore sat in a trip "from 10 August", so the widgets
  * and the watch showed the Thailand trip two weeks later as the next one (Oliver, 1 Jan 2027).
  */
 export function plannedStart(m: Partial<TripPlanMeta> | null | undefined): string {
   const start = isoDay(m?.startDate);
   const out = m?.arrivalLeg?.mode === 'flight' ? isoDay(m.arrivalLeg.date) : '';
   if (!start || !out || !start.endsWith('-10') || Object.values(m?.bookedCheckIn || {}).some(Boolean)) return start;
-  return out > start || out < addDays(start, -3) ? out : start;
+  return out > start || out < addDays(start, -3) ? (nextMorning(m!.arrivalLeg!) ? addDays(out, 1) : out) : start;
+}
+const clock = (v?: string) => /^\d{1,2}:\d{2}/.exec(v ?? '')?.[0].padStart(5, '0') ?? '';
+/** a flight that lands the day after it leaves: the first night at the hotel is then the day after too, not "Night 2" while still up */
+function nextMorning(l: { departTime?: string; arriveTime?: string }): boolean {
+  return /\+\d/.test(l.arriveTime ?? '') || (!!clock(l.arriveTime) && !!clock(l.departTime) && clock(l.arriveTime) <= clock(l.departTime));
 }
 
 /** the next day something happens in a trip: its first day, or the first flight still to come. Last night's flight that lands today counts:
@@ -37,11 +42,10 @@ export function nextDay(m: TripPlanMeta | null | undefined, today: string): stri
   return [isoDay(tripStart(m)) >= today ? isoDay(tripStart(m)) : '', ...flightDays(m, today)].filter(Boolean).sort()[0] || '';
 }
 function flightDays(m: TripPlanMeta | null | undefined, today: string): string[] {
-  const clock = (v?: string) => /^\d{1,2}:\d{2}/.exec(v ?? '')?.[0].padStart(5, '0') ?? '';
   const lastNight = addDays(today, -1);
   return [m?.arrivalLeg, m?.departureLeg, ...Object.values(m?.legsByPair || {})]
     .flatMap((l) => (l ? [l, ...(l.connections ?? [])] : []))
-    .filter((l) => isoDay(l.date) >= today || (l.date === lastNight && l.mode === 'flight' && (!clock(l.arriveTime) || /\+\d/.test(l.arriveTime ?? '') || clock(l.arriveTime) <= clock(l.departTime))))
+    .filter((l) => isoDay(l.date) >= today || (l.date === lastNight && l.mode === 'flight' && (!clock(l.arriveTime) || !clock(l.departTime) || nextMorning(l))))
     .map((l) => l.date as string);
 }
 

@@ -2492,6 +2492,16 @@ async function onDataClock(p: Record<string, unknown>): Promise<Record<string, u
   }
 }
 
+/** the flight Android's card is following (hidden = swiped away), or null */
+export function androidFlightOn(): { fromCode?: string; flightDate?: string; departAtMs?: number; arriveAtMs?: number; hidden?: boolean } | null {
+  try {
+    const raw = (getNativeBridge() as { liveFlightState?: () => string | null } | null)?.liveFlightState?.();
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** a card already up with the minutes taken off twice is put right when the app opens (29 Dec 2026) */
 export async function healAndroidFlightCard(): Promise<void> {
   if (Platform.OS !== 'android') return;
@@ -2825,7 +2835,8 @@ export async function saveAndroidLiveSchedule(flights: { id: string; startAtMs: 
   const hand = JSON.parse((await AsyncStorage.getItem(ANDROID_STAY_HAND)) || 'null') as { id: string; checkIn: string; n: number } | null;
   const stays = Object.entries(all)
     .filter(([id]) => id !== 'trip_showcase_asia_maldives' && (!Object.keys(tripNames).length || tripNames[id]))
-    .flatMap(([id, trip]) => trip.rows.filter((r) => r.checkIn && r.checkOut >= ymd).map((r) => ({
+    // "Night 2 of 3" waits until the phone is on the hotel's clock, as on iPhone: it came up with QF 2 still over Asia (1 Jan 2027)
+    .flatMap(([id, trip]) => trip.rows.filter((r) => r.checkIn && r.checkOut >= ymd && (r.checkIn >= ymd || onHotelsClock(r, today) || hand?.id === `${id}:${baseHotelId(r.hotelId)}:${r.checkIn}`)).map((r) => ({
       id: `${id}:${baseHotelId(r.hotelId)}:${r.checkIn}`,
       name: r.name,
       place: r.location || '',
