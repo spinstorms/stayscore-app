@@ -99,11 +99,25 @@ function legItem(key: string, leg: TransportLeg | undefined, homeZone: string): 
   };
 }
 
-export type CalendarResult = { status: 'ok' | 'denied' | 'nothing' | 'unavailable' | 'failed'; added: number; updated: number; already: number };
+/** Entries added before whose day has changed: the new key, and the old one it takes the place of. The same stay or flight
+ *  on another day, oldest first when a hotel is in the trip twice; an entry still in the plan is never taken. */
+export function movedKeys(stored: string[], now: string[]): Record<string, string> {
+  const what = (k: string) => k.slice(0, k.lastIndexOf(':'));
+  const spare = stored.filter((k) => !now.includes(k)).sort();
+  const out: Record<string, string> = {};
+  for (const k of now) {
+    if (stored.includes(k)) continue;
+    const i = spare.findIndex((old) => what(old) === what(k));
+    if (i >= 0) out[k] = spare.splice(i, 1)[0];
+  }
+  return out;
+}
+
+export type CalendarResult = { status: 'ok' | 'denied' | 'nothing' | 'unavailable' | 'failed'; added: number; updated: number; already: number; /** old entries the phone would not let us change: they may still be in the calendar */ left: number };
 
 /** Adds (or updates) the trip's stays and journeys in the phone's calendar. Asks for permission here, on tap. */
 export async function addTripToCalendar(opts: { tripId: string; schedule: ScheduledStop[]; meta: TripPlanMeta; homeZone: string }): Promise<CalendarResult> {
-  const out: CalendarResult = { status: 'ok', added: 0, updated: 0, already: 0 };
+  const out: CalendarResult = { status: 'ok', added: 0, updated: 0, already: 0, left: 0 };
   const C = cal();
   if (!C) return { ...out, status: 'unavailable' };
 
@@ -143,10 +157,12 @@ export async function addTripToCalendar(opts: { tripId: string; schedule: Schedu
     } catch {}
     const mine = { ...(stored[opts.tripId] || {}) };
 
+    const moved = movedKeys(Object.keys(mine), items.map((it) => it.key));
     for (const it of items) {
       const sig = JSON.stringify(it.details);
-      const prev = mine[it.key];
-      if (prev && prev.sig === sig) {
+      const was = moved[it.key];
+      const prev = mine[was ?? it.key];
+      if (prev && !was && prev.sig === sig) {
         out.already++;
         continue;
       }
@@ -154,6 +170,7 @@ export async function addTripToCalendar(opts: { tripId: string; schedule: Schedu
         try {
           const ev = await C.ExpoCalendarEvent.get(prev.id);
           await ev.update(it.details);
+          if (was) delete mine[was];
           mine[it.key] = { id: prev.id, sig };
           out.updated++;
           continue;
@@ -162,6 +179,8 @@ export async function addTripToCalendar(opts: { tripId: string; schedule: Schedu
         }
       }
       const ev = await target.createEvent(it.details);
+      if (prev) out.left++;
+      if (was) delete mine[was];
       mine[it.key] = { id: ev.id, sig };
       out.added++;
     }

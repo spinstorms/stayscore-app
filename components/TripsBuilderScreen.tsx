@@ -1995,6 +1995,11 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       lightImpact();
       const r = await addTripToCalendar({ tripId: activeTrip.id, schedule, meta: activeMeta, homeZone });
       if (r.status === 'ok') {
+        if (r.left && Platform.OS === 'ios') {
+          // iPhone lets us add but never change or remove
+          Alert.alert(t('Added with the new details'), t('The old ones may still be in your calendar. Your phone only lets StayOdds add, so please delete those yourself.'));
+          return;
+        }
         const n = r.added + r.updated;
         showToast(n ? (n === 1 ? t('Added 1 event to your calendar') : t('Added {n} events to your calendar', { n })) : t('Already in your calendar'));
         return;

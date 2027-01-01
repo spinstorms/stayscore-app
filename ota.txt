@@ -1147,3 +1147,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 1 Jan 2027 03:16: Quick view's Flights has 'See all 3 flights', since a flight on its own is not under Trips
 1 Jan 2027 03:20: the two buttons at the foot of Quick view's Flights and Trips are the same width
 1 Jan 2027 03:22: equal buttons, for real this time
+1 Jan 2027 03:25: a trip you move after adding it to your calendar moves there too; where the phone only lets us add, it says the old entry is still there
