@@ -634,9 +634,33 @@ private struct FlightFace<Big: View, Side: View, Mid: View>: View {
 private func big(_ t: String, _ size: CGFloat) -> some View {
   Text(t).font(.system(size: size, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.5).widgetAccentable()
 }
-private func bigTimer(_ from: Date, _ to: Date, _ size: CGFloat) -> some View {
-  Text(timerInterval: from...max(from, to), countsDown: true).font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit()
-    .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.5).widgetAccentable()
+private func bigTimer(_ from: Date, _ to: Date, _ size: CGFloat) -> some View { BigTimer(from: from, to: to, size: size) }
+/// N358: with the wrist down Apple hides the seconds ("8:--", Oliver, 1 Jan 2027: "make that look better"), so the time left is
+/// said in words then, "8 minutes", which still counts down by itself. The seconds tick when the wrist is up.
+private func timeLeft(_ from: Date, _ to: Date, dim: Bool) -> Text {
+  let end = max(from.addingTimeInterval(1), to)
+  return dim ? Text(.currentDate, format: .timer(countingDownIn: from..<end, showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60))) : Text(timerInterval: from...end, countsDown: true)
+}
+private struct BigTimer: View {
+  let from: Date, to: Date, size: CGFloat
+  @Environment(\.isLuminanceReduced) private var dim
+  var body: some View {
+    // "1 hour, 20 minutes" stands on two lines
+    let two = dim && to.timeIntervalSince(from) >= 3600
+    timeLeft(from, to, dim: dim).font(.system(size: two ? max(13, size * 0.5) : dim ? size * 0.72 : size, weight: .black, design: .rounded)).monospacedDigit()
+      .multilineTextAlignment(.leading).lineLimit(two ? 2 : 1).minimumScaleFactor(0.5).widgetAccentable()
+  }
+}
+/// "Leaves in" over the time left, beside a gate; with the wrist down and over an hour to go, "Leaves at 15:45"
+private struct LeavesSide: View {
+  let from: Date, to: Date, clock: String?, size: CGFloat
+  @Environment(\.isLuminanceReduced) private var dim
+  var body: some View {
+    let at = dim && to.timeIntervalSince(from) >= 3600 ? clock : nil
+    Text(at == nil ? "Leaves in" : "Leaves at")
+    (at.map { Text($0) } ?? timeLeft(from, to, dim: dim)).font(.system(size: size + 3, weight: .black, design: .rounded)).monospacedDigit()
+      .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.7).frame(width: dim ? 72 : 62, alignment: .trailing)
+  }
 }
 
 /// A name for the curved label in a corner or round a bezel, short enough for the smallest watch (Oliver 24 Dec: nothing
@@ -1695,11 +1719,7 @@ struct FlightBoardComplicationView: View {
         let now = stage == .boarding ? status.words : nil
         FlightFace(line: b.oldGate.map { ["New gate", "was \($0)", now ?? seat] } ?? ["Gate", now, late, term, seat],
                    more: [b.oldGate == nil ? nil : late, drive, b.oldGate == nil ? nil : term, route, times, b.flightCode]) { big(g, $0 + 4) } side: { size in
-          Text("Leaves in")
-          if soon {
-            Text(timerInterval: entry.date...b.departDate, countsDown: true).font(.system(size: size + 3, weight: .black, design: .rounded)).monospacedDigit()
-              .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.7).frame(width: 62, alignment: .trailing)
-          } else { Text(countdown(to: b.departDate, from: entry.date) ?? "") }
+          if soon { LeavesSide(from: entry.date, to: b.departDate, clock: b.departTime, size: size) } else { Text("Leaves in"); Text(countdown(to: b.departDate, from: entry.date) ?? "") }
         } mid: { EmptyView() }
       } else {
         FlightFace(line: [route, term], more: [drive, times, seat, b.flightCode, late == nil ? status.words : nil]) { size in
@@ -2329,7 +2349,7 @@ struct MyWatchView: View {
     case .accessoryRectangular:
       ViewThatFits(in: .vertical) { card(31, 14); card(28, 13); card(25, 12.5); card(22, 12); card(19, 11) }
     case .accessoryInline:
-      if let t = f.timer { Label { Text(timerInterval: entry.date...max(entry.date, t), countsDown: true) } icon: { Image(systemName: f.symbol) } }
+      if let t = f.timer { Label { timeLeft(entry.date, t, dim: dim) } icon: { Image(systemName: f.symbol) } }
       else { FitChoiceInline(first.map { "\(f.big) · \($0)" } + [f.big], symbol: f.symbol) }
     default:
       Group {

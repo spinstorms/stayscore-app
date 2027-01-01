@@ -2292,6 +2292,20 @@ private struct WatchSmallLiveView: View {
   }
 }
 
+/// N358: the time left with the wrist down. Apple hides a timer's seconds then ("8:--"); this says "8 minutes" and still counts.
+@available(iOS 16.2, *)
+private struct WristDownLeft: View {
+  let goal: Date
+  var body: some View {
+    let now = Date(), end = max(now.addingTimeInterval(1), goal)
+    if #available(iOS 18.0, *) {
+      Text(.currentDate, format: .timer(countingDownIn: now..<end, showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)))
+    } else {
+      Text(timerInterval: now...end, countsDown: true)
+    }
+  }
+}
+
 /// What the watch card shows and on which colour (lib/palette.ts: travel teal, care)
 @available(iOS 16.2, *)
 private struct WatchLook {
@@ -2383,6 +2397,7 @@ private struct WatchSmallCard: View {
   let tight: Int
   /// the second small line: status, terminal, flight length, flight number
   let more: Bool
+  @Environment(\.isLuminanceReduced) private var dim
 
   private static func filled(_ s: String?) -> String? { s.flatMap { $0.isEmpty ? nil : $0 } }
   private var side: CGFloat { [12, 11.5, 11, 11][tight] }
@@ -2416,11 +2431,18 @@ private struct WatchSmallCard: View {
   private func word(_ t: String, _ tint: Color? = nil, beside: [String?] = []) -> some View {
     Text(t).font(.system(size: size([33, 31, 30, 28][tight], t, beside: beside), weight: .black, design: .rounded)).foregroundStyle(tint ?? look.ink).lineLimit(1).minimumScaleFactor(0.45)
   }
-  private func timer(_ goal: Date, _ tint: Color, beside: [String?]) -> some View {
+  @ViewBuilder private func timer(_ goal: Date, _ tint: Color, beside: [String?]) -> some View {
     let h = goal.timeIntervalSinceNow / 3600
-    return FlightCountdown(goal: goal)
+    if dim, h <= 24 {
+      // "1 hour, 20 minutes" stands on two lines
+      WristDownLeft(goal: goal)
+        .font(.system(size: h >= 1 ? [15, 14.5, 14, 13][tight] : size([25, 24, 23, 22][tight], "45 minutes", beside: beside), weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
+        .multilineTextAlignment(.leading).lineLimit(h >= 1 ? 2 : 1).minimumScaleFactor(0.5)
+    } else {
+    FlightCountdown(goal: goal)
       .font(.system(size: size([29, 28, 27, 26][tight], h > 24 ? farWords(calendarDaysTo(goal)) : h >= 10 ? "00:00:00" : h >= 1 ? "0:00:00" : "00:00", beside: beside), weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
       .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.5)
+    }
   }
   private func top<B: View, R: View>(_ big: B, @ViewBuilder _ right: () -> R) -> some View {
     HStack(alignment: .center, spacing: 4) {
@@ -2431,11 +2453,14 @@ private struct WatchSmallCard: View {
     .layoutPriority(1) // or the counter is squeezed to a third of the card's height
   }
   /// "Leaves in" over the time left, beside a gate
-  private func leaves(_ goal: Date) -> some View {
+  @ViewBuilder private func leaves(_ goal: Date) -> some View {
+    let left = goal.timeIntervalSinceNow, short = dim && left <= 24 * 3600
+    let at = short && left >= 3600 ? Self.filled(m.leftClock) : nil // wrist down, over an hour: "Leaves at 15:45"
     VStack(alignment: .trailing, spacing: 0) {
-      Text("Leaves in")
-      FlightCountdown(goal: goal).font(.system(size: side + 4, weight: .black, design: .rounded)).monospacedDigit()
-        .multilineTextAlignment(.trailing).minimumScaleFactor(0.7).frame(width: 66, alignment: .trailing)
+      Text(at == nil ? "Leaves in" : "Leaves at")
+      Group { if let at { Text(at) } else if short { WristDownLeft(goal: goal) } else { FlightCountdown(goal: goal) } }
+        .font(.system(size: side + 4, weight: .black, design: .rounded)).monospacedDigit()
+        .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.7).frame(width: short ? 74 : 66, alignment: .trailing)
     }
   }
 
