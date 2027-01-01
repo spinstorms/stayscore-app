@@ -141,3 +141,19 @@ export function useOwnStays(tripId?: string): OwnStay[] {
   }, [tripId]);
   return list.id === tripId ? list.stays : [];
 }
+
+/** how many of these each trip holds, for the lists of trips: "My trips" said 1 hotel over a trip page with 2 (1 Jan 2027) */
+export function useOwnCounts(): Record<string, number> {
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let alive = true;
+    const read = () => void readAll().then((all) => alive && setCounts(Object.fromEntries(Object.entries(all).map(([id, list]) => [id, Array.isArray(list) ? list.length : 0]))));
+    read();
+    heard.add(read);
+    return () => {
+      alive = false;
+      heard.delete(read);
+    };
+  }, []);
+  return counts;
+}

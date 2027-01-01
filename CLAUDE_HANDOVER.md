@@ -4,6 +4,7 @@
 - The task `stayodds-google-newest-1818` is PAUSED. Send nothing more to Google's production while this runs; testing tracks are fine.
 - How: release pages take text set by script from raw.githubusercontent.com (this repo is public); the listing editor is now at `/store-listings/default/edit`, "Next language" goes through all 14.
 - Apple: 1.8.19 (122) still WAITING FOR REVIEW; iPhone 1.9.0 (124) TestFlight only.
+- 1 Jan 11:35, over the air: "My trips" counts own hotels (`useOwnCounts`, lib/ownStays.ts); a trip whose only hotel is the person's own shows dates, hotel and nights; the trips window has no empty band at its foot; ToolGrid names take the tile's whole width (Android measured one line and drew two). Seen on iPhone, iPad, Duo open and folded, Android phone and foldable size.
 
 **1 Jan 2027 03:50 (Mac Claude): NEWEST TO SEND TO GOOGLE: PHONE 1.9.0 (version code 124); WATCH 1.9.0 (version code 900109001, never 900109000). Both are on the testing tracks and checked**
 

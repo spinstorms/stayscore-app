@@ -265,7 +265,8 @@ export function ToolGrid({ title, items, width }: { title?: string; items: { ico
           <PressableBounce key={x.name} scaleTo={0.95} onPress={() => { lightImpact(); x.onPress(); }} accessibilityRole="button" accessibilityLabel={t(x.name)} style={{ width: w, minHeight: 84, borderRadius: 17, alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 4, paddingVertical: 10, overflow: 'hidden', ...(x.photo ? { minHeight: 122, justifyContent: 'flex-end' as const, alignItems: 'flex-start' as const, paddingHorizontal: 14, paddingBottom: 12, borderRadius: 24 } : null), backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', borderWidth: x.photo ? 0 : StyleSheet.hairlineWidth, borderColor: isDark ? '#3A322B' : '#EADDCD' }}>
             {x.photo ? <Pic photo={x.photo} /> : null}
             <Ionicons name={x.icon} size={25} color={x.photo ? '#FFFFFF' : x.color ?? colors.inkPrimary} />
-            <Text style={{ fontSize: x.photo ? 17 : 13, lineHeight: x.photo ? 21 : 16, fontWeight: '700', textAlign: x.photo ? 'left' : 'center', color: x.photo ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.2} numberOfLines={t(x.name).includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.75}>{t(x.name)}</Text>
+            {/* the tile's whole width: measured as just fitting, "Airline loyalty" was drawn on two lines and lost its second word (Android, open fold) */}
+            <Text style={{ alignSelf: 'stretch', fontSize: x.photo ? 17 : 13, lineHeight: x.photo ? 21 : 16, fontWeight: '700', textAlign: x.photo ? 'left' : 'center', color: x.photo ? '#FFFFFF' : colors.inkPrimary }} maxFontSizeMultiplier={1.2} numberOfLines={t(x.name).includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.75}>{t(x.name)}</Text>
           </PressableBounce>
         ))}
       </View>

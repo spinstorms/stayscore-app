@@ -1152,3 +1152,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 1 Jan 2027 05:05: the clock can be read over the trip recap on a folded iPhone Duo and on Android
 1 Jan 2027 07:45: your own hotels count on the trip cover, the recap's map and the next-up box too; recap scores on the white plate, Share clear of Android's buttons and centred on the open Duo; a daytime city hotel instead of an evening one
 2027-01-01 09:25 Trip recap: the name shown once, Share on its own strip under the recap; SharePlay button has its own name
+2027-01-01 11:35 My trips counts hotels people added themselves; a trip with only such a hotel shows its dates, hotel and nights; the trips list runs to the edge; Airline loyalty no longer cut on an open Android fold

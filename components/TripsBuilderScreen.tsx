@@ -134,7 +134,7 @@ import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
 import { StopRow } from './trips/StopRow';
 import { OwnStays, ownStayLetter } from './trips/OwnStays';
 import { useDayPlans } from '../lib/dayPlans';
-import { addOwnStays, forgetOwnStays, placeOwnStays, useOwnStays } from '../lib/ownStays';
+import { addOwnStays, forgetOwnStays, placeOwnStays, useOwnCounts, useOwnStays } from '../lib/ownStays';
 import { knowAddresses } from '../lib/bookingImport';
 import { localNamesTable } from '../lib/travelExtras';
 import { NEW_TRIP, type ImportTrip } from '../lib/importTrip';
@@ -1861,6 +1861,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
 
   // hotels booked elsewhere that we do not have: in the plan, and on the trip map by their address (Oliver, 31 Dec 2026)
   const ownStays = useOwnStays(activeTrip?.id);
+  const ownCounts = useOwnCounts();
   const { plans: ownPlans } = useDayPlans(activeTrip?.id);
   useEffect(() => {
     if (activeTrip?.id) void placeOwnStays(activeTrip.id, ownStays);
@@ -2264,12 +2265,12 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   };
 
   // with the hotels StayOdds does not have: one booked to 3 January stood under "29 Dec to 1 Jan · 1 hotel · 3 nights"
-  const span = tripSpan(schedule, schedule.length ? ownStays : []);
-  const hotelCount = orderedStopHotels.length + (orderedStopHotels.length ? ownStays.length : 0);
+  const span = tripSpan(schedule, ownStays);
+  const hotelCount = orderedStopHotels.length + ownStays.length;
   const tripMetaLine = [
-    schedule.length ? `${stayRange(span.start, span.end)} ${span.end.slice(0, 4)}` : formatFullDateIso(startDateIso),
+    span.start && span.end ? `${stayRange(span.start, span.end)} ${span.end.slice(0, 4)}` : formatFullDateIso(startDateIso),
     !hotelCount ? null : hotelCount === 1 ? t('1 hotel') : t('{0} hotels', { 0: hotelCount }),
-    metaReady && schedule.length ? nightsLabel(span.nights) : null,
+    metaReady && span.nights ? nightsLabel(span.nights) : null,
   ].filter(Boolean).join(' · ');
   const totalLine =
     estimatedTotalLocal != null
@@ -3132,7 +3133,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             padding: 18,
             paddingLeft: 18 + besideL,
             paddingRight: 18 + besideR,
-            paddingBottom: insets.bottom + 16,
+            paddingBottom: 0, // the list runs to the edge: an empty black band stood under it (1 Jan 2027)
             maxHeight: '88%',
             width: '100%',
             maxWidth: 760,
@@ -3147,7 +3148,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           </View>
           {/* the trips and the demo controls scroll together: with the demo controls fixed under the list, the list
               shrank to nothing on the folded Duo (Oliver 11 Dec: "My trips lists no trips") */}
-          <ScrollView keyboardDismissMode="on-drag" style={{ marginTop: 6, flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardDismissMode="on-drag" style={{ marginTop: 6, flexGrow: 0, flexShrink: 1 }} /* iOS counts the tab bar in, which this window covers */ contentContainerStyle={{ paddingBottom: (Platform.OS === 'ios' ? Math.min(insets.bottom, 34) : insets.bottom) + 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {((usedCovers: Set<string>) => [...sortedTrips.filter((c) => !pastTrips.includes(c)), ...(pastTrips.length ? [null] : []), ...(pastOpen ? pastTrips : [])].map((trip, _i, all) => {
               if (!trip) return <View key="past" style={{ width: listW }}>{pastRow}</View>;
@@ -3159,6 +3160,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               const pcts = own.map((h) => computeStayOdds(h).greatStayOdds).filter((x): x is number => typeof x === 'number');
               const start = tripStart(metaMap[trip.id]);
               const end = tripEnd(trip, metaMap[trip.id]);
+              const count = trip.hotelIds.length + (ownCounts[trip.id] || 0);
               return (
                 <TripCard
                   key={trip.id}
@@ -3166,7 +3168,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                   photo={c?.source}
                   placeholder={c?.placeholder}
                   name={trip.name}
-                  line={[start && end ? `${stayRange(start, end)} ${end.slice(0, 4)}` : null, trip.hotelIds.length ? `${trip.hotelIds.length} ${trip.hotelIds.length === 1 ? t('hotel') : t('hotels')}` : null].filter(Boolean).join(' · ')}
+                  line={[start && end ? `${stayRange(start, end)} ${end.slice(0, 4)}` : null, count ? `${count} ${count === 1 ? t('hotel') : t('hotels')}` : null].filter(Boolean).join(' · ')}
                   odds={pcts.length ? Math.round(pcts.reduce((x, y) => x + y, 0) / pcts.length) : null}
                   on={trip.id === activeTrip?.id}
                   demo={demo}
