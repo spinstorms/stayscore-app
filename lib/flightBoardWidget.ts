@@ -13,6 +13,7 @@ import { gateWasBefore } from './gateSeen';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { airportByCode, airportTimeZone, formatInZone } from './airports';
 import { demoFlightState, demoPlane, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META } from './demoTrip';
+import { flightNow } from './flightNow';
 import { applyLiveTimes, cachedLiveFlight, fetchLiveFlight, legEnds } from './flightStatus';
 import { getHomeTimeZone, legTimes, placeLegTimes } from './homeTime';
 import { heardForWidgets } from './planePosition';
@@ -172,7 +173,8 @@ export async function buildFlightBoard(
   const meta = readTripMeta(await AsyncStorage.getItem(META_KEY).catch(() => null));
   const home = await getHomeTimeZone();
   const now = Date.now();
-  let best: { leg: TransportLeg; hotelId?: string; fromId?: string; dep: number; who?: string } | null = null;
+  type Pick = { leg: TransportLeg; hotelId?: string; fromId?: string; dep: number; who?: string; at: number; lands: number };
+  const real: Pick[] = [];
   // the example trip's next flight (TG917 on the demo trip), used only when there's no real flight: the board stayed
   // on "Add a flight to a trip" while that trip and its Live Activity showed TG917 (QA 12 Dec 2026)
   let demoBest: { leg: TransportLeg; hotelId?: string; dep: number } | null = null;
@@ -209,7 +211,10 @@ export async function buildFlightBoard(
         if (!demoBest || dep < demoBest.dep) demoBest = { leg, hotelId, dep };
         continue;
       }
-      if (!best || dep < best.dep) best = { leg, hotelId, fromId, dep };
+      // as late as it is now, or a delayed one counted as down while still flying
+      const seen = isFlight ? applyLiveTimes(lt, cachedLiveFlight(leg.carrier, leg.date, legEnds(leg))) : lt;
+      const at = seen.depart?.getTime() ?? dep;
+      real.push({ leg, hotelId, fromId, dep, at, lands: seen.arrive?.getTime() ?? at + (isFlight ? 4 : 1) * 3600000 });
     }
   }
   // friends' and family's flights (Family tab) show like any other flight, their name where the hotel would be
@@ -221,10 +226,12 @@ export async function buildFlightBoard(
     if (!dep) continue;
     const arr = lt.arrive?.getTime() ?? dep + 4 * 3600000;
     if (arr + 3 * 3600000 < now) continue;
-    if (!best || dep < best.dep) best = { leg, dep, who: leg.who };
+    real.push({ leg, dep, who: leg.who, at: dep, lands: arr });
   }
-  const isDemo = !best && !!demoBest;
-  best = best ?? demoBest;
+  // one with no known landing is kept longer than three hours after it: the soonest of what is left
+  const own = flightNow(real, now) ?? real.sort((a, b) => a.dep - b.dep)[0] ?? null;
+  const isDemo = !own && !!demoBest;
+  const best: Omit<Pick, 'at' | 'lands'> | null = own ?? demoBest;
   if (!best) return null;
   const { leg } = best;
   const flight = !leg.mode || leg.mode === 'flight';

@@ -33,7 +33,9 @@ import { stayRange } from './trips/tripFormat';
  * it out of a trip if it does go into the wrong trip by mistake"). The nearest trips in time come first.
  */
 export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: TransportLeg; tripId: string; onClose: () => void; onMoved: (tripId: string) => void }) {
-  const { hotels, tripCollections, createTripCollection, deleteTripCollection } = useStayOdds();
+  const { hotels, tripCollections, allCollections, createTripCollection, deleteTripCollection, makeTripOf } = useStayOdds();
+  /** a flight on its own: this puts it in a trip for the first time (Oliver, 1 Jan 2027) */
+  const solo = !!allCollections.find((x) => x.id === tripId)?.flightOnly;
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -56,14 +58,17 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: Transp
     const goes = stays.length ? null : goesTo(meta[id], trip?.name);
     return [id, (tripCover(covers[id], stays.length ? stays : hotelsNearPlace(hotels, goes), undefined, goes)?.source ?? null) as React.ComponentProps<typeof Image>['source'] | null] as const;
   })), [trips, tripCollections, byId, meta, covers, hotels]);
+  const ownTrip = !solo && isOnlyThisFlight(tripCollections.find((x) => x.id === tripId), meta[tripId], flightLegKey(leg), airportTown(leg.fromCode), airportTown(leg.toCode), (l) => legFlights(l).map(flightLegKey));
   const move = async (to: { id: string; name: string } | null) => {
     if (busy) return;
     setBusy(true);
     mediumImpact();
+    // it has its own place already: it only has to be called a trip
+    if (solo && !to) { makeTripOf(tripId); setDone(`${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`); setTimeout(() => onMoved(tripId), 1100); return; }
     const key = flightLegKey(leg);
     const from = airportTown(leg.fromCode), dest = airportTown(leg.toCode);
     const target = to ? tripCollections.find((x) => x.id === to.id) : createTripCollection(`${from} ${t('to')} ${dest}`);
-    const old = tripCollections.find((x) => x.id === tripId);
+    const old = allCollections.find((x) => x.id === tripId);
     const alone = isOnlyThisFlight(old, meta[tripId], key, from, dest, (l) => legFlights(l).map(flightLegKey)) && !(await tripHoldsMore(tripId));
     const ok = target ? await moveFlight(key, tripId, target, (id) => byId.get(baseHotelId(id))?.name ?? id, (id) => byId.get(baseHotelId(id))).catch(() => false) : false;
     if (!ok || !target) return onClose();
@@ -93,7 +98,7 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: Transp
           <View style={[st.sheet, { backgroundColor: colors.sand, maxHeight: Math.round((height - insets.top) * 0.86), paddingBottom: Math.max(16, Math.min(insets.bottom, 60) + 4) }]}>
             <View {...pull.handlers} style={{ paddingTop: 22, paddingLeft: padL + 4, paddingRight: padR, paddingBottom: 14 }}>
               <View style={[st.handle, { backgroundColor: isDark ? '#5A524A' : '#D8CBB9' }]} />
-              <Text style={{ color: colors.inkPrimary, fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.4 }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{done ? t('Moved') : t('Move to which trip?')}</Text>
+              <Text style={{ color: colors.inkPrimary, fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.4 }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{done ? (solo ? t('Added') : t('Moved')) : solo ? t('Add to a trip') : t('Move to which trip?')}</Text>
               <Text style={{ color: colors.inkSecondary, fontSize: 16, lineHeight: 21, marginTop: 2 }} maxFontSizeMultiplier={1.3}>{done || [leg.carrier, t('{from} to {to}', { from: airportTown(leg.fromCode), to: airportTown(leg.toCode) })].filter(Boolean).join(' · ')}</Text>
             </View>
             {done ? (
@@ -103,10 +108,10 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: Transp
               <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingLeft: padL, paddingRight: padR }}>
                 {trips.map((x) => row(x.id, x.name, x.start ? stayRange(x.start, x.end ?? x.start) : '', photos.get(x.id) ?? null, false, () => void move(x)))}
               </ScrollView>
-              {/* always in view, however many trips there are */}
-              <View style={{ paddingLeft: padL, paddingRight: padR, paddingTop: trips.length ? 10 : 0 }}>
+              {/* always in view, however many trips there are; not for a flight that is already a trip of its own (1 Jan 2027) */}
+              {ownTrip && trips.length ? null : <View style={{ paddingLeft: padL, paddingRight: padR, paddingTop: trips.length ? 10 : 0 }}>
                 {row('new', t('Make a new trip'), `${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`, land && !trips.length ? countryPhoto(land) : null, true, () => void move(null))}
-              </View>
+              </View>}
               </>
             )}
           </View>

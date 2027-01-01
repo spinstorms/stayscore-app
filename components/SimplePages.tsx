@@ -347,13 +347,13 @@ const useTripMeta = (trips: TripCollection[]) => usePastTrips(trips);
 
 export function SimpleTrips() {
   const { colors, isDark } = useThemeColors();
-  const { hotels, tripCollections } = useStayOdds();
+  const { hotels, tripCollections, allCollections } = useStayOdds();
   const d = useSite();
   const { byId, faceFor } = usePhotoFor(d);
   const inches = useTempUnit() === 'F';
   const climate = useClimateFile();
   const { ahead, meta } = useTripMeta(tripCollections);
-  const flight = useNextFlight(tripCollections, true);
+  const flight = useNextFlight(allCollections, true);
   const covers = useTripCovers();
   // from the middle of the month, people look at the next one
   const [first] = useState(() => new Date(Date.now() + 14 * 24 * 3600000).getMonth());

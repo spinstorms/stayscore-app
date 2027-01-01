@@ -249,7 +249,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const {
     hotels,
     shortlist,
-    tripCollections,
+    allCollections,
     createTripCollection,
     renameTripCollection,
     showExampleTrip,
@@ -261,6 +261,11 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     setCompareB,
     setCompareC,
   } = useStayOdds();
+
+  /** a flight on its own, here only because its details were opened from Flights: it is not in the list otherwise (Oliver, 1 Jan 2027) */
+  const [guest, setGuest] = useState('');
+  const tripCollections = useMemo(() => allCollections.filter((c) => !c.flightOnly || c.id === guest), [allCollections, guest]);
+  useFocusEffect(useCallback(() => () => setGuest(''), []));
 
   const [selectedTripId, setSelectedTripId] = useState<string | null>(
     () => (tripCollections.find((c) => c.hotelIds.length > 0) ?? tripCollections[0])?.id ?? null
@@ -488,7 +493,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   };
 
   // Home's trip cards open the Trip Planner on that trip
-  const linkParams = useLocalSearchParams<{ trip?: string; add?: string; weather?: string; edit?: string; more?: string; tab?: string }>();
+  const linkParams = useLocalSearchParams<{ trip?: string; at?: string; add?: string; weather?: string; edit?: string; more?: string; tab?: string }>();
   // the page's parts; a link can ask for one (/my-trips?tab=costs)
   const [tab, setTab] = useState<TripTab>('plan');
   const pageScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -508,12 +513,15 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   useEffect(() => {
     const want = typeof linkParams.trip === 'string' ? linkParams.trip : '';
     // once for each link: every change to the list went back to that trip, so one just added stayed hidden (31 Dec 2026)
-    if (want && linkOpened.current !== want && tripCollections.some((c) => c.id === want)) {
-      linkOpened.current = want;
+    const link = `${want}|${linkParams.at ?? ''}`;
+    const trip = allCollections.find((c) => c.id === want);
+    if (want && linkOpened.current !== link && trip) {
+      linkOpened.current = link;
+      if (trip.flightOnly) setGuest(want);
       userPickedTripRef.current = true;
       setSelectedTripId(want);
     }
-  }, [linkParams.trip, tripCollections]);
+  }, [linkParams.trip, linkParams.at, allCollections]);
   // Flights' weather button opens the trip's weather here (14 Dec), once the trip is showing
   useEffect(() => {
     if (linkParams.weather !== '1') return;
@@ -3782,7 +3790,18 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       <Modal visible={addMenuOpen && Boolean(activeTrip)} transparent animationType="fade" onRequestClose={() => setAddMenuOpen(false)}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={styles.modalBackdrop} onPress={() => setAddMenuOpen(false)}>
           <Pressable style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, gap: 10 }]} onPress={() => {}}>
-            <Text style={[styles.modalTitle, { color: sc.ink }]}>{t('Add to {name}', { name: activeTrip?.name || '' })}</Text>
+            {/* a new trip first: it was only behind the trip's name (Oliver, 1 Jan 2027: "it's not very easy or intuitive to add a new trip") */}
+            <PressableBounce
+              scaleTo={0.97}
+              onPress={() => { lightImpact(); setAddMenuOpen(false); setTimeout(() => setCreateOpen(true), 250); }}
+              style={{ minHeight: 56, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, backgroundColor: '#C2410C' }}
+              accessibilityRole="button"
+              accessibilityLabel={t('New trip')}
+            >
+              <Ionicons name="add" size={24} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 19, lineHeight: 24, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{t('New trip')}</Text>
+            </PressableBounce>
+            <Text style={[styles.modalTitle, { color: sc.ink, marginTop: 8 }]} numberOfLines={2}>{t('Add to {name}', { name: activeTrip?.name || '' })}</Text>
             {(
               [
                 { icon: 'bed-outline', label: t('Add Hotel'), go: () => { setPickerSearch(''); setPickerOpen(true); } },

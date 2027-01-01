@@ -70,7 +70,7 @@ export function TripHome() {
   const [langOpen, setLangOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const look = useAppearanceMode();
-  const { hotels, videos, tripCollections } = useStayOdds();
+  const { hotels, videos, allCollections: tripCollections } = useStayOdds();
   const recentViews = useRecentHotelViews();
   const recentViewIds = useMemo(() => recentViews.map((e) => e.id), [recentViews]);
   const { horizontalPadding } = useAdaptiveLayout();

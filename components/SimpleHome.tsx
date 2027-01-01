@@ -15,6 +15,7 @@ import { walkRef, type WalkSpot } from '../lib/homeWalk';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { t } from '../lib/i18n';
 import { airportTown } from '../lib/legSlots';
+import { flightNow } from '../lib/flightNow';
 import { archivedFlights, onHomeFlights } from '../lib/homeArchive';
 import { loadPastFlights, onPastFlights } from '../lib/pastFlights';
 import { isoForCountry } from '../lib/regionFlags';
@@ -203,14 +204,14 @@ export function useLooseFlight(/** also the ones archived from Home */ archived 
   const read = useCallback(() => {
     Promise.all([loadPastFlights(), archived ? {} : archivedFlights()])
       .then(([list, away]: [Awaited<ReturnType<typeof loadPastFlights>>, Record<string, number>]) => {
-        let first: NextFlight | null = null;
+        const all: (NextFlight & { lands: number })[] = [];
         for (const leg of list) {
           const lt = legTimes(leg, home);
           const at = lt.depart?.getTime();
           if (!at || away[flightLegKey(leg)] || (lt.arrive?.getTime() ?? at + 4 * 3600000) + 3 * 3600000 < Date.now()) continue;
-          if (!first || at < first.at) first = { leg, tripId: '', at, demo: false };
+          all.push({ leg, tripId: '', at, lands: lt.arrive?.getTime() ?? at + 4 * 3600000, demo: false });
         }
-        setBest(first);
+        setBest(flightNow(all));
       })
       .catch(() => undefined);
   }, [home, archived]);
@@ -226,7 +227,7 @@ const toFlight = (leg: NextFlight['leg']) => router.navigate(routes.flights(leg)
 /** Your next flight on the Flights card, over a photo of where it goes (Oliver, 27 Dec 2026: "I do have flight details in the app, so why isn't it showing it?") */
 export function NextFlightChoice({ f, big, onPress }: { f: NextFlight; big?: boolean; onPress?: () => void }) {
   const home = useHomeTimeZone();
-  const { tripCollections: trips } = useStayOdds();
+  const { allCollections: trips } = useStayOdds();
   const iso = airportCountry((f.leg.toCode || '').toUpperCase());
   const [noFile, setNoFile] = useState(false);
   const own = iso ? (noFile ? countryPhotoOnline(iso) : countryPhoto(iso)) : undefined;

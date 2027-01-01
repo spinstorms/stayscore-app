@@ -50,7 +50,7 @@ export function askDelete(title: string, body: string, yes: string, onYes: () =>
 
 /** the one way a flight is deleted: the swipe, the button on its card and the one under Edit all ask the same thing */
 export function useDeleteFlight() {
-  const { tripCollections, deleteTripCollection } = useStayOdds();
+  const { allCollections: tripCollections, deleteTripCollection } = useStayOdds();
   return async (f: DeletableFlight, done: () => void) => {
     const no = (f.leg.carrier || t('This flight')).toUpperCase();
     const ask = (why: string, go: () => void) => askDelete(t('Delete {flight}?', { flight: no }), why, t('Delete'), go);
@@ -60,7 +60,7 @@ export function useDeleteFlight() {
     const trip = tripCollections.find((c) => c.id === f.tripId);
     const meta = readTripMeta(await AsyncStorage.getItem('stayodds_trip_plan_meta_v2').catch(() => null));
     const alone = !!trip && isOnlyThisFlight(trip, meta[trip.id], f.key, airportTown(f.leg.fromCode), airportTown(f.leg.toCode), (l) => legFlights(l).map(flightLegKey)) && !(await tripHoldsMore(trip.id));
-    ask(alone ? t('The trip {trip} goes too, as nothing else is in it.', { trip: f.tripName }) : t('It comes off {trip} too.', { trip: f.tripName }), () => {
+    ask(trip?.flightOnly ? t('It comes off Home and your flights.') : alone ? t('The trip {trip} goes too, as nothing else is in it.', { trip: f.tripName }) : t('It comes off {trip} too.', { trip: f.tripName }), () => {
       void removeFlightFromTrips(f.key).then(() => {
         if (alone) deleteTripCollection(trip.id);
         done();
@@ -78,8 +78,10 @@ export function useFlightHold(next: { leg: TransportLeg; tripId: string; demo: b
   const [open, setOpen] = useState(false);
   const [moving, setMoving] = useState(false);
   const remove = useDeleteFlight();
+  const { allCollections: all } = useStayOdds();
   if (next.demo || WEB) return { press: {}, sheet: null };
   const { leg, tripId } = next;
+  const solo = !!all.find((c) => c.id === tripId)?.flightOnly;
   const key = flightLegKey(leg);
   // the sheet goes first: iOS drops a question asked while a window is still closing
   const then = (go: () => void) => { setOpen(false); setTimeout(go, 320); };
@@ -93,7 +95,7 @@ export function useFlightHold(next: { leg: TransportLeg; tripId: string; demo: b
     onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => (e.nativeEvent.actionName === 'archive' ? archive() : e.nativeEvent.actionName === 'delete' ? del() : undefined),
   };
   return { press, sheet: moving ? <MoveFlightSheet leg={leg} tripId={tripId} onClose={() => setMoving(false)} onMoved={() => { setMoving(false); homeFlightsChanged(); }} />
-    : open ? <HoldSheet leg={leg} inTrip={!!tripId} onArchive={archive} onMove={tripId ? () => then(() => setMoving(true)) : undefined} onDelete={del} onClose={() => setOpen(false)} /> : null };
+    : open ? <HoldSheet leg={leg} inTrip={!!tripId && !solo} onArchive={archive} onMove={tripId ? () => then(() => setMoving(true)) : undefined} onDelete={del} onClose={() => setOpen(false)} /> : null };
 }
 
 function HoldSheet({ leg, inTrip, onArchive, onMove, onDelete, onClose }: { leg: TransportLeg; inTrip: boolean; onArchive: () => void; onMove?: () => void; onDelete: () => void; onClose: () => void }) {
@@ -135,7 +137,7 @@ function HoldSheet({ leg, inTrip, onArchive, onMove, onDelete, onClose }: { leg:
             </View>
             <View style={{ paddingLeft: padL, paddingRight: padR, paddingTop: 14, paddingBottom: Math.max(16, Math.min(insets.bottom, IOS ? 34 : 60) + 4) /* inside a tab the inset counts the bar too, which this sheet covers */, gap: 10 }}>
               {row('archive-outline', t('Archive'), inTrip ? t('Off Home. It stays in Flights and your trip.') : t('Off Home. It stays in Flights.'), colors.inkPrimary, isDark ? '#3A342E' : '#F1E7DA', onArchive)}
-              {onMove ? row('briefcase-outline', t('Move to another trip'), t('With its seat, booking code and notes.'), colors.inkPrimary, isDark ? '#3A342E' : '#F1E7DA', onMove) : null}
+              {onMove ? row('briefcase-outline', inTrip ? t('Move to another trip') : t('Add to a trip'), t('With its seat, booking code and notes.'), colors.inkPrimary, isDark ? '#3A342E' : '#F1E7DA', onMove) : null}
               {row('trash-outline', t('Delete this flight'), inTrip ? t('Off Home, Flights and your trip.') : t('Off Home and Flights.'), red, isDark ? '#3A2220' : '#FBE9E7', onDelete)}
             </View>
           </View>

@@ -117,7 +117,7 @@ function Four({ kids, w, room, lap, min = 380 }: { kids: React.ReactNode[]; w: n
 // ------------------------------------------------------------------ Flights
 
 export function SimpleFlights() {
-  const { hotels, tripCollections } = useStayOdds();
+  const { hotels, allCollections: tripCollections } = useStayOdds();
   const trip = useNextFlight(tripCollections, true);
   const loose = useLooseFlight(true);
   const [now, setNow] = useState(() => Date.now());

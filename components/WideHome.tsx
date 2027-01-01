@@ -25,7 +25,7 @@ import { allTripLegs, flightLegKey, legFlights, orderedStopIds, type TransportLe
 import { widgetName } from '../lib/widgetName';
 import type { Hotel, VideoItem } from '../lib/types';
 import { awayFromHome, legTimes, useHomeNow, useHomeTimeZone } from '../lib/homeTime';
-import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
+import { applyLiveTimes, cachedLiveFlight, useLiveFlight, legEnds } from '../lib/flightStatus';
 import { FlightShareCardModal } from './FlightShareCardModal';
 import { Tiles } from './FlipClock';
 import { BrandPlate } from './BrandPlate';
@@ -39,6 +39,7 @@ import { planePhotos } from '../lib/planePhotos';
 import { AirlineBadge } from './AirlineBadge';
 import { canMapFlight, FlightMiniMap } from './FlightMiniMap';
 import { kmBetween } from '../lib/planeMath';
+import { flightNow } from '../lib/flightNow';
 import { archivedFlights, onHomeFlights } from '../lib/homeArchive';
 import { useFlightHold } from './FlightHold';
 import { fmtNum } from '../lib/format';
@@ -64,7 +65,8 @@ export function useTripFlights(trips: TripCollection[], /** also the ones archiv
       .then(([raw, away]: [string | null, Record<string, number>]) => {
         const meta: Record<string, any> = readTripMeta(raw);
         const now = Date.now();
-        let best: NextFlight | null = null;
+        type Timed = NextFlight & { lands: number };
+        const all: Timed[] = [];
         const byTrip: Record<string, NextFlight> = {};
         for (const tr of trips) {
           const m = meta?.[tr.id];
@@ -79,24 +81,27 @@ export function useTripFlights(trips: TripCollection[], /** also the ones archiv
           const times = legs
             .filter((leg) => leg.mode === 'flight' && !!leg.date)
             .map((leg) => {
-              const lt = legTimes(leg, 'Europe/London');
+              // as late as it is now, or a delayed one counted as down while still flying
+              const lt = applyLiveTimes(legTimes(leg, 'Europe/London'), cachedLiveFlight(leg.carrier, leg.date, legEnds(leg)));
               const at = lt.depart?.getTime() ?? new Date(`${leg.date}T${leg.departTime || '12:00'}:00`).getTime();
               return { leg, at, lands: lt.arrive?.getTime() ?? at + 4 * 3600000 };
             });
+          const mine: Timed[] = [];
           for (const { leg, at, lands } of times) {
             // keep a flight until 3 h after it lands, so the Home card can follow it in the air and after landing
             // (Oliver 11 Dec on BA800: it dropped off at take-off, so the card never showed "in the air")
             if (!Number.isFinite(at) || lands + 3 * 3600000 < now || away[flightLegKey(leg)]) continue;
-            // once it has landed, a connection (a later flight of this trip leaving within 12 h) takes over straight
-            // away: at Warsaw the card still said "Welcome to Warsaw" for LO 492 with LO 1285 to board (Oliver 19 Dec)
-            if (lands <= now && times.some((o) => o.leg !== leg && o.at > at && o.at - now < 12 * 3600000 && o.lands > now)) continue;
-            const demo = isDemoLeg(leg);
-            const f = { leg, tripId: tr.id, at, demo, toHotel: toHotel(leg) };
-            if (!byTrip[tr.id] || at < byTrip[tr.id].at) byTrip[tr.id] = f;
-            // a real flight always beats the example trip's
-            if (!best || (best.demo && !demo) || (best.demo === demo && at < best.at)) best = f;
+            mine.push({ leg, tripId: tr.id, at, lands, demo: isDemoLeg(leg), toHotel: toHotel(leg) });
           }
+          // once one has landed, the next takes over straight away: at Warsaw the card still said "Welcome to Warsaw" for
+          // LO 492 with LO 1285 to board (Oliver 19 Dec)
+          const first = flightNow(mine, now);
+          if (first) byTrip[tr.id] = first;
+          all.push(...mine);
         }
+        // a real flight always beats the example trip's
+        const real = all.filter((f) => !f.demo);
+        const best = flightNow(real.length ? real : all, now);
         setState({ best, byTrip });
       })
       .catch(() => undefined);

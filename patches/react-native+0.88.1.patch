@@ -1,0 +1,124 @@
+diff --git a/node_modules/react-native/Libraries/Modal/Modal.js b/node_modules/react-native/Libraries/Modal/Modal.js
+index a0f4d01..7df84a1 100644
+--- a/node_modules/react-native/Libraries/Modal/Modal.js
++++ b/node_modules/react-native/Libraries/Modal/Modal.js
+@@ -20,6 +20,7 @@ import * as React from 'react';
+ 
+ const ScrollView = require('../Components/ScrollView/ScrollView').default;
+ const View = require('../Components/View/View').default;
++const AppState = require('../AppState/AppState').default;
+ const AppContainer = require('../ReactNative/AppContainer').default;
+ const I18nManager = require('../ReactNative/I18nManager').default;
+ const {RootTagContext} = require('../ReactNative/RootTag');
+@@ -227,6 +228,8 @@ function confirmProps(props: ModalProps) {
+ // This is the only prop that controls whether the modal is rendered or not.
+ type ModalState = {
+   isRendered: boolean,
++  // StayOdds: goes up when iOS dropped the window, so it is asked for again
++  attempt: number,
+ };
+ 
+ /**
+@@ -252,10 +255,52 @@ class Modal extends React.Component<ModalProps, ModalState> {
+     this._identifier = uniqueModalIdentifier++;
+     this.state = {
+       isRendered: props.visible === true,
++      attempt: 0,
+     };
+   }
+ 
++  // StayOdds (1 Jan 2027): iOS silently drops a window asked for while another one is still closing. React Native then
++  // believes it is open, so the button behind it does nothing until the app is restarted. If it has not come up, it is
++  // asked for again.
++  _shown: boolean = false;
++  _watch: ?TimeoutID = null;
++
++  _watchOpening(wait: number) {
++    if (Platform.OS !== 'ios') {
++      return;
++    }
++    this._stopWatching();
++    this._watch = setTimeout(() => {
++      this._watch = null;
++      if (this._shown || this.props.visible !== true) {
++        return;
++      }
++      if (AppState.currentState !== 'active') {
++        this._watchOpening(wait);
++        return;
++      }
++      this.setState(
++        state => ({attempt: state.attempt + 1}),
++        () => this._watchOpening(Math.min(wait + 300, 3000)),
++      );
++    }, wait);
++  }
++
++  _stopWatching() {
++    if (this._watch != null) {
++      clearTimeout(this._watch);
++      this._watch = null;
++    }
++  }
++
++  componentDidMount() {
++    if (this.props.visible === true) {
++      this._watchOpening(1200);
++    }
++  }
++
+   componentWillUnmount() {
++    this._stopWatching();
+     if (Platform.OS === 'ios') {
+       this.setState({isRendered: false});
+     }
+@@ -265,6 +310,13 @@ class Modal extends React.Component<ModalProps, ModalState> {
+     if (prevProps.visible === false && this.props.visible === true) {
+       this.setState({isRendered: true});
+     }
++    if (prevProps.visible !== true && this.props.visible === true) {
++      this._shown = false;
++      this._watchOpening(1200);
++    } else if (prevProps.visible === true && this.props.visible !== true) {
++      this._stopWatching();
++      this._shown = false;
++    }
+ 
+     if (__DEV__) {
+       confirmProps(this.props);
+@@ -312,7 +364,18 @@ class Modal extends React.Component<ModalProps, ModalState> {
+       this.props.children
+     );
+ 
++    const attempt = this.state.attempt;
++    const onShow = (event: $FlowFixMe) => {
++      this._shown = true;
++      this._stopWatching();
++      this.props.onShow?.(event);
++    };
++
+     const onDismiss = () => {
++      // the window given up on, not the one on show
++      if (attempt !== this.state.attempt) {
++        return;
++      }
+       // OnDismiss is implemented on iOS only.
+       if (Platform.OS === 'ios') {
+         this.setState({isRendered: false}, () => {
+@@ -325,6 +388,7 @@ class Modal extends React.Component<ModalProps, ModalState> {
+ 
+     return (
+       <RCTModalHostView
++        key={attempt}
+         /* $FlowFixMe[incompatible-type] Natural Inference rollout. See
+          * https://fburl.com/workplace/6291gfvu */
+         animationType={animationType}
+@@ -332,7 +396,7 @@ class Modal extends React.Component<ModalProps, ModalState> {
+         transparent={this.props.transparent}
+         hardwareAccelerated={this.props.hardwareAccelerated}
+         onRequestClose={this.props.onRequestClose}
+-        onShow={this.props.onShow}
++        onShow={onShow}
+         onDismiss={onDismiss}
+         ref={this.props.modalRef}
+         visible={this.props.visible}

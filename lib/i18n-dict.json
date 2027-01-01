@@ -76659,5 +76659,44 @@
   "fa": "وقت رفتن به فرودگاه است.",
   "zh-Hans": "该出发去机场了。",
   "ko": "공항으로 출발할 시간입니다."
+ },
+ "Type the flight number and it shows here. Then pick the day.": {
+  "es": "Escribe el número de vuelo y aparecerá aquí. Luego elige el día.",
+  "pt-BR": "Digite o número do voo e ele aparece aqui. Depois escolha o dia.",
+  "fr": "Saisissez le numéro de vol et il s’affiche ici. Choisissez ensuite le jour.",
+  "de": "Gib die Flugnummer ein, dann erscheint der Flug hier. Wähle danach den Tag.",
+  "it": "Scrivi il numero del volo e apparirà qui. Poi scegli il giorno.",
+  "ar": "اكتب رقم الرحلة وستظهر هنا. ثم اختر اليوم.",
+  "ja": "便名を入力するとここに表示されます。次に日付を選んでください。",
+  "id": "Ketik nomor penerbangan dan akan muncul di sini. Lalu pilih harinya.",
+  "fa": "شماره پرواز را بنویسید تا اینجا نشان داده شود. سپس روز را انتخاب کنید.",
+  "zh-Hans": "输入航班号，航班会显示在这里。然后选择日期。",
+  "ko": "항공편 번호를 입력하면 여기에 표시됩니다. 그다음 날짜를 선택하세요."
+ },
+ "Add to a trip": {
+  "es": "Añadir a un viaje",
+  "pt-BR": "Adicionar a uma viagem",
+  "fr": "Ajouter à un voyage",
+  "de": "Zu einer Reise hinzufügen",
+  "it": "Aggiungi a un viaggio",
+  "ar": "إضافة إلى رحلة سفر",
+  "ja": "旅行に追加",
+  "id": "Tambah ke perjalanan",
+  "fa": "افزودن به سفر",
+  "zh-Hans": "添加到行程",
+  "ko": "여행에 추가"
+ },
+ "It comes off Home and your flights.": {
+  "es": "Se quita de Inicio y de tus vuelos.",
+  "pt-BR": "Sai do Início e dos seus voos.",
+  "fr": "Il disparaît de l’accueil et de vos vols.",
+  "de": "Er verschwindet von der Startseite und aus deinen Flügen.",
+  "it": "Sparisce da Home e dai tuoi voli.",
+  "ar": "ستُزال من الرئيسية ومن رحلاتك.",
+  "ja": "ホームとフライトから消えます。",
+  "id": "Dihapus dari Beranda dan penerbangan Anda.",
+  "fa": "از خانه و پروازهای شما حذف می‌شود.",
+  "zh-Hans": "它会从首页和您的航班中移除。",
+  "ko": "홈과 내 항공편에서 사라집니다."
  }
 }

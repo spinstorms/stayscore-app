@@ -13,10 +13,10 @@ import { ActivityIndicator, Alert, Animated, BackHandler, Easing, I18nManager, I
 import { Modal } from './SheetModal';
 import { addFamilyFlight, changeFamilyFlight, loadFamilyFlights, parseFlightDate } from '../lib/familyFlights';
 import { townName } from '../lib/townName';
-import { addFlightToTrip, lookupMyFlight, matchTrip, type FlightLookup, type TripMatch } from '../lib/flightTrips';
+import { addFlightToTrip, lookupMyFlight, type FlightLookup } from '../lib/flightTrips';
 import { parseBoardingPass, type PassLeg } from '../lib/boardingPass';
 import { canReadBoardingPass, canScanBoardingPass, pickBoardingPassCodes, scanBoardingPass } from '../lib/bookingImportNative';
-import { airportTown, tripNameAfter } from '../lib/legSlots';
+import { airportTown } from '../lib/legSlots';
 import { readTripMeta as readMetaForAdd } from '../lib/demoTrip';
 import type { TripCollection } from '../lib/store';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,7 +51,7 @@ import { Text } from '../lib/TText';
 import { FLAG_IMAGES } from '../lib/flagImages';
 import { countryName, flagEmoji } from '../lib/regionFlags';
 import { useReduceMotion } from '../lib/reduceMotion';
-import { allTripLegs, baseHotelId, chainLegs, flightLegKey, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
+import { allTripLegs, baseHotelId, chainLegs, flightLegKey, legFlights, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { AirlineBadge } from './AirlineBadge';
 import { BoardLink } from './flights/AirportBoardScreen';
 import { AirportMapButton } from './flights/AirportMapButton';
@@ -144,6 +144,8 @@ export interface FlightItem {
   leg: TransportLeg;
   tripId: string;
   tripName: string;
+  /** a flight on its own: no page calls it a trip (Oliver, 1 Jan 2027) */
+  solo?: boolean;
   demo: boolean;
   lt: LegTimes;
   dep: number;
@@ -198,11 +200,13 @@ export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
   const raw = await AsyncStorage.getItem(META_KEY).catch(() => null);
   const meta: Record<string, TripPlanMeta> = readTripMeta(raw);
   let names: Record<string, string> = {};
+  const alone = new Set<string>();
   for (const k of COLLECTIONS_KEYS) {
     const c = await AsyncStorage.getItem(k).catch(() => null);
     if (!c) continue;
     try {
-      const arr = JSON.parse(c) as { id: string; name: string }[];
+      const arr = JSON.parse(c) as { id: string; name: string; flightOnly?: boolean }[];
+      if (Array.isArray(arr)) for (const x of arr) if (x.flightOnly) alone.add(x.id);
       if (Array.isArray(arr)) names = Object.fromEntries(arr.map((x) => [x.id, x.name]));
       break;
     } catch {
@@ -231,7 +235,7 @@ export async function loadAllFlights(homeZone: string): Promise<FlightItem[]> {
       const key = flightLegKey(leg);
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ key, leg, tripId, tripName: names[tripId] || (isDemoLeg(leg) ? 'Example trip' : 'Your trip'), demo: isDemoLeg(leg), lt, dep, arr });
+      out.push({ key, leg, tripId, tripName: names[tripId] || (isDemoLeg(leg) ? 'Example trip' : 'Your trip'), ...(alone.has(tripId) ? { solo: true } : {}), demo: isDemoLeg(leg), lt, dep, arr });
     }
   }
   for (const f of await logFlightItems(homeZone)) if (!seen.has(f.key)) out.push(f);
@@ -520,7 +524,7 @@ function RouteMap({ f, width, height, progress, color, duration }: { f: FlightIt
             <Text style={s.mapChipText}>{duration}</Text>
           </View>
         ) : <View />}
-        {!f.tripId ? null : <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} hitSlop={8} style={({ pressed }) => [s.mapChip, pressed && { opacity: 0.7 }]}>
+        {!f.tripId || f.solo ? null : <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${f.tripName} in the trip planner`} hitSlop={8} style={({ pressed }) => [s.mapChip, pressed && { opacity: 0.7 }]}>
           <Ionicons name="map-outline" size={13} color={pal.INK} />
           <Text style={s.mapChipText}>Open in trip planner</Text>
           <Ionicons name="chevron-forward" size={12} color={pal.INK} />
@@ -635,7 +639,7 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
   const farDays = stage === 'upcoming' && dayCount != null && farOff(dayCount).unit !== 'days' ? dayCount : null;
   const flightNo = (f.leg.carrier || '').toUpperCase();
   // opens this flight in the trip planner's flight editor (seat, plane, booking code); not for the example trip
-  const openLeg = (more?: string) => router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights', edit: flightLegKey(f.leg), ...(more ? { more } : {}) } } as never);
+  const openLeg = (more?: string) => router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights', at: String(Date.now()), edit: flightLegKey(f.leg), ...(more ? { more } : {}) } } as never);
   const editLeg = f.demo || !f.tripId ? undefined : () => openLeg('1');
 
   const [changing, setChanging] = useState(false);
@@ -720,7 +724,7 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
         {f.who || f.demo || old || noActions || cancelled || stage !== 'upcoming' ? null : <CardStarts dep={dep} now={now} onNow={lockScreen} flight={f.leg} />}
 
         <RouteSides
-          onPlace={!f.tripId ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights' } } as never)}
+          onPlace={!f.tripId || f.solo ? undefined : () => router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights' } } as never)}
           length={lt.durationLabel} miles={miles ? (usesMiles() ? `${fmtNum(miles)} mi` : `${fmtNum(Math.round(miles * 1.609344))} km`) : null} progress={progress} noLine={stage === 'air'}
           from={{
             code: f.leg.fromCode || '', place: from?.name || lt.departPlace || '', color: known ? flightInk(depColor, !!p.dark) : p.INK,
@@ -791,10 +795,11 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
             ...(!landStop && arrLine ? [{ k: 'wx', label: t('Weather'), value: arrLine.text }] : []),
           ]}
         />
+        {f.solo && !noActions ? <TripFromFlight f={f} onMoved={() => onRemoved?.(f.key)} /> : null}
         {/* the last thing on the page: our own answer comes first (Oliver, 29 Dec 2026: "not so in your face as it seems like we lack confidence") */}
         {!old && !f.demo && !cancelled && f.leg.carrier && dep - now < 24 * 3600000 && now - arr < 6 * 3600000 ? <OtherTrackers carrier={f.leg.carrier} /> : null}
         {f.demo || noActions || f.familyId ? null : <BackOnHomeButton k={flightLegKey(f.leg)} />}
-        {f.demo || noActions || f.familyId || f.logId || !f.tripId ? null : <MoveFlightButton f={f} onMoved={() => onRemoved?.(f.key)} />}
+        {f.demo || noActions || f.familyId || f.logId || !f.tripId || f.solo ? null : <MoveFlightButton f={f} onMoved={() => onRemoved?.(f.key)} />}
         {f.demo || noActions || (!f.familyId && !f.logId && !f.tripId) ? null : <DeleteFlightButton f={f} onDeleted={() => onRemoved?.()} />}
         {f.demo ? <Text style={[s.small, { marginTop: 10 }]}>Example flight from the example trip. Add your own flights in Trips.</Text> : null}
       </View>
@@ -1703,10 +1708,10 @@ export function AddFamilySheet({ visible, shared, start, onClose, onAdded }: { v
             <>
               <Text style={s.famLabel}>FLIGHT NUMBER</Text>
               <TextInput value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
-              <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} onOther={() => setOtherWay(flightFromText(flight))} />
-              {number.unknown || (otherWay && otherWay === flightFromText(flight)) ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => { setOtherWay(null); setPicked({ flight: flightFromText(flight) ?? '', ...x }); }} /> : null}
               <DayPick value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
               <DateCalendar value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
+              <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} onOther={() => setOtherWay(flightFromText(flight))} />
+              {number.unknown || (otherWay && otherWay === flightFromText(flight)) ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => { setOtherWay(null); setPicked({ flight: flightFromText(flight) ?? '', ...x }); }} /> : null}
             </>
           )}
           {needTime ? (
@@ -1866,6 +1871,27 @@ function BackOnHomeButton({ k }: { k: string }) {
       <Ionicons name="home-outline" size={19} color={p.INK} />
       <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: p.INK }} maxFontSizeMultiplier={1.3}>{t('Show on Home again')}</Text>
     </PressableBounce>
+  );
+}
+
+/** a flight is only a flight until you say so (Oliver, 1 Jan 2027: "flights first, and then option to add a trip, make it into a trip") */
+function TripFromFlight({ f, onMoved }: { f: FlightItem; onMoved: () => void }) {
+  const { p } = useFS();
+  const { makeTripOf, tripCollections } = useStayOdds();
+  const [open, setOpen] = useState(false);
+  const has = tripCollections.some((c) => c.id !== 'trip_showcase_asia_maldives');
+  const button = (main: boolean, icon: React.ComponentProps<typeof Ionicons>['name'], label: string, go: () => void) => (
+    <PressableBounce scaleTo={0.97} wrapStyle={{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }} onPress={() => { lightImpact(); go(); }} accessibilityRole="button" accessibilityLabel={label} style={{ minHeight: 52, borderRadius: 26, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: main ? p.CORAL : p.TILE }}>
+      <Ionicons name={icon} size={20} color={main ? '#FFFFFF' : p.INK} />
+      <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 20, fontWeight: '800', color: main ? '#FFFFFF' : p.INK, textAlign: 'center' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{label}</Text>
+    </PressableBounce>
+  );
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+      {button(true, 'briefcase-outline', t('Make a trip'), () => { makeTripOf(f.tripId); router.push({ pathname: '/my-trips', params: { trip: f.tripId, from: 'flights', at: String(Date.now()) } } as never); })}
+      {has ? button(false, 'add', t('Add to a trip'), () => setOpen(true)) : null}
+      {open ? <MoveFlightSheet leg={f.leg} tripId={f.tripId} onClose={() => setOpen(false)} onMoved={() => { setOpen(false); onMoved(); }} /> : null}
+    </View>
   );
 }
 
@@ -2203,8 +2229,6 @@ export function AddMyFlightSheet({
   onClose,
   onAdded,
   trips = [],
-  nameOf = (id: string) => id,
-  placeOf,
   forTrip,
   onPickLeg,
   onOther,
@@ -2223,9 +2247,6 @@ export function AddMyFlightSheet({
   onClose: () => void;
   onAdded?: (key: string) => void;
   trips?: TripCollection[];
-  nameOf?: (stopId: string) => string;
-  /** where each stay is: a flight out of the trip's own airport goes in as the flight home */
-  placeOf?: (stopId: string) => { lat: number; lng: number } | null | undefined;
   forTrip?: FlightSheetTarget | null;
   onPickLeg?: (leg: TransportLeg) => void;
   onOther?: () => void;
@@ -2255,17 +2276,13 @@ export function AddMyFlightSheet({
   const [calOpen, setCalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  /** no trip on those dates: pick one; the flight waiting to go in */
-  const [choose, setChoose] = useState<TransportLeg | null>(null);
   /** what the scanned boarding pass said that a timetable doesn't: seat and booking code, for this flight only */
   const [pass, setPass] = useState<PassLeg | null>(null);
   const [camera, setCamera] = useState(false);
   useEffect(() => {
     if (visible && canReadBoardingPass()) void canScanBoardingPass().then(setCamera);
   }, [visible]);
-  /** this flight starts a trip of its own instead of joining one (Oliver 19 Dec: "maybe that should be an option") */
-  const [asNewTrip, setAsNewTrip] = useState(false);
-  const { createTripCollection, renameTripCollection } = useStayOdds();
+  const { createTripCollection } = useStayOdds();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   const dateRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -2284,7 +2301,6 @@ export function AddMyFlightSheet({
   const timesY = useRef(0);
   const leavesRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const landsRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const own = trips.filter((t) => t.id !== 'trip_showcase_asia_maldives');
   useEffect(() => {
     if (!visible) return;
     const a = airportByCode(forTrip?.fromCode);
@@ -2293,7 +2309,7 @@ export function AddMyFlightSheet({
     // the slot's own date, past ones too (the flight there for a trip that has started)
     const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) ? forTrip.date : '';
     setMode(!old && (a || b) ? 'route' : 'number'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
-    setFlight(startNumber && flightFromText(startNumber) ? flightFromText(startNumber)!.replace(/^(..)/, '$1 ') : ''); setDate(d || today); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false); setPass(null);
+    setFlight(startNumber && flightFromText(startNumber) ? flightFromText(startNumber)!.replace(/^(..)/, '$1 ') : ''); setDate(d || today); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false);  setPass(null);
     setCalOpen(false);
     setOtherWay(null);
     setPicked(null);
@@ -2325,83 +2341,47 @@ export function AddMyFlightSheet({
     setDate((had) => (!had || had === filledDay.current ? d : had));
     filledDay.current = d;
   }, [found0.info]);
-  /** a trip of its own, named from the airports ("Warsaw to London"), with this flight as its way there */
-  const startNewTrip = async (leg: TransportLeg) => {
-    const name = `${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`;
-    const created = createTripCollection(name);
+  /** in on its own: nothing is asked about trips here, and it never joins one by itself (Oliver, 1 Jan 2027) */
+  const addAlone = async (leg: TransportLeg) => {
+    const created = createTripCollection(`${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`, undefined, undefined, true);
     if (!created) {
-      setErr(t("Couldn't start a new trip. Try again."));
+      setErr(t('Something went wrong. Try again.'));
       return;
     }
     await addFlightToTrip({ tripId: created.id, tripName: created.name, slot: { kind: 'arrival' }, where: 'your flight there' }, leg, 'replace');
     onAdded?.(flightLegKey(leg));
   };
-  const place = async (m: TripMatch, leg: TransportLeg) => {
-    const go = (how: 'add' | 'replace') => void addFlightToTrip(m, leg, how).then(() => onAdded?.(flightLegKey(leg)));
-    const old = m.existing;
-    // a connection (lands where the other leaves, same or next day) just joins its journey
-    if (m.joins || !old || old.mode !== 'flight' || !old.carrier || flightLegKey(old) === flightLegKey(leg)) {
-      go(m.joins ? 'add' : 'replace');
-      return;
-    }
-    // any other flight already there: keep both by default (Oliver 19 Dec: "as many flights on a day as possible")
-    const msg = `${m.tripName} already has ${old.carrier.toUpperCase()} as ${m.where}. Add ${leg.carrier} as another flight, or put it in its place?`;
-    if (WEB) {
-      if (typeof window !== 'undefined' && window.confirm(`${msg}\n\nOK adds it as another flight.`)) go('add');
-      return;
-    }
-    Alert.alert(t('Add {flight}?', { flight: String(leg.carrier || '').toUpperCase() }), msg, [
-      { text: t('Add as another flight'), onPress: () => go('add') },
-      { text: t('Start a new trip'), onPress: () => void startNewTrip(leg) },
-      { text: t('Replace {flight}', { flight: old.carrier.toUpperCase() }), style: 'destructive', onPress: () => { go('replace'); const name = tripNameAfter(m.tripName, old, leg, t('to')); if (name) renameTripCollection(m.tripId, name); } },
-      { text: t('Cancel'), style: 'cancel' },
-    ]);
-  };
-  /** into the trip on that date, or ask which trip */
-  const addLeg = async (leg: TransportLeg, pickTrip?: TripCollection) => {
+  const addLeg = async (leg: TransportLeg, seen: PassLeg | null = pass) => {
     // from the trip planner: straight into the slot it was opened for
     if (onPickLeg) {
       onPickLeg(leg);
       return;
     }
-    if (asNewTrip && !pickTrip) {
-      await startNewTrip(leg);
-      return;
-    }
+    const key = flightLegKey(leg);
     const meta = readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null));
-    const day = leg.date || '';
-    const opts = { leg, placeOf };
-    const m = pickTrip ? matchTrip(day, [pickTrip], meta, nameOf, true, opts) : matchTrip(day, own, meta, nameOf, false, opts);
-    if (!m && pickTrip) {
-      // never silent: a picked trip that still can't take it says so (Oliver 19 Dec, tapping Norway did nothing)
-      setErr(`Couldn't place it in ${pickTrip.name}. Open the trip and add it from its flight home or flight there.`);
+    // already there, on its own or in a trip: shown, never twice
+    const has = trips.find((x) => x.id !== 'trip_showcase_asia_maldives' && allTripLegs(meta[x.id]).some((l) => flightLegKey(l) === key));
+    if (has) {
+      const plan = meta[has.id], there = plan?.arrivalLeg;
+      // a boarding pass brings its seat and booking code
+      if (seen && there && legFlights(there).length === 1 && flightLegKey(there) === key) await addFlightToTrip({ tripId: has.id, tripName: has.name, slot: { kind: 'arrival' }, where: '' }, { ...there, ...leg }, 'replace');
+      onAdded?.(key);
       return;
     }
-    // a flight already flown, with no trip for it, goes in your past flights (Oliver, 30 Dec 2026: "so I can add history").
+    // a flight already flown goes in your past flights (Oliver, 30 Dec 2026: "so I can add history").
     // Last night's long haul is still on its way, so it is never put away here
-    if (!m && (longFlown(leg) || (pass && day < isoOf(new Date())))) {
-      await addPastFlights([leg], pass ? 'pass' : 'typed');
-      onAdded?.(flightLegKey(leg));
+    if (longFlown(leg) || (seen && (leg.date || '') < isoOf(new Date()))) {
+      await addPastFlights(legFlights(leg), seen ? 'pass' : 'typed');
+      onAdded?.(key);
       return;
     }
-    if (!m) {
-      if (!own.length) {
-        // nobody has to make a trip first: the flight starts one, named from its airports (29 Dec 2026)
-        await startNewTrip(leg);
-        return;
-      }
-      setChoose(leg);
-      setErr(t('None of your trips fits this flight. Add it to one, or start a new trip.'));
-      return;
-    }
-    await place(m, leg);
+    await addAlone(leg);
   };
   const findFlights = async () => {
     Keyboard.dismiss(); setCalOpen(false);
     if (busy) return;
     lightImpact();
     setErr(null);
-    setChoose(null);
     setFound(null);
     if (!from || !to) return setErr('Pick where you fly from and to.');
     if (!iso) return setErr('Add the date you fly, like 20 Dec.');
@@ -2436,18 +2416,14 @@ export function AddMyFlightSheet({
     if (!needTimes && untouched()) return onClose();
     setBusy(true);
     setErr(null);
-    setChoose(null);
     const r: FlightLookup = await lookupMyFlight({ flight, date, leaves, lands, part }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.', needTimes: false }));
     setBusy(false);
     if (!r.ok) {
       // nobody has the times of an old flight: it goes in your past flights without them, never with guessed ones
-      if (r.bare && !leaves && !lands && !onPickLeg && !asNewTrip && longFlown(r.bare)) {
-        const meta = readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null));
-        if (!matchTrip(r.bare.date || '', own, meta, nameOf, false, { leg: r.bare, placeOf })) {
-          await addPastFlights([withPass(r.bare, pass)], 'typed');
-          onAdded?.(flightLegKey(r.bare));
-          return;
-        }
+      if (r.bare && !leaves && !lands && !onPickLeg && longFlown(r.bare)) {
+        await addPastFlights([withPass(r.bare, pass)], 'typed');
+        onAdded?.(flightLegKey(r.bare));
+        return;
       }
       setErr(r.reason);
       if (r.needTimes) {
@@ -2463,7 +2439,7 @@ export function AddMyFlightSheet({
     Keyboard.dismiss(); setCalOpen(false);
     if (busy) return;
     lightImpact();
-    setErr(null); setChoose(null);
+    setErr(null);
     let codes: string[] | null;
     if (how === 'camera') {
       const r = await scanBoardingPass(t('Point at the barcode on your boarding pass'));
@@ -2502,17 +2478,10 @@ export function AddMyFlightSheet({
     }
     setBusy(false);
     setPass(legs[0]);
-    // the state above isn't in this closure yet, so an old flight with no trip is put away here
-    const leg = found.length > 1 ? chainLegs(found) : found[0];
-    if (!onPickLeg && (leg.date || '') < isoOf(new Date()) && !matchTrip(leg.date || '', own, readMetaForAdd(await AsyncStorage.getItem(META_KEY).catch(() => null)), nameOf, false, { leg, placeOf })) {
-      await addPastFlights(found, 'pass');
-      onAdded?.(flightLegKey(found[0]));
-      return;
-    }
-    await addLeg(leg);
+    await addLeg(found.length > 1 ? chainLegs(found) : found[0], legs[0]);
   };
   const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }];
-  const calendar = <DateCalendar value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setChoose(null); setFound(null); setErr(null); }} />;
+  const calendar = <DateCalendar value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setFound(null); setErr(null); }} />;
   const dateBox = (
     <DateField
       label="DATE"
@@ -2554,7 +2523,7 @@ export function AddMyFlightSheet({
           ) : null}
           <View style={[s.seg, { marginTop: 12 }]}>
             {([['number', 'By flight number', 'keypad-outline'], ['route', 'By airports', 'swap-horizontal']] as const).map(([k, label, icon]) => (
-              <Pressable key={k} onPress={() => { lightImpact(); setMode(k); setErr(null); setChoose(null); }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={[s.segBtn, mode === k && s.segOn]}>
+              <Pressable key={k} onPress={() => { lightImpact(); setMode(k); setErr(null); }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={[s.segBtn, mode === k && s.segOn]}>
                 <Ionicons name={icon} size={16} color={mode === k ? p.INK : p.SUB} />
                 <Text style={[s.segText, mode === k && { color: p.INK }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15}>{label}</Text>
               </Pressable>
@@ -2569,7 +2538,7 @@ export function AddMyFlightSheet({
                 </View>
                 <View style={{ flexDirection: 'row', gap: 10 }}>{dateBox}</View>
                 {calendar}
-                {from && to && from.code !== to.code && !found && !choose && !calOpen ? (
+                {from && to && from.code !== to.code && !found && !calOpen ? (
                   <RouteNumbers from={from.code} to={to.code} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} label={s.famLabel} onPick={(n, via) => { lightImpact(); setErr(null); setPicked({ flight: n, from: from.code, to: via ? via.split(', ')[0] : to.code }); setMode('number'); setFlight(`${n.slice(0, 2)} ${n.slice(2)}`); addScroll.current?.scrollTo({ y: 0, animated: false }); }} />
                 ) : null}
               </>
@@ -2577,15 +2546,15 @@ export function AddMyFlightSheet({
               <>
                 {pass && needTimes ? (
                   <Text style={[s.small, { marginTop: 10, color: p.INK, fontWeight: '800' }]}>{t('We read your pass: {from} to {to}. Add the times from your booking.', { from: pass.fromCode, to: pass.toCode })}</Text>
-                ) : flight.trim() || (!onPickLeg && own.length) ? null : (
-                  <Text style={[s.small, { marginTop: 10 }]}>Type the flight number and it shows here. Then pick the day, and it joins the trip on those dates.</Text>
+                ) : flight.trim() ? null : (
+                  <Text style={[s.small, { marginTop: 10 }]}>{t('Type the flight number and it shows here. Then pick the day.')}</Text>
                 )}
                 <Text style={s.famLabel}>FLIGHT NUMBER</Text>
                 <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
+                <DayPick value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setErr(null); }} />
+                {calendar}
                 <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} onOther={() => setOtherWay(flightFromText(flight))} />
                 {number.unknown || (otherWay && otherWay === flightFromText(flight)) ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => { setOtherWay(null); setPicked({ flight: flightFromText(flight) ?? '', ...x }); }} /> : null}
-                <DayPick value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setChoose(null); setErr(null); }} />
-                {calendar}
                 {needTimes ? (
                   <View onLayout={(e) => { timesY.current = e.nativeEvent.layout.y; }} style={{ flexDirection: 'row', gap: 10 }}>
                     <View style={{ flex: 1 }}>
@@ -2600,23 +2569,8 @@ export function AddMyFlightSheet({
                 ) : null}
               </>
             )}
-            {!onPickLeg && own.length ? (
-              <Pressable
-                onPress={() => { lightImpact(); setAsNewTrip((v) => !v); setChoose(null); setErr(null); }}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: asNewTrip }}
-                accessibilityHint={t('Off: the flight joins the trip on those dates, or its journey home')}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, opacity: pressed ? 0.7 : 1 })}
-              >
-                <Ionicons name={asNewTrip ? 'checkbox' : 'square-outline'} size={22} color={asNewTrip ? p.CORAL : p.SUB} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ color: p.INK, fontSize: 15, fontWeight: '800' }}>{t('Start a new trip with this flight')}</Text>
-                  <Text style={[s.small, { marginTop: 1 }]}>{asNewTrip ? t('It becomes a trip of its own, named after the airports') : iso && longFlown({ mode: 'flight', date: iso }) ? t('Otherwise it joins your trip on those dates, or your past flights') : t('Otherwise it joins your trip on those dates')}</Text>
-                </View>
-              </Pressable>
-            ) : null}
-            {err ? <Text style={[s.small, { color: choose ? p.INK : '#DC2626', marginTop: 10, fontWeight: choose ? '800' : undefined }]}>{err}</Text> : null}
-            {mode === 'route' && err && !found && !choose && !busy && iso ? (
+            {err ? <Text style={[s.small, { color: '#DC2626', marginTop: 10 }]}>{err}</Text> : null}
+            {mode === 'route' && err && !found && !busy && iso ? (
               <Pressable
                 onPress={() => { lightImpact(); setMode('number'); setErr(null); setNeedTimes(true); }}
                 accessibilityRole="button"
@@ -2654,19 +2608,6 @@ export function AddMyFlightSheet({
                   </Pressable>
                 ))}
                 {foundUsual ? <Text style={[s.small, { color: p.INK, fontWeight: '800' }]}>{t('Usual times. We check them again nearer the day.')}</Text> : <Text style={[s.small, { fontSize: 11.5 }]}>That day's times, local at each airport. {old ? t('Tap the one you want instead.') : 'Tap yours to add it to your trip.'}</Text>}
-              </View>
-            ) : null}
-            {choose ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                {own.map((t) => (
-                  <Pressable key={t.id} onPress={() => { lightImpact(); void addLeg(choose, t); }} accessibilityRole="button" style={({ pressed }) => [s.chip, { backgroundColor: p.CARD, borderWidth: 1, borderColor: p.LINE, opacity: pressed ? 0.7 : 1 }]}>
-                    <Text style={[s.chipText, { color: p.INK }]} numberOfLines={1}>{t.name}</Text>
-                  </Pressable>
-                ))}
-                <Pressable onPress={() => { lightImpact(); void startNewTrip(choose); }} accessibilityRole="button" style={({ pressed }) => [s.chip, { borderColor: p.CORAL, opacity: pressed ? 0.7 : 1, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
-                  <Ionicons name="add" size={15} color={p.CORAL} />
-                  <Text style={[s.chipText, { color: p.CORAL }]} numberOfLines={1}>{t('New trip')}</Text>
-                </Pressable>
               </View>
             ) : null}
             {old && onMore ? (
@@ -2716,13 +2657,13 @@ export function AddMyFlightSheet({
             ) : null}
           </ScrollView>
           {/* outside the scrolling part, so a two-part flight number or an open calendar never pushes it off the sheet */}
-          {choose || (mode === 'route' && found) ? null : (
+          {mode === 'route' && found ? null : (
             <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { marginTop: 12 }, (pressed || busy) && { opacity: 0.75 }]}>
-              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{mode === 'route' ? 'Find flights' : old ? t('Save') : iso && !asNewTrip && longFlown({ mode: 'flight', date: iso }) ? t('Add a flight') : 'Add to my trip'}</Text>}
+              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={[s.famGoText, { textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{mode === 'route' ? 'Find flights' : old ? t('Save') : onPickLeg ? t('Add to my trip') : t('Add this flight')}</Text>}
             </Pressable>
           )}
           {/* below the button, never behind it: on a phone it was cut in half until you scrolled (31 Dec 2026) */}
-          {onOther || old || keys || calOpen || choose ? null : (
+          {onOther || old || keys || calOpen ? null : (
             <Pressable
               onPress={() => {
                 lightImpact();
@@ -2738,8 +2679,9 @@ export function AddMyFlightSheet({
           )}
         </View>
       </View>
-      {/* inside this window: iOS drops one asked for while this one closes */}
-      {moving && old && moveFrom && onMoved ? <MoveFlightSheet leg={old} tripId={moveFrom} onClose={() => setMoving(false)} onMoved={(id) => { setMoving(false); onMoved(id); }} /> : null}
+      {/* inside this window: iOS drops one asked for while this one closes. And this one closes only when that one has gone: shut
+          together, iOS shut the top one and left this one over the page, unseen, taking every tap (Oliver's Duo, 1 Jan 2027) */}
+      {moving && old && moveFrom && onMoved ? <MoveFlightSheet leg={old} tripId={moveFrom} onClose={() => setMoving(false)} onMoved={(id) => { setMoving(false); setTimeout(() => onMoved(id), 450); }} /> : null}
     </Modal>
   );
 }
@@ -2766,7 +2708,7 @@ const FLIGHT_TABS: readonly PageTab<FlightsTab | 'boards'>[] = [
 ];
 
 export default function FlightsScreen({ openAdd, openNumber, openHotels, openCarrier, openDate, openTap, openTab, openHistory, openShared }: { /** a new one for each tap on a flight's card, notification or widget */ openTap?: string; /** a flight number to have ready in that sheet (the website's "open in the app") */ openNumber?: string; /** from the simple page: the Add a flight sheet first */ openAdd?: boolean; /** the hotel passport's own button was tapped */ openHotels?: boolean; /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'map' | 'family' | 'passport' } = {}) {
-  const { hotels: allHotels, tripCollections } = useStayOdds();
+  const { hotels: allHotels, allCollections: tripCollections } = useStayOdds();
   const deleteThisFlight = useDeleteFlight();
   const places = usePastPlaces();
   const { colors, isDark } = useThemeColors();
@@ -3184,10 +3126,6 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         {row}
       </SwipeToDelete>
     );
-  const nameOf = (stopId: string) => {
-    const h = allHotels.find((x) => x.id === baseHotelId(stopId));
-    return h?.location?.split(',')[0]?.trim() || h?.name || 'the next stay';
-  };
 
   const { openLoyalty, loyaltySheets } = useLoyaltySheets();
   const [adding, setAdding] = useState(false);
@@ -3348,11 +3286,6 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         visible={addingMine}
         startNumber={openNumber}
         trips={tripCollections}
-        nameOf={nameOf}
-        placeOf={(stopId) => {
-          const h = allHotels.find((x) => x.id === baseHotelId(stopId));
-          return h && Number.isFinite(h.lat) && Number.isFinite(h.lng) ? { lat: h.lat, lng: h.lng } : null;
-        }}
         onClose={() => setAddingMine(false)}
         onFamily={(x) => {
           setAddingMine(false);
@@ -3483,7 +3416,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     // the trip's own stops, as the planner shows them (Oliver 14 Dec: from Flights it showed only Bangkok); worked
     // out from the flights only when the trip has no hotels with dates
     const fromFlights = flightWeatherStops(!hero.tripId ? [hero] : flights || [], hero.tripId);
-    if (!hero.tripId) return openTripWeather(hero.tripName, fromFlights);
+    if (!hero.tripId || hero.solo) return openTripWeather(hero.tripName, fromFlights);
     const trip = tripCollections.find((c) => c.id === hero.tripId);
     void AsyncStorage.getItem(META_KEY)
       .catch(() => null)
@@ -3540,7 +3473,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const pills = (small?: boolean) =>
     !hero ? null : (
       <>
-        {!hero.tripId ? null : <TripChip small={small} hotel={allHotels.find((h) => h.id === baseHotelId(tripCollections.find((c) => c.id === hero.tripId)?.hotelIds[0] ?? ''))} onPress={openPlanner} />}
+        {!hero.tripId || hero.solo ? null : <TripChip small={small} hotel={allHotels.find((h) => h.id === baseHotelId(tripCollections.find((c) => c.id === hero.tripId)?.hotelIds[0] ?? ''))} onPress={openPlanner} />}
         <WeatherChip small={small} f={hero} onPress={openWeather} />
       </>
     );

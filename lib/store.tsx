@@ -35,6 +35,8 @@ export interface TripCollection {
   /** Optional target travel month (1-12) for automatic Best Season / Off-Peak weather badges */
   targetMonth?: number;
   createdAt: number;
+  /** just a flight somebody added: it has a place here so the widgets, watch and Lock Screen follow it, but it is no trip on any page until they make it one (Oliver, 1 Jan 2027: "flights first, and then option to add a trip") */
+  flightOnly?: true;
 }
 
 export interface PersistedMapCamera {
@@ -59,7 +61,11 @@ interface StayOddsContextValue {
   compareB: string;
   compareC: string | null;
   shortlist: string[];
+  /** the trips people see */
   tripCollections: TripCollection[];
+  /** those and every flight on its own (`flightOnly`), for whatever follows flights: Home, Flights, widgets */
+  allCollections: TripCollection[];
+  makeTripOf: (collectionId: string) => void;
   recentSearches: string[];
   addRecentSearch: (q: string) => void;
   clearRecentSearches: () => void;
@@ -78,7 +84,7 @@ interface StayOddsContextValue {
   pushToCompare: (id: string) => void;
   toggleShortlist: (id: string) => void;
   isShortlisted: (id: string) => boolean;
-  createTripCollection: (name: string, initialHotelId?: string, targetMonth?: number) => TripCollection | null;
+  createTripCollection: (name: string, initialHotelId?: string, targetMonth?: number, flightOnly?: boolean) => TripCollection | null;
   renameTripCollection: (collectionId: string, name: string) => void;
   setTripCollectionMonth: (collectionId: string, month?: number) => void;
   deleteTripCollection: (collectionId: string) => void;
@@ -107,7 +113,9 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   const [compareB, setCompareB] = useState('kimpton-kitalay-samui');
   const [compareC, setCompareC] = useState<string | null>(null);
   const [shortlist, setShortlist] = useState<string[]>([]);
-  const [tripCollections, setTripCollections] = useState<TripCollection[]>([]);
+  const [allCollections, setTripCollections] = useState<TripCollection[]>([]);
+  /** the trips people see; `allCollections` has the flights on their own too */
+  const tripCollections = useMemo(() => (allCollections.some((c) => c.flightOnly) ? allCollections.filter((c) => !c.flightOnly) : allCollections), [allCollections]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
   // Preserved across fold/unfold posture changes
@@ -307,7 +315,10 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
     [compareA]
   );
 
+  const collectionsRef = useRef<TripCollection[]>([]);
   const persistCollections = useCallback((next: TripCollection[]) => {
+    // sync reads this one: a trip just made is in it before the page draws again (1 Jan 2027)
+    collectionsRef.current = next;
     AsyncStorage.setItem(COLLECTIONS_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
     noteLocalChange();
   }, []);
@@ -320,9 +331,8 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   // Sync between devices and shared trips: the engine reads the latest lists through refs and writes changes from
   // other devices straight to state and storage (without counting them as local edits).
   const shortlistRef = useRef<string[]>([]);
-  const collectionsRef = useRef<TripCollection[]>([]);
   shortlistRef.current = shortlist;
-  collectionsRef.current = tripCollections;
+  collectionsRef.current = allCollections;
   const [collectionsLoaded, setCollectionsLoaded] = useState(false);
   useEffect(() => {
     if (!collectionsLoaded) return;
@@ -365,7 +375,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createTripCollection = useCallback(
-    (rawName: string, initialHotelId?: string, targetMonth?: number): TripCollection | null => {
+    (rawName: string, initialHotelId?: string, targetMonth?: number, flightOnly?: boolean): TripCollection | null => {
       const name = rawName.trim();
       if (!name) return null;
       lightImpact();
@@ -375,13 +385,14 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         hotelIds: initialHotelId ? [initialHotelId] : [],
         targetMonth: targetMonth && targetMonth >= 1 && targetMonth <= 12 ? targetMonth : undefined,
         createdAt: Date.now(),
+        ...(flightOnly ? { flightOnly: true as const } : {}),
       };
       setTripCollections((prev) => {
         const next = [created, ...prev];
         persistCollections(next);
         return next;
       });
-      void noteGoodMoment('trip');
+      if (!flightOnly) void noteGoodMoment('trip');
       if (initialHotelId) {
         setShortlist((prev) => {
           if (prev.includes(initialHotelId)) return prev;
@@ -393,6 +404,18 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       return created;
     },
     [persistCollections, persistShortlist]
+  );
+
+  /** a flight on its own becomes a trip people see */
+  const makeTripOf = useCallback(
+    (collectionId: string) => {
+      setTripCollections((prev) => {
+        const next = prev.map((c) => (c.id === collectionId ? { ...c, flightOnly: undefined } : c));
+        persistCollections(next);
+        return next;
+      });
+    },
+    [persistCollections]
   );
 
   const renameTripCollection = useCallback(
@@ -479,6 +502,8 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
           if (!has) added = true;
           return {
             ...c,
+            // a hotel makes it a trip
+            flightOnly: undefined,
             // a new hotel goes after the ones already there: first in the list, it took today's dates from the hotel before it (Oliver, 31 Dec 2026)
             hotelIds: has ? c.hotelIds.filter((x) => x !== hotelId) : [...c.hotelIds, hotelId],
           };
@@ -533,15 +558,15 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
   }, [hotels]);
 
   useEffect(() => {
-    if (!hotels.length && !tripCollections.length) return;
+    if (!hotels.length && !allCollections.length) return;
     void syncWidgetsAndWatch({
       hotels,
       shortlist: effectiveShortlist,
-      tripCollections,
+      tripCollections: allCollections,
       videos,
       compareIds: [compareA, compareB],
     });
-  }, [hotels, effectiveShortlist, tripCollections, videos, compareA, compareB]);
+  }, [hotels, effectiveShortlist, allCollections, videos, compareA, compareB]);
 
   const isShortlisted = useCallback((id: string) => allShortlistSet.has(id), [allShortlistSet]);
 
@@ -567,6 +592,8 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
         compareC,
         shortlist: effectiveShortlist,
         tripCollections,
+        allCollections,
+        makeTripOf,
         recentSearches,
         addRecentSearch,
         clearRecentSearches,

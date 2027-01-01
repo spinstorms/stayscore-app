@@ -3,7 +3,7 @@ import { AppState, Platform } from 'react-native';
 import { BRAND } from './brand';
 import type { TripCollection } from './store';
 import { dropDeleted, isDeleted, mergeDeletes, readDeletes, withoutDeleted, type TripDeletes } from './tripDeletes';
-import { makeBase, mergeSides, type SyncBase } from './tripMerge';
+import { makeBase, mergeSides, takeTheirs, type SyncBase } from './tripMerge';
 
 /**
  * Sync between devices and shared trips (1.2.0).
@@ -437,17 +437,22 @@ async function syncPersonal(shared: SharedMap, tries = 0): Promise<void> {
   if (remoteDoc && remoteVersion !== st.version) {
     if (st.dirty) {
       // both sides changed: keep everything not deleted, each trip from the side that changed it
-      const { trips, meta: plans } = mergeSides({ trips: ownTrips, meta: ownMeta }, { trips: remoteDoc.trips, meta: remoteDoc.meta ?? {} }, await readBase());
+      const base = await readBase();
+      // asked again: a trip made here while we waited is in it too (1 Jan 2027)
+      const now = handlers.getLocal().trips;
+      const { trips, meta: plans } = mergeSides({ trips: now.filter((t) => !notOurs(t)), meta: ownMeta }, { trips: remoteDoc.trips, meta: remoteDoc.meta ?? {} }, base);
       const shortlist = Array.from(new Set([...local.shortlist, ...remoteDoc.shortlist]));
-      applyToStore({ shortlist, trips: [...trips, ...local.trips.filter(notOurs)] });
+      applyToStore({ shortlist, trips: [...trips, ...now.filter(notOurs)] });
       await writeMeta({ ...meta, ...plans });
     } else {
-      // only the other device changed: take its copy as it is (deletions included)
-      applyToStore({ shortlist: remoteDoc.shortlist, trips: [...remoteDoc.trips, ...local.trips.filter(notOurs)] });
+      // only the other device changed: take its copy as it is (deletions included, but never a trip nobody deleted)
+      const now = handlers.getLocal().trips;
+      const { trips, kept } = takeTheirs(withoutDeleted(now, deleted).filter((t) => !notOurs(t) && !shared[t.id]), remoteDoc.trips);
+      applyToStore({ shortlist: remoteDoc.shortlist, trips: [...trips, ...now.filter(notOurs)] });
       await writeMeta({ ...meta, ...remoteDoc.meta });
       await writeBase(remoteDoc.trips, remoteDoc.meta ?? {});
       // still to send when theirs is behind, so the next run does it (after this copy is in)
-      await patchState({ version: remoteVersion, lastSyncedAt: Date.now(), ...(theirsIsBehind ? { dirty: true } : {}) });
+      await patchState({ version: remoteVersion, lastSyncedAt: Date.now(), ...(theirsIsBehind || kept ? { dirty: true } : {}) });
       return;
     }
   } else if (!st.dirty && remoteDoc && !theirsIsBehind) {

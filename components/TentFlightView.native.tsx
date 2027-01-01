@@ -1,4 +1,5 @@
 import { GoogleMapView } from './map/GoogleMap';
+import { flightNow } from '../lib/flightNow';
 import { plannedStart } from '../lib/pastTrips';
 import { gapDays, tripDays } from '../lib/tripGaps';
 import { followView, gpsOnBoard } from '../lib/planeMath';
@@ -233,7 +234,7 @@ function useActiveFlight(homeZone: string, /** opened by its button: a flight da
         .then(async (raw) => {
           const meta: Record<string, any> = readTripMeta(raw);
           const now = Date.now();
-          let best: (Active & { at: number }) | null = null;
+          const near: (Active & { at: number; lands: number })[] = [];
           let next: (Active & { at: number }) | null = null;
           let tapped: (Active & { at: number }) | null = null;
           const wanted = boardFlight();
@@ -257,10 +258,10 @@ function useActiveFlight(homeZone: string, /** opened by its button: a flight da
               if (wanted && flightLegKey(leg) === wanted && now <= arr + 2 * 3600000 && (byButton || now >= dep - 3 * 3600000)) tapped = { leg, tripId, at: dep };
               // a little slack either side for delays (the live times move it later)
               if (now < dep - 3 * 3600000 || now > arr + 2 * 3600000) continue;
-              if (!best || dep < best.at) best = { leg, tripId, at: dep };
+              near.push({ leg, tripId, at: dep, lands: arr });
             }
           }
-          best = tapped ?? best;
+          let best: (Active & { at: number }) | null = tapped ?? flightNow(near, now);
           nextFlightLeg = next ? { leg: next.leg, tripId: next.tripId } : null;
           // landed and away from the airport: the board moves on to the hotel (Around you near it) (Oliver 11 Dec)
           if (best) {
@@ -724,7 +725,7 @@ function useOwnTripNow(trips: { id: string; hotelIds: string[] }[]): { tripId: s
 /** more than this before take-off counts in days */
 const FAR_MS = 48 * 3600000;
 function TentNextTripBoard({ homeZone, onHide, onAside }: { homeZone: string; onHide: () => void; onAside: () => void }) {
-  const { hotels, tripCollections } = useStayOdds();
+  const { hotels, allCollections: tripCollections } = useStayOdds();
   const [mode, setModeRaw] = useState<'flight' | 'around' | 'taxi' | 'bedside'>('flight');
   // a fresh board on every tap, so tapping Taxi card again after it fell back to the flight board tries again
   const [nonce, setNonce] = useState(0);
@@ -818,7 +819,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const winB = useWindowDimensions();
   const ownRow = foldedNow && winB.width < 700;
   const { leg } = active;
-  const { hotels, tripCollections } = useStayOdds();
+  const { hotels, allCollections: tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
   // clear of the app's menu bar on an open Android foldable
   const toolsLeft = useRailInsets().left;
@@ -1823,7 +1824,7 @@ function isLodging(p: { name: string; about?: string | null; detail?: string | n
 }
 
 function TentAroundBoard({ onHide, onAside, onPreview, demoHotel, startMode, atHotelId, whenEmpty }: { onHide: () => void; onAside: () => void; onPreview?: () => void; demoHotel?: boolean; startMode?: 'taxi' | 'bedside'; atHotelId?: string; whenEmpty?: React.ReactNode }) {
-  const { hotels, tripCollections } = useStayOdds();
+  const { hotels, allCollections: tripCollections } = useStayOdds();
   const insets = useSafeAreaInsets();
   // clear of the app's menu bar on an open Android foldable
   const toolsLeft = useRailInsets().left;

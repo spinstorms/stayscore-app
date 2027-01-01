@@ -43,3 +43,14 @@ export function mergeSides(
   }
   return { trips: [...byId.values()].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)), meta };
 }
+
+/**
+ * Another device's copy taken as it is, except that a trip only this phone has is never thrown away: nobody deleted it (deleted
+ * trips are remembered by name), it just had not reached the other copy. A flight added at 1 in the morning was gone after the
+ * next restart (Oliver, 1 Jan 2027). `kept` says our copy has to go out again.
+ */
+export function takeTheirs(mine: TripCollection[], theirs: TripCollection[]): { trips: TripCollection[]; kept: boolean } {
+  const there = new Set(theirs.map((t) => t.id));
+  const only = mine.filter((t) => !there.has(t.id));
+  return { trips: only.length ? [...theirs, ...only].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)) : theirs, kept: only.length > 0 };
+}

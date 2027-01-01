@@ -1,6 +1,7 @@
 import { guestsOrCritics } from './guestGap';
 import { placeOf } from './priceYearMath';
 import { flightPlusKey, legEnds } from './flightStatus';
+import { flightNow } from './flightNow';
 import { cardPlus } from './flightPlus';
 import { widgetName as widgetHotelName, withWidgetNames } from './widgetName';
 import Constants from 'expo-constants';
@@ -1446,6 +1447,21 @@ async function sendPlanFirst(snapshot: StayOddsWidgetSnapshot, ordered: TripColl
   await bridge.syncSnapshot(JSON.stringify(next), APP_GROUP_ID);
 }
 
+/** the trip whose flight is in the air or leaves within 12 hours */
+function tripFlying(trips: TripCollection[], metaAll: Record<string, import('./tripExport').TripPlanMeta>): TripCollection | null {
+  const { allTripLegs } = require('./tripExport') as typeof import('./tripExport');
+  const { isDemoLeg } = require('./demoTrip') as typeof import('./demoTrip');
+  const fs = require('./flightStatus') as typeof import('./flightStatus');
+  const all = trips.flatMap((c) => (metaAll?.[c.id] ? allTripLegs(metaAll[c.id]) : []).flatMap((leg) => {
+    if (leg.mode !== 'flight' || !leg.date || !leg.departTime || isDemoLeg(leg)) return [];
+    const lt = fs.applyLiveTimes(legTimes(leg, 'Europe/London'), fs.cachedLiveFlight(leg.carrier, leg.date, fs.legEnds(leg)));
+    const at = lt.depart?.getTime();
+    return at ? [{ trip: c, at, lands: lt.arrive?.getTime() ?? at + 4 * 3600000 }] : [];
+  }));
+  const f = flightNow(all);
+  return f && f.lands > Date.now() && f.at - Date.now() < 12 * 3600000 ? f.trip : null;
+}
+
 export async function syncWidgetsAndWatch(args: {
   hotels: Hotel[];
   shortlist: string[];
@@ -1468,6 +1484,9 @@ export async function syncWidgetsAndWatch(args: {
       const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
       const metaAll = raw ? JSON.parse(raw) : {};
       ordered = nextTripFirst(args.tripCollections, metaAll, localDay(), farFlight);
+      // a flight in the air, or leaving within 12 hours, brings its trip to the front, over one that has landed (1 Jan 2027)
+      const flying = tripFlying(ordered, metaAll);
+      if (flying) ordered = [flying, ...ordered.filter((c) => c !== flying)];
       for (const c of args.tripCollections) {
         const at = c.hotelIds.length || isPastTrip(c, metaAll[c.id]) ? undefined : landingOf(metaAll[c.id]);
         if (at) landings[c.id] = at;
