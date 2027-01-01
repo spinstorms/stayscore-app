@@ -1168,3 +1168,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 1 Jan 18:02 After landing the app stops asking about a flight once the bag belt is known, or after half an hour
 1 Jan 18:45 Add a flight asks one thing at a time; Keep it on its own is a big orange button; hotels with only some dates show prices by month; an iPhone no longer restarts itself into an update
 1 Jan 18:47 New trip asks two short questions, one at a time
+1 Jan 18:58 One question at a time: saving a hotel, filters, changing a flight, following a flight, adding bookings; the App Store rating box never lands on top of a question

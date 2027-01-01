@@ -3,7 +3,7 @@ import { TABS } from '../components/tabList';
 import { noWatchHeader, planeHeader } from '../components/WatchHeader';
 import { planeBelongs } from '../lib/watchPlaces';
 import { ScreenEnter } from '../components/Motion';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useSyncExternalStore } from 'react';
 import { startSendingLandings } from '../lib/flightShareBack';
@@ -31,7 +31,7 @@ import { isClearing, onClearing } from '../lib/restart';
 import { useNavButtonsLook } from '../lib/navButtons';
 import { useStatusBarLook } from '../lib/useScreenStatusBar';
 import { restoreAppearance } from '../lib/appearance';
-import { noteAppOpened } from '../lib/storeReview';
+import { noteAppOpened, reviewOnNewPage } from '../lib/storeReview';
 import { installNotificationRouting } from '../lib/localNotifications';
 import { dkTone } from '../lib/appearance';
 import { useFonts } from 'expo-font';
@@ -64,6 +64,9 @@ function RootLayout() {
   const lang = useLanguage();
   const { isDark } = useThemeColors();
   const animationsOff = useAnimationsOff();
+  // the store's rating box waits for a page to open, so it never lands on a question
+  const path = usePathname();
+  useEffect(() => reviewOnNewPage(), [path]);
   // Android: Newsreader + Plus Jakarta Sans ship inside the app; wait the moment they take to load so text never jumps
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const fontsDone = !CUSTOM_FONTS || fontsLoaded || Boolean(fontError);

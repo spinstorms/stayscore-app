@@ -1,15 +1,15 @@
 /**
  * What lies over the Map (Oliver, 27 Dec 2026: "the map gets the room back"): one slim bar, a short column of round
- * buttons, one hotel card, and two sheets, "On this map" with every choice and the hotels as a list.
+ * buttons, one hotel card, and two sheets: every choice (components/FilterSteps.tsx) and the hotels as a list.
  */
 import { SuggestMissing } from '../SuggestMissing';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, useWindowDimensions, View, type ViewProps } from 'react-native';
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { AWARD_FILTERS, AWARD_LISTS, type AwardFilterId, type DiningMap } from '../../lib/awards';
-import { clearDatePrices, datesShort, priceSteps, setMaxPerNight, shortMoney, useDatePrices } from '../../lib/datePrices';
+import { datesShort, shortMoney, useDatePrices } from '../../lib/datePrices';
 import { fmtNum } from '../../lib/format';
-import { lightImpact, selectionTick } from '../../lib/haptics';
+import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { distanceKm, formatDistance } from '../../lib/nearby';
 import { useSafeAreaInsets } from '../../lib/safeArea';
@@ -19,12 +19,13 @@ import { useThemeColors, floatLight } from '../../lib/theme';
 import { Text, TextInput } from '../../lib/TText';
 import type { Hotel, OfficialAward } from '../../lib/types';
 import { useSheetTop } from '../../lib/useSheetTop';
-import { ChoiceRow, FilterSheet, SHEET_GONE_MS, SwitchRow } from '../FilterSheet';
+import { SHEET_GONE_MS } from '../FilterSheet';
+import { FilterSteps, Pick } from '../FilterSteps';
 import { AwardMark } from '../AwardMark';
-import { Group, LineRow } from '../FullPage';
 import { PressableBounce } from '../Motion';
 import { Image } from '../SafeImage';
 import { Modal } from '../SheetModal';
+import { BigAnswer, useStepColors } from '../Steps';
 import type { MapStyleMode } from './types';
 
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
@@ -278,7 +279,6 @@ export type MapHotelsScope = 'all' | 'visited' | 'saved';
 const awardListName = (id: string) => (id === 'w50' ? "World's 50 Best" : id === 'tl100' ? "T+L World's Best 100" : id === 'laliste' ? 'LA LISTE Top 1000' : `MICHELIN ${AWARD_LISTS.find((l) => l.id === id)?.short ?? ''}`.trim());
 export const mapPictureName = (m: MapStyleMode) => t(m === 'hybrid' ? '3D Hybrid' : m === 'satellite' ? 'Satellite' : 'Map');
 
-/** "On this map": every choice the map has, in one place. */
 /** each award list by its own logo, as on the Awards page; the words only add what the logo doesn't say */
 const FILTER_MARK: Record<AwardFilterId, { award: OfficialAward; words?: string }> = {
   keys: { award: { awardBody: 'MICHELIN Guide', label: '1 MICHELIN Key' } as OfficialAward, words: 'MICHELIN Keys' },
@@ -288,21 +288,22 @@ const FILTER_MARK: Record<AwardFilterId, { award: OfficialAward; words?: string 
   laliste: { award: { awardBody: 'LaListe', label: 'LaListe' } as OfficialAward },
   forbes5: { award: { awardBody: 'Forbes Travel Guide', label: 'Forbes Five-Star' } as OfficialAward, words: 'Five-Star' },
 };
-function AwardChoice({ id, label, n, on }: { id: AwardFilterId; label: string; n: number; on: boolean }) {
-  const { colors } = useThemeColors();
+function AwardChoice({ id, label, n }: { id: AwardFilterId; label: string; n: number }) {
+  const c = useStepColors();
   const m = FILTER_MARK[id];
-  const words = { fontSize: 15, lineHeight: 20, fontWeight: on ? '800' as const : '600' as const, color: on ? '#FFFFFF' : colors.inkPrimary, flexShrink: 1 };
+  const words = { fontSize: 18, lineHeight: 23, fontWeight: '800' as const, color: c.ink, flexShrink: 1 };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-      <AwardMark award={m.award} height={28} words={m.words ? null : <Text style={words} maxFontSizeMultiplier={1.5}>{t(label)}</Text>} />
-      <Text style={words} maxFontSizeMultiplier={1.5}>{m.words ? `${t(m.words)} (${fmtNum(n)})` : fmtNum(n)}</Text>
+      <AwardMark award={m.award} height={28} words={m.words ? null : <Text style={words} maxFontSizeMultiplier={1.3}>{t(label)}</Text>} />
+      <Text style={words} maxFontSizeMultiplier={1.3}>{m.words ? `${t(m.words)} (${fmtNum(n)})` : fmtNum(n)}</Text>
     </View>
   );
 }
 
-export function MapChoices({ visible, startAt, onClose, onClear, count, scope, setScope, scopeBase, dining, awards, toggleAward, match, setMatch, regions, region, setRegion, picture, setPicture, tripName, clearTrip, cardOn, setCard, onDates, onPrices, priced, free, more, onList, canPick, children }: {
+/** Every choice the map has, one question at a time, the same as in Explore. */
+export function MapChoices({ visible, startAt, onClose, onClear, count, scope, setScope, scopeBase, dining, awards, toggleAward, match, setMatch, regions, region, setRegion, picture, setPicture, tripName, clearTrip, cardOn, setCard, onDates, onPrices, priced, free, more, canPick, children }: {
   visible: boolean;
-  /** the line that is open when the sheet comes up (the trophy opens Awards) */
+  /** the page that is open when the sheet comes up (the trophy opens Awards) */
   startAt: string;
   onClose: () => void;
   onClear?: () => void;
@@ -332,129 +333,99 @@ export function MapChoices({ visible, startAt, onClose, onClear, count, scope, s
   priced: number;
   free: number;
   more: number;
-  onList: () => void;
+  /** the list is a tap on the count in the map's own bar */
+  onList?: () => void;
   /** Apple's or Google's map is there, so its picture can change */
   canPick: boolean;
   children?: React.ReactNode;
 }) {
-  const { colors } = useThemeColors();
-  const dp = useDatePrices();
-  const [open, setOpen] = useState(startAt);
-  const [was, setWas] = useState(visible);
-  if (was !== visible) {
-    setWas(visible);
-    if (visible) setOpen(startAt);
-  }
-  const row = (k: string) => ({ open: open === k, onToggle: () => setOpen((o) => (o === k ? '' : k)) });
-  const dates = datesShort(dp.dates);
-  const steps = priceSteps(dp);
-  const anyPriced = Object.keys(dp.prices).length > 0;
   const listScope = AWARD_LISTS.some((l) => l.id === scope) ? scope : null;
-  const awardCounts = useMemo(() => (visible && open === 'awards' ? new Map(AWARD_FILTERS.map((f) => [f.id, scopeBase.filter((h) => f.test(h, dining)).length])) : null), [visible, open, scopeBase, dining]);
-  const names = [...(listScope ? [awardListName(listScope)] : []), ...awards.map((a) => AWARD_FILTERS.find((f) => f.id === a)?.label ?? '')];
+  const names = [...(listScope ? [awardListName(listScope)] : []), ...awards.map((a) => t(AWARD_FILTERS.find((f) => f.id === a)?.label ?? ''))];
   const scopes: Record<MapHotelsScope, string> = { all: t('Ours and all others'), visited: t('Verified by us'), saved: t('Shortlist') };
-  const dot = (color: string, name: string) => (
-    <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color }} />
-      <Text style={{ fontSize: 14, color: colors.inkSecondary }}>{name}</Text>
-    </View>
-  );
-  const then = (fn: () => void) => () => {
-    onClose();
-    setTimeout(fn, SHEET_GONE_MS);
-  };
+  const places = useMemo(() => regions.map((r) => (r.id === 'world' ? { k: r.id, label: t('Anywhere') } : { k: r.id, label: t(r.label), place: r.label })), [regions]);
+  const matchName = t(match === 'all' ? 'all of these' : 'any of these');
   return (
-    <FilterSheet
+    <FilterSteps
       visible={visible}
-      title={t('On this map')}
+      startAt={startAt}
       onClose={onClose}
       onClear={onClear}
-      done={count === 0 ? t('No hotels match') : count === 1 ? t('Show 1 hotel') : t('Show {0} hotels', { 0: count >= 4000 ? `${fmtNum(4000)}+` : fmtNum(count) })}
-      first={() => (
-        <Group>
-          {tripName ? <LineRow icon="briefcase-outline" title={t('Trip')} value={tripName} selected end={<Pressable onPress={() => { selectionTick(); clearTrip(); }} hitSlop={12} accessibilityRole="button" accessibilityLabel={`${t('Clear')}: ${tripName}`}><Ionicons name="close-circle" size={22} color={colors.inkSecondary} /></Pressable>} /> : null}
-          <LineRow icon="calendar-outline" title={t('Dates')} value={dates || t('Add dates')} selected={Boolean(dates)} onPress={() => { lightImpact(); onDates(); }} />
-          {steps.length || dp.maxPerNight != null ? (
-            <ChoiceRow
-              icon="pricetag-outline"
-              title={t('Price a night')}
-              value={dp.maxPerNight == null ? t('Any') : t('Under {0}', { 0: shortMoney(dp.maxPerNight, dp.currency) })}
-              chosen={dp.maxPerNight != null}
-              {...row('price')}
-              choices={[null, ...steps].map((s) => ({ k: String(s), label: s == null ? t('Any price') : t('Under {0}', { 0: shortMoney(s, dp.currency) }), on: dp.maxPerNight === s, onPress: () => setMaxPerNight(s) }))}
-            />
-          ) : (
-            <LineRow icon="pricetag-outline" title={t('Price a night')} sub={t('Turn on live prices first')} value={t('Any')} onPress={() => { lightImpact(); onDates(); }} />
-          )}
-          <ChoiceRow
-            icon="trophy-outline"
-            title={t('Awards')}
-            many
-            value={names.length ? names.join(', ') : t('Any')}
-            chosen={names.length > 0}
-            {...row('awards')}
-            choices={[
-              ...(listScope ? [{ k: listScope, label: awardListName(listScope), on: true, onPress: () => setScope('all') }] : []),
-              ...AWARD_FILTERS.filter((f) => awards.includes(f.id) || awardCounts?.get(f.id)).map((f) => ({ k: f.id, label: `${t(f.label)} (${fmtNum(awardCounts?.get(f.id) ?? 0)})`, face: <AwardChoice id={f.id} label={f.label} n={awardCounts?.get(f.id) ?? 0} on={awards.includes(f.id)} />, on: awards.includes(f.id), onPress: () => toggleAward(f.id) })),
-            ]}
-          >
-            {awards.length > 1 ? (
-              <View style={{ gap: 8 }}>
-                <Text style={{ fontSize: 15, color: colors.inkSecondary }}>{t('Show hotels with')}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {(['all', 'any'] as const).map((m) => (
-                    <Pressable key={m} onPress={() => { selectionTick(); setMatch(m); }} accessibilityRole="radio" accessibilityState={{ selected: match === m }} style={[st.match, { borderColor: match === m ? ORANGE : colors.border }]}>
-                      <Text style={{ fontSize: 15, fontWeight: match === m ? '800' : '600', color: colors.inkPrimary }}>{t(m === 'all' ? 'all of these' : 'any of these')}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            ) : null}
-          </ChoiceRow>
-          <ChoiceRow
-            icon="business-outline"
-            title={t('Hotels')}
-            value={listScope ? t('All') : scopes[scope as MapHotelsScope]}
-            chosen={scope === 'visited' || scope === 'saved'}
-            {...row('hotels')}
-            choices={(['all', 'visited', 'saved'] as const).map((s) => ({ k: s, label: scopes[s], on: scope === s, onPress: () => setScope(s) }))}
-          >
-            {/* what the pins' colours mean */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 }}>
-              {dot('#EA580C', t('Verified'))}
-              {dot('#9A3412', t('Global'))}
-              {dot('#E11D48', t('Saved'))}
-            </View>
-          </ChoiceRow>
-        </Group>
-      )}
-      second={() => (
-        <>
-          <Group>
-            <ChoiceRow icon="location-outline" title={t('Where')} value={t(regions.find((r) => r.id === region)?.label ?? 'World')} chosen={region !== 'world'} {...row('where')} choices={regions.map((r) => ({ k: r.id, label: t(r.label), on: r.id === region, onPress: () => setRegion(r.id) }))} />
-            {canPick ? <ChoiceRow icon="layers-outline" title={t('Map picture')} value={mapPictureName(picture)} {...row('picture')} choices={(['hybrid', 'satellite', 'standard'] as const).map((m) => ({ k: m, label: mapPictureName(m), on: m === picture, onPress: () => setPicture(m) }))} /> : null}
-            <LineRow icon="list-outline" title={t('See them as a list')} onPress={then(onList)} />
-          </Group>
-          <Group>
-            <SwitchRow
-              icon="cash-outline"
-              title={t('Show live prices')}
-              sub={dp.loading ? t('Checking prices…') : dp.busy ? t('Live prices are busy right now. Try again later.') : priced ? t('{0} · {1} of {2} free', { 0: dates, 1: free, 2: priced }) : undefined}
-              on={anyPriced || dp.loading}
-              onChange={(v) => {
-                if (!v) clearDatePrices();
-                else if (dp.dates) onPrices();
-                else onDates();
-              }}
-            />
-            {anyPriced && more > 0 && !dp.loading ? <LineRow icon="refresh" title={t('Price {0} more here', { 0: more })} chevron={false} onPress={() => { lightImpact(); onPrices(); }} /> : null}
-            {setCard ? <SwitchRow icon="card-outline" title={t('Show the hotel card')} on={cardOn} onChange={setCard} /> : null}
-          </Group>
-        </>
-      )}
+      count={count}
+      onDates={onDates}
+      where={{ value: region, any: 'world', set: setRegion, choices: places }}
+      price={{ priced, free, more, moreLabel: t('Price {0} more here', { 0: more }), look: onPrices }}
+      trip={tripName ? { name: tripName, clear: clearTrip } : undefined}
+      more={[...names, ...(scope === 'visited' || scope === 'saved' ? [scopes[scope]] : [])]}
+      pages={{
+        more: {
+          title: t('What else matters?'),
+          body: (nav) => (
+            <>
+              <BigAnswer icon="trophy-outline" label={t('Awards')} value={names.length ? names.join(', ') : t('Any')} onPress={() => nav.open('awards')} />
+              <BigAnswer icon="business-outline" label={t('Hotels')} value={listScope ? t('All') : scopes[scope as MapHotelsScope]} onPress={() => nav.open('hotels')} />
+              {canPick ? <BigAnswer icon="layers-outline" label={t('Map picture')} value={mapPictureName(picture)} onPress={() => nav.open('picture')} /> : null}
+              {setCard ? <Pick many label={t('Show the hotel card')} on={cardOn} onPress={() => setCard(!cardOn)} /> : null}
+            </>
+          ),
+        },
+        awards: {
+          title: t('Awards'),
+          body: (nav) => (
+            <>
+              {listScope ? <Pick many label={awardListName(listScope)} on onPress={() => setScope('all')} /> : null}
+              <AwardPicks scopeBase={scopeBase} dining={dining} awards={awards} toggleAward={toggleAward} />
+              {awards.length > 1 ? <BigAnswer icon="options-outline" label={t('Show hotels with')} value={matchName} onPress={() => nav.open('match')} /> : null}
+            </>
+          ),
+        },
+        match: {
+          title: t('Show hotels with'),
+          body: (nav) => (['all', 'any'] as const).map((m) => <Pick key={m} label={t(m === 'all' ? 'all of these' : 'any of these')} on={match === m} onPress={() => { setMatch(m); nav.back(); }} />),
+        },
+        hotels: {
+          title: t('Which hotels?'),
+          body: (nav) => (
+            <>
+              {(['all', 'visited', 'saved'] as const).map((s) => <Pick key={s} label={scopes[s]} on={scope === s} onPress={() => { setScope(s); nav.back(); }} />)}
+              <PinColours />
+            </>
+          ),
+        },
+        picture: {
+          title: t('Map picture'),
+          body: (nav) => (['hybrid', 'satellite', 'standard'] as const).map((m) => <Pick key={m} label={mapPictureName(m)} on={m === picture} onPress={() => { setPicture(m); nav.back(); }} />),
+        },
+      }}
     >
       {children}
-    </FilterSheet>
+    </FilterSteps>
+  );
+}
+
+/** The award lists with their own logos and how many hotels each has; more than one can be on. */
+function AwardPicks({ scopeBase, dining, awards, toggleAward }: { scopeBase: Hotel[]; dining: DiningMap; awards: AwardFilterId[]; toggleAward: (id: AwardFilterId) => void }) {
+  const counts = useMemo(() => new Map(AWARD_FILTERS.map((f) => [f.id, scopeBase.filter((h) => f.test(h, dining)).length])), [scopeBase, dining]);
+  return AWARD_FILTERS.filter((f) => awards.includes(f.id) || counts.get(f.id)).map((f) => {
+    const n = counts.get(f.id) ?? 0;
+    return <Pick key={f.id} many label={`${t(f.label)} (${fmtNum(n)})`} face={<AwardChoice id={f.id} label={f.label} n={n} />} on={awards.includes(f.id)} onPress={() => toggleAward(f.id)} />;
+  });
+}
+
+/** what the pins' colours mean */
+function PinColours() {
+  const { colors } = useThemeColors();
+  const dot = (color: string, name: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color }} />
+      <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.inkSecondary }}>{name}</Text>
+    </View>
+  );
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6, marginTop: 8, paddingHorizontal: 4 }}>
+      {dot('#EA580C', t('Verified'))}
+      {dot('#9A3412', t('Global'))}
+      {dot('#E11D48', t('Saved'))}
+    </View>
   );
 }
 
@@ -470,5 +441,4 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 18, minHeight: 74 },
   close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderRadius: 26, borderWidth: 1, paddingHorizontal: 16 },
-  match: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 15, borderRadius: 22, borderWidth: 1.5 },
 });

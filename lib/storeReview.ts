@@ -97,18 +97,33 @@ export async function noteMeaningfulAction(reason: string, requestReview?: () =>
     now - s.installDate >= MIN_DAYS_SINCE_INSTALL * DAY &&
     s.hasPromptedForVersion !== version &&
     now - s.lastPromptDate >= MIN_DAYS_BETWEEN_PROMPTS * DAY;
-  if (ready) {
-    s.hasPromptedForVersion = version;
-    s.lastPromptDate = now;
-    s.meaningfulActionCount = 0;
-  }
   await save(s);
-  if (ready && requestReview) {
-    // let the action's own feedback (haptic, toast, sheet closing) finish first
-    setTimeout(() => {
-      void requestReview().catch(() => false);
-    }, 1200);
-  }
+  if (ready && requestReview) waiting = requestReview;
+}
+
+/** the review sheet that is due, kept until the next page opens */
+let waiting: (() => Promise<boolean>) | null = null;
+let soon: ReturnType<typeof setTimeout> | undefined;
+/** long enough for the new page to have settled; a tap on to another page starts it again */
+export const CALM_MS = 1500;
+
+/**
+ * Call when a page opens. Saving a hotel or a trip opens a question of its own, and the store's box came up on top of it: a tap meant
+ * for "New trip" picked three stars (seen 1 Jan 2027). A page that has just opened has no window over it.
+ */
+export function reviewOnNewPage(): void {
+  clearTimeout(soon);
+  if (!waiting) return;
+  soon = setTimeout(() => {
+    const ask = waiting;
+    waiting = null;
+    if (!ask) return;
+    void (async () => {
+      const s = await load();
+      await save({ ...s, hasPromptedForVersion: appVersion(), lastPromptDate: Date.now(), meaningfulActionCount: 0 });
+      await ask();
+    })().catch(() => false);
+  }, CALM_MS);
 }
 
 /** The store's own "write a review" page, for the Settings row (a button may open this, never the review sheet). */

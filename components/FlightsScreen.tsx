@@ -107,7 +107,7 @@ import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
-import { BoxIn, PressableBounce, Rise } from './Motion';
+import { BoxIn, PressableBounce } from './Motion';
 import { HotelPassport } from './flights/HotelPassport';
 import { PassportBook } from './flights/PassportBook';
 import { SmoothShade } from './SmoothShade';
@@ -117,6 +117,8 @@ import { addFlightToWallet, flightCanBePass, type WalletPassport } from '../lib/
 import { t, getLanguage } from '../lib/i18n';
 import { prepareSatelliteForRoute } from '../lib/satelliteCorridor';
 import { closeUnlessTyping } from '../lib/tapAway';
+import { sameFlight } from '../lib/flightChange';
+import { BigAnswer, QuietLink, StepBody, StepButton, StepHead, useStepColors } from './Steps';
 
 /**
  * Flights (Oliver 13 Dec: "I want a flights tab ... look as much like Flighty as possible without looking like I'm
@@ -1634,123 +1636,187 @@ function AddFamilyBar({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** name, flight number and date; the route and times are looked up from the number (lib/familyFlights.ts) */
+/** how much of the window the keyboard takes, so a sheet ends above it */
+function useKeys(on: boolean): number {
+  const [keys, setKeys] = useState(0);
+  useEffect(() => {
+    if (!on || WEB) return;
+    const a = Keyboard.addListener('keyboardDidShow', (e) => setKeys(e.endCoordinates.height));
+    const b = Keyboard.addListener('keyboardDidHide', () => setKeys(0));
+    return () => { a.remove(); b.remove(); setKeys(0); };
+  }, [on]);
+  return keys;
+}
+
+/** the window the flight questions are asked in: near the top, so the keyboard never covers it, and clear of a folded Duo's clock
+ *  column (Oliver 19 Dec). Android's back goes a question back first, then closes. */
+function StepWindow({ visible, keys, onBack, onClose, children, over }: { visible: boolean; keys: number; onBack: (() => void) | null; onClose: () => void; children: React.ReactNode; /** a window opened from this one: it has to live inside it */ over?: React.ReactNode }) {
+  const { s } = useFS();
+  const c = useStepColors();
+  const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
+  const top = Math.max(insets.top + 12, Math.round(winH * 0.06));
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onBack ?? onClose} supportedOrientations={['portrait', 'landscape']}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingRight: Math.max(20, insets.right + 8), paddingLeft: Math.max(20, insets.left + 8), paddingTop: top }}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
+        <View style={[s.famSheet, { backgroundColor: c.card, borderColor: c.line, maxHeight: winH - top - (keys ? keys + 8 : insets.bottom + 20) }]}>{children}</View>
+      </View>
+      {over}
+    </Modal>
+  );
+}
+
+/** what went wrong, under the answers */
+function StepError({ text }: { text: string | null }) {
+  const c = useStepColors();
+  return text ? <Text style={{ color: c.bad, fontSize: 15, lineHeight: 20, fontWeight: '600', marginTop: 4 }}>{text}</Text> : null;
+}
+
+const dayFromNow = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return isoOf(d); };
+/** "Thu 31 Dec": three days in a row never need a year */
+const dayWords = (d: string) => niceDate(d).replace(/,? 20\d\d$/, '').replace(', ', ' ');
+
+/** Which day does it leave? One tap for the days it nearly always is, the calendar for the rest. The day tapped is handed on, never
+ *  read back from the page: there it is still the old one at that moment */
+function DayAnswers({ around, first, upSince, chosen, busy, cal, onCal, onDay }: { /** the day it is on now, when a flight is being moved */ around?: string | null; /** the day it most likely is, when it is not one of the three */ first?: { day: string; sub: string | null } | null; /** up there now: the day it left says so */ upSince?: string | null; chosen: string; busy: boolean; cal: boolean; onCal: () => void; onDay: (d: string) => void }) {
+  if (cal) return <DateCalendar value={chosen} open onOpen={() => undefined} onChange={onDay} />;
+  // a flight weeks away is moved by a day far more often than to today
+  const far = !!around && ![-1, 0, 1].some((n) => dayFromNow(n) === around);
+  const beside = (n: number) => { const d = new Date(`${around}T12:00:00`); d.setDate(d.getDate() + n); return isoOf(d); };
+  const near: (readonly [string, string])[] = far
+    ? [[beside(-1), t('The day before')], [beside(1), t('The day after')]]
+    : [[dayFromNow(0), t('Today')], [dayFromNow(-1), t('Yesterday')], [dayFromNow(1), t('Tomorrow')]];
+  const listed = first?.day === chosen || near.some(([d]) => d === chosen);
+  return (
+    <>
+      {first ? <BigAnswer label={dayWords(first.day)} sub={first.sub} busy={busy && chosen === first.day} onPress={() => onDay(first.day)} /> : null}
+      {near.map(([d, label]) => { return <BigAnswer key={label} label={label} sub={upSince === d ? t('In the air now') : dayWords(d)} busy={busy && chosen === d} onPress={() => onDay(d)} />; })}
+      <BigAnswer label={t('Another day')} icon="calendar-outline" busy={busy && !listed} onPress={onCal} />
+    </>
+  );
+}
+
+type BoxRef = React.RefObject<React.ComponentRef<typeof TextInput> | null>;
+/** the two times on a booking, when no timetable has them */
+function TimeBoxes({ leaves, lands, onLeaves, onLands, onGo, leavesRef, landsRef, onTop }: { leaves: string; lands: string; onLeaves: (x: string) => void; onLands: (x: string) => void; onGo: () => void; leavesRef?: BoxRef; landsRef: BoxRef; onTop?: (y: number) => void }) {
+  const { s, p } = useFS();
+  const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }];
+  return (
+    <View onLayout={(e) => onTop?.(e.nativeEvent.layout.y)} style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.famLabel}>LEAVES (LOCAL)</Text>
+        <TextInput ref={leavesRef} value={leaves} onChangeText={onLeaves} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => landsRef.current?.focus()} style={input} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.famLabel}>LANDS (LOCAL)</Text>
+        <TextInput ref={landsRef} value={lands} onChangeText={onLands} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="go" onSubmitEditing={onGo} style={input} />
+      </View>
+    </View>
+  );
+}
+
+/** a question of Follow someone's flight. The name comes last, and the time only when no timetable has it */
+type FamilyStep = 'number' | 'flight' | 'day' | 'who' | 'time';
+
+/** flight number, day and name, one at a time; the route and times are looked up from the number (lib/familyFlights.ts) */
 export function AddFamilySheet({ visible, shared, start, onClose, onAdded }: { visible: boolean; /** typed already in Add a flight */ start?: { flight: string; date: string } | null; /** opened from a flight someone shared: only the name is left to fill in */ shared?: FlightLink | null; onClose: () => void; onAdded: (id: string) => void }) {
   const { s, p } = useFS();
+  const [step, setStep] = useState<FamilyStep>('number');
   const [who, setWho] = useState('');
   const [flight, setFlight] = useState('');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
-  const [needTime, setNeedTime] = useState(false);
-  const [famCal, setFamCal] = useState(false);
+  const [cal, setCal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const insets = useSafeAreaInsets();
-  const { height: winH } = useWindowDimensions();
-  const [keys, setKeys] = useState(0);
-  const whoRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const keys = useKeys(visible);
+  const typed = flightFromText(flight);
   const found0 = useFlightNumber(flight, visible && !shared);
   const [picked, setPicked] = useState<{ flight: string; from: string; to: string } | null>(null);
   /** "Not your route?" was tapped for this number */
   const [otherWay, setOtherWay] = useState<string | null>(null);
-  const mine = picked && flightFromText(flight) === picked.flight ? picked : null;
-  const number = onDay(withPart(found0, mine), parseFlightDate(date));
+  const mine = picked && typed === picked.flight ? picked : null;
+  const number = withPart(found0, mine);
   const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : null);
-  const filled = useRef('');
-  // the plane is up there now: the day it left is filled in (it may have been yesterday), and can still be changed
-  useEffect(() => {
-    if (!found0.info) return;
-    const d = leftOn(found0.info) ?? isoOf(new Date());
-    // a day filled in for the number typed before goes with it; one you chose stays
-    setDate((had) => (!had || had === filled.current ? d : had));
-    filled.current = d;
-  }, [found0.info]);
+  const lost = !!typed && (number.unknown || otherWay === typed);
   useEffect(() => {
     if (!visible) return;
-    const a = Keyboard.addListener('keyboardDidShow', (e) => setKeys(e.endCoordinates.height));
-    const b = Keyboard.addListener('keyboardDidHide', () => setKeys(0));
-    return () => { a.remove(); b.remove(); setKeys(0); };
-  }, [visible]);
-  useEffect(() => {
-    if (!visible) return;
-    setWho(''); setFlight(start?.flight ?? ''); setDate(start?.date ?? ''); setTime(''); setNeedTime(false); setErr(null); setBusy(false); setFamCal(false);
+    setStep(shared ? 'who' : 'number');
+    setWho(''); setFlight(start?.flight ?? ''); setDate(''); setTime(''); setErr(null); setBusy(false); setCal(false); setPicked(null); setOtherWay(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   const zA = shared ? airportTimeZone(shared.from) : null;
   const zB = shared ? airportTimeZone(shared.to) : null;
   const known = shared && zA && zB ? { from: shared.from, to: shared.to, departTime: formatInZone(new Date(shared.dep), zA), arriveTime: formatInZone(new Date(shared.arr), zB) } : undefined;
   const sharedDate = shared && zA ? new Intl.DateTimeFormat('en-CA', { timeZone: zA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(shared.dep) : '';
+  const go = (x: FamilyStep) => { Keyboard.dismiss(); setErr(null); setCal(false); setStep(x); };
   const submit = async () => {
-    if (busy) return;
-    lightImpact();
+    if (busy || !who.trim()) return;
     setBusy(true);
     setErr(null);
     const r = await addFamilyFlight(shared ? { who, flight: shared.flight, date: sharedDate, known } : { who, flight, date, time, part }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.' }));
     setBusy(false);
-    if (r.ok) onAdded(r.flight.id);
-    else {
-      setErr(r.reason);
-      if (/time it leaves/.test(r.reason)) {
-        setNeedTime(true);
-      }
-    }
+    if (r.ok) return onAdded(r.flight.id);
+    if (/time it leaves/.test(r.reason)) go('time');
+    setErr(r.reason);
+  };
+  /** one flight and it is known: straight to the day. Two flights, or none we know: that is asked first */
+  const next = () => { if (typed && !number.looking) go(lost || number.info?.parts ? 'flight' : 'day'); };
+  const back = step === 'number' || (step === 'who' && shared) ? null : () => {
+    // it is being saved
+    if (busy) return;
+    if (cal) return setCal(false);
+    if (step === 'time') { setTime(''); return go('who'); }
+    if (step === 'who') return go('day');
+    if (step === 'flight') { setOtherWay(null); setPicked(null); return go('number'); }
+    setPicked(null);
+    go(found0.unknown || found0.info?.parts ? 'flight' : 'number');
   };
   const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }];
+  const title = step === 'number' ? t('What is their flight number?') : step === 'flight' ? (lost ? t('Where does it fly?') : t('Which flight is theirs?')) : step === 'day' ? t('Which day does it leave?') : step === 'who' ? t('Who is it?') : t('What time does it leave?');
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      {/* pinned near the top so the keyboard never covers it or moves it about */}
-      {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close and By flight number under it) */}
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingRight: Math.max(20, insets.right + 8), paddingLeft: Math.max(20, insets.left + 8), paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
-        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - (keys ? keys + 8 : insets.bottom + 20) }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={[s.addPlus, { backgroundColor: '#0B6E73' }]}>
-              <Ionicons name="people" size={18} color="#FFFFFF" />
-            </View>
-            <Text style={[s.emptyTitle, { flex: 1 }]}>Follow someone's flight</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.cardClose}>
-              <Ionicons name="close" size={20} color={p.INK} />
-            </Pressable>
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }}>
-          {shared ? (
-            <View style={{ marginTop: 14, borderRadius: 18, padding: 14, backgroundColor: p.TILE, gap: 6 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <AirlineBadge carrier={shared.flight} />
-                <RawText style={{ color: p.INK, fontSize: 15, fontWeight: '800' }}>{shared.flight.replace(/^(..)/, '$1 ')}</RawText>
+    <StepWindow visible={visible} keys={keys} onBack={back} onClose={onClose}>
+      <StepHead title={title} icon="people" onBack={back} onClose={onClose} />
+      <StepBody step={step}>
+        {step === 'number' ? (
+          <>
+            <TextInput value={flight} onChangeText={(x) => { setFlight(x); setErr(null); }} onSubmitEditing={next} accessibilityLabel={t('Flight number')} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="next" style={[...input, { fontSize: 22, fontWeight: '800' }]} />
+            {/* two flights under one number are asked about on the next page */}
+            {number.info?.parts || lost ? null : <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onOther={() => { setOtherWay(typed); go('flight'); }} />}
+          </>
+        ) : step === 'flight' ? (
+          lost ? <WhereItFlies key={typed} onRoute={(x) => { setOtherWay(null); setPicked({ flight: typed ?? '', ...x }); go('day'); }} /> : (
+            <>
+              <View style={{ flexDirection: 'row', marginBottom: 4 }}><AirlineBadge carrier={typed ?? ''} height={26} /></View>
+              {number.info?.parts?.map((x) => <BigAnswer key={`${x.from}${x.to}`} label={t('{from} to {to}', { from: airportTown(x.from), to: airportTown(x.to) })} onPress={() => { setPicked({ flight: typed ?? '', ...x }); go('day'); }} />)}
+            </>
+          )
+        ) : step === 'day' ? (
+          <DayAnswers chosen={date} busy={false} cal={cal} upSince={number.info?.now ? leftOn(number.info) ?? dayFromNow(0) : null} onCal={() => setCal(true)} onDay={(d) => { setDate(d); go('who'); }} />
+        ) : step === 'who' ? (
+          <>
+            {shared ? (
+              <View style={{ borderRadius: 18, padding: 14, backgroundColor: p.TILE, gap: 6, marginBottom: 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <AirlineBadge carrier={shared.flight} />
+                  <RawText style={{ color: p.INK, fontSize: 15, fontWeight: '800' }}>{shared.flight.replace(/^(..)/, '$1 ')}</RawText>
+                </View>
+                <Text style={{ color: p.INK, fontSize: 20, fontWeight: '900' }}>{airportTown(shared.from)} {t('to')} {airportTown(shared.to)}</Text>
+                <Text style={s.small}>{niceDate(sharedDate)}{known ? ` · ${known.departTime} ${t('to')} ${known.arriveTime}` : ''}</Text>
               </View>
-              <Text style={{ color: p.INK, fontSize: 20, fontWeight: '900' }}>{airportTown(shared.from)} {t('to')} {airportTown(shared.to)}</Text>
-              <Text style={s.small}>{niceDate(sharedDate)}{known ? ` · ${known.departTime} ${t('to')} ${known.arriveTime}` : ''}</Text>
-            </View>
-          ) : flight.trim() ? null : (
-            <Text style={[s.small, { marginTop: 8 }]}>Type the flight number and it shows here. It goes in Family and on the Flight board widget.</Text>
-          )}
-          {shared ? null : (
-            <>
-              <Text style={s.famLabel}>FLIGHT NUMBER</Text>
-              <TextInput value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
-              <DayPick value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
-              <DateCalendar value={date} onChange={setDate} open={famCal} onOpen={setFamCal} />
-              <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} onOther={() => setOtherWay(flightFromText(flight))} />
-              {number.unknown || (otherWay && otherWay === flightFromText(flight)) ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => { setOtherWay(null); setPicked({ flight: flightFromText(flight) ?? '', ...x }); }} /> : null}
-            </>
-          )}
-          {needTime ? (
-            <>
-              <Text style={s.famLabel}>LEAVES AT (LOCAL TIME)</Text>
-              <TextInput value={time} onChangeText={setTime} returnKeyType="go" onSubmitEditing={() => void submit()} placeholder="14:05" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" style={input} />
-            </>
-          ) : null}
-          <Text style={s.famLabel}>WHO</Text>
-          <TextInput ref={whoRef} value={who} onChangeText={setWho} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" returnKeyType="go" onSubmitEditing={() => void submit()} style={input} />
-          {err ? <Text style={[s.small, { color: '#DC2626', marginTop: 10 }]}>{err}</Text> : null}
-          </ScrollView>
-          <Pressable onPress={() => void submit()} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, (pressed || busy) && { opacity: 0.75 }]}>
-            {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>Follow this flight</Text>}
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
+            ) : null}
+            <TextInput value={who} onChangeText={(x) => { setWho(x); setErr(null); }} accessibilityLabel={t('Name')} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" returnKeyType="go" onSubmitEditing={() => void submit()} style={[...input, { fontSize: 19 }]} />
+          </>
+        ) : (
+          <TextInput value={time} onChangeText={setTime} accessibilityLabel={t('What time does it leave?')} returnKeyType="go" onSubmitEditing={() => void submit()} placeholder="14:05" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" style={[...input, { fontSize: 22, fontWeight: '800' }]} />
+        )}
+        <StepError text={err} />
+      </StepBody>
+      {step === 'number' ? <StepButton label={t('Next')} off={!typed || number.looking} onPress={next} /> : null}
+      {step === 'flight' && !lost ? <QuietLink label={t('Not your route? Change it')} onPress={() => setOtherWay(typed)} /> : null}
+      {step === 'who' || step === 'time' ? <StepButton label={t('Follow this flight')} busy={busy} off={step === 'who' ? !who.trim() : !time.trim()} onPress={() => void submit()} /> : null}
+    </StepWindow>
   );
 }
 
@@ -1758,34 +1824,42 @@ export function AddFamilySheet({ visible, shared, start, onClose, onAdded }: { v
  * Another day, number or name for a flight already added (Oliver, 27 Dec 2026: "I also can't edit flights once entered.
  * Maybe I just want to change the date for example"). A flight inside a trip opens the trip's own editor instead.
  */
+type EditStep = 'what' | 'day' | 'number' | 'where' | 'who' | 'times';
+
 function EditFlightSheet({ f, onClose, onSaved, onDeleted }: { f: FlightItem; onClose: () => void; onSaved: (key: string) => void; onDeleted: () => void }) {
   const { s, p } = useFS();
-  const insets = useSafeAreaInsets();
-  const { height: winH, width: winW } = useWindowDimensions();
+  const deleteThisFlight = useDeleteFlight();
+  const [step, setStep] = useState<EditStep>('what');
+  /** the question the times or the airports were asked after: the way back */
+  const [asked, setAsked] = useState<'day' | 'number'>('day');
   const [flight, setFlight] = useState(f.leg.carrier || '');
   const [date, setDate] = useState(f.leg.date || '');
   const [who, setWho] = useState(f.who || '');
+  /** where a number nobody knows flies, as it was picked */
+  const [route, setRoute] = useState<{ from: string; to: string } | null>(null);
   const [leaves, setLeaves] = useState('');
   const [lands, setLands] = useState('');
-  const [times, setTimes] = useState(false);
-  const [cal, setCal] = useState(true);
+  const [cal, setCal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [keys, setKeys] = useState(0);
-  useEffect(() => {
-    const a = Keyboard.addListener('keyboardDidShow', (e) => { setKeys(e.endCoordinates.height); setCal(false); /* room for the box being typed in */ });
-    const b = Keyboard.addListener('keyboardDidHide', () => setKeys(0));
-    return () => { a.remove(); b.remove(); };
-  }, []);
+  const keys = useKeys(true);
+  const landsRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  /** going back while something is being looked up: its answer comes too late and is dropped */
+  const run = useRef(0);
   const bare = (x?: string) => (x || '').replace(/\s/g, '').toUpperCase();
   const sameNo = bare(flight) === bare(f.leg.carrier);
-  const save = async () => {
+  const go = (x: EditStep) => { Keyboard.dismiss(); setErr(null); setCal(false); setStep(x); };
+  /** what was just tapped is passed in: the page still holds the old answer at that moment */
+  const save = async (tapped: { date?: string; route?: { from: string; to: string } } = {}) => {
     if (busy) return;
-    lightImpact();
+    Keyboard.dismiss();
     setErr(null);
-    const iso = parseFlightDate(date);
+    const times = step === 'times';
+    const way = tapped.route ?? route;
+    const iso = parseFlightDate(tapped.date ?? date);
     if (!iso) return setErr(t('Add the date you fly, like 20 Dec.'));
     if (f.familyId && !who.trim()) return setErr(t('Add their name, like Mum or Sam.'));
+    const turn = ++run.current;
     setBusy(true);
     try {
       let leg: TransportLeg;
@@ -1793,17 +1867,17 @@ function EditFlightSheet({ f, onClose, onSaved, onDeleted }: { f: FlightItem; on
       else {
         // the same number on another day flies the same way; its times come from that day's own timetable, never the old day's
         const part = sameNo && f.leg.fromCode && f.leg.toCode ? { from: f.leg.fromCode, to: f.leg.toCode } : undefined;
-        const r = await lookupMyFlight({ flight, date: iso, ...(times ? { leaves, lands } : {}), part });
+        const r = await lookupMyFlight({ flight, date: iso, ...(times ? { leaves, lands } : {}), part: part ?? way });
+        if (turn !== run.current) return;
         if (r.ok) leg = r.leg;
         else if (r.needTimes && f.logId && part && times && !leaves && !lands && iso < isoOf(new Date())) {
           // a flight long gone is kept without its times rather than with made-up ones
           leg = { mode: 'flight', carrier: f.leg.carrier, date: iso, fromCode: part.from, toCode: part.to };
         } else {
           if (r.needTimes && !times) {
-            setTimes(true);
-            setCal(false);
+            go('times');
             if (sameNo) { setLeaves(f.leg.departTime || ''); setLands(f.leg.arriveTime || ''); }
-          }
+          } else if (!r.needTimes && !part && !way && flightFromText(flight)) return go('where'); // nobody knows this number: where it flies is asked
           return setErr(r.needTimes && sameNo ? t('We could not find the times for that day. Check them against your booking, then save.') : t(r.reason));
         }
         // your seat and booking code stay with the flight
@@ -1814,64 +1888,53 @@ function EditFlightSheet({ f, onClose, onSaved, onDeleted }: { f: FlightItem; on
         onSaved(f.key);
       } else onSaved(await changePastFlight(f.logId as string, leg));
     } catch {
-      setErr(t('Something went wrong. Try again.'));
+      if (turn === run.current) setErr(t('Something went wrong. Try again.'));
     } finally {
-      setBusy(false);
+      if (turn === run.current) setBusy(false);
     }
   };
-  const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }];
-  const top = Math.max(insets.top + 12, Math.round(winH * 0.06));
+  const back = step === 'what' ? null : () => {
+    // what was being looked up is not wanted any more
+    run.current++; setBusy(false);
+    if (cal) return setCal(false);
+    setRoute(null); setLeaves(''); setLands('');
+    if (step === 'times' || step === 'where') return go(asked);
+    // nothing half changed is left behind for the next question
+    setFlight(f.leg.carrier || ''); setDate(f.leg.date || ''); setWho(f.who || '');
+    go('what');
+  };
+  const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE, fontSize: 22, fontWeight: '800' as const }];
+  const title = step === 'what' ? t('What would you like to change?') : step === 'day' ? t('Which day does it leave?') : step === 'number' ? t('What is the flight number?') : step === 'where' ? t('Where does it fly?') : step === 'who' ? t('Who is it?') : t('What times does it say?');
+  const from = f.leg.fromCode, to = f.leg.toCode;
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingRight: Math.max(20, insets.right + 8), paddingLeft: Math.max(20, insets.left + 8), paddingTop: top }}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
-        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - top - (keys ? keys + 8 : insets.bottom + 20) }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={[s.addPlus, { backgroundColor: '#E8501C' }]}>
-              <Ionicons name="pencil" size={17} color="#FFFFFF" />
-            </View>
-            <Text style={[s.emptyTitle, { flex: 1 }]}>{t('Change this flight')}</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.cardClose}>
-              <Ionicons name="close" size={20} color={p.INK} />
-            </Pressable>
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }}>
-            <DayPick value={date} onChange={(d) => { setDate(d); setErr(null); }} open={cal} onOpen={setCal} />
-            <DateCalendar value={date} onChange={(d) => { setDate(d); setErr(null); }} open={cal} onOpen={setCal} />
-            {times ? (
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.famLabel}>{t('Leaves (local time)')}</Text>
-                  <TextInput value={leaves} onChangeText={setLeaves} placeholder="14:05" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" style={input} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.famLabel}>{t('Lands (local time)')}</Text>
-                  <TextInput value={lands} onChangeText={setLands} placeholder="18:30" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" style={input} />
-                </View>
-              </View>
-            ) : null}
-            {/* side by side where there is room, so both stay above the keyboard */}
-            <View style={winW >= 600 ? { flexDirection: 'row', gap: 10 } : undefined}>
-              <View style={winW >= 600 ? { flex: 1 } : undefined}>
-                <Text style={s.famLabel}>{t('Flight number')}</Text>
-                <TextInput value={flight} onChangeText={setFlight} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="done" style={input} />
-              </View>
-              {f.familyId ? (
-                <View style={winW >= 600 ? { flex: 1 } : undefined}>
-                  <Text style={s.famLabel}>{t('Who')}</Text>
-                  <TextInput value={who} onChangeText={setWho} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" returnKeyType="done" style={input} />
-                </View>
-              ) : null}
-            </View>
-            {err ? <Text style={[s.small, { color: p.dark ? '#FF8A80' : '#DC2626', marginTop: 10 }]}>{err}</Text> : null}
-          </ScrollView>
-          <Pressable onPress={() => void save()} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { backgroundColor: '#C2410C' }, (pressed || busy) && { opacity: 0.75 }]}>
-            {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.famGoText}>{t('Save')}</Text>}
-          </Pressable>
-            <DeleteFlightButton f={f} onDeleted={onDeleted} />
-        </View>
-      </View>
-    </Modal>
+    <StepWindow visible keys={keys} onBack={back} onClose={onClose}>
+      <StepHead title={title} sub={step === 'what' && from && to ? t('{from} to {to}', { from: airportTown(from), to: airportTown(to) }) : null} icon="pencil" onBack={back} onClose={onClose} />
+      <StepBody step={step}>
+        {step === 'what' ? (
+          <>
+            <BigAnswer label={t('The day')} icon="calendar-outline" value={f.leg.date ? dayWords(f.leg.date) : null} onPress={() => { setAsked('day'); go('day'); }} />
+            <BigAnswer label={t('The flight number')} icon="airplane-outline" value={f.leg.carrier} onPress={() => { setAsked('number'); go('number'); }} />
+            {f.familyId ? <BigAnswer label={t('Their name')} icon="person-outline" value={f.who} onPress={() => go('who')} /> : null}
+          </>
+        ) : step === 'day' ? (
+          <DayAnswers around={f.leg.date ?? null} chosen={date} busy={busy} cal={cal} onCal={() => setCal(true)} onDay={(d) => { setDate(d); setCal(false); void save({ date: d }); }} />
+        ) : step === 'number' ? (
+          <TextInput value={flight} onChangeText={(x) => { setFlight(x); setErr(null); }} accessibilityLabel={t('Flight number')} onSubmitEditing={() => void save()} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="done" style={input} />
+        ) : step === 'where' ? (
+          busy ? <ActivityIndicator color={p.CORAL} style={{ marginVertical: 28 }} /> : <WhereItFlies onRoute={(x) => { setRoute(x); void save({ route: x }); }} />
+        ) : step === 'who' ? (
+          <TextInput value={who} onChangeText={(x) => { setWho(x); setErr(null); }} accessibilityLabel={t('Name')} onSubmitEditing={() => void save()} placeholder="Mum, Sam, the in-laws" placeholderTextColor={p.SUB} autoCapitalize="words" returnKeyType="done" style={input} />
+        ) : (
+          <>
+            {err ? <Text style={{ color: p.INK, fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{err}</Text> : null}
+            <TimeBoxes leaves={leaves} lands={lands} onLeaves={setLeaves} onLands={setLands} onGo={() => void save()} landsRef={landsRef} />
+          </>
+        )}
+        {step === 'times' ? null : <StepError text={err} />}
+      </StepBody>
+      {step === 'what' ? <QuietLink bad label={t('Delete this flight')} onPress={() => void deleteThisFlight(f, onDeleted)} /> : null}
+      {step === 'number' || step === 'who' || step === 'times' ? <StepButton label={t('Save')} busy={busy} off={step === 'number' ? !flight.trim() : step === 'who' && !who.trim()} onPress={() => void save()} /> : null}
+    </StepWindow>
   );
 }
 
@@ -1945,8 +2008,6 @@ function DeleteFlightButton({ f, onDeleted }: { f: FlightItem; onDeleted: () => 
 
 /** a From / To box: type a code, an airport or a city and pick from the matches (Oliver 17 Dec: "London Heathrow ... Tromsø ... Gatwick") */
 
-/** A date as a tile; tapping it opens a month calendar right under it (Oliver 17 Dec 2026: "put an actual date
- *  selector in there"). Value is YYYY-MM-DD (or ''), which parseFlightDate reads as it is. */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1955,63 +2016,7 @@ export function niceDate(iso: string | null): string {
   const d = new Date(`${iso}T12:00:00`);
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
 }
-function DateField({ label, value, open, onOpen }: { label: string; value: string; open: boolean; onOpen: (o: boolean) => void }) {
-  const { s, p } = useFS();
-  const iso = parseFlightDate(value);
-  return (
-    <View style={{ flex: 1 }}>
-      <Text style={s.famLabel}>{label}</Text>
-      <Pressable
-        onPress={() => { Keyboard.dismiss(); onOpen(!open); }}
-        accessibilityRole="button"
-        accessibilityLabel={iso ? `${t('Date')}, ${niceDate(iso)}` : t('Pick a date')}
-        style={[s.famInput, { borderColor: open ? '#E8501C' : p.LINE, backgroundColor: p.TILE, flexDirection: 'row', alignItems: 'center', gap: 8 }]}
-      >
-        <Ionicons name="calendar-outline" size={18} color={iso ? '#E8501C' : p.SUB} />
-        <Text style={{ fontSize: 16, fontWeight: '700', color: iso ? p.INK : p.SUB, flex: 1 }} numberOfLines={1}>{iso ? niceDate(iso) : 'Pick a date'}</Text>
-      </Pressable>
-    </View>
-  );
-}
-/** Today, tomorrow or any other day in one tap, after the flight has been found from its number */
-function DayPick({ value, onChange, open, onOpen }: { value: string; onChange: (iso: string) => void; open: boolean; onOpen: (o: boolean) => void }) {
-  const { s, p } = useFS();
-  // an open Duo is wide but short: all four on one row, so nothing under them is cut off
-  const { width: winW, height: winH } = useWindowDimensions();
-  const oneRow = winW >= 600 && winH < 760;
-  const iso = parseFlightDate(value);
-  const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const other = iso && iso !== day(-1) && iso !== day(0) && iso !== day(1) ? niceDate(iso) : null;
-  const chip = (label: string, on: boolean, go: () => void, icon?: boolean) => (
-    <Pressable
-      key={label}
-      onPress={() => { lightImpact(); Keyboard.dismiss(); go(); }}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: oneRow ? 'auto' : 0, minHeight: 48, paddingHorizontal: oneRow ? 7 : 12, borderRadius: 14, borderWidth: 1, borderColor: on ? '#E8501C' : p.LINE, backgroundColor: on ? '#E8501C' : p.TILE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: pressed ? 0.75 : 1 })}
-    >
-      {icon && !on && !oneRow ? <Ionicons name="calendar-outline" size={18} color={on ? '#FFFFFF' : p.INK} /> : null}
-      <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#FFFFFF' : p.INK, flexShrink: 1, textAlign: 'center' }}>{label}</Text>
-    </Pressable>
-  );
-  const days = [
-    chip(t('Yesterday'), iso === day(-1), () => { onOpen(false); onChange(day(-1)); }),
-    chip(t('Today'), iso === day(0), () => { onOpen(false); onChange(day(0)); }),
-    chip(t('Tomorrow'), iso === day(1), () => { onOpen(false); onChange(day(1)); }),
-    chip(other ?? t('Another day'), !!other, () => onOpen(!open), true),
-  ];
-  return (
-    <View>
-      <Text style={[s.famLabel, { textTransform: 'uppercase' }]}>{t('Which day does it leave?')}</Text>
-      {/* two rows of two, set here rather than wrapped: wrapping sometimes put one on each row on a folded Duo.
-          A flight that left before midnight is one tap too (Oliver, 29 Dec 2026) */}
-      {(oneRow ? [days] : [days.slice(0, 2), days.slice(2)]).map((row, i) => (
-        <View key={i} style={{ flexDirection: 'row', gap: 8, marginTop: i ? 8 : 0 }}>{row}</View>
-      ))}
-    </View>
-  );
-}
-/** The month calendar for DateField, shown full width under the row that holds the date tile. */
+/** The month calendar behind Another day. */
 function DateCalendar({ value, onChange, open, onOpen }: { value: string; onChange: (iso: string) => void; open: boolean; onOpen: (o: boolean) => void }) {
   const { p } = useFS();
   const iso = parseFlightDate(value);
@@ -2064,19 +2069,17 @@ function DateCalendar({ value, onChange, open, onOpen }: { value: string; onChan
   );
 }
 
-/** a number nobody knows yet is no dead end: the two things a traveller does know, where from and where to (28 Dec 2026) */
-/** a step of Add a flight: one question is on the screen at a time */
-type AddStep = 'which' | 'flight' | 'day' | 'results' | 'times' | 'others';
+/** a step of Add a flight, or of changing one ('what' comes first then): one question is on the screen at a time */
+type AddStep = 'what' | 'which' | 'flight' | 'day' | 'results' | 'times' | 'others';
 
-function WhereItFlies({ onRoute, bare }: { /** the page asks it already */ bare?: boolean; onRoute: (r: { from: string; to: string }) => void }) {
-  const { p } = useFS();
+/** a number nobody knows yet is no dead end: the two things a traveller does know, where from and where to (28 Dec 2026) */
+function WhereItFlies({ onRoute }: { onRoute: (r: { from: string; to: string }) => void }) {
   const [a, setA] = useState<Airport | null>(null);
   const [b, setB] = useState<Airport | null>(null);
   const [edit, setEdit] = useState<'a' | 'b' | null>(null);
   const done = (x: Airport | null, y: Airport | null) => { if (x && y && x.code !== y.code) { Keyboard.dismiss(); onRoute({ from: x.code, to: y.code }); } };
   return (
-    <View style={{ marginTop: 12, gap: 8 }}>
-      {bare ? null : <Text style={{ color: p.INK, fontSize: 18, fontWeight: '900' }}>{t('Where does it fly?')}</Text>}
+    <View style={{ marginTop: -2 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <AirportBox label="FROM" value={a} editing={edit === 'a'} onEdit={() => { setA(null); setEdit('a'); }} onPick={(x) => { setA(x); setEdit(b ? null : 'b'); done(x, b); }} placeholder={t('City or airport')} />
         <AirportBox label="TO" value={b} editing={edit === 'b'} onEdit={() => { setB(null); setEdit('b'); }} onPick={(x) => { setB(x); setEdit(null); done(a, x); }} placeholder={t('City or airport')} />
@@ -2260,9 +2263,10 @@ export function AddMyFlightSheet({
     if (visible && canReadBoardingPass()) void canScanBoardingPass().then(setCamera);
   }, [visible]);
   const { createTripCollection } = useStayOdds();
-  const insets = useSafeAreaInsets();
-  const { height: winH } = useWindowDimensions();
-  const dateRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  /** what 'old' is being changed in: the day, or the flight itself */
+  const [changing, setChanging] = useState<'day' | 'flight'>('day');
+  /** going back while something is being looked up: its answer comes too late and is dropped */
+  const run = useRef(0);
   // the sheet ends above the keyboard, or with large text the times being typed were underneath it
   const [keys, setKeys] = useState(0);
   const addScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -2276,29 +2280,35 @@ export function AddMyFlightSheet({
     return () => { a.remove(); b.remove(); setKeys(0); };
   }, [visible]);
   const timesY = useRef(0);
+  /** the flight as it is in the trip, with nothing half changed */
+  const asItWas = () => {
+    if (!old) return;
+    const n = flightFromText(old.carrier || '');
+    setMode('number'); setFrom(null); setTo(null); setFound(null); setByDay(false); setPass(null); setOtherWay(null);
+    setNeedTimes(false); setLeaves(''); setLands('');
+    setFlight(n ? n.replace(/^(..)/, '$1 ') : old.carrier || '');
+    setDate(forTrip?.date || isoOf(new Date()));
+    setPicked(n && old.fromCode && old.toCode ? { flight: n, from: old.fromCode, to: old.toCode } : null);
+  };
   const leavesRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const landsRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
     if (!visible) return;
-    const a = airportByCode(forTrip?.fromCode);
-    const b = airportByCode(forTrip?.toCode);
+    run.current++;
+    const a = old ? null : airportByCode(forTrip?.fromCode);
+    const b = old ? null : airportByCode(forTrip?.toCode);
     const today = isoOf(new Date());
     // the slot's own date, past ones too (the flight there for a trip that has started)
     const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) ? forTrip.date : '';
-    setMode(!old && (a || b) ? 'route' : 'number'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
-    setFlight(startNumber && flightFromText(startNumber) ? flightFromText(startNumber)!.replace(/^(..)/, '$1 ') : ''); setDate(d || today); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false);  setPass(null);
-    setByDay(false); setStep(!old && (flightFromText(startNumber || '') || (a && b)) ? 'flight' : 'which');
+    setMode(a || b ? 'route' : 'number'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
+    setFlight(startNumber && flightFromText(startNumber) ? flightFromText(startNumber)!.replace(/^(..)/, '$1 ') : ''); setDate(d || today); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setPass(null);
+    setByDay(false); setStep(old ? 'what' : flightFromText(startNumber || '') || (a && b) ? 'flight' : 'which');
     setCalOpen(false);
     setOtherWay(null);
     setPicked(null);
     // today to begin with; the day a plane already in the air left takes its place (below)
     filledDay.current = d ? '' : today;
-    if (old) {
-      const n = flightFromText(old.carrier || '');
-      setEditing(null);
-      setFlight(n ? n.replace(/^(..)/, '$1 ') : old.carrier || '');
-      if (n && old.fromCode && old.toCode) setPicked({ flight: n, from: old.fromCode, to: old.toCode });
-    }
+    if (old) asItWas();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
   // chosen from the list between two airports: that part of the flight is the one shown (BA15 also goes on to Sydney)
@@ -2358,13 +2368,14 @@ export function AddMyFlightSheet({
   const findFlights = async (onDate = iso) => {
     Keyboard.dismiss(); setCalOpen(false);
     if (busy) return;
-    lightImpact();
+    const turn = ++run.current;
     setErr(null);
     setFound(null);
     if (!from || !to) return setErr('Pick where you fly from and to.');
     if (!onDate) return setErr('Add the date you fly, like 20 Dec.');
     setBusy(true);
     const { ans, usual } = await fetchRouteTimes(from.code, to.code, onDate);
+    if (turn !== run.current) return;
     setFoundUsual(usual);
     setBusy(false);
     if (ans?.flights) setFound([...ans.flights].sort((a, b) => a.departTime.localeCompare(b.departTime)));
@@ -2385,16 +2396,16 @@ export function AddMyFlightSheet({
       aircraft: x.aircraft ? aircraftName(x.aircraft) : undefined,
     });
   };
-  const untouched = () => !!old && iso === old.date && flightFromText(flight) === flightFromText(old.carrier || '') && (!part || (part.from === old.fromCode && part.to === old.toCode));
   const submitNumber = async (onDate = date) => {
     Keyboard.dismiss(); setCalOpen(false);
     if (busy) return;
-    lightImpact();
-    // nothing was changed: nothing to look up
-    if (!needTimes && untouched()) return onClose();
+    // nothing was changed: nothing to look up. The day is the one tapped, not the one this page still holds
+    if (!needTimes && old && sameFlight(old, { flight, day: parseFlightDate(onDate), part })) return onClose();
+    const turn = ++run.current;
     setBusy(true);
     setErr(null);
     const r: FlightLookup = await lookupMyFlight({ flight, date: onDate, leaves, lands, part }).catch(() => ({ ok: false as const, reason: 'Something went wrong. Try again.', needTimes: false }));
+    if (turn !== run.current) return;
     setBusy(false);
     if (!r.ok) {
       // nobody has the times of an old flight: it goes in your past flights without them, never with guessed ones
@@ -2417,7 +2428,7 @@ export function AddMyFlightSheet({
   const readPass = async (how: 'camera' | 'photo') => {
     Keyboard.dismiss(); setCalOpen(false);
     if (busy) return;
-    lightImpact();
+    const turn = ++run.current;
     setErr(null);
     let codes: string[] | null;
     if (how === 'camera') {
@@ -2429,7 +2440,7 @@ export function AddMyFlightSheet({
       }
       codes = [r.text];
     } else codes = await pickBoardingPassCodes();
-    if (!codes) return;
+    if (!codes || turn !== run.current) return;
     const legs = codes.map((c) => parseBoardingPass(c, new Date())).find((l) => l?.length) || null;
     if (!legs) {
       setErr(t("That isn't a boarding pass we can read. Make sure the whole barcode is showing."));
@@ -2439,6 +2450,7 @@ export function AddMyFlightSheet({
     const found: TransportLeg[] = [];
     for (const l of legs) {
       const r = await lookupMyFlight({ flight: l.carrier, date: l.date }).catch(() => null);
+      if (turn !== run.current) return;
       // the timetable has to agree with the pass on where it goes, or its times are for another flight
       if (r?.ok && r.leg.fromCode === l.fromCode && r.leg.toCode === l.toCode) {
         found.push(withPass(r.leg, l));
@@ -2459,19 +2471,8 @@ export function AddMyFlightSheet({
     setPass(legs[0]);
     await addLeg(found.length > 1 ? chainLegs(found) : found[0], legs[0]);
   };
-  const input = [s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE }];
-  const calendar = <DateCalendar value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setFound(null); setErr(null); }} />;
-  const calendarStep = <DateCalendar value={date} open onOpen={() => undefined} onChange={(d) => chooseDay(d)} />;
-  const dateBox = (
-    <DateField
-      label="DATE"
-      value={date}
-      open={calOpen}
-      onOpen={(o) => { setCalOpen(o); if (o) setEditing(null); }}
-    />
-  );
   const foundList = found ? (
-    <View style={{ gap: 8, marginTop: 14 }}>
+    <View style={{ gap: 8 }}>
       <Text style={s.famLabel}>{`FLIGHTS ON ${iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase() : ''}`}</Text>
       {found.map((x) => (
         <Pressable
@@ -2501,14 +2502,17 @@ export function AddMyFlightSheet({
     </View>
   ) : null;
 
-  /* ---- adding: one question on the screen, and the answer moves it on ---- */
+  /* ---- one question on the screen, and the answer moves it on ---- */
   const go = (x: AddStep) => { Keyboard.dismiss(); setErr(null); setCalOpen(false); setStep(x); };
   const typed = flightFromText(flight);
   const airportsOnly = keys > 0 && !!editing && !flight.trim();
-  const canBack = step !== 'which' || !!(from || to);
+  const canBack = old ? step !== 'what' : step !== 'which' || !!(from || to);
   const back = () => {
-    lightImpact();
+    // what was being looked up is not wanted any more
+    run.current++; setBusy(false);
+    if (old && calOpen) return setCalOpen(false);
     setErr(null); setFound(null); setCalOpen(false);
+    if (old && ((step === 'which' && !from && !to) || (changing === 'day' && (step === 'day' || step === 'flight')))) { asItWas(); return go('what'); }
     if (step === 'which') { setFrom(null); setTo(null); setMode('number'); return; }
     if (step === 'times') { setNeedTimes(false); setPass(null); setLeaves(''); setLands(''); return go('day'); }
     if (step === 'results') return go('day');
@@ -2519,316 +2523,114 @@ export function AddMyFlightSheet({
   };
   const bothEnds = (a: Airport | null, b: Airport | null) => { if (a && b && a.code !== b.code) { setMode('route'); setFlight(''); setPicked(null); go('flight'); } };
   const chooseDay = (d: string) => {
-    lightImpact();
+    if (busy) return;
     setDate(d); setCalOpen(false); setErr(null);
     filledDay.current = '';
     if (mode === 'route') { setStep('results'); void findFlights(d); } else void submitNumber(d);
   };
-  /** "Thu 31 Dec": three days in a row never need a year */
-  const dayWords = (d: string) => niceDate(d).replace(/,? 20\d\d$/, '').replace(', ', ' ');
-  const dayFromNow = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return isoOf(d); };
-  const big = (k: string, label: string, sub: string | null, icon: React.ComponentProps<typeof Ionicons>['name'] | null, press: () => void, on = false) => (
-    <PressableBounce key={k} scaleTo={0.97} disabled={busy} onPress={press} accessibilityRole="button" accessibilityLabel={[label, sub].filter(Boolean).join('. ')} style={{ minHeight: 60, borderRadius: 18, borderWidth: 1, borderColor: p.LINE, backgroundColor: p.TILE, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
-      {icon ? <Ionicons name={icon} size={22} color={p.CORAL} /> : null}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ color: p.INK, fontSize: 18, lineHeight: 23, fontWeight: '800' }} maxFontSizeMultiplier={1.3}>{label}</Text>
-        {sub ? <Text style={{ color: p.SUB, fontSize: 15, lineHeight: 20, fontWeight: '600' }} maxFontSizeMultiplier={1.3}>{sub}</Text> : null}
-      </View>
-      {on && busy ? <ActivityIndicator color={p.CORAL} /> : <Ionicons name="chevron-forward" size={18} color={p.SUB} />}
-    </PressableBounce>
-  );
-  const quiet = (label: string, press: () => void) => (
-    <Pressable onPress={() => { lightImpact(); press(); }} accessibilityRole="button" hitSlop={8} style={({ pressed }) => ({ marginTop: 16, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}>
-      <Text style={{ color: p.CORAL, fontSize: 15.5, lineHeight: 20, fontWeight: '800', textAlign: 'center' }}>{label}</Text>
-    </Pressable>
-  );
-  const main = (label: string, press: () => void, off = false) => (
-    <Pressable onPress={press} accessibilityRole="button" accessibilityState={{ disabled: off || busy }} disabled={off || busy} style={({ pressed }) => [s.famGo, { marginTop: 14 }, (pressed || busy) && { opacity: 0.75 }, off && { opacity: 0.4 }]}>
-      {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={[s.famGoText, { textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{label}</Text>}
-    </Pressable>
-  );
   /** one number, two flights (London to Bangkok, then on to Taipei): each is an answer of its own */
   const parts = mode === 'number' ? number.info?.parts : undefined;
   const lost = mode === 'number' && !!typed && (number.unknown || otherWay === typed);
-  const tripDay = forTrip?.date && ![dayFromNow(-1), dayFromNow(0), dayFromNow(1)].includes(forTrip.date) ? forTrip.date : null;
+  /** the trip's own day first, unless it is one of the three below it or the very thing being changed */
+  const tripDay = forTrip?.date && !(old && changing === 'day') && ![dayFromNow(-1), dayFromNow(0), dayFromNow(1)].includes(forTrip.date) ? forTrip.date : null;
   /** up there now: the day it left says so */
   const upSince = found0.info?.now ? leftOn(found0.info) ?? dayFromNow(0) : null;
-  const title = step === 'which' ? t('Add a flight') : step === 'others' ? t('Other ways to add it') : step === 'times' ? t('What times does it say?') : step === 'results' || (step === 'flight' && (mode === 'route' || (parts && !lost))) ? t('Which flight is yours?') : step === 'day' ? t('Which day does it leave?') : lost ? t('Where does it fly?') : t('Is this your flight?');
-  if (!old) {
-    const top = Math.max(insets.top + 12, Math.round(winH * 0.06));
-    return (
-      <Modal visible={visible} transparent animationType="fade" onRequestClose={() => (canBack ? back() : onClose())} supportedOrientations={['portrait', 'landscape']}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingRight: Math.max(20, insets.right + 8), paddingLeft: Math.max(20, insets.left + 8), paddingTop: top }}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
-          <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - top - (keys ? keys + 8 : insets.bottom + 20) }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              {canBack ? (
-                <Pressable onPress={back} accessibilityRole="button" accessibilityLabel={t('Back')} hitSlop={10} style={s.cardClose}>
-                  <Ionicons name="chevron-back" size={20} color={p.INK} />
-                </Pressable>
-              ) : <View style={s.addPlus}><Ionicons name="airplane" size={18} color="#FFFFFF" /></View>}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={s.emptyTitle} accessibilityRole="header">{title}</Text>
-                {step === 'which' && forTrip?.label ? <Text style={[s.small, { marginTop: 1 }]} numberOfLines={1}>{forTrip.label}</Text> : null}
-              </View>
-              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.cardClose}>
-                <Ionicons name="close" size={20} color={p.INK} />
-              </Pressable>
-            </View>
-            <ScrollView ref={addScroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 4 }}>
-              <Rise key={step === 'which' ? step : `${step}${mode}`} style={{ marginTop: step === 'which' ? 4 : 0 }}>
-                {step === 'which' ? (
-                  <>
-                    {/* an airport being typed has the page to itself, so what it finds shows above the keyboard */}
-                    {from || to || airportsOnly ? null : (
-                      <>
-                        <Text style={s.famLabel}>FLIGHT NUMBER</Text>
-                        <TextInput value={flight} onChangeText={(x) => { setMode('number'); setFlight(x); setErr(null); }} onFocus={() => setEditing(null)} onSubmitEditing={(e) => { if (flightFromText(e.nativeEvent.text)) go('flight'); }} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="next" style={[...input, { fontSize: 22, fontWeight: '800' }]} />
-                      </>
-                    )}
-                    {flight.trim() ? null : (
-                      <>
-                        {from || to || airportsOnly ? null : <Text style={{ color: p.INK, fontSize: 16, lineHeight: 21, fontWeight: '800', marginTop: 20 }}>{t("Don't know the number?")}</Text>}
-                        <View style={{ flexDirection: 'row', gap: 10 }}>
-                          <AirportBox label="FROM" value={from} editing={editing === 'from'} onEdit={() => { setEditing('from'); setFrom(null); }} onPick={(x) => { setFrom(x); setEditing(to ? null : 'to'); bothEnds(x, to); }} placeholder={t('City or code')} />
-                          <AirportBox label="TO" value={to} editing={editing === 'to'} onEdit={() => { setEditing('to'); setTo(null); }} onPick={(x) => { setTo(x); setEditing(from ? null : 'from'); bothEnds(from, x); }} placeholder={t('City or code')} />
-                        </View>
-                      </>
-                    )}
-                  </>
-                ) : step === 'flight' && mode === 'route' && from && to ? (
-                  <>
-                    <Text style={{ color: p.SUB, fontSize: 16, lineHeight: 21, fontWeight: '700', marginTop: 12 }}>{t('{from} to {to}', { from: airportTown(from.code), to: airportTown(to.code) })}</Text>
-                    <RouteNumbers from={from.code} to={to.code} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} label={{ display: 'none' }} note={false} onNone={() => { setByDay(true); setStep('day'); }} onPick={(n, via) => { lightImpact(); setPicked({ flight: n, from: from.code, to: via ? via.split(', ')[0] : to.code }); setMode('number'); setFlight(`${n.slice(0, 2)} ${n.slice(2)}`); go('day'); }} />
-                    {quiet(t('Not here? Pick the day first'), () => { setByDay(true); go('day'); })}
-                  </>
-                ) : step === 'flight' ? (
-                  lost ? (
-                    <WhereItFlies key={typed} bare onRoute={(x) => { setOtherWay(null); setPicked({ flight: typed ?? '', ...x }); go('day'); }} />
-                  ) : (
-                    parts ? (
-                      <View style={{ gap: 8, marginTop: 14 }}>
-                        <View style={{ flexDirection: 'row', marginBottom: 4 }}><AirlineBadge carrier={number.info!.flight} height={26} /></View>
-                        {parts.map((x) => big(`${x.from}${x.to}`, t('{from} to {to}', { from: airportTown(x.from), to: airportTown(x.to) }), null, null, () => { lightImpact(); setPicked({ flight: typed ?? '', ...x }); go('day'); }))}
-                        {quiet(t('Not your route? Change it'), () => setOtherWay(typed))}
-                      </View>
-                    ) : <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: typed ?? '', ...x })} onOther={() => setOtherWay(typed)} />
-                  )
-                ) : step === 'day' ? (
-                  <View style={{ gap: 8, marginTop: 14 }}>
-                    {calOpen ? calendarStep : (
-                      <>
-                        {tripDay ? big('trip', dayWords(tripDay), forTrip?.label ?? null, null, () => chooseDay(tripDay), date === tripDay) : null}
-                        {([[0, t('Today')], [-1, t('Yesterday')], [1, t('Tomorrow')]] as const).map(([n, label]) => { const d = dayFromNow(n); return big(String(n), label, upSince === d ? t('In the air now') : dayWords(d), null, () => chooseDay(d), date === d); })}
-                        {big('cal', t('Another day'), null, 'calendar-outline', () => { lightImpact(); setCalOpen(true); })}
-                      </>
-                    )}
-                  </View>
-                ) : step === 'results' ? (
-                  busy ? <ActivityIndicator color={p.CORAL} style={{ marginVertical: 28 }} /> : foundList
-                ) : step === 'times' ? (
-                  <>
-                    {pass || err ? <Text style={{ color: p.INK, fontSize: 16, lineHeight: 21, fontWeight: '700', marginTop: 12 }}>{err ?? t('We read your pass: {from} to {to}. Add the times from your booking.', { from: pass!.fromCode, to: pass!.toCode })}</Text> : null}
-                    <View onLayout={(e) => { timesY.current = e.nativeEvent.layout.y; }} style={{ flexDirection: 'row', gap: 10 }}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={s.famLabel}>LEAVES (LOCAL)</Text>
-                        <TextInput ref={leavesRef} value={leaves} onChangeText={setLeaves} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => landsRef.current?.focus()} style={input} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={s.famLabel}>LANDS (LOCAL)</Text>
-                        <TextInput ref={landsRef} value={lands} onChangeText={setLands} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="go" onSubmitEditing={() => void submitNumber()} style={input} />
-                      </View>
-                    </View>
-                  </>
-                ) : (
-                  <View style={{ gap: 8, marginTop: 14 }}>
-                    {canReadBoardingPass() && camera ? big('scan', t('Scan boarding pass'), null, 'scan-outline', () => void readPass('camera')) : null}
-                    {canReadBoardingPass() ? big('shot', t('Read a boarding pass screenshot'), null, 'image-outline', () => void readPass('photo')) : null}
-                    {onOther ? null : big('book', t('Import a booking'), null, 'mail-outline', () => { lightImpact(); onClose(); router.push({ pathname: '/my-trips', params: { add: 'flight' } } as never); })}
-                    {onFamily ? big('fam', t('For a family member'), null, 'people-outline', () => { lightImpact(); onFamily({ flight, date }); }) : null}
-                    {onOther ? big('other', t('Train, car or ferry'), null, 'train-outline', () => { lightImpact(); onOther(); }) : null}
-                  </View>
-                )}
-                {err && step !== 'times' ? <Text style={[s.small, { color: p.dark ? '#FF9A8A' : '#B3261E', fontSize: 15, lineHeight: 20, marginTop: 12 }]}>{err}</Text> : null}
-              </Rise>
-            </ScrollView>
-            {/* outside the scrolling part, so it is always there */}
-            {step === 'which' && !(from || to) && flight.trim() ? main(t('Next'), () => { lightImpact(); go('flight'); }, !typed) : null}
-            {step === 'flight' && mode === 'number' && !lost && !parts ? main(number.info ? t('Yes, this is it') : t('Next'), () => { lightImpact(); go('day'); }, !number.info && number.looking) : null}
-            {step === 'times' ? main(onPickLeg ? t('Add to my trip') : t('Add this flight'), () => void submitNumber()) : null}
-            {step === 'which' && !keys && !flight.trim() && !from && !to ? quiet(t('Other ways to add it'), () => go('others')) : null}
-          </View>
-        </View>
-      </Modal>
-    );
-  }
+  const title = step === 'what' ? t('What would you like to change?') : step === 'which' ? (old ? t('Which flight instead?') : t('Add a flight')) : step === 'others' ? (old ? t('Use my boarding pass') : t('Other ways to add it')) : step === 'times' ? t('What times does it say?') : step === 'results' || (step === 'flight' && (mode === 'route' || (parts && !lost))) ? t('Which flight is yours?') : step === 'day' ? t('Which day does it leave?') : lost ? t('Where does it fly?') : t('Is this your flight?');
+  /** the long page with the seat, code, times and cost. Without a number there is no timetable, so the day is changed there too */
+  const more = (draft: Parameters<NonNullable<typeof onMore>>[0]) => { Keyboard.dismiss(); onMore?.(draft); };
+  const changeDay = () => {
+    if (!typed && onMore) return more(null);
+    setChanging('day');
+    // a flight saved without its airports: which one it is comes first
+    go(!mine && (lost || parts) ? 'flight' : 'day');
+  };
+  const changeFlight = () => { setChanging('flight'); setFlight(''); setPicked(null); setEditing('from'); go('which'); };
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      {/* Duo: clear of the status rail down the right edge (Oliver 19 Dec, close and By flight number under it) */}
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'flex-start', padding: 20, paddingRight: Math.max(20, insets.right + 8), paddingLeft: Math.max(20, insets.left + 8), paddingTop: Math.max(insets.top + 12, Math.round(winH * 0.06)) }}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
-        <View style={[s.famSheet, { backgroundColor: p.CARD, borderColor: p.LINE, maxHeight: winH - Math.max(insets.top + 12, Math.round(winH * 0.06)) - (keys ? keys + 8 : insets.bottom + 20) }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={s.addPlus}>
-              <Ionicons name="airplane" size={18} color="#FFFFFF" />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={s.emptyTitle}>{old ? t('Change this flight') : t('Add a flight')}</Text>
-              {forTrip?.label ? <Text style={[s.small, { marginTop: 1 }]} numberOfLines={1}>{forTrip.label}</Text> : null}
-            </View>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={10} style={s.cardClose}>
-              <Ionicons name="close" size={20} color={p.INK} />
-            </Pressable>
-          </View>
-          {/* One form that moves as one: with the buttons standing still above it, only a thin strip moved on a folded Duo and
-              it looked like two cards on top of each other (Oliver, 1 Jan 2027) */}
-          <ScrollView ref={addScroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0, marginTop: 2 }} contentContainerStyle={{ paddingBottom: 4 }}>
-            {/* while a number is being typed the flight itself needs the room above the keyboard */}
-            {canReadBoardingPass() && !(pass && needTimes) && !(mode === 'number' && flight.trim()) && !keys ? (
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-                {([camera ? (['camera', t('Boarding pass'), 'scan-outline', t('Scan boarding pass')] as const) : null, ['photo', camera ? t('Screenshot') : t('Read a boarding pass screenshot'), 'image-outline', t('Read a boarding pass screenshot')] as const]).map((b) =>
-                  b ? (
-                    <Pressable key={b[0]} disabled={busy} onPress={() => void readPass(b[0])} accessibilityRole="button" accessibilityLabel={b[3]} style={({ pressed }) => ({ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 10, borderRadius: 16, backgroundColor: b[0] === 'camera' ? '#E8501A' : p.TILE, opacity: pressed || busy ? 0.6 : 1 })}>
-                      <Ionicons name={b[2]} size={20} color={b[0] === 'camera' ? '#FFFFFF' : p.INK} />
-                      <Text style={{ color: b[0] === 'camera' ? '#FFFFFF' : p.INK, fontSize: 15, fontWeight: '800', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3}>{b[1]}</Text>
-                    </Pressable>
-                  ) : null,
-                )}
-              </View>
-            ) : null}
-            {/* a short window with the keyboard up: the days you choose from need this row's room */}
-            {keys && winH < 720 && flight.trim() && mode === 'number' ? null : (
-              <View style={[s.seg, { marginTop: 12 }]}>
-                {([['number', 'By flight number', 'keypad-outline'], ['route', 'By airports', 'swap-horizontal']] as const).map(([k, label, icon]) => (
-                  <Pressable key={k} onPress={() => { lightImpact(); setMode(k); setErr(null); }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={[s.segBtn, mode === k && s.segOn]}>
-                    <Ionicons name={icon} size={16} color={mode === k ? p.INK : p.SUB} />
-                    <Text style={[s.segText, mode === k && { color: p.INK }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15}>{label}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-            {mode === 'route' ? (
+    <StepWindow
+      visible={visible}
+      keys={keys}
+      onBack={canBack ? back : null}
+      onClose={onClose}
+      /* inside this window: iOS drops one asked for while this one closes. And this one closes only when that one has gone: shut
+         together, iOS shut the top one and left this one over the page, unseen, taking every tap (Oliver's Duo, 1 Jan 2027) */
+      over={moving && old && moveFrom && onMoved ? <MoveFlightSheet leg={old} tripId={moveFrom} onClose={() => setMoving(false)} onMoved={(id) => { setMoving(false); setTimeout(() => onMoved(id), 450); }} /> : null}
+    >
+      <StepHead title={title} sub={step === 'what' || (step === 'which' && !old) ? forTrip?.label : null} icon={old ? 'pencil' : 'airplane'} onBack={canBack ? back : null} onClose={onClose} />
+      <StepBody step={step === 'which' ? step : `${step}${mode}`} scrollRef={addScroll}>
+        {step === 'what' && old ? (
+          <>
+            <BigAnswer label={t('The day')} icon="calendar-outline" value={old.date ? dayWords(old.date) : null} onPress={changeDay} />
+            <BigAnswer label={t('The flight')} icon="airplane-outline" value={old.carrier} onPress={changeFlight} />
+            {onMore ? <BigAnswer label={t('Seat and booking code')} sub={t('Times and cost too')} icon="ticket-outline" onPress={() => more(null)} /> : null}
+            {moveFrom && onMoved ? <BigAnswer label={t('Move to another trip')} icon="briefcase-outline" onPress={() => setMoving(true)} /> : null}
+          </>
+        ) : step === 'which' ? (
+          <View style={{ marginTop: -10 }}>
+            {/* an airport being typed has the page to itself, so what it finds shows above the keyboard */}
+            {from || to || airportsOnly ? null : (
               <>
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <AirportBox label="FROM" value={from} editing={editing === 'from'} onEdit={() => { setEditing('from'); setFrom(null); setFound(null); }} onPick={(a) => { setFrom(a); setFound(null); setEditing(to ? null : 'to'); if (to) Keyboard.dismiss(); }} placeholder={t('City or code')} />
-                  <AirportBox label="TO" value={to} editing={editing === 'to'} onEdit={() => { setEditing('to'); setTo(null); setFound(null); }} onPick={(a) => { setTo(a); setFound(null); setEditing(null); Keyboard.dismiss(); }} placeholder={t('City or code')} />
-                </View>
-                <View style={{ flexDirection: 'row', gap: 10 }}>{dateBox}</View>
-                {calendar}
-                {from && to && from.code !== to.code && !found && !calOpen ? (
-                  <RouteNumbers from={from.code} to={to.code} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} label={s.famLabel} onPick={(n, via) => { lightImpact(); setErr(null); setPicked({ flight: n, from: from.code, to: via ? via.split(', ')[0] : to.code }); setMode('number'); setFlight(`${n.slice(0, 2)} ${n.slice(2)}`); addScroll.current?.scrollTo({ y: 0, animated: false }); }} />
-                ) : null}
-              </>
-            ) : (
-              <>
-                {pass && needTimes ? (
-                  <Text style={[s.small, { marginTop: 10, color: p.INK, fontWeight: '800' }]}>{t('We read your pass: {from} to {to}. Add the times from your booking.', { from: pass.fromCode, to: pass.toCode })}</Text>
-                ) : null}
                 <Text style={s.famLabel}>FLIGHT NUMBER</Text>
-                <TextInput value={flight} onChangeText={setFlight} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="done" style={[...input, { fontSize: 20, fontWeight: '800' }]} />
-                <DayPick value={date} open={calOpen} onOpen={setCalOpen} onChange={(d) => { setDate(d); setErr(null); }} />
-                {calendar}
-                <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: flightFromText(flight) ?? '', ...x })} onOther={() => setOtherWay(flightFromText(flight))} />
-                {number.unknown || (otherWay && otherWay === flightFromText(flight)) ? <WhereItFlies key={flightFromText(flight)} onRoute={(x) => { setOtherWay(null); setPicked({ flight: flightFromText(flight) ?? '', ...x }); }} /> : null}
-                {needTimes ? (
-                  <View onLayout={(e) => { timesY.current = e.nativeEvent.layout.y; }} style={{ flexDirection: 'row', gap: 10 }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.famLabel}>LEAVES (LOCAL)</Text>
-                      <TextInput ref={leavesRef} value={leaves} onChangeText={setLeaves} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => landsRef.current?.focus()} style={input} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.famLabel}>LANDS (LOCAL)</Text>
-                      <TextInput ref={landsRef} value={lands} onChangeText={setLands} placeholder="hh:mm" placeholderTextColor={p.SUB} keyboardType="numbers-and-punctuation" returnKeyType="go" onSubmitEditing={() => void submitNumber()} style={input} />
-                    </View>
-                  </View>
-                ) : null}
+                <TextInput value={flight} onChangeText={(x) => { setMode('number'); setFlight(x); setErr(null); }} onFocus={() => setEditing(null)} onSubmitEditing={(e) => { if (flightFromText(e.nativeEvent.text)) go('flight'); }} placeholder="BA 612" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="next" style={[s.famInput, { color: p.INK, borderColor: p.LINE, backgroundColor: p.TILE, fontSize: 22, fontWeight: '800' }]} />
               </>
             )}
-            {err ? <Text style={[s.small, { color: '#DC2626', marginTop: 10 }]}>{err}</Text> : null}
-            {mode === 'route' && err && !found && !busy && iso ? (
-              <Pressable
-                onPress={() => { lightImpact(); setMode('number'); setErr(null); setNeedTimes(true); }}
-                accessibilityRole="button"
-                style={({ pressed }) => ({ marginTop: 10, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
-              >
-                <Ionicons name="keypad-outline" size={16} color={p.CORAL} />
-                <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>{t('Add it by flight number and your booking’s times')}</Text>
-              </Pressable>
-            ) : null}
-            {mode === 'route' && found ? foundList : null}
-            {old && onMore ? (
-              <Pressable
-                onPress={() => { lightImpact(); Keyboard.dismiss(); onMore(untouched() ? null : { carrier: flight.trim(), date: iso || old.date, fromCode: part?.from, toCode: part?.to }); }}
-                accessibilityRole="button"
-                style={({ pressed }) => ({ marginTop: 10, minHeight: 56, borderRadius: 16, borderWidth: 1.5, borderColor: p.CORAL, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}
-              >
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ color: p.CORAL, fontSize: 16.5, fontWeight: '800' }}>{t('More details')}</Text>
-                  <Text style={[s.small, { marginTop: 1 }]}>{t('Seat, booking code, times and cost')}</Text>
+            {flight.trim() ? null : (
+              <>
+                {from || to || airportsOnly ? null : <Text style={{ color: p.INK, fontSize: 16, lineHeight: 21, fontWeight: '800', marginTop: 20 }}>{t("Don't know the number?")}</Text>}
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <AirportBox label="FROM" value={from} editing={editing === 'from'} onEdit={() => { setEditing('from'); setFrom(null); }} onPick={(x) => { setFrom(x); setEditing(to ? null : 'to'); bothEnds(x, to); }} placeholder={t('City or code')} />
+                  <AirportBox label="TO" value={to} editing={editing === 'to'} onEdit={() => { setEditing('to'); setTo(null); }} onPick={(x) => { setTo(x); setEditing(from ? null : 'from'); bothEnds(from, x); }} placeholder={t('City or code')} />
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={p.CORAL} />
-              </Pressable>
-            ) : null}
-            {old && moveFrom && onMoved ? (
-              <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); Keyboard.dismiss(); setMoving(true); }} accessibilityRole="button" accessibilityLabel={t('Move to another trip')} style={{ marginTop: 10, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.TILE }}>
-                <Ionicons name="briefcase-outline" size={19} color={p.INK} />
-                <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: p.INK }} maxFontSizeMultiplier={1.3}>{t('Move to another trip')}</Text>
-              </PressableBounce>
-            ) : null}
-            {old && onDelete ? (
-              <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); Keyboard.dismiss(); askDelete(t('Delete {flight}?', { flight: (old.carrier || t('This flight')).toUpperCase() }), t(forTrip?.alone ? 'The trip {trip} goes too, as nothing else is in it.' : 'It comes off {trip} too.', { trip: forTrip?.label.split(' · ')[0] || '' }), t('Delete'), onDelete); }} accessibilityRole="button" accessibilityLabel={t('Delete this flight')} style={{ marginTop: 10, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: p.dark ? '#3A2220' : '#FBE9E7' }}>
-                <Ionicons name="trash-outline" size={19} color={p.dark ? '#FF9A8A' : '#B3261E'} />
-                <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '800', color: p.dark ? '#FF9A8A' : '#B3261E' }} maxFontSizeMultiplier={1.3}>{t('Delete this flight')}</Text>
-              </PressableBounce>
-            ) : null}
-            {onFamily && !old ? (
-              <Pressable
-                onPress={() => { lightImpact(); Keyboard.dismiss(); onFamily({ flight: mode === 'number' ? flight : '', date }); }}
-                accessibilityRole="button"
-                style={({ pressed }) => ({ marginTop: 10, minHeight: 50, borderRadius: 16, borderWidth: 1.5, borderColor: p.CORAL, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12, opacity: pressed ? 0.7 : 1 })}
-              >
-                <Ionicons name="people" size={20} color={p.CORAL} />
-                <Text style={{ color: p.CORAL, fontSize: 16.5, fontWeight: '800' }}>{t('Or add to family member')}</Text>
-              </Pressable>
-            ) : null}
-            {onOther && !old ? (
-              <Pressable
-                onPress={() => { lightImpact(); onOther(); }}
-                accessibilityRole="button"
-                hitSlop={6}
-                style={({ pressed }) => ({ marginTop: 14, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}
-              >
-                <Text style={[s.small, { color: p.CORAL, fontWeight: '800' }]}>Going by train, car or ferry instead?</Text>
-              </Pressable>
-            ) : null}
-          </ScrollView>
-          {/* outside the scrolling part, so a two-part flight number or an open calendar never pushes it off the sheet */}
-          {mode === 'route' && found ? null : (
-            <Pressable onPress={() => void (mode === 'route' ? findFlights() : submitNumber())} accessibilityRole="button" disabled={busy} style={({ pressed }) => [s.famGo, { marginTop: 12 }, (pressed || busy) && { opacity: 0.75 }]}>
-              {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={[s.famGoText, { textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{mode === 'route' ? 'Find flights' : old ? t('Save') : onPickLeg ? t('Add to my trip') : t('Add this flight')}</Text>}
-            </Pressable>
-          )}
-          {/* below the button, never behind it: on a phone it was cut in half until you scrolled (31 Dec 2026) */}
-          {onOther || old || keys || calOpen || (mode === 'number' && flight.trim()) ? null : (
-            <Pressable
-              onPress={() => {
-                lightImpact();
-                onClose();
-                router.push({ pathname: '/my-trips', params: { add: 'flight' } } as never);
-              }}
-              accessibilityRole="button"
-              hitSlop={6}
-              style={({ pressed }) => ({ marginTop: 14, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}
-            >
-              <Text style={[s.small, { color: p.CORAL, fontWeight: '800', textAlign: 'center' }]}>{t('Import a booking')}</Text>
-            </Pressable>
-          )}
-        </View>
-      </View>
-      {/* inside this window: iOS drops one asked for while this one closes. And this one closes only when that one has gone: shut
-          together, iOS shut the top one and left this one over the page, unseen, taking every tap (Oliver's Duo, 1 Jan 2027) */}
-      {moving && old && moveFrom && onMoved ? <MoveFlightSheet leg={old} tripId={moveFrom} onClose={() => setMoving(false)} onMoved={(id) => { setMoving(false); setTimeout(() => onMoved(id), 450); }} /> : null}
-    </Modal>
+              </>
+            )}
+          </View>
+        ) : step === 'flight' && mode === 'route' && from && to ? (
+          <View style={{ marginTop: -2 }}>
+            <Text style={{ color: p.SUB, fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{t('{from} to {to}', { from: airportTown(from.code), to: airportTown(to.code) })}</Text>
+            <RouteNumbers from={from.code} to={to.code} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} label={{ display: 'none' }} note={false} onNone={() => { setByDay(true); setStep('day'); }} onPick={(n, via) => { lightImpact(); setPicked({ flight: n, from: from.code, to: via ? via.split(', ')[0] : to.code }); setMode('number'); setFlight(`${n.slice(0, 2)} ${n.slice(2)}`); go('day'); }} />
+            <QuietLink label={t('Not here? Pick the day first')} onPress={() => { setByDay(true); go('day'); }} />
+          </View>
+        ) : step === 'flight' ? (
+          lost ? (
+            <WhereItFlies key={typed} onRoute={(x) => { setOtherWay(null); setPicked({ flight: typed ?? '', ...x }); go('day'); }} />
+          ) : parts ? (
+            <>
+              <View style={{ flexDirection: 'row', marginBottom: 4 }}><AirlineBadge carrier={number.info!.flight} height={26} /></View>
+              {parts.map((x) => <BigAnswer key={`${x.from}${x.to}`} label={t('{from} to {to}', { from: airportTown(x.from), to: airportTown(x.to) })} onPress={() => { setPicked({ flight: typed ?? '', ...x }); go('day'); }} />)}
+              <QuietLink label={t('Not your route? Change it')} onPress={() => setOtherWay(typed)} />
+            </>
+          ) : (
+            <View style={{ marginTop: -14 }}><NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: typed ?? '', ...x })} onOther={() => setOtherWay(typed)} /></View>
+          )
+        ) : step === 'day' ? (
+          <DayAnswers around={old && changing === 'day' ? old.date : null} first={tripDay ? { day: tripDay, sub: old ? t('The same day') : forTrip?.label ?? null } : null} upSince={upSince} chosen={date} busy={busy} cal={calOpen} onCal={() => setCalOpen(true)} onDay={chooseDay} />
+        ) : step === 'results' ? (
+          busy ? <ActivityIndicator color={p.CORAL} style={{ marginVertical: 28 }} /> : foundList
+        ) : step === 'times' ? (
+          <View style={{ marginTop: -2 }}>
+            {pass || err ? <Text style={{ color: p.INK, fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{err ?? t('We read your pass: {from} to {to}. Add the times from your booking.', { from: pass!.fromCode, to: pass!.toCode })}</Text> : null}
+            <TimeBoxes leaves={leaves} lands={lands} onLeaves={setLeaves} onLands={setLands} onGo={() => void submitNumber()} leavesRef={leavesRef} landsRef={landsRef} onTop={(y) => { timesY.current = y; }} />
+          </View>
+        ) : (
+          <>
+            {canReadBoardingPass() && camera ? <BigAnswer label={t('Scan boarding pass')} icon="scan-outline" onPress={() => void readPass('camera')} /> : null}
+            {canReadBoardingPass() ? <BigAnswer label={t('Read a boarding pass screenshot')} icon="image-outline" onPress={() => void readPass('photo')} /> : null}
+            {onOther || old ? null : <BigAnswer label={t('Import a booking')} icon="mail-outline" onPress={() => { onClose(); router.push({ pathname: '/my-trips', params: { add: 'flight' } } as never); }} />}
+            {onFamily && !old ? <BigAnswer label={t('For a family member')} icon="people-outline" onPress={() => onFamily({ flight, date })} /> : null}
+            {onOther && !old ? <BigAnswer label={t('Train, car or ferry')} icon="train-outline" onPress={onOther} /> : null}
+          </>
+        )}
+        {step === 'times' ? null : <StepError text={err} />}
+      </StepBody>
+      {/* outside the scrolling part, so it is always there */}
+      {step === 'which' && !(from || to) && flight.trim() ? <StepButton label={t('Next')} off={!typed} onPress={() => go('flight')} /> : null}
+      {step === 'flight' && mode === 'number' && !lost && !parts ? <StepButton label={number.info ? t('Yes, this is it') : t('Next')} off={!number.info && number.looking} onPress={() => go('day')} /> : null}
+      {step === 'times' ? <StepButton label={old ? t('Save') : onPickLeg ? t('Add to my trip') : t('Add this flight')} busy={busy} onPress={() => void submitNumber()} /> : null}
+      {/* no times yet: the long page keeps it without them, with the day and number picked here */}
+      {step === 'times' && old && onMore && !keys ? <QuietLink label={t("I don't know the times")} onPress={() => more({ carrier: flight.trim(), date: iso || old.date, fromCode: part?.from, toCode: part?.to })} /> : null}
+      {step === 'results' && old && err && !busy ? <QuietLink label={t('Use the flight number instead')} onPress={() => { setFrom(null); setTo(null); setByDay(false); setMode('number'); go('which'); }} /> : null}
+      {step === 'which' && !keys && !flight.trim() && !from && !to && (!old || canReadBoardingPass()) ? <QuietLink label={old ? t('Use my boarding pass') : t('Other ways to add it')} onPress={() => go('others')} /> : null}
+      {step === 'what' && old && onDelete ? <QuietLink bad label={t('Delete this flight')} onPress={() => askDelete(t('Delete {flight}?', { flight: (old.carrier || t('This flight')).toUpperCase() }), t(forTrip?.alone ? 'The trip {trip} goes too, as nothing else is in it.' : 'It comes off {trip} too.', { trip: forTrip?.label.split(' · ')[0] || '' }), t('Delete'), onDelete)} /> : null}
+    </StepWindow>
   );
 }
 
@@ -3883,10 +3685,6 @@ function mk(p: Pal) {
   featIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   featTitle: { color: p.INK, fontSize: 16, fontWeight: '700', marginTop: 6 },
   featBody: { color: p.SUB, fontSize: 14, fontWeight: '600', lineHeight: 21 },
-  seg: { flexDirection: 'row', backgroundColor: p.TILE, borderRadius: 14, padding: 4, marginBottom: 14 },
-  segBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, borderRadius: 11 },
-  segOn: { backgroundColor: p.CARD, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  segText: { color: p.SUB, fontSize: 14, fontWeight: '600', flexShrink: 1 },
   flagRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
   flagRing: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   flagBrand: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '800' },
@@ -3955,7 +3753,6 @@ function mk(p: Pal) {
   countLabel: { color: p.SUB, fontSize: 13, fontWeight: '800', letterSpacing: 1.2 },
   flap: { backgroundColor: p.dark ? '#24201D' : '#FFFFFF', borderWidth: p.dark ? 0 : 1, borderColor: p.LINE, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   flapSeam: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: p.dark ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.08)' },
-  cardClose: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: p.TILE },
   tile: { backgroundColor: p.TILE, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minWidth: '30%', flexGrow: 1 },
   stats: { flexDirection: 'row', gap: 8, marginTop: 14 },
   stat: { flex: 1, backgroundColor: p.CARD, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 10, borderWidth: 1, borderColor: p.LINE },

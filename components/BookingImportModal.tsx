@@ -1,11 +1,12 @@
 import { aiReadBookingFlights, aiReadBookingStays, aiStatus } from '../lib/onDeviceAI';
-import { Ionicons } from '../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { Modal } from './SheetModal';
-import { FoundTrip } from './FoundTrip';
+import { FoundTrip, foundTitle, isFoundStep, type FoundStep } from './FoundTrip';
+import { BigAnswer, QuietLink, StepBody, StepButton, StepHead, useStepColors } from './Steps';
+import { ForwardBody, ForwardButtons, MailAnswers, useTripMail } from './TripMailSteps';
 import { importSheetUp, withRoutes } from '../lib/foundBooking';
 import { airportByCode } from '../lib/airports';
 import { useClearOfColumn } from '../lib/clearOfColumn';
@@ -22,12 +23,9 @@ import { canReadCalendar, canReadScreenshots, canScanConfirmation, pickScreensho
 import { lightImpact } from '../lib/haptics';
 import { rememberStayBookings } from '../lib/stayBookings';
 import { t } from '../lib/i18n';
-import { useThemeColors } from '../lib/theme';
 import type { Hotel } from '../lib/types';
 import { NEW_TRIP, sameWay, tripForBooking, tripsToOffer, type ImportTrip } from '../lib/importTrip';
 import { collectTripMail, dropWaitingMail, markMailShown, nextNewMail, tripMailOn } from '../lib/tripMail';
-import { TripMailCard } from './TripMailCard';
-import { dkTone } from '../lib/appearance';
 import { closeUnlessTyping } from '../lib/tapAway';
 
 export interface BookingImportModalProps {
@@ -51,52 +49,39 @@ export interface BookingImportModalProps {
   onShown?: () => void;
 }
 
+/** where it is, then how to get it, then what was found; the last four are FoundTrip's */
+type Step = 'where' | 'email' | 'forward' | 'mails' | 'drop' | 'other' | 'text' | 'reading' | 'none' | FoundStep;
+
 export function BookingImportModal({ visible, onClose, hotels, trips, openTripId, initialText, initialLabel, initialMail, fresh, onAddFlight, onApply, onShown }: BookingImportModalProps) {
-  const { isDark } = useThemeColors();
-  const c = {
-    bg: isDark ? dkTone('#1B1815') : '#F7F0E3',
-    card: isDark ? dkTone('#26211D') : '#FFFFFF',
-    border: isDark ? dkTone('#3A322B') : '#ECE0D3',
-    ink: isDark ? '#F5F2EC' : '#1B1A17',
-    sub: isDark ? '#C2B9AD' : '#4A443C',
-    muted: isDark ? '#948B80' : '#6B6257',
-    orange: '#E8501A',
-  };
+  const c = useStepColors();
   const [text, setText] = useState('');
   const [items, setItems] = useState<ImportedItem[]>([]);
   const [picked, setPicked] = useState<Record<number, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const mail = useRef<string | null>(null);
-  /** something was found, but the person wants the other ways in, or to look at the words */
-  const [ways, setWays] = useState(false);
-  /** the trip tapped below; until then the one whose dates fit */
-  const [tapped, setTapped] = useState<string | null>(null);
+  /** the steps so far, the one on the screen last: back takes one off */
+  const [trail, setTrail] = useState<Step[]>(['where']);
+  const step = trail[trail.length - 1];
+  /** opened from New trip. Kept here, so nothing on the window changes while it slides away */
+  const [asNew, setAsNew] = useState(false);
+  /** the trip it is going into: a second tap must not add it twice */
+  const [sent, setSent] = useState<string | null>(null);
+  const sending = useRef(false);
+  const unsend = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // the sheet sits on top of the keyboard, scrolled to the box being typed in (an open Fold hid it)
+  // the sheet sits on top of the keyboard (an open Fold hid the box being typed in)
   const { height: winH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const beside = useClearOfColumn(18);
   const [keys, setKeys] = useState(0);
-  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const boxY = useRef(0);
   useEffect(() => {
     if (!visible || Platform.OS === 'web') return;
-    const a = Keyboard.addListener('keyboardDidShow', (e) => {
-      // Android's keyboard height leaves out the bar under it
-      setKeys(e.endCoordinates.height + (Platform.OS === 'android' ? insets.bottom : 0));
-      setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, boxY.current - 8), animated: true }), 80);
-    });
+    // Android's keyboard height leaves out the bar under it
+    const a = Keyboard.addListener('keyboardDidShow', (e) => setKeys(e.endCoordinates.height + (Platform.OS === 'android' ? insets.bottom : 0)));
     const b = Keyboard.addListener('keyboardDidHide', () => setKeys(0));
     return () => { a.remove(); b.remove(); setKeys(0); };
   }, [visible, insets.bottom]);
-  // the first letter brings up "Read this text", which takes room from the list: bring the box back into view
-  const typed = Boolean(text.trim());
-  useEffect(() => {
-    if (!typed || !keys) return;
-    const id = setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, boxY.current - 8), animated: true }), 80);
-    return () => clearTimeout(id);
-  }, [typed, keys]);
 
   const showScreenshot = canReadScreenshots();
   const showCalendar = canReadCalendar();
@@ -114,65 +99,88 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
   }, [visible]);
 
   const reading = useRef(0);
+  const go = (s: Step) => { Keyboard.dismiss(); setNote(null); setTrail((x) => [...x, s]); };
+  const canBack = trail.length > 1 || step === 'reading';
+  const back = () => {
+    Keyboard.dismiss();
+    setNote(null);
+    // not waiting for it any longer: an answer that still comes is not shown
+    if (step === 'reading') { reading.current += 1; setTrail(['where']); return; }
+    setTrail((x) => (x.length > 1 ? x.slice(0, -1) : x));
+  };
+
   const setFound = (found: ImportedItem[], emptyNote: string, raw?: string, source?: string) => {
     const mine = (reading.current += 1);
-    const show = (list: ImportedItem[]) => {
+    const show = (list: ImportedItem[], sameOnes?: boolean) => {
       if (reading.current !== mine) return;
       setItems(list);
-      setPicked(Object.fromEntries(list.map((_, i) => [i, true])));
+      if (!sameOnes) setPicked(Object.fromEntries(list.map((_, i) => [i, true])));
+    };
+    /** the reading is over: what was found, or that nothing was */
+    const land = (list: ImportedItem[]) => {
+      if (reading.current !== mine) return;
+      show(list);
       setNote(list.length ? null : emptyNote);
-      if (list.length) setWays(false);
+      setTrail([list.length ? 'right' : 'none']);
     };
     // a cancelled booking has nothing to add, and the phone's own AI must not find it again
-    if (raw !== undefined ? isCancelled(raw) : false) emptyNote = t('This booking was cancelled, so there is nothing to add.');
+    const cancelled = raw !== undefined && isCancelled(raw);
+    if (cancelled) emptyNote = t('This booking was cancelled, so there is nothing to add.');
     const all = dedupe(found);
-    show(all);
+    if (all.length || !raw || cancelled) land(all);
+    else { show(all); setNote(null); setTrail(['reading']); }
     void (async () => {
       let list = all;
       // the airports a booking does not name, from the free list by flight number, before anybody is asked anything
-      if (list.some((x) => x.kind === 'transport' && x.mode === 'flight' && !(x.fromCode && x.toCode))) show((list = await withRoutes(list)));
+      if (list.some((x) => x.kind === 'transport' && x.mode === 'flight' && !(x.fromCode && x.toCode))) show((list = await withRoutes(list)), true);
       // still nothing sure: the phone's own AI reads it in context; whatever it says must be written in the email
       const vague = !list.length || list.some((x) => x.kind === 'transport' && x.mode === 'flight' && !(x.fromCode && x.toCode));
-      if (!raw || !vague || isCancelled(raw)) return;
+      if (!raw || !vague || cancelled) return;
+      let more: ImportedItem[] = [];
       try {
-        if (!(await aiStatus()).available) return;
-        const flights = await aiReadBookingFlights(raw, source || t('Shared booking'));
-        const stays = list.length ? [] : await aiReadBookingStays(raw, hotels, source || t('Shared booking'));
-        const better = flights.filter((f) => f.fromCode && f.toCode);
-        const kept = list.filter((x) => !(x.kind === 'transport' && !(x.fromCode && x.toCode) && better.some((f) => f.code === x.code)));
-        if (better.length || stays.length) show(dedupe([...better, ...kept, ...stays]));
+        if ((await aiStatus()).available) {
+          const flights = await aiReadBookingFlights(raw, source || t('Shared booking'));
+          const stays = list.length ? [] : await aiReadBookingStays(raw, hotels, source || t('Shared booking'));
+          const better = flights.filter((f) => f.fromCode && f.toCode);
+          const kept = list.filter((x) => !(x.kind === 'transport' && !(x.fromCode && x.toCode) && better.some((f) => f.code === x.code)));
+          if (better.length || stays.length) more = dedupe([...better, ...kept, ...stays]);
+        }
       } catch {}
+      if (!all.length) land(more);
+      else if (more.length) show(more);
     })();
   };
 
   useEffect(() => {
-    if (!visible) return;
+    // closed: whatever is still being read is no longer wanted
+    if (!visible) { reading.current += 1; return; }
     mail.current = initialMail ?? null;
-    setTapped(fresh ? NEW_TRIP : null);
-    setWays(false);
+    sending.current = false;
+    setSent(null);
+    setAsNew(Boolean(fresh));
     if (initialText) {
       setText(initialText.slice(0, 20000));
-      lastRead.current = initialText.slice(0, 20000);
       setFound(parseBooking(initialText, hotels, initialLabel || t('Shared booking')), rideLinkOnly(initialText) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : initialMail ? t('We got your email, but found no flight or hotel in it.') : t('No flights, transfers or hotel dates found in what was shared.'), initialText, initialLabel || t('Shared booking'));
     } else {
+      reading.current += 1;
       setItems([]);
       setPicked({});
       setNote(null);
       setText('');
+      setTrail(['where']);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, initialText]);
 
-  const lastRead = useRef('');
   const readText = (raw: string, source: string, from: string | null = null) => {
-    lastRead.current = raw.slice(0, 20000);
+    Keyboard.dismiss();
     mail.current = from;
     setText(raw.slice(0, 20000));
     setFound(parseBooking(raw, hotels, source), rideLinkOnly(raw) ? t('That link only shows the ride live. Share a screenshot or the receipt and StayOdds reads the time and places.') : t('Nothing recognisable yet. Paste the whole confirmation email, including dates and times.'), raw, source);
   };
 
   // an email that arrives while this is open (the address was just copied) is read here, with nothing to tap
-  const waits = visible && !items.length && !text.trim() && tripMailOn();
+  const waits = visible && tripMailOn() && (step === 'forward' || (!items.length && !text.trim()));
   const readNow = useRef(readText);
   useEffect(() => { readNow.current = readText; });
   useEffect(() => {
@@ -190,14 +198,17 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
     return () => { live = false; clearTimeout(first); clearInterval(id); };
   }, [waits]);
   useEffect(() => (visible ? importSheetUp() : undefined), [visible]);
+  const post = useTripMail(visible && !isFoundStep(step));
 
   const pasteClipboard = async () => {
-    lightImpact();
+    setNote(null);
     try {
       const raw = await Clipboard.getStringAsync();
       if (!raw?.trim()) {
         // something is copied, but iOS said no to the paste: that is not an empty clipboard (31 Dec 2026)
         const refused = await Clipboard.hasStringAsync().catch(() => false);
+        // the box to paste it into by hand is a step of its own
+        if (refused) { setText(''); go('text'); }
         setNote(refused ? t('Pasting was not allowed. Touch and hold the box above, then tap Paste.') : t('Your clipboard is empty. In Mail, select the whole booking email, tap Copy, then come back.'));
         return;
       }
@@ -208,7 +219,7 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
   };
 
   const fromScreenshot = async () => {
-    lightImpact();
+    setNote(null);
     setBusy('screenshot');
     const raw = await pickScreenshotText();
     setBusy(null);
@@ -221,7 +232,7 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
   };
 
   const fromCamera = async () => {
-    lightImpact();
+    setNote(null);
     setBusy('scan');
     const r = await scanConfirmation();
     setBusy(null);
@@ -230,16 +241,16 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
       return;
     }
     if (r.status === 'denied') setNote(t('StayOdds needs the camera to read your confirmation. Turn it on in Settings, then try again.'));
-    else if (r.status === 'unavailable') setNote(t('The camera scanner is not available right now. You can take a photo and use Read a screenshot instead.'));
+    else if (r.status === 'unavailable') setNote(t('The camera is not available right now. Take a photo of the paper, then tap In a screenshot.'));
   };
 
   const fromCalendar = async () => {
-    lightImpact();
+    setNote(null);
     setBusy('calendar');
     const events = await readCalendar(400);
     setBusy(null);
     if (events === null) {
-      setNote(t('StayOdds needs calendar access to find bookings. Allow it, then tap Find in my calendar again (or turn it on in Settings).'));
+      setNote(t('StayOdds needs calendar access to find bookings. Allow it, then tap In my calendar again (or turn it on in Settings).'));
       return;
     }
     setText('');
@@ -249,152 +260,129 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
 
   const chosen = useMemo(() => items.filter((_, i) => picked[i]), [items, picked]);
   const into = useMemo(() => {
-    if (tapped) return tapped;
+    if (asNew) return NEW_TRIP;
     const list = chosen.length ? chosen : items;
     // a trip on the same days somewhere else in the world is not the one
     const fits = trips.filter((x) => sameWay(list, x, airportByCode));
     return tripForBooking(list, fits, fits.some((x) => x.id === openTripId) ? openTripId : null, !initialText);
-  }, [tapped, chosen, items, trips, openTripId, initialText]);
+  }, [asNew, chosen, items, trips, openTripId, initialText]);
   const offer = useMemo(() => tripsToOffer(items, trips, into), [items, trips, into]);
   const intoName = trips.find((x) => x.id === into)?.name ?? '';
 
-  const found = items.length > 0 && !ways;
-  const apply = (to?: string) => {
-    if (!chosen.length) return;
+  const apply = (to: string) => {
+    if (!chosen.length || sending.current) return;
+    sending.current = true;
+    setSent(to);
+    // it did not go in and the window is still here: let them try again
+    if (unsend.current) clearTimeout(unsend.current);
+    unsend.current = setTimeout(() => { sending.current = false; setSent(null); }, 6000);
     lightImpact();
     // confirmation number, room, guests, price, booking site, hotel phone and address, for the Wallet pass
     void rememberStayBookings(chosen);
     if (mail.current) void dropWaitingMail(mail.current);
-    onApply(chosen, to ?? into);
+    onApply(chosen, to);
   };
+  useEffect(() => () => { if (unsend.current) clearTimeout(unsend.current); }, []);
 
-  const SourceButton = ({ icon, label, onPress, id }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; id: string }) => (
-    <Pressable
-      onPress={onPress}
-      disabled={Boolean(busy)}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={[s.source, { backgroundColor: c.card, borderColor: c.border, opacity: busy && busy !== id ? 0.5 : 1 }]}
-    >
-      {busy === id ? <ActivityIndicator size="small" color={c.orange} /> : <Ionicons name={icon} size={20} color={c.orange} />}
-      <Text style={[s.sourceText, { color: c.ink }]} numberOfLines={2}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+  const typed = Boolean(text.trim());
+  /** the words of a booking that was read wrong, not an empty box */
+  const mending = step === 'text' && trail.length > 1 && trail[trail.length - 2] !== 'other' && trail[trail.length - 2] !== 'email';
+  const title = isFoundStep(step) ? foundTitle(step)
+    : step === 'where' ? t('Where is your booking?')
+    : step === 'email' ? t('How shall we get it?')
+    : step === 'forward' ? t('Forward it to us')
+    : step === 'mails' ? t('Which email?')
+    : step === 'drop' ? t('Which one shall we remove?')
+    : step === 'other' ? t('Other ways to add it')
+    : step === 'text' ? (mending ? t('This is what we read') : t('Paste or type it'))
+    : step === 'reading' ? t('Reading your booking')
+    : t('No booking found');
+  const sub = step === 'right' ? (into === NEW_TRIP ? t('We found a trip') : t('We found a booking'))
+    : step === 'where' && !items.length && intoName ? t('Add to {name}', { name: intoName })
+    : null;
+  const newest = post.mails[post.mails.length - 1];
+  const said = note ? <Text style={[s.note, { color: c.ink }]} maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite">{note}</Text> : null;
 
   return (
-    <Modal visible={visible} reachesClock dims statusBarTranslucent onRequestClose={onClose} onShow={onShown}>
+    <Modal visible={visible} reachesClock dims statusBarTranslucent onRequestClose={canBack ? back : onClose} onShow={onShown}>
       <View style={s.backdrop}>
         <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(onClose)} accessibilityLabel={t('Close')} />
-        <View style={[s.sheet, { backgroundColor: c.bg, borderColor: c.border }, beside, keys ? { marginBottom: keys, maxHeight: winH - keys - 40, paddingBottom: 14 } : null]}>
-          <View style={s.head}>
-            <View style={{ flex: 1 }}>
-              <Text style={[s.title, { color: c.ink }]} numberOfLines={2} accessibilityRole="header">
-                {found ? (into === NEW_TRIP ? t('We found a trip') : t('We found a booking')) : intoName && !items.length ? t('Add to {name}', { name: intoName }) : t('Add your bookings')}
-              </Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
-              <Ionicons name="close" size={26} color={c.ink} />
-            </Pressable>
-          </View>
-
-          {found ? (
+        <View style={[s.sheet, { backgroundColor: c.card, borderColor: c.line }, beside, keys ? { marginBottom: keys, maxHeight: winH - keys - 40, paddingBottom: 14 } : null]}>
+          <StepHead title={title} sub={sub} icon="mail" onBack={canBack ? back : null} onClose={onClose} />
+          {isFoundStep(step) ? (
             <FoundTrip
+              step={step}
+              onStep={go}
               items={items}
               picked={picked}
               onPick={(i) => setPicked((p) => ({ ...p, [i]: !p[i] }))}
               hotels={hotels}
               trips={offer}
               into={into}
-              intoName={intoName}
-              onInto={setTapped}
+              fresh={asNew}
+              sent={sent}
               onAdd={apply}
-              onWrong={() => setWays(true)}
+              onWrong={() => go(typed ? 'text' : 'where')}
             />
           ) : (
-          <>
-          <ScrollView keyboardDismissMode="on-drag" ref={scroll} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
-            {note ? (
-              <View style={[s.noteBox, { backgroundColor: isDark ? '#51301F' : '#FFDCC9' }]}>
-                <Ionicons name="information-circle" size={24} color={isDark ? '#FF8B5E' : '#C2410C'} />
-                <Text style={[s.note, { color: c.ink }]}>{note}</Text>
-              </View>
-            ) : null}
-            {showScan ? (
-              <Pressable
-                onPress={fromCamera}
-                disabled={Boolean(busy)}
-                accessibilityRole="button"
-                accessibilityLabel={t('Scan a printed confirmation')}
-                accessibilityHint={t('Opens the camera and reads the booking from the paper')}
-                style={({ pressed }) => [
-                  s.scan,
-                  { backgroundColor: isDark ? dkTone('#3A1E12') : '#FFF1EA', borderColor: isDark ? dkTone('#6A3420') : '#F6C9B3', opacity: busy && busy !== 'scan' ? 0.5 : pressed ? 0.85 : 1 },
-                ]}
-              >
-                <View style={[s.scanIcon, { backgroundColor: c.orange }]}>
-                  {busy === 'scan' ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="scan" size={22} color="#FFFFFF" />}
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[s.scanTitle, { color: c.ink }]} numberOfLines={2}>
-                    {t('Scan a printed confirmation')}
-                  </Text>
-                  <Text style={[s.scanSub, { color: c.sub }]} numberOfLines={2}>
-                    {t('Point your camera at the paper. It is read on your phone.')}
-                  </Text>
-                </View>
-                <Ionicons name="camera-outline" size={22} color={c.orange} />
-              </Pressable>
-            ) : null}
-            <TripMailCard onOpen={(m) => readText(m.text, t('Forwarded email'), m.k)} />
-            <View style={s.sources}>
-              <SourceButton id="paste" icon="clipboard-outline" label={t('Paste copied email')} onPress={pasteClipboard} />
-              {showScreenshot ? <SourceButton id="screenshot" icon="image-outline" label={t('Read a screenshot')} onPress={fromScreenshot} /> : null}
-              {showCalendar ? <SourceButton id="calendar" icon="calendar-outline" label={t('Find in my calendar')} onPress={fromCalendar} /> : null}
-            </View>
-            {onAddFlight ? (
-              <Pressable accessibilityRole="button" onPress={onAddFlight} style={[s.source, { flex: undefined, flexDirection: 'row', minHeight: 52, backgroundColor: c.card, borderColor: c.border }]}>
-                <Ionicons name="airplane" size={20} color={c.orange} />
-                <Text style={[s.sourceText, { color: c.ink }]}>{t('Add a flight')}</Text>
-              </Pressable>
-            ) : null}
+            <>
+              <StepBody step={step}>
+                {step === 'where' ? (
+                  <>
+                    {/* under the question, where the answer that did not work was */}
+                    {said}
+                    {newest ? <BigAnswer label={t('Emails you forwarded')} sub={newest.subject || null} icon="mail-unread-outline" disabled={Boolean(busy)} onPress={() => go('mails')} /> : null}
+                    <BigAnswer label={t('In an email')} icon="mail-outline" disabled={Boolean(busy)} onPress={() => go('email')} />
+                    {showScreenshot ? <BigAnswer label={t('In a screenshot')} icon="image-outline" busy={busy === 'screenshot'} disabled={Boolean(busy) && busy !== 'screenshot'} onPress={() => void fromScreenshot()} /> : null}
+                    {showScan ? <BigAnswer label={t('On paper')} sub={t('Scan a printed confirmation')} icon="scan-outline" busy={busy === 'scan'} disabled={Boolean(busy) && busy !== 'scan'} onPress={() => void fromCamera()} /> : null}
+                    {showCalendar ? <BigAnswer label={t('In my calendar')} icon="calendar-outline" busy={busy === 'calendar'} disabled={Boolean(busy) && busy !== 'calendar'} onPress={() => void fromCalendar()} /> : null}
+                  </>
+                ) : step === 'email' ? (
+                  <>
+                    {said}
+                    <BigAnswer label={t('Paste copied email')} icon="clipboard-outline" onPress={() => void pasteClipboard()} />
+                    {tripMailOn() ? <BigAnswer label={t('Forward it to us')} icon="arrow-redo-outline" onPress={() => go('forward')} /> : null}
+                    <Text style={[s.help, { color: c.sub }]} maxFontSizeMultiplier={1.3}>
+                      {t('You can also share a booking PDF to StayOdds from your mail app. Bookings are read on your phone.')}
+                    </Text>
+                  </>
+                ) : step === 'forward' ? (
+                  <ForwardBody mail={post} />
+                ) : step === 'mails' ? (
+                  <MailAnswers mails={post.mails} removing={false} onPick={(m) => readText(m.text, t('Forwarded email'), m.k)} />
+                ) : step === 'drop' ? (
+                  <MailAnswers mails={post.mails} removing onPick={(m) => void post.remove(m.k).then((left) => { if (!left.length) setTrail(items.length ? ['right', 'where'] : ['where']); })} />
+                ) : step === 'other' ? (
+                  <>
+                    <BigAnswer label={t('Paste or type it')} icon="create-outline" onPress={() => go('text')} />
+                    {onAddFlight ? <BigAnswer label={t('Add a flight')} icon="airplane-outline" onPress={onAddFlight} /> : null}
+                  </>
+                ) : step === 'text' ? (
+                  <>
+                    <TextInput
+                      value={text}
+                      onChangeText={setText}
+                      placeholder={t('Paste the booking confirmation here')}
+                      placeholderTextColor={c.sub}
+                      multiline
+                      style={[s.input, { backgroundColor: c.tile, borderColor: c.line, color: c.ink }]}
+                    />
+                    {said}
+                  </>
+                ) : step === 'reading' ? (
+                  <ActivityIndicator size="large" color={c.tap} style={{ marginVertical: 36 }} />
+                ) : said}
+              </StepBody>
 
-            <Text style={[s.help, { color: c.muted }]}>
-              {tripMailOn()
-                ? t('You can also share a booking PDF to StayOdds from your mail app. Bookings are read on your phone.')
-                : t('Tip: in Mail or Gmail you can also tap Share on a booking email or PDF and pick StayOdds. Everything is read on your phone; nothing is uploaded.')}
-            </Text>
-
-            <TextInput
-              value={text}
-              onLayout={(e) => { boxY.current = e.nativeEvent.layout.y; }}
-              onChangeText={setText}
-              onEndEditing={() => text.trim() && text !== lastRead.current && readText(text, t('Pasted text'))}
-              placeholder={t('…or paste the booking confirmation here')}
-              placeholderTextColor={c.muted}
-              multiline
-              style={[s.input, { backgroundColor: c.card, borderColor: c.border, color: c.ink }]}
-            />
-          </ScrollView>
-
-          {/* outside the list, so the keyboard can never cover it */}
-          {text.trim() ? (
-            <Pressable accessibilityRole="button" onPress={() => readText(text, t('Pasted text'))} style={[s.readBtn, { backgroundColor: isDark ? '#FF8B5E' : '#C2410C' }]}>
-              <Text style={{ color: isDark ? '#15110F' : '#FFFFFF', fontWeight: '800', fontSize: 16 }}>{t('Read this text')}</Text>
-            </Pressable>
-          ) : null}
-
-          {items.length ? (
-          <Pressable
-            onPress={() => setWays(false)}
-            style={[s.apply, { backgroundColor: '#C2410C' }]}
-            accessibilityRole="button"
-          >
-            <Text style={s.applyText}>{t('Back to what we found')}</Text>
-          </Pressable>
-          ) : null}
-          </>
+              {/* outside the scrolling part, so the keyboard can never cover it */}
+              {step === 'text' ? <StepButton label={t('Read this text')} off={!typed} onPress={() => readText(text, t('Pasted text'), mending ? mail.current : null)} /> : null}
+              {step === 'text' && mending && !keys ? <QuietLink label={t('Try another way')} onPress={() => go('where')} /> : null}
+              {step === 'none' ? <StepButton label={t('Try another way')} onPress={() => go('where')} /> : null}
+              {step === 'none' && typed ? <QuietLink label={t('See what we read')} onPress={() => go('text')} /> : null}
+              {step === 'where' && !busy ? <QuietLink label={t('Other ways')} onPress={() => go('other')} /> : null}
+              {step === 'mails' ? <QuietLink bad label={t('Remove an email')} onPress={() => go('drop')} /> : null}
+              {step === 'forward' ? <ForwardButtons mail={post} onMails={() => go('mails')} /> : null}
+            </>
           )}
         </View>
       </View>
@@ -411,25 +399,11 @@ const s = StyleSheet.create({
     borderWidth: 1,
     padding: 18,
     paddingBottom: 30,
-    gap: 12,
     width: '100%',
     maxWidth: 720,
     alignSelf: 'center',
   },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  title: { fontSize: 25, lineHeight: 30, fontWeight: '800' },
-  sources: { flexDirection: 'row', gap: 8 },
-  scan: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14 },
-  scanIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  scanTitle: { fontSize: 16, fontWeight: '800' },
-  scanSub: { fontSize: 12.5, marginTop: 2, lineHeight: 17 },
-  source: { flex: 1, borderWidth: 1, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center', gap: 6, minHeight: 74, justifyContent: 'center' },
-  sourceText: { fontSize: 12.5, fontWeight: '800', textAlign: 'center' },
-  help: { fontSize: 12, lineHeight: 17 },
-  input: { borderWidth: 1, borderRadius: 14, padding: 12, minHeight: 90, maxHeight: 180, fontSize: 13, textAlignVertical: 'top' },
-  readBtn: { alignItems: 'center', justifyContent: 'center', borderRadius: 999, minHeight: 48, paddingHorizontal: 18 },
-  noteBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 14 },
-  note: { flexGrow: 1, flexShrink: 1, flexBasis: 0, fontSize: 16, lineHeight: 21, fontWeight: '700' },
-  apply: { borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
-  applyText: { color: '#FFFFFF', fontWeight: '900', fontSize: 15 },
+  help: { fontSize: 15, lineHeight: 20, fontWeight: '600', marginTop: 6 },
+  input: { borderWidth: 1, borderRadius: 18, padding: 14, minHeight: 130, maxHeight: 240, fontSize: 16, lineHeight: 22, textAlignVertical: 'top' },
+  note: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
 });
