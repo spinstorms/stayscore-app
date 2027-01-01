@@ -43,7 +43,7 @@ export function StepHead({ title, sub, icon, onBack, onClose }: { title: string;
 /** the part between the question and the button. `step` names the step, so each one rises in */
 export function StepBody({ step, children, scrollRef }: { step: string; children: React.ReactNode; scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>> }) {
   return (
-    <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 4 }}>
+    <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 4, paddingRight: 1 }}>
       <Rise key={step} style={{ gap: 8, marginTop: 14 }}>{children}</Rise>
     </ScrollView>
   );

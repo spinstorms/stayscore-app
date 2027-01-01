@@ -1,14 +1,17 @@
 import { Ionicons } from '../../lib/SystemIcon';
-import React from 'react';
-import { Pressable, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View } from 'react-native';
 import { Text } from '../../lib/TText';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
+import { PressableBounce } from '../Motion';
+import { BigAnswer, StepButton, useStepColors } from '../Steps';
+import { InlineSteps } from './StepParts';
 import type { TripCardColors } from './tripCardColors';
 
 /**
- * A stop's own controls, opened from its arrow on the Plan (its price and what you paid are on Costs): the nights stepper, stay here again later, move up / down, remove (with Undo) and the Wallet pass. Everything the
- * old big stop card had, kept out of the way until it's wanted.
+ * A stop's own controls, opened from its arrow on the Plan (its price and what you paid are on Costs), one question at a time
+ * (Oliver, 1 Jan 2027): how many nights, earlier or later in the trip, stay here again, remove (with Undo), and the Wallet pass.
  */
 export function StopControls({
   c,
@@ -18,6 +21,8 @@ export function StopControls({
   onStayAgain,
   onUp,
   onDown,
+  before,
+  after,
   onRemove,
   wallet,
 }: {
@@ -29,51 +34,50 @@ export function StopControls({
   onStayAgain: () => void;
   onUp?: () => void;
   onDown?: () => void;
+  /** the stays either side of it, by name */
+  before?: string;
+  after?: string;
   onRemove: () => void;
   wallet?: React.ReactNode;
 }) {
-  const btn = { width: 40, height: 44, borderRadius: 12, borderWidth: 1, borderColor: c.btnBorder, backgroundColor: c.btnBg, alignItems: 'center' as const, justifyContent: 'center' as const };
-  const tap = (fn?: () => void) => () => {
-    if (!fn) return;
-    lightImpact();
-    fn();
-  };
+  const sc = useStepColors();
+  const [step, setStep] = useState<'stay' | 'nights' | 'move'>('stay');
+  const back = useCallback(() => setStep('stay'), []);
+  const howLong = nights === 1 ? t('1 night') : t('{n} nights', { n: nights });
+  const round = (icon: 'remove' | 'add', label: string, by: -1 | 1, off: boolean) => (
+    <PressableBounce scaleTo={0.92} disabled={off} onPress={() => { lightImpact(); onNights(by); }} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} style={{ width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: sc.tile, borderWidth: 1, borderColor: sc.line, opacity: off ? 0.4 : 1 }}>
+      <Ionicons name={icon} size={28} color={sc.tap} />
+    </PressableBounce>
+  );
+  if (step === 'nights')
+    return (
+      <InlineSteps title={t('How many nights?')} step="nights" onBack={back}>
+        {/* the dates on the card above follow each tap */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22, paddingVertical: 6 }}>
+          {round('remove', t('One night fewer'), -1, nights <= 1)}
+          <Text style={{ minWidth: 70, textAlign: 'center', color: sc.ink, fontSize: 46, lineHeight: 54, fontWeight: '900' }} accessibilityLabel={howLong} accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.2}>{nights}</Text>
+          {round('add', t('One night more'), 1, nights >= 90)}
+        </View>
+        <StepButton label={t('Done')} onPress={back} />
+      </InlineSteps>
+    );
+  if (step === 'move')
+    return (
+      <InlineSteps title={t('Where in the trip?')} step="move" onBack={back}>
+        <BigAnswer icon="arrow-up" label={t('Earlier')} sub={before ? t('Before {name}', { name: before }) : null} disabled={!onUp} onPress={() => onUp?.()} />
+        <BigAnswer icon="arrow-down" label={t('Later')} sub={after ? t('After {name}', { name: after }) : null} disabled={!onDown} onPress={() => onDown?.()} />
+      </InlineSteps>
+    );
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-        <View style={{ backgroundColor: season.tone === 'ok' ? c.okBg : season.tone === 'warn' ? c.warnBg : 'transparent', borderRadius: 999, paddingHorizontal: season.tone === 'plain' ? 0 : 8, paddingVertical: 2 }}>
-          <Text style={{ color: season.tone === 'ok' ? c.okText : season.tone === 'warn' ? c.warnText : c.sub, fontSize: 15, fontWeight: '800' }}>{season.text}</Text>
-        </View>
+    <InlineSteps title={t('Change this stay')} step="stay">
+      <View style={{ alignSelf: 'flex-start', backgroundColor: season.tone === 'ok' ? c.okBg : season.tone === 'warn' ? c.warnBg : 'transparent', borderRadius: 999, paddingHorizontal: season.tone === 'plain' ? 0 : 8, paddingVertical: 2 }}>
+        <Text style={{ color: season.tone === 'ok' ? c.okText : season.tone === 'warn' ? c.warnText : c.sub, fontSize: 15, fontWeight: '800' }}>{season.text}</Text>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: c.btnBorder, backgroundColor: c.btnBg, paddingHorizontal: 4, paddingVertical: 3 }}>
-          <Pressable onPress={tap(() => onNights(-1))} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('One night fewer')} style={{ width: 42, height: 38, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="remove" size={20} color={c.ink} />
-          </Pressable>
-          {/* bigger, so changing the nights is easy to find and tap (Oliver 19 Dec: "how do I edit the length of my trip") */}
-          <Text style={{ color: c.ink, fontSize: 15, fontWeight: '800', minWidth: 74, textAlign: 'center' }}>
-            {nights === 1 ? t('1 night') : t('{n} nights', { n: nights })}
-          </Text>
-          <Pressable onPress={tap(() => onNights(1))} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('One night more')} style={{ width: 42, height: 38, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="add" size={20} color={c.ink} />
-          </Pressable>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Pressable onPress={tap(onStayAgain)} accessibilityRole="button" accessibilityLabel={t('Stay here again later in the trip')} style={btn}>
-            <Ionicons name="repeat" size={18} color={c.ink} />
-          </Pressable>
-          <Pressable onPress={tap(onUp)} disabled={!onUp} accessibilityRole="button" accessibilityLabel={t('Move stop up')} style={[btn, { opacity: onUp ? 1 : 0.35 }]}>
-            <Ionicons name="chevron-up" size={18} color={c.ink} />
-          </Pressable>
-          <Pressable onPress={tap(onDown)} disabled={!onDown} accessibilityRole="button" accessibilityLabel={t('Move stop down')} style={[btn, { opacity: onDown ? 1 : 0.35 }]}>
-            <Ionicons name="chevron-down" size={18} color={c.ink} />
-          </Pressable>
-          <Pressable onPress={tap(onRemove)} accessibilityRole="button" accessibilityLabel={t('Remove this stop from the trip')} style={btn}>
-            <Ionicons name="close" size={18} color={c.muted} />
-          </Pressable>
-        </View>
-      </View>
+      <BigAnswer icon="moon-outline" label={t('How many nights')} value={String(nights)} onPress={() => setStep('nights')} />
+      {onUp || onDown ? <BigAnswer icon="swap-vertical" label={t('Move it')} sub={t('Earlier or later in the trip')} onPress={() => setStep('move')} /> : null}
+      <BigAnswer icon="repeat" label={t('Stay here again')} sub={t('At the end of the trip')} onPress={onStayAgain} />
+      <BigAnswer icon="trash-outline" label={t('Remove')} bad onPress={onRemove} />
       {wallet}
-    </View>
+    </InlineSteps>
   );
 }

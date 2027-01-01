@@ -16,7 +16,7 @@ import { extremes, hotelYear, roundPrice, type HotelYear, type PriceYearFile } f
 const KEY = 'stayodds_price_year_v1';
 const FRESH = 12 * 60 * 60 * 1000; // new prices come every day, more often while gaps are being filled
 // a copy saved before the last big fill (1 Jan 2027, hotels with only some weeks too) is fetched again once, whatever its age
-const BIG_FILL = Date.parse('2027-01-01T18:30:00Z');
+const BIG_FILL = Date.parse('2027-01-01T19:30:00Z');
 let file: PriceYearFile | null = null;
 let started: Promise<void> | null = null;
 const listeners = new Set<() => void>();

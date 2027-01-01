@@ -1,5 +1,5 @@
 import { useLocalPriceRange } from '../lib/localPriceRange';
-import { BigAnswer, StepBody, StepButton, StepHead } from './Steps';
+import { BigAnswer, QuietLink, StepBody, StepButton, StepHead, useStepColors } from './Steps';
 import { SuggestMissing } from './SuggestMissing';
 import { routes } from '../lib/nav';
 import { openFlightLink } from '../lib/openFlightLink';
@@ -98,7 +98,6 @@ import { DateRangePicker } from './DateRangePicker';
 import { placeStay } from '../lib/placeStay';
 import { SHOWCASE_ID, withShowcaseDemo } from '../lib/demoTrip';
 import { openTravelBoards } from './TravelBoardsButton';
-import { DemoControls } from './DemoControls';
 import { autoLiveEnabled } from '../lib/liveSettings';
 import { aircraftShort, flightLogoKeys } from '../lib/aircraft';
 import type { ImportedItem, ImportedLeg, ImportedStay } from '../lib/bookingImport';
@@ -125,12 +124,14 @@ import { PackingSheet } from './trips/PackingSheet';
 import { TripCosts } from './trips/TripCosts';
 import { TripHead } from './trips/TripHead';
 import { CoverPicker } from './trips/CoverPicker';
-import { TripCard } from './trips/TripCard';
+import { TripPick } from './trips/TripPick';
+import { TripTools, type TripTool } from './trips/TripTools';
+import { KeysRoom } from './trips/StepParts';
 import { coverFirst } from '../lib/coverFirst';
 import { tripCover, useTripCovers } from '../lib/tripCover';
 import { goesTo, hotelsNearPlace, tripPlace, placeFromName } from '../lib/tripPlace';
 import { WhereToStay } from './trips/WhereToStay';
-import { PageTabs, QuickLink, ToolGrid } from './FullPage';
+import { PageTabs, QuickLink } from './FullPage';
 import { LOYALTY_ICON, useLoyaltySheets } from './Loyalty';
 import { voteLink } from '../lib/voteLink';
 import { NextUpBlock, type NextUpFlight } from './trips/NextUpBlock';
@@ -324,8 +325,15 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const [monthMenuOpen, setMonthMenuOpen] = useState(false);
   // the trip switcher keeps its open state in SwitcherHost, so opening it doesn't redraw the whole planner first
   const switcherRef = useRef<SwitcherHandle>(null);
-  const setSwitcherOpen = useCallback((v: boolean) => (v ? switcherRef.current?.open() : switcherRef.current?.close()), []);
-  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  /** My trips: "Edit trips" is open, with rename and delete on each */
+  const [editTrips, setEditTrips] = useState(false);
+  const setSwitcherOpen = useCallback((v: boolean) => {
+    if (v) setEditTrips(false);
+    if (v) switcherRef.current?.open();
+    else switcherRef.current?.close();
+  }, []);
+  /** My trips: the name being typed. `only` came straight from Tools, so there is no list to go back to */
+  const [renaming, setRenaming] = useState<{ id: string; name: string; only?: boolean } | null>(null);
   const [startPickerOpen, setStartPickerOpen] = useState(false);
   // the trip's weather in its own panel, from the rail (Oliver 14 Dec: the card under the stops was too hidden)
   const [weatherOpen, setWeatherOpen] = useState(false);
@@ -385,8 +393,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const [importFresh, setImportFresh] = useState(false);
   const [importInitial, setImportInitial] = useState<{ text: string; label?: string; mail?: string } | null>(null);
 
-  // Nightly rate editor modal
-  const [rateEditor, setRateEditor] = useState<{ hotel: Hotel; rate: string } | null>(null);
+  // What a stay costs, one question at a time: the live price or your own, then your own, or the rooms for these dates
+  const [rateEditor, setRateEditor] = useState<{ hotel: Hotel; rate: string; step: 'which' | 'own' | 'rooms' } | null>(null);
 
   // Toast banner
   const [toast, setToast] = useState<string | null>(null);
@@ -1915,10 +1923,11 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     }, [metaReady])
   );
 
-  const saveRateEditor = () => {
+  /** an empty rate takes your own price off, and the live one (or the usual one) counts again */
+  const saveRateEditor = (rate: string) => {
     if (!activeTrip || !rateEditor) return;
     lightImpact();
-    const num = Number(rateEditor.rate.replace(/[^0-9.]/g, ''));
+    const num = Number(rate.replace(/[^0-9.]/g, ''));
     updateActiveMeta(activeTrip.id, (cur) => {
       const nextRates = { ...cur.rateByHotel };
       if (Number.isFinite(num) && num > 0) {
@@ -2219,9 +2228,11 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const [addInto, setAddInto] = useState(false);
   /** New trip, second question */
   const [naming, setNaming] = useState(false);
+  /** New trip, "Other ways to start" */
+  const [otherStart, setOtherStart] = useState(false);
   useEffect(() => {
     if (createOpen) return;
-    const again = setTimeout(() => setNaming(false), 300);
+    const again = setTimeout(() => { setNaming(false); setOtherStart(false); }, 300);
     return () => clearTimeout(again);
   }, [createOpen]);
   const [recapOpen, setRecapOpen] = useState(false);
@@ -2452,6 +2463,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             onStayAgain={() => stayAgain(activeTrip.id, h.id)}
             onUp={idx > 0 ? () => moveStop(activeTrip.id, h.id, -1) : undefined}
             onDown={idx < schedule.length - 1 ? () => moveStop(activeTrip.id, h.id, 1) : undefined}
+            before={idx > 0 ? schedule[idx - 1].hotel.name : undefined}
+            after={idx < schedule.length - 1 ? schedule[idx + 1].hotel.name : undefined}
             onRemove={() => swipeDeleteStop(h)}
             wallet={<WalletPassButton stay={{ hotel: h, checkIn: item.checkIn, checkOut: item.checkOut, tripName: activeTrip.name }} />}
           />
@@ -2593,7 +2606,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               : stopCost != null && nightlyRate != null
               ? `${fmtMoney(stopCost)} · ${t('{0} a night', { 0: fmtMoney(nightlyRate) })}`
               : guidePrice(h.priceRange) || `+ ${t('Price a night')} (${curSymbol.trim()})`,
-            onEdit: () => setRateEditor({ hotel: h, rate: live ? String(live.perNight) : nightlyRate != null ? String(convertFromUsd(nightlyRate, currency, fxRates)) : '' }),
+            // the box starts with your own price, never with a live one that saving would then fix in place
+            onEdit: () => setRateEditor({ hotel: h, rate: activeMeta.rateByHotel[h.id] > 0 ? String(convertFromUsd(activeMeta.rateByHotel[h.id], currency, fxRates)) : '', step: h.nuiteeHotelId ? 'which' : 'own' }),
             paid: (
               <PaidVsLive
                 tripId={activeTrip.id}
@@ -2616,73 +2630,70 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     if (!activeTrip) return null;
     const some = schedule.length > 0;
     const vote = voteLink(orderedStopHotels.map((h) => baseHotelId(h.id)));
-    const trips = (past = false) => {
-      setRenaming(null);
-      if (past) setPastOpen(true);
-      setSwitcherOpen(true);
-    };
-    type Tool = React.ComponentProps<typeof ToolGrid>['items'][number];
-    const only = (list: (Tool | false | null)[]) => list.filter((x): x is Tool => Boolean(x));
-    return (
-      <View style={{ gap: 22 }}>
-        <ToolGrid
-          title="Get ready"
-          width={w}
-          items={only([
-            some && { icon: 'partly-sunny-outline', name: 'Weather', onPress: openWeather },
-            { icon: 'briefcase-outline', name: 'Packing', onPress: () => setPackingOpen(true) },
-            some && (Platform.OS === 'ios' || Platform.OS === 'android') && { icon: 'timer-outline', name: 'Countdown', onPress: () => void handleLiveCountdown() },
-            some && { icon: 'calendar-outline', name: 'Calendar', onPress: () => void handleCalendarExport() },
-            { icon: 'airplane-outline', name: 'Flights', onPress: () => router.push('/flights' as never) },
-            { icon: 'grid-outline', name: 'Travel boards', onPress: () => openTravelBoards() },
-            { icon: LOYALTY_ICON.hotel, name: 'Hotel loyalty', onPress: () => openLoyalty('hotel') },
-            { icon: LOYALTY_ICON.air, name: 'Airline loyalty', onPress: () => openLoyalty('air') },
-          ])}
-        />
-        <View style={{ gap: 12 }}>
-          <ToolGrid
-            title="Together"
-            width={w}
-            items={only([
-              some && { icon: 'share-outline', name: 'Share', onPress: () => void handleItineraryExport() },
-              { icon: 'people-outline', name: 'Plan together', onPress: () => setSyncOpen(true) },
-              vote ? { icon: 'checkbox-outline', name: 'Vote', onPress: () => void Share.share({ message: `${t('Which hotel would you pick? Tap your favourite:')}\n${vote}` }).catch(() => {}) } : null,
-              some && { icon: 'image-outline', name: 'Share card', onPress: () => setShareCardOpen(true) },
-            ])}
-          />
-          <SharePlayTripBar trip={activeTrip} />
-        </View>
-        <ToolGrid
-          title="Remember"
-          width={w}
-          items={only([
-            some && { icon: 'book-outline', name: 'Journal', onPress: () => setJournalChoice('journal') },
-            recapData ? { icon: 'film-outline', name: 'Recap', onPress: () => setRecapOpen(true) } : null,
-            { icon: 'earth-outline', name: 'Passport', onPress: () => router.push('/flights?tab=passport' as never) },
-            { icon: 'bed-outline', name: 'Hotel passport', onPress: () => router.push('/flights?tab=passport&hotels=1' as never) },
-            pastTrips.length > 0 && { icon: 'time-outline', name: 'Past trips', onPress: () => trips(true) },
-            activeTrip.id !== SHOWCASE_ID && { icon: 'sparkles-outline', name: 'Example journal', onPress: () => { setJournalExampleFrom(activeTrip.id); setJournalChoice('journal'); router.setParams({ trip: SHOWCASE_ID } as never); } },
-          ])}
-        />
-        <ToolGrid
-          title="This trip"
-          width={w}
-          items={only([
-            { icon: 'download-outline', name: 'Import', onPress: () => { setImportInitial(null); setImportOpen(true); } },
-            { icon: 'car-outline', name: 'Road trip', onPress: () => router.push('/road-trip' as never) },
-            schedule.length > 0 && { icon: 'albums-outline', name: 'Trip cover', onPress: () => setCoverOpen(true) },
-            { icon: 'image-outline', name: 'Change photo', onPress: () => setCoverPick(true) },
-            { icon: 'create-outline', name: 'Rename', onPress: () => { setRenaming({ id: activeTrip.id, name: activeTrip.name }); setSwitcherOpen(true); } },
-            { icon: 'list-outline', name: 'All trips', onPress: () => trips() },
-            { icon: 'add-circle-outline', name: 'New trip', onPress: () => setCreateOpen(true) },
-            { icon: 'chatbubble-ellipses-outline', name: 'Plan a trip', onPress: () => router.push('/plan-like-oliver' as never) },
-            orderedStopHotels.length > 1 && { icon: 'git-compare-outline', name: 'Compare', onPress: () => handleCompareTrip() },
-            { icon: 'home-outline', name: 'Your home time', onPress: () => setZonePickerOpen(true) },
-            { icon: 'trash-outline', name: 'Delete trip', color: '#DC2626', onPress: () => void handleDeleteTrip(activeTrip) },
-          ])}
-        />
-      </View>
-    );
+    const only = (list: (TripTool | false | null)[]) => list.filter((x): x is TripTool => Boolean(x));
+    // a new trip, a road trip, a booking to add and the other trips have their doors on the plus and the trip's name
+    const tools = only([
+      {
+        icon: 'checkmark-circle-outline',
+        label: t('Get ready'),
+        items: only([
+          some && { icon: 'partly-sunny-outline', label: t('Weather'), onPress: openWeather },
+          { icon: 'briefcase-outline', label: t('Packing'), onPress: () => setPackingOpen(true) },
+          some && { icon: 'calendar-outline', label: t('Calendar'), onPress: () => void handleCalendarExport() },
+          some && (Platform.OS === 'ios' || Platform.OS === 'android') && { icon: 'timer-outline', label: t('Countdown'), onPress: () => void handleLiveCountdown() },
+          { icon: 'grid-outline', label: t('Travel boards'), onPress: () => openTravelBoards() },
+          {
+            icon: LOYALTY_ICON.hotel,
+            label: t('Loyalty'),
+            items: [
+              { icon: LOYALTY_ICON.hotel, label: t('Hotel loyalty'), onPress: () => openLoyalty('hotel') },
+              { icon: LOYALTY_ICON.air, label: t('Airline loyalty'), onPress: () => openLoyalty('air') },
+            ],
+          },
+        ]),
+      },
+      {
+        icon: 'share-outline',
+        label: t('Share'),
+        items: only([
+          some && { icon: 'paper-plane-outline', label: t('Send the trip'), onPress: () => void handleItineraryExport() },
+          { icon: 'people-outline', label: t('Plan with someone'), sub: t('With a link, or on your own devices'), onPress: () => setSyncOpen(true) },
+          vote ? { icon: 'checkbox-outline', label: t('Ask friends to vote'), onPress: () => void Share.share({ message: `${t('Which hotel would you pick? Tap your favourite:')}\n${vote}` }).catch(() => {}) } : null,
+          some && { icon: 'image-outline', label: t('Make a picture'), onPress: () => setShareCardOpen(true) },
+        ]),
+        foot: <SharePlayTripBar trip={activeTrip} />,
+      },
+      {
+        icon: 'heart-outline',
+        label: t('Memories'),
+        items: only([
+          some && { icon: 'book-outline', label: t('Journal'), onPress: () => setJournalChoice('journal') },
+          recapData ? { icon: 'film-outline', label: t('Recap'), onPress: () => setRecapOpen(true) } : null,
+          {
+            icon: 'earth-outline',
+            label: t('Passport'),
+            items: [
+              { icon: 'airplane-outline', label: t('Flights'), onPress: () => router.push('/flights?tab=passport' as never) },
+              { icon: 'bed-outline', label: t('Hotels'), onPress: () => router.push('/flights?tab=passport&hotels=1' as never) },
+            ],
+          },
+          activeTrip.id !== SHOWCASE_ID && { icon: 'sparkles-outline', label: t('Example journal'), onPress: () => { setJournalExampleFrom(activeTrip.id); setJournalChoice('journal'); router.setParams({ trip: SHOWCASE_ID } as never); } },
+        ]),
+      },
+      {
+        icon: 'create-outline',
+        label: t('Change this trip'),
+        items: only([
+          { icon: 'pencil-outline', label: t('Name'), onPress: () => { setRenaming({ id: activeTrip.id, name: activeTrip.name, only: true }); setSwitcherOpen(true); } },
+          { icon: 'image-outline', label: t('Photo'), onPress: () => setCoverPick(true) },
+          some && { icon: 'albums-outline', label: t('Trip cover'), onPress: () => setCoverOpen(true) },
+          { icon: 'home-outline', label: t('Your home time'), onPress: () => setZonePickerOpen(true) },
+          orderedStopHotels.length > 1 && { icon: 'git-compare-outline', label: t('Compare the hotels'), onPress: () => handleCompareTrip() },
+          { icon: 'trash-outline', label: t('Delete this trip'), bad: true, onPress: () => void handleDeleteTrip(activeTrip) },
+        ]),
+      },
+    ]);
+    return <TripTools key={activeTrip.id} width={w} tools={tools} />;
   };
 
   // one row for every trip that is over, with photos of where they were; tap to open the list
@@ -2699,9 +2710,14 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const besideR = winW < 700 && insets.right > 40 ? insets.right : 0;
   const listW = Math.min(760, winW) - 36 - besideL - besideR;
   const cardW = listW >= 600 ? Math.floor((listW - 12) / 2) : listW;
+  const stepC = useStepColors();
+  /** the price window's first question: a hotel with no live prices only has your own */
+  const rateFirst = rateEditor?.hotel.nuiteeHotelId ? 'which' : 'own';
   const saveName = () => {
     const n = renaming?.name.trim();
     if (renaming && n) renameTripCollection(renaming.id, n);
+    Keyboard.dismiss();
+    if (renaming?.only) setSwitcherOpen(false);
     setRenaming(null);
   };
   const pastRow = (
@@ -2713,7 +2729,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       }}
       accessibilityRole="button"
       accessibilityState={{ expanded: pastOpen }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 20, borderWidth: 0, borderColor: sc.cardBorder, backgroundColor: sc.pillBg }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 20, backgroundColor: stepC.tile }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ color: sc.ink, fontSize: 16, fontWeight: '800' }}>{t('Past trips')}</Text>
@@ -2721,7 +2737,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       </View>
       <View style={{ flexDirection: 'row' }}>
         {pastPhotos.map((x, i) => (
-          <Image key={x!.id} source={x!.src} style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 2, borderColor: sc.pillBg, marginLeft: i ? -12 : 0 }} />
+          <Image key={x!.id} source={x!.src} style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 2, borderColor: stepC.tile, marginLeft: i ? -12 : 0 }} />
         ))}
       </View>
       <Ionicons name={pastOpen ? 'chevron-up' : 'chevron-down'} size={18} color={sc.muted} />
@@ -3130,16 +3146,26 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       />
 
       {/* Trip switcher: every trip, rename, new trip */}
-      <SwitcherHost ref={switcherRef}>
+      <SwitcherHost
+        ref={switcherRef}
+        onBack={() => {
+          if (renaming && !renaming.only) setRenaming(null);
+          else if (!renaming && editTrips) setEditTrips(false);
+          else return false;
+          return true;
+        }}
+      >
         {() => (
         <>
         {/* the haze covers the whole screen, round the sides of the sheet too (iPad: only a strip at the left and bottom
             was dimmed, QA 12 Dec) */}
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }}>
+        <KeysRoom>
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(() => setSwitcherOpen(false))} />
         <View
           style={{
-            backgroundColor: sc.pageBg,
+            backgroundColor: stepC.card,
             borderTopLeftRadius: 26,
             borderTopRightRadius: 26,
             padding: 18,
@@ -3152,15 +3178,32 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             alignSelf: 'center',
           }}
         >
-          <View style={styles.modalHead}>
-            <Text style={[styles.modalTitle, { color: sc.ink }]}>{t('My trips')}</Text>
-            <Pressable accessibilityRole="button" onPress={() => setSwitcherOpen(false)} hitSlop={10} accessibilityLabel={t('Close')}>
-              <Ionicons name="close" size={22} color={sc.ink} />
-            </Pressable>
-          </View>
-          {/* the trips and the demo controls scroll together: with the demo controls fixed under the list, the list
-              shrank to nothing on the folded Duo (Oliver 11 Dec: "My trips lists no trips") */}
-          <ScrollView keyboardDismissMode="on-drag" style={{ marginTop: 6, flexGrow: 0, flexShrink: 1 }} /* iOS counts the tab bar in, which this window covers */ contentContainerStyle={{ paddingBottom: (Platform.OS === 'ios' ? Math.min(insets.bottom, 34) : insets.bottom) + 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <StepHead
+            title={renaming ? t('What shall we call it?') : editTrips ? t('Edit trips') : t('Which trip?')}
+            icon="briefcase"
+            onBack={renaming ? (renaming.only ? null : () => { Keyboard.dismiss(); setRenaming(null); }) : editTrips ? () => setEditTrips(false) : null}
+            onClose={() => setSwitcherOpen(false)}
+          />
+          {renaming ? (
+            <View style={{ flexShrink: 1, paddingBottom: (Platform.OS === 'ios' ? Math.min(insets.bottom, 34) : insets.bottom) + 16 }}>
+              <StepBody step="name">
+                <TextInput
+                  value={renaming.name}
+                  onChangeText={(v) => setRenaming({ ...renaming, name: v })}
+                  selectTextOnFocus
+                  returnKeyType="done"
+                  maxLength={60}
+                  onSubmitEditing={saveName}
+                  style={[styles.input, { backgroundColor: stepC.tile, borderColor: stepC.line, color: stepC.ink, fontSize: 18, minHeight: 54 }]}
+                  accessibilityLabel={t('Trip name')}
+                />
+              </StepBody>
+              <StepButton label={t('Save')} off={!renaming.name.trim()} onPress={saveName} />
+            </View>
+          ) : (
+          /* everything scrolls together: with something fixed under the list, the list shrank to nothing on the folded Duo
+              (Oliver 11 Dec: "My trips lists no trips") */
+          <ScrollView keyboardDismissMode="on-drag" style={{ marginTop: 14, flexGrow: 0, flexShrink: 1 }} /* iOS counts the tab bar in, which this window covers */ contentContainerStyle={{ paddingBottom: (Platform.OS === 'ios' ? Math.min(insets.bottom, 34) : insets.bottom) + 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {((usedCovers: Set<string>) => [...sortedTrips.filter((c) => !pastTrips.includes(c)), ...(pastTrips.length ? [null] : []), ...(pastOpen ? pastTrips : [])].map((trip, _i, all) => {
               if (!trip) return <View key="past" style={{ width: listW }}>{pastRow}</View>;
@@ -3174,7 +3217,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
               const end = tripEnd(trip, metaMap[trip.id]);
               const count = trip.hotelIds.length + (ownCounts[trip.id] || 0);
               return (
-                <TripCard
+                <TripPick
                   key={trip.id}
                   width={all.length === 1 ? listW : cardW}
                   photo={c?.source}
@@ -3184,25 +3227,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                   odds={pcts.length ? Math.round(pcts.reduce((x, y) => x + y, 0) / pcts.length) : null}
                   on={trip.id === activeTrip?.id}
                   demo={demo}
-                  edit={renaming?.id === trip.id ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <TextInput
-                        value={renaming.name}
-                        onChangeText={(v) => setRenaming({ id: trip.id, name: v })}
-                        autoFocus
-                        selectTextOnFocus
-                        returnKeyType="done"
-                        maxLength={60}
-                        onSubmitEditing={saveName}
-                        style={[styles.input, { flex: 1, marginVertical: 0, backgroundColor: '#FFFFFF', borderColor: '#FFFFFF', color: '#0F2B33', fontSize: 17 }]}
-                        accessibilityLabel={t('Trip name')}
-                      />
-                      <Pressable onPress={() => { lightImpact(); saveName(); }} style={[styles.doneBtn, { backgroundColor: '#E8501A' }]} accessibilityRole="button">
-                        <Text style={styles.doneBtnText}>{t('Save')}</Text>
-                      </Pressable>
-                    </View>
-                  ) : undefined}
-                  onOpen={() => {
+                  onOpen={editTrips ? () => { lightImpact(); setRenaming({ id: trip.id, name: trip.name }); } : () => {
                     lightImpact();
                     userPickedTripRef.current = true;
                     setSelectedTripId(trip.id);
@@ -3210,42 +3235,35 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                     setRefitToken((n) => n + 1);
                     setSwitcherOpen(false);
                   }}
-                  onRename={() => setRenaming({ id: trip.id, name: trip.name })}
-                  onRemove={() => {
+                  onRename={editTrips ? () => setRenaming({ id: trip.id, name: trip.name }) : undefined}
+                  onRemove={editTrips ? () => {
                     if (demo) {
                       deleteTripCollection(trip.id);
                       showToast(t('Demo trip hidden. Bring it back below or on Home any time.'));
                     } else {
                       void handleDeleteTrip(trip);
                     }
-                  }}
+                  } : undefined}
                 />
               );
             }))(new Set<string>())}
             </View>
-            {/* three ways to start another */}
-            <View style={{ flexDirection: 'row', gap: 10, marginVertical: 14 }}>
-              {([
-                { k: 'new', icon: 'add', name: t('New trip'), go: () => setCreateOpen(true) },
-                { k: 'road', icon: 'car-sport', name: t('Road trip'), go: () => router.push('/road-trip' as never) },
-                { k: 'plan', icon: 'sparkles', name: t('Plan a trip'), go: () => router.push('/plan-like-oliver' as never) },
-              ] as const).map((x, i) => (
-                <Pressable
-                  key={x.k}
-                  onPress={() => { lightImpact(); setSwitcherOpen(false); setTimeout(x.go, 300); }}
-                  accessibilityRole="button"
-                  accessibilityLabel={x.name}
-                  style={({ pressed }) => ({ flex: 1, minHeight: 84, borderRadius: 20, padding: 10, gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: i ? sc.cardBg : '#E8501A', opacity: pressed ? 0.75 : 1 })}
-                >
-                  <Ionicons name={x.icon} size={26} color={i ? sc.ink : '#FFFFFF'} />
-                  <Text style={{ fontSize: 15, lineHeight: 19, fontWeight: '700', textAlign: 'center', color: i ? sc.ink : '#FFFFFF' }} maxFontSizeMultiplier={1.3}>{x.name}</Text>
-                </Pressable>
-              ))}
-            </View>
-            {/* Demo trip and demo flight: hide them, bring them back, play the flight; the board opens once the sheet has gone */}
-            <DemoControls compact onBeforeBoard={() => setSwitcherOpen(false)} />
+            {editTrips ? (
+              // the demo trip comes back where it was hidden; the rest of the demo is in Settings
+              sortedTrips.some((x) => x.id === SHOWCASE_TRIP_ID) ? null : <QuietLink label={t('Show the demo trip')} onPress={showExampleTrip} />
+            ) : (
+              <>
+                <View style={{ marginTop: 12 }}>
+                  <BigAnswer icon="add" label={t('New trip')} onPress={() => { setSwitcherOpen(false); setTimeout(() => setCreateOpen(true), 300); }} />
+                </View>
+                <QuietLink label={t('Edit trips')} onPress={() => setEditTrips(true)} />
+              </>
+            )}
           </ScrollView>
+          )}
         </View>
+        </View>
+        </KeysRoom>
         </View>
         </>
         )}
@@ -3343,14 +3361,16 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         transparent
         animationType="fade"
         statusBarTranslucent
-        onRequestClose={() => (naming ? setNaming(false) : setCreateOpen(false))}
+        onRequestClose={() => (naming ? setNaming(false) : otherStart ? setOtherStart(false) : setCreateOpen(false))}
       >
-        <View style={[styles.modalBackdrop, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingLeft: 20 + besideL, paddingRight: 20 + besideR }]}>
+        <View style={{ flex: 1, backgroundColor: styles.modalBackdrop.backgroundColor }}>
+        <KeysRoom>
+        <View style={[styles.modalBackdrop, { backgroundColor: 'transparent', paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingLeft: 20 + besideL, paddingRight: 20 + besideR }]}>
           <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(() => setCreateOpen(false))} />
           {/* one question, then the next (Oliver, 1 Jan 2027: "1 step at a time on the menus, please") */}
           <View style={[styles.modalCard, { backgroundColor: isDark ? '#26211D' : '#FFFFFF', borderColor: sc.cardBorder, gap: 0, padding: 20, borderRadius: 26 }, { maxHeight: '100%' }]}>
-            <StepHead title={naming ? t('What shall we call it?') : t('Is it booked already?')} icon="briefcase" onBack={naming ? () => { Keyboard.dismiss(); setNaming(false); } : null} onClose={() => setCreateOpen(false)} />
-            <StepBody step={naming ? 'name' : 'booked'}>
+            <StepHead title={naming ? t('What shall we call it?') : otherStart ? t('Other ways to start') : t('Is it booked already?')} icon="briefcase" onBack={naming ? () => { Keyboard.dismiss(); setNaming(false); } : otherStart ? () => setOtherStart(false) : null} onClose={() => setCreateOpen(false)} />
+            <StepBody step={naming ? 'name' : otherStart ? 'other' : 'booked'}>
               {naming ? (
                 <TextInput
                   value={newTripName}
@@ -3361,6 +3381,11 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                   onSubmitEditing={handleCreateTrip}
                   style={[styles.input, { backgroundColor: isDark ? '#3A332D' : '#F7F0E3', borderColor: sc.cardBorder, color: sc.ink, fontSize: 18, minHeight: 54 }]}
                 />
+              ) : otherStart ? (
+                <>
+                  <BigAnswer label={t('Plan it for me')} sub={t('A route from hotels we stayed in and filmed')} icon="sparkles-outline" onPress={() => { setCreateOpen(false); setTimeout(() => router.push('/plan-like-oliver' as never), 300); }} />
+                  <BigAnswer label={t('Road trip')} sub={t('Hotels along a drive')} icon="car-outline" onPress={() => { setCreateOpen(false); setTimeout(() => router.push('/road-trip' as never), 300); }} />
+                </>
               ) : (
                 <>
                   <BigAnswer label={t("No, I'm planning it")} sub={t('Pick hotels, see the cost')} icon="map-outline" onPress={() => setNaming(true)} />
@@ -3369,8 +3394,10 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                 </>
               )}
             </StepBody>
-            {naming ? <StepButton label={t('Next')} off={!newTripName.trim()} onPress={handleCreateTrip} /> : null}
+            {naming ? <StepButton label={t('Next')} off={!newTripName.trim()} onPress={handleCreateTrip} /> : otherStart ? null : <QuietLink label={t('Other ways to start')} onPress={() => setOtherStart(true)} />}
           </View>
+        </View>
+        </KeysRoom>
         </View>
       </Modal>
 
@@ -3461,114 +3488,93 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         </View>
       ) : null}
 
-      {/* Nightly Rate Modal */}
+      {/* What a stay costs: one question, then the next */}
       <Modal
         visible={Boolean(rateEditor)}
         transparent
         animationType="fade"
         statusBarTranslucent
-        onRequestClose={() => setRateEditor(null)}
+        onRequestClose={() => (rateEditor && rateEditor.step !== rateFirst ? setRateEditor({ ...rateEditor, step: rateFirst }) : setRateEditor(null))}
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(() => setRateEditor(null))} />
-          {rateEditor ? (
-            <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }]}>
-              <View style={styles.modalHead}>
-                <Text style={[styles.modalTitle, { color: sc.ink }]} numberOfLines={1}>
-                  Nightly Rate ({curSymbol.trim()} {currency})
-                </Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => setRateEditor(null)} hitSlop={10}>
-                  <Ionicons name="close" size={22} color={sc.ink} />
-                </Pressable>
-              </View>
-              <Text style={[styles.sub, { color: sc.sub }]}>{rateEditor.hotel.name}</Text>
-              {(() => {
-                const st = schedule.find((x) => x.hotel.id === rateEditor.hotel.id);
-                if (!st) return null;
-                return (
-                  <View style={{ gap: 6 }}>
-                    {st.liveRate ? (
-                      <View style={{ backgroundColor: sc.okBg, borderRadius: 12, padding: 10 }}>
-                        <LivePriceBreakdown rate={st.liveRate} adults={2} rangeLabel={`${st.rangeLabel}`} dark={scDark} />
-                      </View>
-                    ) : (
-                      <Text style={[styles.sub, { color: sc.sub }]}>
-                        {rateEditor.hotel.nuiteeHotelId
-                          ? `${t('No live price yet for')} ${st.rangeLabel} (${st.nights}n).`
-                          : `${t('This stop is')} ${st.rangeLabel} (${st.nights}n). ${t('Live prices aren\'t available for this hotel, so type the nightly rate you were quoted.')}`}
-                      </Text>
-                    )}
-                    {rateEditor.hotel.nuiteeHotelId ? (
-                      <Pressable
+        <View style={{ flex: 1, backgroundColor: styles.modalBackdrop.backgroundColor }}>
+        <KeysRoom>
+        <View style={[styles.modalBackdrop, { backgroundColor: 'transparent', paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingLeft: 20 + besideL, paddingRight: 20 + besideR }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(() => setRateEditor(null))} />
+          {rateEditor ? (() => {
+            const { hotel: h, rate, step } = rateEditor;
+            const st = schedule.find((x) => x.hotel.id === h.id);
+            const live = st?.liveRate ?? null;
+            const mine = activeMeta.rateByHotel[h.id] > 0 ? activeMeta.rateByHotel[h.id] : null;
+            const bookRooms = () => {
+              if (!st) return;
+              const d = { checkin: st.checkIn, checkout: st.checkOut, adults: 2 };
+              void openExternalUrl(!isOwnSiteUrl(h.bookingUrl) && h.bookingUrl ? datedBookingUrl(h.bookingUrl, d) : bookingComSearchUrl([h.name, h.location, h.country].filter(Boolean).join(', '), d));
+            };
+            return (
+              <View style={[styles.modalCard, { backgroundColor: stepC.card, borderColor: stepC.line, gap: 0, padding: 20, borderRadius: 26, maxHeight: '100%' }]}>
+                <StepHead
+                  title={step === 'which' ? t('What are you paying?') : step === 'own' ? t('How much a night?') : t('Rooms for these dates')}
+                  sub={step === 'rooms' && st ? st.rangeLabel : h.name}
+                  icon="bed"
+                  onBack={step === rateFirst ? null : () => { Keyboard.dismiss(); setRateEditor({ ...rateEditor, step: rateFirst }); }}
+                  onClose={() => setRateEditor(null)}
+                />
+                <StepBody step={step}>
+                  {step === 'which' ? (
+                    <>
+                      {/* with no live price yet, the tap looks for one and your own price stays */}
+                      <BigAnswer
+                        icon="pricetag-outline"
+                        label={live ? t('Use the live price') : t('Find the live price')}
+                        sub={fetchingLive ? t('Checking live prices') : live ? t('{0} a night', { 0: fmtLocal(live.perNight) }) : st ? `${t('No live price yet for')} ${st.rangeLabel}` : null}
+                        busy={fetchingLive}
+                        onPress={live ? () => saveRateEditor('') : () => { void fetchLiveRatesForTrip(true); }}
+                      />
+                      <BigAnswer icon="create-outline" label={t('I have my own price')} value={mine ? fmtMoney(mine) : null} onPress={() => setRateEditor({ ...rateEditor, step: 'own' })} />
+                    </>
+                  ) : step === 'own' ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 18, borderWidth: 1, borderColor: stepC.line, backgroundColor: stepC.tile, paddingHorizontal: 16 }}>
+                      <Text style={{ color: stepC.sub, fontSize: 24, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{curSymbol.trim()}</Text>
+                      <TextInput
+                        value={rate}
+                        onChangeText={(v) => setRateEditor({ ...rateEditor, rate: v })}
+                        placeholder="650"
+                        placeholderTextColor={sc.muted}
+                        keyboardType="numeric"
+                        returnKeyType="done"
+                        onSubmitEditing={() => { if (rate.trim() || mine) saveRateEditor(rate); }}
+                        accessibilityLabel={`${t('Price a night')} (${currency})`}
+                        style={{ flex: 1, minHeight: 60, color: stepC.ink, fontSize: 24, fontWeight: '800' }}
+                      />
+                    </View>
+                  ) : (
+                    <>
+                      {live && st ? (
+                        <View style={{ backgroundColor: stepC.tile, borderRadius: 18, padding: 14 }}>
+                          <LivePriceBreakdown rate={live} adults={2} rangeLabel={st.rangeLabel} dark={scDark} />
+                        </View>
+                      ) : null}
+                      <BigAnswer icon="open-outline" label={t('See rooms and book')} onPress={bookRooms} />
+                      <BigAnswer
+                        icon="calendar-outline"
+                        label={t('Try other dates')}
                         onPress={() => {
-                          lightImpact();
-                          void fetchLiveRatesForTrip(true);
+                          setRateEditor(null);
+                          router.push({ pathname: '/hotel/[id]', params: { id: baseHotelId(h.id), ...(st ? { when: exactDatesKey(st.checkIn, st.checkOut) } : null) } });
                         }}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}
-                        accessibilityRole="button"
-                      >
-                        <Ionicons name="refresh" size={15} color={sc.orange} />
-                        <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 14 }}>
-                          {fetchingLive ? t('Checking live prices') : t('Get the live price again')}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                    <Pressable
-                      onPress={() => {
-                        lightImpact();
-                        const h = rateEditor.hotel;
-                        const own = isOwnSiteUrl(h.bookingUrl);
-                        const d = { checkin: st.checkIn, checkout: st.checkOut, adults: 2 };
-                        const url = !own && h.bookingUrl
-                          ? datedBookingUrl(h.bookingUrl, d)
-                          : bookingComSearchUrl([h.name, h.location, h.country].filter(Boolean).join(', '), d);
-                        void openExternalUrl(url);
-                      }}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}
-                      accessibilityRole="link"
-                    >
-                      <Ionicons name="open-outline" size={15} color={sc.orange} />
-                      <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 14 }}>
-                        {t('See rooms and book for these dates')}
-                      </Text>
-                    </Pressable>
-                    <Text style={[styles.sub, { color: sc.sub }]}>
-                      {t('Booked or quoted a different price? Type your nightly rate below and the trip uses it instead.')}
-                    </Text>
-                    <Pressable
-                      onPress={() => {
-                        lightImpact();
-                        setRateEditor(null);
-                        router.push({
-                          pathname: '/hotel/[id]',
-                          params: { id: baseHotelId(rateEditor.hotel.id), when: exactDatesKey(st.checkIn, st.checkOut) },
-                        });
-                      }}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 }}
-                      accessibilityRole="button"
-                    >
-                      <Ionicons name="calendar-outline" size={15} color={sc.orange} />
-                      <Text style={{ color: sc.orange, fontWeight: '800', fontSize: 14 }}>
-                        {t('Check live prices for any dates')}
-                      </Text>
-                    </Pressable>
-                  </View>
-                );
-              })()}
-              <TextInput
-                value={rateEditor.rate}
-                onChangeText={(v) => setRateEditor({ ...rateEditor, rate: v })}
-                placeholder="e.g. 650"
-                placeholderTextColor={sc.muted}
-                keyboardType="numeric"
-                onSubmitEditing={saveRateEditor}
-                style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
-              />
-              <Pressable accessibilityRole="button" onPress={saveRateEditor} style={[styles.primaryCta, { backgroundColor: sc.orange }]}>
-                <Text style={styles.primaryCtaText}>Save Rate</Text>
-              </Pressable>
-            </View>
-          ) : null}
+                      />
+                      {h.nuiteeHotelId && live ? <BigAnswer icon="refresh" label={t('Get the live price again')} busy={fetchingLive} onPress={() => void fetchLiveRatesForTrip(true)} /> : null}
+                    </>
+                  )}
+                </StepBody>
+                {/* emptied, your own price comes off */}
+                {step === 'own' ? <StepButton label={t('Save')} off={!rate.trim() && !mine} onPress={() => saveRateEditor(rate)} /> : null}
+                {step === rateFirst && st ? <QuietLink label={t('See rooms for these dates')} onPress={() => { Keyboard.dismiss(); setRateEditor({ ...rateEditor, step: 'rooms' }); }} /> : null}
+              </View>
+            );
+          })() : null}
+        </View>
+        </KeysRoom>
         </View>
       </Modal>
 
@@ -4071,11 +4077,11 @@ type SwitcherHandle = { open: () => void; close: () => void };
  * The "My trips" switcher's own open state (QA 12 Dec: the trip-title chevron felt slow, and a tap while the map was
  * busy could be lost). Held here, opening it redraws only the switcher, not the planner with its map and every stop.
  */
-const SwitcherHost = React.forwardRef<SwitcherHandle, { children: () => React.ReactNode }>(function SwitcherHost({ children }, ref) {
+const SwitcherHost = React.forwardRef<SwitcherHandle, { /** Android's back: true when it went a step back instead of closing */ onBack: () => boolean; children: () => React.ReactNode }>(function SwitcherHost({ onBack, children }, ref) {
   const [open, setOpen] = useState(false);
   React.useImperativeHandle(ref, () => ({ open: () => setOpen(true), close: () => setOpen(false) }), []);
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={() => { if (!onBack()) setOpen(false); }}>
       {children()}
     </Modal>
   );
