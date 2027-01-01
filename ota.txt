@@ -1144,3 +1144,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 
 2027-01-01 02:45 no check-in or airport reminders for a flight the airline has cancelled
 2027-01-01 02:55 two people or two devices that each change a trip both keep their changes; a flight shared with a friend shows as a trip for both; a saved hotel taken off stays off; flights from the calendar use the airport time; all-day hotel events no longer add a night; Compare says how far ahead of second place1 Jan 2027 03:10: widgets use a flight's own country photo, or the general one for its part of the world, never a neighbour's; flight start photo for the watch (1.9.0)
+1 Jan 2027 03:16: Quick view's Flights has 'See all 3 flights', since a flight on its own is not under Trips

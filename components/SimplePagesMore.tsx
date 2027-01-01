@@ -38,9 +38,9 @@ import { DateRangePicker } from './DateRangePicker';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { GLOBE, NextFlightChoice, useLooseFlight } from './SimpleHome';
-import { asTop, BigButton, Choice, GAP, sharpFace, SimplePage } from './SimplePages';
+import { asTop, BigButton, Choice, FootPair, GAP, SeeAllButton, sharpFace, SimplePage } from './SimplePages';
 import { noWatchHeader } from './WatchHeader';
-import { FlightIslandCard, useNextFlight } from './WideHome';
+import { FlightIslandCard, useTripFlights } from './WideHome';
 import { YouTubeFrame } from './video/YouTubeFrame';
 import { youtubeId } from './video/youtube';
 import { AwardMark } from './AwardMark';
@@ -118,7 +118,7 @@ function Four({ kids, w, room, lap, min = 380 }: { kids: React.ReactNode[]; w: n
 
 export function SimpleFlights() {
   const { hotels, allCollections: tripCollections } = useStayOdds();
-  const trip = useNextFlight(tripCollections, true);
+  const { best: trip, coming } = useTripFlights(tripCollections, true);
   const loose = useLooseFlight(true);
   const [now, setNow] = useState(() => Date.now());
   useFocusEffect(useCallback(() => setNow(Date.now()), []));
@@ -145,7 +145,10 @@ export function SimpleFlights() {
   return (
     <>
       {inTab ? null : <PushedHead />}
-      <SimplePage page="flights" pushed={!inTab} noWatch question={next ? t('Your next flight') : t('Where are you flying?')} hero={({ w }) => (soon ? <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000000' }}>{card(false, w)}</View> : card(true, w))} below={<BigButton icon="add" title={t('Add a flight')} onPress={add} />}>
+      <SimplePage page="flights" pushed={!inTab} noWatch question={next ? t('Your next flight') : t('Where are you flying?')} hero={({ w }) => (soon ? <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000000' }}>{card(false, w)}</View> : card(true, w))} below={(wide) => (
+        // only the next flight stands here, and one on its own is not under Trips: the others are one tap away (1 Jan 2027)
+        <FootPair wide={wide} first={coming > 1 ? <SeeAllButton icon="list" wide={wide} title={t('See all {0} flights', { 0: coming })} onPress={() => open({ tab: 'list' })} /> : null}><BigButton icon="add" title={t('Add a flight')} onPress={add} /></FootPair>
+      )}>
         {({ w, room, lap }) => {
           // half folded like a laptop: the flight stands in the top half, these three side by side in the lower one
           if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}><View style={{ flex: 1 }}>{family}</View><View style={{ flex: 1 }}>{boards}</View><View style={{ flex: 1 }}>{passport}</View></View>;

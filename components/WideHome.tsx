@@ -51,8 +51,8 @@ const GLOBE = require('../assets/images/home-flights.webp') as number;
 export type NextFlight = { leg: TransportLeg; tripId: string; at: number; demo: boolean; toHotel?: string };
 
 /** Each trip's next flight still to come (from the trip planner's saved legs), and the soonest overall. */
-export function useTripFlights(trips: TripCollection[], /** also the ones archived from Home (Flights' own pages) */ archived = false): { best: NextFlight | null; byTrip: Record<string, NextFlight> } {
-  const [state, setState] = useState<{ best: NextFlight | null; byTrip: Record<string, NextFlight> }>({ best: null, byTrip: {} });
+export function useTripFlights(trips: TripCollection[], /** also the ones archived from Home (Flights' own pages) */ archived = false): { best: NextFlight | null; byTrip: Record<string, NextFlight>; /** how many are still to come or in the air */ coming: number } {
+  const [state, setState] = useState<{ best: NextFlight | null; byTrip: Record<string, NextFlight>; coming: number }>({ best: null, byTrip: {}, coming: 0 });
   const ids = trips.map((tr) => tr.id).join('|');
   // read again whenever Home comes back into view: a new install only saves the example trip's flights once the
   // trip planner has opened, and a flight added there should show here straight away
@@ -102,7 +102,7 @@ export function useTripFlights(trips: TripCollection[], /** also the ones archiv
         // a real flight always beats the example trip's
         const real = all.filter((f) => !f.demo);
         const best = flightNow(real.length ? real : all, now);
-        setState({ best, byTrip });
+        setState({ best, byTrip, coming: new Set(real.filter((f) => f.lands > now).map((f) => flightLegKey(f.leg))).size });
       })
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps

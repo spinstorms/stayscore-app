@@ -25,7 +25,7 @@ function MyFlights() {
           ...(IOS ? { title: '', headerTitle: '', scrollEdgeEffects: { top: 'hidden' as const } } : { headerTintColor: colors.inkPrimary }),
         }}
       />
-      <FlightsScreen key={add === '1' ? `add ${tap}` : 'flights'} openAdd={add === '1'} openHotels={hotels === '1'} openCarrier={carrier} openDate={date} openTap={tap} openTab={tab === 'passport' || tab === 'family' || tab === 'map' ? tab : undefined} />
+      <FlightsScreen key={add === '1' ? `add ${tap}` : 'flights'} openAdd={add === '1'} openHotels={hotels === '1'} openCarrier={carrier} openDate={date} openTap={tap} openTab={tab === 'passport' || tab === 'family' || tab === 'map' ? tab : undefined} openList={tab === 'list'} />
     </>
   );
 }

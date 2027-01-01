@@ -300,6 +300,23 @@ export function Search({ placeholder, start = '', onGo }: { placeholder: string;
   );
 }
 
+/** the outlined button beside or above the page's big one: "See all 3 trips", "See all 3 flights" */
+export function SeeAllButton({ icon, title, wide, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; wide: boolean; onPress: () => void }) {
+  const { colors, isDark } = useThemeColors();
+  const tap = isDark ? '#FF8B5E' : '#E8501A';
+  return (
+    <PressableBounce scaleTo={0.97} wrapStyle={wide ? st.half : undefined} style={[st.third, { borderColor: tap, justifyContent: 'center', gap: 8, paddingHorizontal: 10 }]} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button" accessibilityLabel={title}>
+      <Ionicons name={icon} size={20} color={tap} />
+      <Text style={{ fontSize: 17, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{title}</Text>
+    </PressableBounce>
+  );
+}
+
+/** two buttons at a page's foot: side by side when it is wide, else one above the other */
+export function FootPair({ wide, first, children }: { wide: boolean; first: React.ReactNode; children: React.ReactNode }) {
+  return <View style={wide && first ? st.pair : { gap: 10 }}>{first}<View style={wide && first ? st.half : null}>{children}</View></View>;
+}
+
 export function BigButton({ icon, title, colour, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; colour?: string; onPress: () => void }) {
   return (
     <PressableBounce scaleTo={0.97} style={[st.big, colour ? { backgroundColor: colour } : null]} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button" accessibilityLabel={title}>
@@ -478,16 +495,10 @@ export function SimpleTrips() {
       hero={trip}
       about={stop}
       below={(wide) => (
-        <View style={wide && mine.length > 2 ? st.pair : { gap: 10 }}>
-          {/* two trips have their own photo; the rest are one tap away (Oliver, 27 Dec 2026: "what happens if there's multiple trips?") */}
-          {mine.length > 2 ? (
-            <PressableBounce scaleTo={0.97} wrapStyle={wide ? st.half : undefined} style={[st.third, { borderColor: isDark ? '#FF8B5E' : '#E8501A', justifyContent: 'center', gap: 8, paddingHorizontal: 10 }]} onPress={() => { lightImpact(); queueTripsCommand('trips'); visitFullPage('trips'); }} accessibilityRole="button" accessibilityLabel={t('See all {0} trips', { 0: mine.length })}>
-              <Ionicons name="albums" size={20} color={isDark ? '#FF8B5E' : '#E8501A'} />
-              <Text style={{ fontSize: 17, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{t('See all {0} trips', { 0: mine.length })}</Text>
-            </PressableBounce>
-          ) : null}
-          <View style={wide && mine.length > 2 ? st.half : null}><BigButton icon="add" title={t('Add a trip')} onPress={() => { queueTripsCommand('new'); visitFullPage('trips'); }} /></View>
-        </View>
+        // two trips have their own photo; the rest are one tap away (Oliver, 27 Dec 2026: "what happens if there's multiple trips?")
+        <FootPair wide={wide} first={mine.length > 2 ? <SeeAllButton icon="albums" wide={wide} title={t('See all {0} trips', { 0: mine.length })} onPress={() => { queueTripsCommand('trips'); visitFullPage('trips'); }} /> : null}>
+          <BigButton icon="add" title={t('Add a trip')} onPress={() => { queueTripsCommand('new'); visitFullPage('trips'); }} />
+        </FootPair>
       )}
     >
       {({ room, wide, w, lap }) => {

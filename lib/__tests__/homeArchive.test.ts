@@ -9,7 +9,7 @@ test('Home leaves archived flights out, and Flights own pages still show them', 
   const wide = readFileSync(new URL('../../components/WideHome.tsx', import.meta.url), 'utf8');
   const quick = readFileSync(new URL('../../components/SimplePagesMore.tsx', import.meta.url), 'utf8');
   assert.match(wide, /away\[flightLegKey\(leg\)\]/);
-  assert.match(quick, /useNextFlight\(tripCollections, true\)/);
+  assert.match(quick, /useTripFlights\(tripCollections, true\)/);
   assert.match(quick, /useLooseFlight\(true\)/);
 });
 

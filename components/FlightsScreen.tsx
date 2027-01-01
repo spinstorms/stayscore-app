@@ -2707,7 +2707,7 @@ const FLIGHT_TABS: readonly PageTab<FlightsTab | 'boards'>[] = [
   { k: 'passport', n: 'Passport' },
 ];
 
-export default function FlightsScreen({ openAdd, openNumber, openHotels, openCarrier, openDate, openTap, openTab, openHistory, openShared }: { /** a new one for each tap on a flight's card, notification or widget */ openTap?: string; /** a flight number to have ready in that sheet (the website's "open in the app") */ openNumber?: string; /** from the simple page: the Add a flight sheet first */ openAdd?: boolean; /** the hotel passport's own button was tapped */ openHotels?: boolean; /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'map' | 'family' | 'passport' } = {}) {
+export default function FlightsScreen({ openAdd, openNumber, openHotels, openCarrier, openDate, openTap, openTab, openList, openHistory, openShared }: { /** "See all 3 flights" on Quick view: every flight as one line, no big card above them */ openList?: boolean; /** a new one for each tap on a flight's card, notification or widget */ openTap?: string; /** a flight number to have ready in that sheet (the website's "open in the app") */ openNumber?: string; /** from the simple page: the Add a flight sheet first */ openAdd?: boolean; /** the hotel passport's own button was tapped */ openHotels?: boolean; /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'map' | 'family' | 'passport' } = {}) {
   const { hotels: allHotels, allCollections: tripCollections } = useStayOdds();
   const deleteThisFlight = useDeleteFlight();
   const places = usePastPlaces();
@@ -3571,7 +3571,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         </Group>
       ) : null}
       {tab === 'map' ? addBar : empty}
-      {listsFor(tab !== 'map')}
+      {listsFor(tab !== 'map' && !(openList && tab === 'flights'))}
     </View>
   );
 

@@ -64063,6 +64063,19 @@
   "zh-Hans": "查看全部 {0} 个行程",
   "ko": "여행 {0}개 모두 보기"
  },
+ "See all {0} flights": {
+  "es": "Ver los {0} vuelos",
+  "pt-BR": "Ver todos os {0} voos",
+  "fr": "Voir les {0} vols",
+  "de": "Alle {0} Flüge ansehen",
+  "it": "Vedi tutti i {0} voli",
+  "ar": "عرض كل الرحلات الجوية ({0})",
+  "ja": "{0}件のフライトをすべて見る",
+  "id": "Lihat semua {0} penerbangan",
+  "fa": "دیدن هر {0} پرواز",
+  "zh-Hans": "查看全部 {0} 个航班",
+  "ko": "항공편 {0}개 모두 보기"
+ },
  "Quick tour": {
   "es": "Visita rápida",
   "pt-BR": "Tour rápido",
