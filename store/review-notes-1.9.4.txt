@@ -2,6 +2,9 @@ StayOdds needs no account or sign-in. Everything works straight away.
 
 New in 1.9.4
 - Flight cards, widgets and the watch go on working with no internet: time left to the last known landing, then "Landed", then they clear.
+- Fixes a crash when opening the hotel map.
+- The first start asks whether you came for flights, hotels or both, and opens on that.
+- Settings, "Sync my devices", has a button that deletes the person's copy from our server.
 
 New in 1.9.3 (sent, not released)
 - Fixes a crash that could happen when the app restarted itself to switch to a downloaded update.
@@ -23,11 +26,9 @@ Added since 1.7.10
 - The Apple Watch app opens on big buttons: Flights, My trip, Taxi, Near me and Clock. Trips, flights and photos come from the iPhone app.
 - While a flight is in the air, its page follows the plane live from the public service adsb.lol. Only the call sign is sent.
 - To see all flight screens without booking anything: Settings, All settings, Demo and try-outs, then Demo trip: Show. The same page plays a demo flight and a demo hotel card for the Lock Screen, Dynamic Island and Apple Watch.
-- Home, Trips, Explore, Compare and Insights open in a simple view. "Get the full experience" shows the full page.
 
 Added in 1.7.8
 - Flight number first: in Flights, tap the plus, then By flight number, and type for example EK4. The route shows at once and the day is chosen after. Where a plane can be found in the air, its position comes from the public service adsb.lol and the route from adsbdb.com. Only the flight number is sent to them.
-- Hotel vote: in Messages, or by a web link. No votes are stored by us.
 
 Already in the app since 1.7.6
 - Flights: on Home, tap the flight board, or open Trips and add a flight. The example trip (see above) has a flight from London to Bangkok.
