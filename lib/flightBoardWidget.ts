@@ -14,9 +14,10 @@ import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { airportByCode, airportTimeZone, formatInZone } from './airports';
 import { demoFlightState, demoPlane, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META } from './demoTrip';
 import { flightNow } from './flightNow';
-import { applyLiveTimes, cachedLiveFlight, fetchLiveFlight, legEnds } from './flightStatus';
+import { applyLiveTimes, cachedLiveFlight, fetchLiveFlight, legEnds, manualSetAt } from './flightStatus';
 import { getHomeTimeZone, legTimes, placeLegTimes } from './homeTime';
 import { downForWidgets, heardForWidgets } from './planePosition';
+import { heardFacts, type HeardFacts } from './flightFacts';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
 import { loadFamilyFlights } from './familyFlights';
 import { legFlights, orderedStopIds, type TransportLeg } from './tripExport';
@@ -94,6 +95,12 @@ export interface WidgetFlightBoard {
   plane?: ReturnType<typeof heardForWidgets>;
   /** N361: past its time and still on the ground at this moment (ms) */
   downAt?: number;
+  /** N367: what was heard of it and when (lib/flightFacts.ts) */
+  leftAt?: number;
+  landedAt?: number;
+  diverted?: true;
+  divertedTo?: string;
+  heardAt?: number;
   /** N363: where the two airports are, so the Watch can ask where the plane is by itself */
   fromAt?: [number, number];
   toAt?: [number, number];
@@ -183,7 +190,7 @@ export async function buildFlightBoard(
   const meta = readTripMeta(await AsyncStorage.getItem(META_KEY).catch(() => null));
   const home = await getHomeTimeZone();
   const now = Date.now();
-  type Pick = { leg: TransportLeg; hotelId?: string; fromId?: string; dep: number; who?: string; at: number; lands: number };
+  type Pick = { leg: TransportLeg; hotelId?: string; fromId?: string; dep: number; who?: string; at: number; lands: number; heard?: boolean };
   const real: Pick[] = [];
   // the example trip's next flight (TG917 on the demo trip), used only when there's no real flight: the board stayed
   // on "Add a flight to a trip" while that trip and its Live Activity showed TG917 (QA 12 Dec 2026)
@@ -222,9 +229,9 @@ export async function buildFlightBoard(
         continue;
       }
       // as late as it is now, or a delayed one counted as down while still flying
-      const seen = isFlight ? applyLiveTimes(lt, cachedLiveFlight(leg.carrier, leg.date, legEnds(leg))) : lt;
-      const at = seen.depart?.getTime() ?? dep;
-      real.push({ leg, hotelId, fromId, dep, at, lands: seen.arrive?.getTime() ?? at + (isFlight ? 4 : 1) * 3600000 });
+      const word = isFlight ? cachedLiveFlight(leg.carrier, leg.date, legEnds(leg)) : null, seen = applyLiveTimes(lt, word);
+      const at = seen.depart?.getTime() ?? dep, lands = seen.arrive?.getTime() ?? at + (isFlight ? 4 : 1) * 3600000;
+      real.push({ leg, hotelId, fromId, dep, at, lands, heard: !isFlight || !!heardFacts(word, leg.fromCode, leg.toCode, at, lands, now).landedAt });
     }
   }
   // friends' and family's flights (Family tab) show like any other flight, their name where the hotel would be
@@ -239,7 +246,12 @@ export async function buildFlightBoard(
     real.push({ leg, dep, who: leg.who, at: dep, lands: arr });
   }
   // one with no known landing is kept longer than three hours after it: the soonest of what is left
-  const own = flightNow(real, now) ?? real.sort((a, b) => a.dep - b.dep)[0] ?? null;
+  // (an hour after a landing somebody heard a flight makes way, half an hour after one nobody did: FlightFacts in StayOddsSnapshot.swift)
+  const pick = (list: Pick[]) => flightNow(list.filter((f) => Math.max(f.lands, heardForWidgets(f.leg.carrier, now)?.at ?? 0) + (f.heard ? 60 : 30) * 60000 > now), now);
+  // N367: my own first. A friend's earlier flight took the place of the one I was about to fly; theirs shows while none of mine is
+  // under way, just landed or within a week
+  const mine = pick(real.filter((f) => !f.who));
+  const own = (mine && mine.at - now < 7 * 24 * 3600000 ? mine : pick(real)) ?? real.sort((a, b) => a.dep - b.dep)[0] ?? null;
   const isDemo = !own && !!demoBest;
   const best: Omit<Pick, 'at' | 'lands'> | null = own ?? demoBest;
   if (!best) return null;
@@ -260,6 +272,7 @@ export async function buildFlightBoard(
   const fromPlace = lt.departPlace || hotel(best.fromId?.split('~r')[0])?.city;
   const toPlace = lt.arrivePlace || h?.city;
   const label = ({ seaplane: 'Seaplane', boat: 'Boat', train: 'Train', transfer: 'Transfer' } as Record<string, string>)[leg.mode || ''] || 'Flight';
+  const heard: HeardFacts = flight && !isDemo ? heardFacts(live, leg.fromCode, leg.toCode, dep, unknown ? undefined : arr, now) : {};
   const gate = live?.depart.gate || (leg as TransportLeg & { gate?: string }).gate || undefined;
   return {
     id: `${(leg.carrier || leg.mode || '').replace(/\s+/g, '')}|${leg.date}|${leg.departTime}`,
@@ -298,7 +311,10 @@ export async function buildFlightBoard(
     demo: isDemo || undefined,
     plane: flight && !isDemo && dep < now && arr > now ? heardForWidgets(leg.carrier, now) : undefined,
     ...(flight && !isDemo ? airportsAt(leg.fromCode, leg.toCode) : null),
-    downAt: flight && !isDemo && arr > now ? downForWidgets(leg.carrier, dep, now) : undefined,
+    ...heard,
+    // a delay you have just typed in is news too, as in toLegSnapshot
+    heardAt: heard.heardAt ? Math.max(heard.heardAt, manualSetAt(leg.carrier, leg.date)) : undefined,
+    downAt: (flight && !isDemo && arr > now ? downForWidgets(leg.carrier, dep, now) : undefined) ?? heard.downAt,
     deepLink: openFlightLink(leg),
   };
 }

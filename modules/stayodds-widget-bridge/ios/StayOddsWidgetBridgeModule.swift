@@ -371,6 +371,7 @@ public class StayOddsWidgetBridgeModule: Module {
       ) { [weak self] _ in self?.sendEvent("onCloudChange") }
       #if canImport(ActivityKit)
       if #available(iOS 17.2, *) { StayOddsPushToStart.shared.watch() }
+      if #available(iOS 16.2, *) { StayOddsPriceCheck.tendCards() }
       #endif
     }
 
@@ -563,9 +564,10 @@ public class StayOddsWidgetBridgeModule: Module {
         for existing in Activity<StayOddsTripAttributes>.activities where !liveWaiting(existing) {
           await existing.end(nil, dismissalPolicy: .immediate)
         }
-        let (attrs, state) = liveParts(payload)
-        // a flight goes stale when it lands, which flips the card to "Welcome to …" even if the app isn't opened
-        let stale = liveStaleDate(depart: state.departAt, arrive: state.arriveAt, target: state.targetDate)
+        var (attrs, state) = liveParts(payload)
+        // a flight goes stale at its landing time, which flips the card to "Landed" even if the app isn't opened
+        let stale = liveStaleDate(state)
+        state.staleAt = state.departAt == nil ? nil : stale
         let content = ActivityContent(state: state, staleDate: stale)
         // N35: a push token, so Supabase can send the island a fresh "1h / 29m" every few minutes (Flighty-style);
         // falls back to no pushes if the app can't get one
@@ -595,7 +597,7 @@ public class StayOddsWidgetBridgeModule: Module {
         let running = Activity<StayOddsTripAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
         // N339: a flight's news only ever goes on a flight's card. A landed flight's belt was written onto the hotel's card,
         // which then lost its look (31 Dec 2026)
-        let aboutFlight = ["departAtMs", "arriveAtMs", "delayMinutes", "departNew", "arriveNew", "gate", "baggage", "arriveTerminal", "cancelled", "plane", "liveKnown"].contains { payload[$0] != nil }
+        let aboutFlight = ["departAtMs", "arriveAtMs", "delayMinutes", "departNew", "arriveNew", "gate", "baggage", "arriveTerminal", "cancelled", "plane", "liveKnown", "downAtMs", "leftAtMs", "landedAtMs", "divertedTo"].contains { payload[$0] != nil }
           || ["before", "boarding", "air", "landed"].contains((payload["phase"] as? String) ?? "")
         let kind = payload["cardMode"] as? String ?? (payload["phase"] as? String == "stay" ? "checkin" : aboutFlight ? "flight" : nil)
         guard let activity = kind == nil ? (running.first { $0.attributes.mode == "flight" } ?? running.first) : running.first(where: { ($0.attributes.mode == "flight") == (kind == "flight") }) else { return false }
@@ -628,10 +630,20 @@ public class StayOddsWidgetBridgeModule: Module {
         if let v = payload["homeAway"] as? Bool { st.homeAway = v }
         if let v = payload["plane"] as? String { st.plane = v.isEmpty ? nil : v }
         if let v = payload["liveKnown"] as? Bool { st.liveKnown = v }
+        // N367: 0 / "" take them off again
+        if let v = payload["downAtMs"] as? Double { st.downAt = v > 0 ? Date(timeIntervalSince1970: v / 1000) : nil }
+        if let v = payload["leftAtMs"] as? Double { st.leftAt = v > 0 ? Date(timeIntervalSince1970: v / 1000) : nil }
+        if let v = payload["landedAtMs"] as? Double { st.landedAt = v > 0 ? Date(timeIntervalSince1970: v / 1000) : nil }
+        if let v = payload["divertedTo"] as? String { st.divertedTo = v.isEmpty ? nil : v }
+        if let v = payload["divertedCity"] as? String { st.divertedCity = v.isEmpty ? nil : v }
+        if let v = date("heardAtMs") { st.heardAt = v }
+        st.saidAt = Date()
+        let stale = liveStaleDate(st)
+        st.staleAt = st.departAt == nil ? nil : stale
         let alert: AlertConfiguration? = (payload["alertTitle"] as? String).map {
           AlertConfiguration(title: LocalizedStringResource(stringLiteral: $0), body: LocalizedStringResource(stringLiteral: (payload["alertBody"] as? String) ?? ""), sound: .default)
         }
-        await activity.update(ActivityContent(state: st, staleDate: liveStaleDate(depart: st.departAt, arrive: st.arriveAt, target: st.targetDate)), alertConfiguration: alert)
+        await activity.update(ActivityContent(state: st, staleDate: stale), alertConfiguration: alert)
         return true
       }
       #endif
@@ -902,22 +914,88 @@ func liveParts(_ payload: [String: Any]) -> (StayOddsTripAttributes, StayOddsTri
     state.homeAway = payload["homeAway"] as? Bool
     state.plane = str("plane")
     state.liveKnown = payload["liveKnown"] as? Bool
+    state.downAt = date("downAtMs")
+    state.leftAt = date("leftAtMs")
+    state.landedAt = date("landedAtMs")
+    state.divertedTo = str("divertedTo")
+    state.divertedCity = str("divertedCity")
     state.checkOutAt = date("checkOutAtMs")
     state.stayTz = str("stayTz")
     return (attrs, state)
 }
 #endif
 
-/// N140: when the card counts as out of date. In the air that is 15 minutes after this update (the plane only moves with
-/// updates, so a stale card swaps it for Apple's moving timer bar); never later than landing, which flips it to "landed".
-func liveStaleDate(depart: Date?, arrive: Date?, target: Date) -> Date {
-  // N366: a minute before the landing, when the card turns to "Landing now"
-  let land = arrive?.addingTimeInterval(-60) ?? target.addingTimeInterval(3600)
-  let soon = max(Date(), depart ?? Date()).addingTimeInterval(15 * 60)
-  return min(land, soon)
+#if canImport(ActivityKit)
+/// When a card counts as out of date: Apple draws it once more then, by itself, with no internet and StayOdds closed.
+/// N367 (Oliver, 1 Jan 2027: "if the plane is scheduled to land and we lose internet, then say landed"): for a flight that is the landing
+/// time, the newest one known, and the card says "Landed". Once that has passed with the plane still up, five minutes after it was heard.
+@available(iOS 16.2, *)
+func liveStaleDate(_ st: StayOddsTripAttributes.ContentState) -> Date {
+  let now = Date()
+  guard let dep = st.departAt else { return min(st.targetDate.addingTimeInterval(3600), now.addingTimeInterval(15 * 60)) }
+  let land = st.arriveAt ?? max(dep, now).addingTimeInterval(5 * 3600)
+  if land > now { return land }
+  return max(now.addingTimeInterval(60), (liveHeardUp(st) ?? land).addingTimeInterval(5 * 60))
 }
 
-#if canImport(ActivityKit)
+/// when the plane was last heard in the air: its own signal, or our server's word at the landing time or after it
+@available(iOS 16.2, *)
+func liveHeardUp(_ st: StayOddsTripAttributes.ContentState) -> Date? {
+  let own = st.plane.flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    .flatMap { ($0["at"] as? NSNumber)?.doubleValue }.map { Date(timeIntervalSince1970: $0 / 1000) }
+  let word = st.phase == "air" ? st.pushedAt.flatMap { p in st.arriveAt.map { p >= $0.addingTimeInterval(-60) } == true ? p : nil } : nil
+  return [own, word].compactMap { $0 }.filter { $0 >= (st.departAt ?? .distantPast) }.max()
+}
+
+/// N367: a flight's card looked after with no internet, whenever StayOdds is awake: opened, put away, woken by the background refresh, by
+/// leaving the airport or by a big move. It is drawn again when its stage has changed since (taken off, landed) and taken down when it is
+/// over: 60 minutes after a landing somebody heard, 30 after one nobody heard. Only our server's push used to take it down.
+@available(iOS 16.2, *)
+enum StayOddsCards {
+  private static var mine: [Activity<StayOddsTripAttributes>] {
+    Activity<StayOddsTripAttributes>.activities.filter {
+      $0.attributes.mode == "flight" && !liveWaiting($0) && ($0.activityState == .active || $0.activityState == .stale)
+        && $0.content.state.statusLabel != "DEMO" && $0.content.state.departAt != nil
+    }
+  }
+  /// the same times as FlightFacts.ends in targets/widgets/StayOddsSnapshot.swift
+  static func over(_ c: StayOddsTripAttributes.ContentState) -> Date {
+    let hour: TimeInterval = 3600, dep = c.departAt ?? c.targetDate
+    if let down = c.landedAt { return down.addingTimeInterval(hour) }
+    if c.cancelled == true { return min(dep.addingTimeInterval(3 * hour), (c.arriveAt ?? .distantFuture).addingTimeInterval(hour)) }
+    guard let land = c.arriveAt else { return max(dep, liveHeardUp(c) ?? dep).addingTimeInterval(5 * hour) }
+    if c.phase == "landed" { return land.addingTimeInterval(hour) }
+    return max(land, liveHeardUp(c) ?? land).addingTimeInterval(hour / 2)
+  }
+  static func tend() async {
+    for a in mine {
+      let now = Date(), st = a.content.state, ends = over(st)
+      if now >= ends { await a.end(nil, dismissalPolicy: .immediate); continue }
+      let land = st.arriveAt ?? .distantFuture
+      // down by the clock for a quarter of an hour and no internet (our server speaks every five minutes): Apple is told now when to take it
+      // away, and does that by itself. Never while news gets through: an ended card can't be told its belt any more
+      let quiet = [st.pushedAt, liveHeardUp(st)].compactMap { $0 }.max().map { now.timeIntervalSince($0) > 20 * 60 } ?? true
+      if now >= land.addingTimeInterval(15 * 60), quiet, st.landedAt == nil, st.phase != "landed", st.cancelled != true {
+        await a.end(ActivityContent(state: st, staleDate: nil), dismissalPolicy: .after(ends)); continue
+      }
+      let drawn = [st.saidAt, st.pushedAt].compactMap { $0 }.max() ?? .distantPast
+      guard [st.departAt, st.arriveAt].compactMap({ $0 }).contains(where: { $0 <= now && $0 > drawn }) else { continue }
+      var fresh = st
+      fresh.saidAt = now
+      fresh.staleAt = liveStaleDate(fresh)
+      await a.update(ActivityContent(state: fresh, staleDate: fresh.staleAt))
+    }
+  }
+  /// when there is next something to do: take-off, the landing (a quarter of an hour after it the end can be fixed), the end
+  static func next() -> Date? {
+    let now = Date()
+    return mine.flatMap { a -> [Date] in
+      let c = a.content.state
+      return [c.departAt?.addingTimeInterval(30), c.arriveAt?.addingTimeInterval(15 * 60 + 30), over(c)].compactMap { $0 }
+    }.filter { $0 > now }.min()
+  }
+}
+
 /// N137 (Oliver 13 Dec, "like Flighty"): the flight card appears on the Lock Screen by itself on the travel day. iOS 17.2+
 /// gives a push-to-start token; the app hands it to Supabase with its upcoming flights, and about 12 hours before
 /// take-off Supabase sends a "start" push. When a card starts that way the app is woken briefly: this hands the new
@@ -965,10 +1043,11 @@ final class StayOddsPushToStart {
           let key = d.string(forKey: "stayodds_live_push_key") else { return }
     let st = activity.content.state
     func ms(_ x: Date?) -> Any { x.map { $0.timeIntervalSince1970 * 1000 } ?? NSNull() }
-    var state: [String: Any] = ["subtitle": st.subtitle, "statusLabel": st.statusLabel, "hasStarlink": st.hasStarlink, "shortStale": true]
+    var state: [String: Any] = ["subtitle": st.subtitle, "statusLabel": st.statusLabel, "hasStarlink": st.hasStarlink, "shortStale": true, "facts": true]
     if let v = st.stayOdds { state["stayOdds"] = v }
     if let v = st.homeArrive { state["homeArrive"] = v }
     if let v = st.gate { state["gate"] = v }
+    if let v = st.homeTz { state["homeTz"] = v; state["homeName"] = st.homeName; state["homeAway"] = st.homeAway ?? false }
     let body: [String: Any] = [
       "action": "register", "token": token, "state": state,
       "departAt": ms(st.departAt), "arriveAt": ms(st.arriveAt), "targetAt": st.targetDate.timeIntervalSince1970 * 1000,

@@ -29,7 +29,7 @@ export interface LiveFlight {
   fetchedAt: string;
   /** actual = left the gate; runway = took off (from 18 Dec; a runway closure kept BA612 taxiing 25 min after pushback) */
   depart: { iata?: string | null; terminal: string | null; gate: string | null; delay: number | null; scheduled: string | null; estimated: string | null; actual: string | null; runway?: string | null; /** check-in desks, from the airport itself */ desks?: string };
-  arrive: { iata?: string | null; terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null; /** 'plane': worked out from where the plane really is */ by?: string };
+  arrive: { iata?: string | null; terminal: string | null; gate: string | null; baggage: string | null; delay: number | null; scheduled: string | null; estimated: string | null; /** 'plane': worked out from where the plane really is; 'you': set by hand */ by?: string };
   /** the type actually flying, "A388" */
   aircraft?: string | null;
   /** which plane it will be, "G-XWBJ", once the airline has said (30 Dec 2026) */
@@ -104,7 +104,7 @@ export async function fetchLiveFlight(carrier: string | undefined, date: string 
 // A delay the traveller enters by hand. It only ever makes the flight later than the data says, and it stops
 // counting once the data catches up (a bigger delay, or the take-off time) or after 12 hours.
 const MANUAL_KEY = 'stayodds.flightManualDelay.v1';
-let manual: Record<string, { min: number; at: number; /** in the air: landing this many min after the timetable (can be early, < 0) */ land?: number; /** the plane itself was heard on the ground where it lands, at this local time */ down?: string }> | null = null;
+let manual: Record<string, { min: number; at: number; /** in the air: landing this many min after the timetable (can be early, < 0) */ land?: number; /** the landing in the flight data when you set yours: only a different one since is newer than you */ was?: string; /** the plane itself was heard on the ground where it lands, at this local time */ down?: string }> | null = null;
 const manualListeners = new Set<() => void>();
 async function loadManual() {
   if (manual) return manual;
@@ -116,17 +116,35 @@ async function loadManual() {
   for (const [k, v] of Object.entries(manual!)) if (Date.now() - v.at > 12 * HOUR) delete manual![k];
   return manual!;
 }
+/** nobody has ever looked this flight up (saved, then no internet), but you have said when it leaves or lands: your word, on top of the timetable */
+function onlyYours(m: { min: number; at: number; land?: number }): LiveFlight | null {
+  const mine = typeof m.land === 'number';
+  if (!m.min && !mine) return null;
+  return {
+    flightStatus: null,
+    fetchedAt: new Date(m.at).toISOString(),
+    depart: { terminal: null, gate: null, delay: m.min || null, scheduled: null, estimated: null, actual: null },
+    arrive: { terminal: null, gate: null, baggage: null, delay: mine ? m.land! : m.min, scheduled: null, estimated: null, by: 'you' },
+  };
+}
+/** the flight data has changed its mind about the landing since you set yours (the same old estimate, read again, is not news) */
+function newerThanYours(l: LiveFlight, m: { at: number; was?: string }): boolean {
+  if (l.flightStatus === 'diverted' || l.flightStatus === 'cancelled') return true;
+  const est = l.arrive.estimated;
+  return !!est && !!m.was && Date.parse(l.fetchedAt) > m.at && Math.abs(minutesApart(est, m.was)) >= 3;
+}
 function withManual(l: LiveFlight | null, key: string): LiveFlight | null {
   const m = key && manual ? manual[key] : undefined;
+  if (!l) return m ? onlyYours(m) : null;
   // the plane's own word that it is down comes before any estimate
-  if (l && m?.down && l.arrive.scheduled && l.flightStatus !== 'landed') {
+  if (m?.down && l.arrive.scheduled && l.flightStatus !== 'landed') {
     return { ...l, flightStatus: 'landed', arrive: { ...l.arrive, estimated: m.down, delay: minutesApart(m.down, l.arrive.scheduled), by: 'plane' } };
   }
   // in the air: the landing time the traveller set (from the seat-back screen or Wi-Fi portal) wins until landing
-  if (l && m && typeof m.land === 'number' && l.flightStatus !== 'landed' && l.arrive.scheduled) {
-    return { ...l, arrive: { ...l.arrive, delay: m.land, estimated: addMinutes(l.arrive.scheduled, m.land) } };
+  if (m && typeof m.land === 'number' && l.flightStatus !== 'landed' && l.arrive.scheduled && !newerThanYours(l, m)) {
+    return { ...l, arrive: { ...l.arrive, delay: m.land, estimated: addMinutes(l.arrive.scheduled, m.land), by: 'you' } };
   }
-  if (!l || !m || !m.min || l.depart.runway || l.flightStatus === 'active' || l.flightStatus === 'landed') return l;
+  if (!m || !m.min || l.depart.runway || l.flightStatus === 'active' || l.flightStatus === 'landed') return l;
   const live = Math.round(l.depart.delay ?? 0);
   if (live >= m.min || !l.depart.scheduled) return l;
   const extra = m.min - live;
@@ -214,9 +232,13 @@ export async function setManualLanding(carrier: string | undefined, date: string
   const m = await loadManual();
   const k = `${flight}|${date}`;
   if (landAtMs == null || !schedArriveMs) {
-    if (m[k]) delete m[k].land;
+    if (m[k]) {
+      delete m[k].land;
+      delete m[k].was;
+    }
   } else {
-    m[k] = { ...(m[k] ?? { min: 0 }), land: Math.round((landAtMs - schedArriveMs) / 60000), at: Date.now() };
+    const known = (await load())[k]?.data?.arrive;
+    m[k] = { ...(m[k] ?? { min: 0 }), land: Math.round((landAtMs - schedArriveMs) / 60000), was: known?.estimated ?? known?.scheduled ?? undefined, at: Date.now() };
   }
   await AsyncStorage.setItem(MANUAL_KEY, JSON.stringify(m)).catch(() => {});
   manualListeners.forEach((f) => f());
@@ -239,6 +261,21 @@ export function manualLandingAt(carrier?: string, date?: string): number | null 
   const flight = normaliseFlightNumber(carrier);
   const m = flight && date && manual ? manual[`${flight}|${date}`] : undefined;
   return typeof m?.land === 'number' ? m.at : null;
+}
+
+/** your own delay or landing time as our server needs it, so its news to this phone's card doesn't put the old time back */
+export function manualForServer(carrier?: string, date?: string): { delay?: number; land?: number; at: number } | null {
+  const flight = normaliseFlightNumber(carrier);
+  const m = flight && date && manual ? manual[`${flight}|${date}`] : undefined;
+  if (!m || (!m.min && typeof m.land !== 'number')) return null;
+  return { ...(m.min ? { delay: m.min } : {}), ...(typeof m.land === 'number' ? { land: m.land } : {}), at: m.at };
+}
+
+/** when the traveller last entered a delay or a landing time of their own, ms: newer than that, other news wins again (N367) */
+export function manualSetAt(carrier?: string, date?: string): number {
+  const flight = normaliseFlightNumber(carrier);
+  const m = flight && date && manual ? manual[`${flight}|${date}`] : undefined;
+  return m && (m.min || typeof m.land === 'number') ? m.at : 0;
 }
 
 export function manualDelayOf(carrier?: string, date?: string): number {
@@ -276,10 +313,11 @@ async function fetchLiveFlightRaw(carrier: string | undefined, date: string | un
   // Looks per flight, matching the server (Oliver 11/13 Dec): A 8 h-2 h, B 2 h-90 min, C 90-45 min (the gate), G last 45 min,
   // D 15-90 min after the timetable departure (took off, new landing time). Outside those, keep the last answer.
   const MIN = 60_000;
-  // E (Oliver 11 Dec): from 10 min before landing to an hour after, for the baggage belt and arrival terminal.
+  // E (Oliver 11 Dec): for the baggage belt and arrival terminal, from 5 min after landing (belts come later than the 10 min before it that
+  // this used to be, and the server's one look moved with it, 1 Jan 2027) to an hour after.
   // Only callers that know the landing time ask for it (the tent board and the Home card).
   const toLand = arrive ? arrive.getTime() - Date.now() : null;
-  const inE = toLand != null && toLand <= 10 * MIN && toLand > -60 * MIN;
+  const inE = toLand != null && toLand <= -5 * MIN && toLand > -60 * MIN;
   // M (Oliver 11 Dec): one look halfway through the flight (40-60% of the way), still on time or late?
   const flown = arrive ? (Date.now() - depart.getTime()) / Math.max(1, arrive.getTime() - depart.getTime()) : null;
   const inM = !inE && flown != null && flown >= 0.4 && flown <= 0.6;
@@ -366,7 +404,8 @@ async function absorbLiveActivity(): Promise<void> {
     const key = `${flight}|${cur.flightDate}`;
     const hit = cache[key];
     if (!hit?.data || hit.at >= st.pushedAt) return;
-    const at = (iso: string | null, clock?: string) => (iso && clock && /^\d{2}:\d{2}$/.test(clock) ? `${iso.slice(0, 11)}${clock}` : iso);
+    const { pushedClock } = require('./pushedClock') as typeof import('./pushedClock');
+    const at = (iso: string | null, clock?: string) => pushedClock(iso, clock, st.delayMinutes) ?? iso;
     const d = hit.data;
     const data: LiveFlight = {
       ...d,
@@ -389,7 +428,7 @@ async function takeWatchDelay(): Promise<void> {
     const b = (require('./widgetSync') as typeof import('./widgetSync')).getNativeBridgeForFlights?.() as { takeWatchDelay?: () => string | null } | null;
     const raw = b?.takeWatchDelay?.();
     if (!raw) return;
-    const m = JSON.parse(raw) as { minutes?: number; flightCode?: string; departureEpochMs?: number };
+    const m = JSON.parse(raw) as { minutes?: number; flightCode?: string; departureEpochMs?: number; /** when it was pressed (1.9.4) */ at?: number };
     if (!m.flightCode || typeof m.minutes !== 'number') return;
     const d = m.departureEpochMs ? new Date(m.departureEpochMs) : new Date();
     // the flight's local date isn't sent; the departure day in UTC, and the day before, cover it
@@ -400,7 +439,10 @@ async function takeWatchDelay(): Promise<void> {
     const date = days.find((x) => cache[`${flight}|${x}`]) ?? days[0];
     // set in the air: only the landing moves (minutes after the timetable landing), the same as the watch does, so the
     // plane keeps its place on the line everywhere (20 Dec watch sim: +60 in the air sent the plane back to the start)
-    if (m.departureEpochMs && Date.now() >= m.departureEpochMs) {
+    // (the Apple Watch says it in seconds, the Android watch in milliseconds)
+    const sent = m.at ? (m.at < 1e11 ? m.at * 1000 : m.at) : 0, pressed = sent && sent <= Date.now() ? sent : Date.now();
+    // by when it was pressed, not when it got here: a watch out of reach hands it over hours later
+    if (m.departureEpochMs && pressed >= m.departureEpochMs) {
       await setManualLanding(m.flightCode, date, m.minutes > 0 ? 1 + m.minutes * 60000 : null, 1);
       return;
     }
@@ -597,8 +639,10 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   // otherwise (BA612 18 Dec: left 30 min late, the board and Watch still counted to the timetable landing). A real
   // estimate always wins, so crews making up time still shows (BA800 11 Dec).
   const noArrivalData = l.arrive.delay == null && (!l.arrive.estimated || l.arrive.estimated === l.arrive.scheduled);
-  const aDelay = l.arrive.delay && l.arrive.delay >= 5 ? Math.round(l.arrive.delay) : noArrivalData && dDelay >= 15 ? dDelay : 0;
-  const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false, liveKnown: true, tookOff: !!l.depart.runway || l.flightStatus === 'active' };
+  // a landing time read off the plane's own screen counts to the minute, early or late
+  const yours = l.arrive.by === 'you' && l.arrive.delay != null;
+  const aDelay = yours ? Math.round(l.arrive.delay!) : l.arrive.delay && l.arrive.delay >= 5 ? Math.round(l.arrive.delay) : noArrivalData && dDelay >= 15 ? dDelay : 0;
+  const out: LiveLegTimes = { ...lt, delayMin: dDelay, cancelled: false, ...(yours && !l.flightStatus ? {} : { liveKnown: true }), tookOff: !!l.depart.runway || l.flightStatus === 'active' };
   // move the trip's time to the flight data's own clock, never by the delay on top of it: a trip that already had the
   // new time saved (BA803 13 Dec: 18:27 in the trip, 37 min late) showed 19:04 on the card (Oliver's phone, 14 Dec)
   const clockOf = (iso: string | null) => (iso && iso.length >= 16 ? iso.slice(11, 16) : null);
@@ -617,7 +661,7 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   // the airline has moved its timetable since the trip was saved (BA15, 31 Dec 2026: 18:10 in one trip, 18:25 in the flight's own
   // data): its own time for that day wins, even with no delay. More than 3 hours apart is another flight, so it is left alone
   const retimed = (own: string | null, saved?: string) => (own && Math.abs(moveBy(own, saved)) <= 180 ? own : null);
-  const depTarget = clockOf(l.depart.actual) ?? (dDelay ? clockOf(l.depart.estimated) ?? (clockOf(l.depart.scheduled) && shiftClock(clockOf(l.depart.scheduled)!, dDelay)) ?? null : retimed(clockOf(l.depart.scheduled), lt.departLocal));
+  const depTarget = clockOf(l.depart.actual) ?? (dDelay ? clockOf(l.depart.estimated) ?? (clockOf(l.depart.scheduled) && shiftClock(clockOf(l.depart.scheduled)!, dDelay)) ?? (yours && lt.departLocal ? shiftClock(lt.departLocal.split(' ')[0], dDelay) : null) ?? null : retimed(clockOf(l.depart.scheduled), lt.departLocal));
   const dMove = depTarget ? moveBy(depTarget, lt.departLocal) : 0;
   if (dMove && lt.departLocal) {
     out.departLocal = shiftClock(lt.departLocal, dMove);
@@ -635,7 +679,7 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   // before or after take-off, so a stale early estimate is ignored: LO 1285 on 19 Dec left 39 min late while the data
   // said 21:37/22:04. The SAME rule as the server's live-activity-push (one arrival time on the Flights page, Lock Screen
   // card, watch and Android; Oliver 19 Dec)
-  if (l.flightStatus !== 'landed' && l.arrive.by !== 'plane' && arrSched && dDelay >= 15) {
+  if (l.flightStatus !== 'landed' && l.arrive.by !== 'plane' && !yours && arrSched && dDelay >= 15) {
     const mins = (c: string) => { const [h, m] = c.split(':').map(Number); return h * 60 + m; };
     const estLate = arrTarget ? ((((mins(arrTarget) - mins(arrSched)) % 1440) + 2160) % 1440) - 720 : 0;
     const floor = Math.max(0, dDelay - 20); // never early after leaving late

@@ -325,6 +325,14 @@ export interface WidgetFlightSnapshot {
   plane?: ReturnType<typeof import('./planePosition').heardForWidgets>;
   /** N361: past its time and still on the ground at this moment (ms) */
   downAt?: number;
+  /** N367: what was heard of it and when (lib/flightFacts.ts), and where its two airports are */
+  leftAt?: number;
+  landedAt?: number;
+  diverted?: true;
+  divertedTo?: string;
+  heardAt?: number;
+  fromAt?: [number, number];
+  toAt?: [number, number];
 }
 
 export interface StayOddsWidgetSnapshot {
@@ -413,6 +421,8 @@ type RawLeg = {
 
 const flightPhoto = (code?: string) => (require('./countryPhotos') as typeof import('./countryPhotos')).airportPhotoKey(code);
 
+const spot = (code?: string): [number, number] | undefined => { const a = airportByCode(code); return a ? [a.lat, a.lng] : undefined; };
+
 function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?: string, fromZone?: string, toZone?: string): WidgetFlightSnapshot {
   // a boat or a car between two hotels has no airports: the hotels' own clocks
   const planned = homeZone ? placeLegTimes(leg, homeZone, fromZone, toZone) : null;
@@ -420,11 +430,16 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
   // timetable time while BA803 sat at the gate 28 min late (Oliver 13 Dec). Saved answer only, no network here.
   let lt = planned;
   let cancelled = false;
+  let heard: import('./flightFacts').HeardFacts = {};
   if (planned && (leg.mode === 'flight' || !leg.mode) && leg.carrier) {
     try {
       const fs = require('./flightStatus') as typeof import('./flightStatus');
       const live = fs.cachedLiveFlight(leg.carrier, leg.date, fs.legEnds(leg));
       if (live) lt = fs.applyLiveTimes(planned, live);
+      const facts = require('./flightFacts') as typeof import('./flightFacts');
+      if (live && lt?.depart) heard = facts.heardFacts(live, leg.fromCode, leg.toCode, lt.depart.getTime(), lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined);
+      // a delay you have just typed in is news too: an older push must not take it away
+      if (heard.heardAt) heard.heardAt = Math.max(heard.heardAt, fs.manualSetAt(leg.carrier, leg.date));
       cancelled = live?.flightStatus === 'cancelled';
     } catch {
       // keep the timetable
@@ -472,7 +487,11 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
       const up = lt?.depart && lt.arrive && lt.depart.getTime() < Date.now() && lt.arrive.getTime() > Date.now();
       return up && (leg.mode || 'flight') === 'flight' ? (require('./planePosition') as typeof import('./planePosition')).heardForWidgets(leg.carrier) : undefined;
     })(),
-    downAt: lt?.depart && (leg.mode || 'flight') === 'flight' ? (require('./planePosition') as typeof import('./planePosition')).downForWidgets(leg.carrier, lt.depart.getTime()) : undefined,
+    // N367: what was heard of it and when, as on the flight board
+    ...heard,
+    downAt: (lt?.depart && (leg.mode || 'flight') === 'flight' ? (require('./planePosition') as typeof import('./planePosition')).downForWidgets(leg.carrier, lt.depart.getTime()) : undefined) ?? heard.downAt,
+    // for the Watch's own look at the plane once it is this flight's turn
+    ...((leg.mode || 'flight') === 'flight' ? { fromAt: spot(leg.fromCode), toAt: spot(leg.toCode) } : {}),
     dateLabel: legDateLabel(leg.date),
     seat: leg.seat || undefined,
     terminal: leg.terminal || undefined,
@@ -1449,14 +1468,16 @@ async function sendPlanFirst(snapshot: StayOddsWidgetSnapshot, ordered: TripColl
   await addLooseFlights(plan, ordered);
   const board = await buildFlightBoard(hotelBrief, () => undefined, undefined, true).catch(() => null);
   const gist = (s: StayOddsWidgetSnapshot, b: WidgetFlightBoard | null | undefined) =>
-    JSON.stringify([s.upcomingTrip?.id, s.upcomingTrip?.startLabel, (s.upcomingTrip?.stops ?? []).map((x) => [x.id, x.checkInISO, x.nights]), (s.legs ?? []).map((l) => [l.flightCode, l.route, l.departureEpochMs]), b?.id]);
+    JSON.stringify([s.upcomingTrip?.id, s.upcomingTrip?.startLabel, (s.upcomingTrip?.stops ?? []).map((x) => [x.id, x.checkInISO, x.nights]), // when it lands, too: a landing time you set waited 14 seconds for the weather and prices (Oliver's plus and minus, 1 Jan 2027)
+      (s.legs ?? []).map((l) => [l.flightCode, l.route, l.departureEpochMs, l.arrivalEpochMs, l.cancelled]), b?.id, b?.departEpochMs, b?.arriveEpochMs, b?.cancelled]);
   const named = withWidgetNames(plan);
   if (gist(named, board) === gist(old, old.flightBoard) || run < syncWritten) return;
   const same = old.upcomingTrip?.id === named.upcomingTrip?.id, id = named.upcomingTrip?.id;
   const next = withWidgetNames({
     ...old,
     ...Object.fromEntries(Object.entries(named).filter(([, v]) => v !== undefined)),
-    flightBoard: board?.id === old.flightBoard?.id ? old.flightBoard : board,
+    // the same flight: its new times, with the photo that was already fetched for it
+    flightBoard: board && board.id === old.flightBoard?.id ? { ...board, imageKey: board.imageKey ?? old.flightBoard.imageKey } : board,
     tripWeather: same ? old.tripWeather : (id ? old.tripWeatherByTrip?.[id] : null) ?? null,
     packing: same ? old.packing : (id ? old.packingByTrip?.[id] : null) ?? null,
     legsByTrip: id && old.legsByTrip ? { ...old.legsByTrip, [id]: named.legs ?? [] } : old.legsByTrip,
@@ -1804,8 +1825,11 @@ async function registerLivePush(bridge: NativeBridge, payload: LiveActivityPaylo
           // N140: 1.4.0+ cards (they have the push-to-start function) go stale 15 minutes after a push to hand over to
           // Apple's moving bar; older cards read stale as landed, so they keep the landing time
           shortStale: typeof (bridge as { liveActivityPushToStartToken?: unknown }).liveActivityPushToStartToken === 'function',
+          // N367: 1.9.4+ cards can name another airport; the server takes an older card down soon after a diversion
+          ...(Platform.OS === 'ios' && (require('./nativeVersion') as typeof import('./nativeVersion')).atLeastVersion(1, 9, 4) ? { facts: true } : {}),
           // so the server can look the flight up itself every 5 minutes and push it over messaging Wi-Fi (Oliver 18 Dec)
           flightNumber: (p as { flightNumber?: string }).flightNumber ?? null,
+          yours: (require('./flightStatus') as typeof import('./flightStatus')).manualForServer((p as { flightNumber?: string }).flightNumber, (p as { flightDate?: string }).flightDate),
           flightDate: (p as { flightDate?: string }).flightDate ?? null,
           schedDepartAt: (p as { schedDepartAtMs?: number }).schedDepartAtMs ?? p.departAtMs ?? null,
           schedArriveAt: (p as { schedArriveAtMs?: number }).schedArriveAtMs ?? p.arriveAtMs ?? null,
@@ -2214,7 +2238,7 @@ async function startStayLiveIfDue(): Promise<void> {
 /** "2026-12-10T22:20:00+00:00" (the flight API gives airport-local times) -> "22:20" */
 const apiClock = (s: string | null | undefined) => (s && s.length >= 16 ? s.slice(11, 16) : '');
 
-type LivePayload = LiveActivityPayload & { phase?: string | null; schedDepartAtMs?: number; schedArriveAtMs?: number };
+type LivePayload = LiveActivityPayload & { phase?: string | null; schedDepartAtMs?: number; schedArriveAtMs?: number; leftAtMs?: number; landedAtMs?: number; downAtMs?: number; divertedTo?: string; divertedCity?: string; heardAtMs?: number };
 
 /**
  * N84: the live gate, delay, new times and baggage belt for the running flight Live Activity, from the same
@@ -2228,13 +2252,17 @@ function localClock(ms: number | null | undefined, code?: string | null): string
   return ms && zone ? new Date(ms + zoneOffsetMinutes(zone, new Date(ms)) * 60000).toISOString().slice(0, 16) : null;
 }
 
-async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<LivePayload>; alert?: { alertTitle: string; alertBody: string } } | null> {
+async function liveFlightChanges(p: LivePayload): Promise<{ changes?: Partial<LivePayload>; alert?: { alertTitle: string; alertBody: string }; downAt?: number } | null> {
   if (!p.flightNumber || !p.flightDate || !p.departAtMs) return null;
   // required here, not imported at the top: flightStatus -> demoTrip -> widgetSync would be a cycle
   const { fetchLiveFlight, legEnds } = require('./flightStatus') as typeof import('./flightStatus');
   const schedDep = p.schedDepartAtMs ?? p.departAtMs;
   const schedArr = p.schedArriveAtMs ?? p.arriveAtMs;
   const l = await fetchLiveFlight(p.flightNumber, p.flightDate, new Date(schedDep), schedArr ? new Date(schedArr) : undefined, false, legEnds(p));
+  // no news ever, and the time you set yourself is taken off again: back to the timetable (the card kept the removed landing)
+  if (!l && !p.liveKnown && schedArr && (p.arriveAtMs !== schedArr || p.departAtMs !== schedDep)) {
+    return { changes: { departAtMs: schedDep, arriveAtMs: schedArr, ...(p.mode === 'flight' ? { targetTimestampMs: schedArr } : {}), departNew: '', arriveNew: '', delayMinutes: 0, ...(p.homeArriveBase ? { homeArrive: p.homeArriveBase } : {}) } };
+  }
   if (!l) return null;
   // the real take-off time when there is one, as on the trip card and the widgets (the Lock Screen said "left 18:18"
   // while the widget said 18:27, Oliver 13 Dec)
@@ -2250,8 +2278,10 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
   const estMin = l.arrive.estimated && l.arrive.scheduled && l.arrive.estimated.length >= 16 && l.arrive.scheduled.length >= 16
     ? Math.round((Date.parse(`${l.arrive.estimated.slice(0, 16)}:00Z`) - Date.parse(`${l.arrive.scheduled.slice(0, 16)}:00Z`)) / 60000) : null;
   const fromData = estMin != null && estMin !== 0 ? estMin : typeof l.arrive.delay === 'number' ? Math.round(l.arrive.delay) : noArr && delay >= 15 ? delay : 0;
-  const arrDelay = l.flightStatus !== 'landed' && delay >= 15 ? Math.max(fromData, delay - 20, 0) : fromData;
-  const moved = Math.abs(arrDelay) >= 5;
+  // a landing you set yourself counts to the minute, early or late, as in applyLiveTimes (the widgets moved by 3 minutes, the card didn't)
+  const yours = l.arrive.by === 'you' && l.arrive.delay != null;
+  const arrDelay = l.flightStatus !== 'landed' && delay >= 15 && !yours ? Math.max(fromData, delay - 20, 0) : fromData;
+  const moved = Math.abs(arrDelay) >= (yours ? 1 : 5);
   // a trip that already holds the new time: onto the data's timetable first, or the minutes count twice (AM 8, 29 Dec 2026)
   const { dataClockMove } = require('./dataClock') as typeof import('./dataClock');
   const depMove = dataClockMove(localClock(schedDep, p.fromCode), l.depart.scheduled);
@@ -2272,7 +2302,7 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
     ...(homeMoved ? { homeArrive: homeMoved } : {}),
     schedDepartAtMs: schedDep,
     schedArriveAtMs: schedArr,
-    liveKnown: true,
+    ...(yours && !l.flightStatus ? {} : { liveKnown: true }),
     delayMinutes: delay >= 5 ? delay : 0,
     departNew: delay >= 5 ? apiClock(l.depart.actual || l.depart.estimated) || '' : '',
     arriveNew: (moved || Math.abs(arrMove) >= 1) && landDue ? apiClock(addMinutesIso(landDue, moved ? arrDelay : 0)) || '' : '',
@@ -2287,17 +2317,28 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes: Partial<Liv
     ...(l.arrive.terminal && (Platform.OS !== 'ios' || l.flightStatus === 'landed' || (p as { wxTemp?: string }).wxTemp) ? { arriveTerminal: /^\d+[A-Z]?$/i.test(String(l.arrive.terminal).trim()) ? `T${String(l.arrive.terminal).trim()}` : l.arrive.terminal } : {}),
     cancelled: l.flightStatus === 'cancelled',
   };
+  // N367: what was really heard, and when: the card says "In the air", "Landed" and "Diverted" from these, never from the clock
+  const { heardFacts } = require('./flightFacts') as typeof import('./flightFacts');
+  const heard = heardFacts(l, p.fromCode, p.toCode, next.departAtMs!, next.arriveAtMs || undefined);
+  if (heard.leftAt) next.leftAtMs = heard.leftAt;
+  if (heard.landedAt) next.landedAtMs = heard.landedAt;
+  if (heard.divertedTo) {
+    const { airportTown } = require('./legSlots') as typeof import('./legSlots');
+    Object.assign(next, { divertedTo: heard.divertedTo, divertedCity: airportTown(heard.divertedTo) ?? '' });
+  }
   const changes: Partial<LivePayload> = {};
   for (const [k, v] of Object.entries(next)) {
     if ((p as unknown as Record<string, unknown>)[k] !== v) (changes as Record<string, unknown>)[k] = v;
   }
-  if (!Object.keys(changes).length) return null;
+  if (!Object.keys(changes).length) return heard.downAt ? { downAt: heard.downAt } : null;
+  if (heard.heardAt) changes.heardAtMs = heard.heardAt;
   const code = (p.flightCode ?? '').split(' · ')[0];
   let alert: { alertTitle: string; alertBody: string } | undefined;
-  if (changes.cancelled === true) alert = { alertTitle: `${code} is cancelled`, alertBody: 'Check the airline app for your new flight' };
+  if (changes.divertedTo) alert = { alertTitle: `${code} is diverted`, alertBody: `Now going to ${changes.divertedCity || changes.divertedTo}` };
+  else if (changes.cancelled === true) alert = { alertTitle: `${code} is cancelled`, alertBody: 'Check the airline app for your new flight' };
   else if (changes.delayMinutes && changes.delayMinutes >= 5) alert = { alertTitle: `${code} delayed ${changes.delayMinutes} min`, alertBody: next.departNew ? `Now leaves ${next.departNew}` : 'New time on your Lock Screen' };
   else if (changes.gate) alert = { alertTitle: `${code}: gate ${changes.gate}`, alertBody: `${p.fromCode ?? ''} → ${p.toCode ?? ''}` };
-  return { changes, alert };
+  return { changes, alert, downAt: heard.downAt };
 }
 
 /**
@@ -2381,20 +2422,36 @@ export async function refreshLiveActivity(): Promise<void> {
     }
     const live = await liveFlightChanges(shown).catch(() => null);
     // nothing new to send, but the card already has the live times: the stage goes by those, not by the timetable (29 Dec 2026)
-    const has = shown !== p && shown.liveKnown ? { departAtMs: shown.departAtMs, arriveAtMs: shown.arriveAtMs } : {};
+    const has = shown !== p && (shown.liveKnown || shown.arriveNew) ? { departAtMs: shown.departAtMs, arriveAtMs: shown.arriveAtMs } : {};
     p = { ...p, ...has, ...(wx ?? {}), ...(live?.changes ?? {}) };
     const now = Date.now();
     const dep = p.departAtMs ?? now;
     // a landing time at or before take-off is a bad saved time: never call the flight landed before it leaves
     const arrRaw = p.arriveAtMs ?? p.targetTimestampMs;
     const arrive = arrRaw > dep ? arrRaw : dep + 3 * 3600000;
-    const hear = () => { if (now > dep && now < arrive) void (require('./planePosition') as typeof import('./planePosition')).hearForCard(p.flightNumber, p.fromCode, p.toCode, { dep, arr: arrive }).catch(() => undefined); };
+    const { cardIsOver } = require('./flightFacts') as typeof import('./flightFacts');
+    const { downForWidgets, heardForWidgets, planeSays } = require('./planePosition') as typeof import('./planePosition');
+    // N367: nothing but a push ever took an old flight's card down, and with none it stayed for Apple's eight hours
+    if (p.statusLabel !== 'DEMO' && cardIsOver({ dep, arr: arrRaw > dep ? arrRaw : undefined, landedAt: p.landedAtMs, planeAt: heardForWidgets(p.flightNumber, now)?.at, cancelled: p.cancelled }, now)) {
+      await endTripLiveActivity();
+      return;
+    }
+    // (for a while past the landing time too: it may still be up, or its landing not heard yet)
+    const hear = () => { if (now > dep && now < arrive + 45 * 60000 && !p.landedAtMs) void (require('./planePosition') as typeof import('./planePosition')).hearForCard(p.flightNumber, p.fromCode, p.toCode, { dep, arr: arrive }).catch(() => undefined); };
     let phase: string | null = null;
-    if (now >= arrive && now > dep) phase = 'landed';
+    // N367: landed and in the air only when somebody has heard it: "Welcome to London" came up at the landing time of a late flight.
+    // Cards from before 1.9.4 have no word for "nothing heard", so they stay "in the air" past the departure time
+    const { atLeastVersion } = require('./nativeVersion') as typeof import('./nativeVersion');
+    if (p.cancelled) phase = null;
+    else if (p.landedAtMs && now > dep) phase = 'landed';
     else if (now < dep && dep - now < 45 * 60000) phase = 'boarding';
-    else if (now >= dep) phase = 'air';
+    else if (now >= dep && (!atLeastVersion(1, 9, 4) || (p.leftAtMs && p.leftAtMs <= now) || planeSays(p.flightNumber, dep, now) === 'up')) phase = 'air';
     const stage = phase && phase !== p.phase ? phase : null;
-    if (!stage && !live && !wx) return hear();
+    // still on the ground past its time: said again every few minutes, as the words hold for half an hour
+    const downNow = !stage && !p.leftAtMs && !p.landedAtMs ? downForWidgets(p.flightNumber, dep, now) ?? live?.downAt : undefined;
+    const down = downNow && downNow - (p.downAtMs ?? 0) > 4 * 60000 ? { downAtMs: downNow } : null;
+    if (!stage && !live?.changes && !wx && !down) return hear();
+    p = { ...p, ...(down ?? {}) };
     const stageAlert =
       stage === 'boarding'
         ? { alertTitle: `Boarding soon · ${p.flightCode ?? ''}`, alertBody: `${p.fromCode ?? ''} → ${p.toCode ?? ''}${p.gate ? ` · Gate ${p.gate}` : ''}` }
@@ -2402,15 +2459,15 @@ export async function refreshLiveActivity(): Promise<void> {
         ? { alertTitle: `Welcome to ${p.toCity ?? p.toCode ?? 'your destination'}`, alertBody: 'Tap for directions to your hotel' }
         : null;
     // "boarding" already says the gate; a cancelled or late flight is the bigger news
-    const alert = live?.changes.cancelled || live?.changes.delayMinutes ? live.alert : stageAlert ?? live?.alert;
+    const alert = live?.changes?.cancelled || live?.changes?.divertedTo || live?.changes?.delayMinutes ? live.alert : stageAlert ?? live?.alert;
     // all of it in ONE update: the native side starts from the card as it was, so "boarding" sent straight after the gate and
     // the new time took them off again (AY 145, 29 Dec 2026)
-    if (await bridge.updateLiveActivity({ cardMode: p.mode, ...(wx ?? {}), ...(live?.changes ?? {}), ...(stage ? { phase: stage } : {}), ...(alert ?? {}) })) {
+    if (await bridge.updateLiveActivity({ cardMode: p.mode, ...(wx ?? {}), ...(live?.changes ?? {}), ...(down ?? {}), ...(stage ? { phase: stage } : {}), ...(alert ?? {}) })) {
       if (stage) p = { ...p, phase: stage };
       await AsyncStorage.setItem(LIVE_PAYLOAD_KEY, JSON.stringify(p));
       // Supabase's 5-minute pushes replace the whole card, so give it the new times and delay too; otherwise the
       // next push put the old times back (Oliver 11 Dec: island and Lock Screen disagreed)
-      if (live) void registerLivePush(bridge, p as unknown as LiveActivityPayload);
+      if (live?.changes) void registerLivePush(bridge, p as unknown as LiveActivityPayload);
     }
     hear();
   } catch {
@@ -2457,6 +2514,9 @@ export async function endTripLiveActivity(): Promise<boolean> {
     const bridge = getNativeBridge();
     if (!bridge?.endLiveActivity) return false;
     void AsyncStorage.removeItem(LIVE_PAYLOAD_KEY).catch(() => undefined);
+    // this card is gone for good (each has its own token): nothing more is sent about it
+    const token = (bridge as { liveActivityPushToken?: () => string | null }).liveActivityPushToken?.();
+    if (token) void fetch(LIVE_PUSH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: BRAND.supabasePublishableKey, Authorization: `Bearer ${BRAND.supabasePublishableKey}` }, body: JSON.stringify({ action: 'unregister', token }) }).catch(() => undefined);
     return await bridge.endLiveActivity();
   } catch {
     return false;
@@ -2818,6 +2878,9 @@ async function androidSignUp(p: Record<string, unknown>): Promise<Record<string,
       ...plus,
       flightNumber: p.flightNumber ?? null,
       flightDate: p.flightDate ?? null,
+      yours: (require('./flightStatus') as typeof import('./flightStatus')).manualForServer(p.flightNumber as string | undefined, p.flightDate as string | undefined),
+      // N367: 1.9.4+ says "Landed" and clears its card by itself, so the server need not hold words back from it
+      ...((require('./nativeVersion') as typeof import('./nativeVersion')).atLeastVersion(1, 9, 4) ? { facts: true } : {}),
       schedDepartAt: p.schedDepartAtMs ?? p.departAtMs ?? null,
       schedArriveAt: p.schedArriveAtMs ?? p.arriveAtMs ?? null,
       departDue: localClock((p.schedDepartAtMs ?? p.departAtMs) as number | null, p.fromCode as string | null),
@@ -2839,6 +2902,8 @@ function androidCardWords(): string {
     inDay: 'in 1 day', inDays: 'in {n} days', checkInAt: 'Check in at {hotel}', checkOut: 'Check out by {time}', night: 'Night {n} of {total}', from: 'From {time}',
     oneNight: '1 night', nights: '{n} nights',
     leaves: 'Leaves {time}', onTime: 'On time', noGate: 'Gate not shown yet', goGate: 'Go to gate {n}', newGate: 'New gate {n}', wasGate: 'was {n}', bags: 'Bags on belt {n}', gateSign: 'Gate', beltSign: 'Belt',
+    waiting: 'Waiting to take off', dueLand: 'Due to land {time}', landingNow: 'Landing now', diverted: 'Diverted', divertedTo: 'Diverted to {city}',
+    oneMinute: '1 minute', minutes: '{n} minutes', hours: '{h} hr', hourMin: '{h} hr {m} min',
   };
   return JSON.stringify(Object.fromEntries(Object.entries(w).map(([k, v]) => [k, t(v)])));
 }
@@ -2893,7 +2958,7 @@ export async function saveAndroidLiveSchedule(flights: { id: string; startAtMs: 
     .map((x) => (hand && x.id === hand.id ? { ...x, id: `${x.id}#${hand.n}` } : x))
     .sort((a, b) => (a.checkIn < b.checkIn ? -1 : 1))
     .slice(0, 12);
-  const json = JSON.stringify({ flights: list, stays });
+  const json = JSON.stringify({ flights: list, stays, on });
   // every time, even unchanged: notifications may have been switched on since, and this sets the cards going
   await bridge.setLiveSchedule(json);
 }

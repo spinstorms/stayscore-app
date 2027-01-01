@@ -10,6 +10,9 @@ import { legFlights, type TransportLeg } from './tripExport';
 import { cacheWidgetPhoto, hotelBrief, liveActivityRunningNow, runningRoute, startTripLiveActivity } from './widgetSync';
 import type { AndroidFlightCard, LiveActivityPayload } from './widgetSync';
 import { airportByCode } from './airports';
+import { applyLiveTimes, cachedLiveFlight } from './flightStatus';
+import { legEnds } from './flightLeg';
+import { cardIsOver, heardFacts } from './flightFacts';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
 import { aircraftShort, flightLogoKeys } from './aircraft';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
@@ -72,7 +75,10 @@ async function nextFlightLive(opts: { auto?: boolean }): Promise<boolean> {
         // Lock Screen says "Landed" before the flight leaves (Oliver 13 Dec at Keflavik)
         const arrRaw = lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined;
         const arr = arrRaw != null && arrRaw > dep ? arrRaw : undefined;
-        if ((arr ?? dep + 3 * 3600000) < now) continue;
+        // N367: by the landing as it is now. A late flight still in the air counted as landed by its timetable, and its card never came back
+        const live = cachedLiveFlight(leg.carrier, leg.date, legEnds(leg)), seen = applyLiveTimes(lt, live);
+        const lands = seen.arrive && !seen.estimated && arr != null ? seen.arrive.getTime() : arr;
+        if (heardFacts(live, leg.fromCode, leg.toCode, dep, lands, now).landedAt || Math.max(lands ?? dep + 3 * 3600000, arr ?? 0) < now) continue;
         coming.push({ leg, tripId, dep, arr, hotelId });
       }
     }

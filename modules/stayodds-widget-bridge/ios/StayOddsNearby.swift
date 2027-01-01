@@ -150,10 +150,13 @@ final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificat
             // off the airport: the card says landed and shows the way to the hotel
             var st = a.content.state
             st.phase = "landed"
+            st.saidAt = Date()
+            st.staleAt = nil
             if let hotel = f["hotel"] as? String { st.subtitle = "On the way to \(hotel)" }
             await a.update(ActivityContent(state: st, staleDate: nil))
           }
         }
+        StayOddsPriceCheck.tendCards()
       }
     }
     #endif
@@ -209,6 +212,7 @@ final class StayOddsNearby: NSObject, CLLocationManagerDelegate, UNUserNotificat
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
     guard let loc = locations.last else { return }
     save(loc)
+    StayOddsPriceCheck.tendCards()
     let waiters = locationWaiters
     locationWaiters.removeAll()
     waiters.forEach { $0(loc) }

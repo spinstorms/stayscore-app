@@ -82,7 +82,7 @@ struct StayCountdown: View {
   }
 }
 
-/// A flight countdown: Apple's ticking timer inside the last day, whole days before that. The timer only knows hours, so
+/// A flight countdown: the time left in words inside the last day (N370), whole days before that. The old timer only knew hours, so
 /// a flight three weeks away read "in 548:41:45" (Oliver 24 Dec 2026: "It should be showing 22 days").
 /// Calendar days, the same as the widgets' "In 22 days".
 /// Whole calendar days to a time, at least 1. The Dynamic Island counted 24-hour blocks, so a morning flight said "19
@@ -92,15 +92,69 @@ func calendarDaysTo(_ goal: Date, from now: Date = Date()) -> Int {
   return max(1, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: goal)).day ?? 1)
 }
 
+/// N370: how long a flight has to go, in words and with no seconds ("8 minutes"), as on the watch (Oliver, 1 Jan 2027: "I thought you were
+/// saying minutes and not counting down?"). It goes on by itself with StayOdds closed and no internet. Apple's timer style is the only one that
+/// does: the short ones ("1 hr, 14 min") stood still on a real Lock Screen card, and showed dashes for numbers on the always-on screen.
+enum LeftWords {
+  /// the last minute stays "1 minute": a minute that has begun counts as a whole one, so nothing reads 0 before the time has come
+  static func end(_ goal: Date, _ now: Date) -> Date { max(now, goal).addingTimeInterval(59.9) }
+  /// "1 hour, 14 minutes", then "59 minutes"
+  @available(iOS 18.0, *)
+  static func text(_ goal: Date, _ now: Date, _ locale: Locale = .current) -> Text {
+    Text(.currentDate, format: .timer(countingDownIn: now..<end(goal, now), showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)).locale(locale))
+  }
+}
+
+/// The time left in full words, on one line as big as fits, or over two at 11 pt where even that is too narrow. Never wider than it says:
+/// a text that moves by itself asks for far more room than it draws, and `.fixedSize()` on one drew a black widget.
+struct FlightLeft: View {
+  let goal: Date
+  var now = Date()
+  let size: CGFloat
+  var weight = Font.Weight.black
+  var rounded = true
+  /// no wider than this
+  var most: CGFloat = 400
+  var align = Alignment.leading
+  @Environment(\.locale) private var locale
+  /// the longest it can still say ("1 hour, 9 minutes" came from "1 hour, 10 minutes")
+  @available(iOS 18.0, *)
+  private func widest(_ left: TimeInterval, _ size: CGFloat) -> CGFloat {
+    let hour = (left / 3600).rounded(.down) * 3600, w: UIFont.Weight = weight == .black ? .black : weight == .heavy ? .heavy : weight == .bold ? .bold : .semibold
+    let plain = UIFont.monospacedDigitSystemFont(ofSize: size, weight: w)
+    let font = rounded ? plain.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? plain : plain
+    let format = Date.ComponentsFormatStyle(style: .wide, locale: locale, fields: left < 3600 ? [.minute] : [.hour, .minute])
+    return [left, hour + (left < 600 ? 9 : 58) * 60].map { NSString(string: format.format(now..<now.addingTimeInterval(max(60, $0)))).size(withAttributes: [.font: font]).width }.max()! * 1.03 + 2
+  }
+  var body: some View {
+    if #available(iOS 18.0, *) {
+      let left = LeftWords.end(goal, now).timeIntervalSince(now), full = widest(left, size)
+      let f = full <= most ? size : max(min(11, size), (size * most / full * 2).rounded(.down) / 2), wide = f == size ? full : widest(left, f)
+      LeftWords.text(goal, now, locale)
+        .font(.system(size: f, weight: weight, design: rounded ? .rounded : .default)).monospacedDigit()
+        .multilineTextAlignment(align == .trailing ? .trailing : align == .center ? .center : .leading)
+        .lineLimit(left >= 3600 && f <= 12 ? 2 : 1).minimumScaleFactor(left >= 3600 && f <= 12 ? 0.9 : 0.55)
+        .frame(minWidth: 0, idealWidth: wide, maxWidth: wide, alignment: align)
+    } else {
+      HMTimer(goal: goal, size: min(16, size * 0.9), flight: true)
+    }
+  }
+}
+
 struct FlightCountdown: View {
   let goal: Date
+  /// the hotel card's own clock, as it was
+  var ticks = false
+  var size: CGFloat = 20
+  var most: CGFloat = 400
+  var align = Alignment.leading
   var body: some View {
     let left = goal.timeIntervalSinceNow
     if left > 24 * 3600 {
       let days = calendarDaysTo(goal)
       Text(farWords(days)).lineLimit(1)
     } else {
-      Text(timerInterval: Date()...max(Date(), goal), countsDown: true)
+      if ticks { Text(timerInterval: Date()...max(Date(), goal), countsDown: true) } else { FlightLeft(goal: goal, size: size, most: most, align: align) }
     }
   }
 }
@@ -265,13 +319,24 @@ private struct LiveModel {
   /// N339: the check-in card becomes the "Night 1 of 3" one when check-in time comes, with StayOdds closed
   var s: StayOddsTripAttributes.ContentState {
     var c = context.state
+    if context.attributes.mode == "flight", let k = LiveCardStore.facts(context.attributes.fromCode, context.attributes.toCode, c.departAt) {
+      // a push from our server carries only what its row knows: the weather, home's clock and a new destination stay as last heard
+      if c.wxTemp == nil, let t = k["wxTemp"] as? String { c.wxTemp = t; c.wxSymbol = k["wxSymbol"] as? String; c.wxWords = k["wxWords"] as? String }
+      if c.homeTz == nil, let z = k["homeTz"] as? String { c.homeTz = z; c.homeName = k["homeName"] as? String; c.homeAway = k["homeAway"] as? Bool }
+      if c.divertedTo == nil, let d = k["divertedTo"] as? String { c.divertedTo = d; c.divertedCity = k["divertedCity"] as? String }
+      if c.leftAt == nil, let d = k["leftAt"] as? Double { c.leftAt = Date(timeIntervalSince1970: d / 1000) }
+      if c.landedAt == nil, !LiveCardStore.stillFlying(c), let d = k["landedAt"] as? Double { c.landedAt = Date(timeIntervalSince1970: d / 1000) }
+      if c.downAt == nil, let d = k["downAt"] as? Double { c.downAt = Date(timeIntervalSince1970: d / 1000) }
+      return c
+    }
     guard context.attributes.mode != "flight", c.phase == nil, let out = c.checkOutAt, c.targetDate <= Date() else { return c }
     c.phase = "stay"; c.nightIndex = 1; c.statusLabel = "CHECK-OUT"; c.targetDate = out
     return c
   }
   var isFlight: Bool { a.mode == "flight" }
   /// 1.4.2: the weather where you land / at the hotel today, as an icon and "31°"
-  var hasWx: Bool { s.wxTemp != nil }
+  /// (the weather and the miles left are for the airport it was going to)
+  var hasWx: Bool { s.wxTemp != nil && !diverted }
   /// N300: "T2" and "Terminal 2" are kept as "2", as every line here says Terminal or T itself ("TT2", Oliver 29 Dec 2026)
   var landTerminal: String? {
     s.arriveTerminal.map { $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "^(Terminal\\s*|T)(?=[0-9])", with: "", options: [.regularExpression, .caseInsensitive]) }
@@ -286,11 +351,27 @@ private struct LiveModel {
   var depart: Date? { s.departAt }
   var arrive: Date? { s.arriveAt ?? (isFlight ? s.targetDate : nil) }
   var hasRoute: Bool { isFlight && a.fromCode != nil && a.toCode != nil }
-  var beforeDeparture: Bool { (depart ?? .distantPast) > Date() }
+  /// N367: the moment this drawing is for. Apple may draw the stale card as soon as an update arrives, hours before it is shown, so
+  /// then the clock is at least the moment it goes stale: take-off at the soonest (liveStaleDate in the app, stale-date on our server)
+  /// (staleAt says when that is; without it the sender is an older one, and it is take-off at the soonest)
+  var now: Date {
+    guard context.isStale, isFlight, let d = s.departAt else { return Date() }
+    if let at = s.staleAt { return max(Date(), at) }
+    return max(Date(), min(max(lastWord ?? d, d), (arrive ?? .distantFuture).addingTimeInterval(-60)))
+  }
+  /// the last update, from our server or from StayOdds itself
+  private var lastWord: Date? { [s.pushedAt, s.saidAt].compactMap { $0 }.max() }
+  var beforeDeparture: Bool { (depart ?? .distantPast) > now }
+  /// the last few minutes before it leaves: the clock time only. The next word may never come, and a timer would stand at 0:00
+  var leavesSoon: Bool { depart.map { $0.timeIntervalSince(now) <= 330 } ?? false }
+  /// N367: the airport it is really going to, when it was sent somewhere else
+  var diverted: Bool { isFlight && !(s.divertedTo ?? "").isEmpty }
+  var toCode: String? { diverted ? s.divertedTo : a.toCode }
+  var toCity: String? { diverted ? s.divertedCity ?? s.divertedTo : a.toCity }
   /** where the plane sits on the path right now (0…1) */
   var progress: Double {
     guard let d = depart, let r = arrive, r > d else { return beforeDeparture ? 0 : 0.5 }
-    return min(1, max(0, Date().timeIntervalSince(d) / r.timeIntervalSince(d)))
+    return min(1, max(0, now.timeIntervalSince(d) / r.timeIntervalSince(d)))
   }
   // Live Activities don't draw a picture bigger than their frame (build 32's Lock Screen and island were blank with
   // the 1200 px widget photo), so every photo is shrunk to 600 px on its long side first
@@ -299,48 +380,81 @@ private struct LiveModel {
     liveWide(SharedArtwork.picture(imageKey: a.imageKey, regionKey: a.regionKey), aspect: aspect, widthPt: widthPt)
   }
   var photo: UIImage? { liveFit(SharedArtwork.picture(imageKey: a.imageKey, regionKey: a.regionKey), maxPx: 600) }
-  /** boarding (last 45 min before departure), air, landed (stale after landing), stay (at the hotel) */
+  /** before, boarding, waiting (still on the ground), air, landed, and "due" for a flight past its time that nobody has heard, or not
+      heard lately: FlightFacts, the one rule for the cards, the widgets and the watch. stay, checkin, drive for a hotel's card */
   var phase: String {
-    // N93: a stored "boarding"/"before" only holds until departure; after that the card works it out (in the air),
-    // so it moves on at the next push or refresh without the app being opened (Oliver 11 Dec, BA800 stuck on boarding)
-    if let p = s.phase, !((p == "boarding" || p == "before") && (depart.map { $0 <= Date() } ?? false)) { return p }
+    if isCancelled { return "before" }
     if a.mode == "stay" { return "stay" }
-    guard isFlight else { return a.arrival == "drive" ? "drive" : "checkin" }
-    // N140: stale no longer means landed when the landing time is known: in the air the card goes stale 15 minutes
-    // after the last update (no signal), which only swaps the moving plane for Apple's own timer bar
-    if arrive.map({ $0 < Date() }) ?? context.isStale { return "landed" }
-    if let d = depart, d > Date(), d.timeIntervalSinceNow < 45 * 60 { return "boarding" }
-    return beforeDeparture ? "before" : "air"
+    guard isFlight else { return s.phase ?? (a.arrival == "drive" ? "drive" : "checkin") }
+    let now = self.now
+    // the sample flight plays its stages by the clock and by its buttons
+    if isDemo {
+      if let p = s.phase, !((p == "boarding" || p == "before") && !beforeDeparture) { return p }
+      if !beforeDeparture { return arrive.map { $0 <= now } ?? context.isStale ? "landed" : "air" }
+    }
+    // N367 (Oliver, 1 Jan 2027: "if the plane is scheduled to land and we lose internet, then say landed"): Apple's one redraw may be
+    // looked at for hours, so at the landing time it says so whatever was last heard
+    if context.isStale, let land = arrive, now >= land { return "landed" }
+    switch facts.stage(at: now) {
+    case .before: return s.phase == "boarding" ? "boarding" : "before"
+    case .boarding: return "boarding"
+    case .landed: return "landed"
+    case .over where facts.arrive.map { $0 <= now } ?? (facts.landedAt != nil): return "landed"
+    // made stale before the landing (an older server): only words that stay true, "Due to land 20:40"
+    case .waiting: return context.isStale ? "due" : "waiting"
+    case .air, .landingNow: return context.isStale ? "due" : "air"
+    default: return "due"
+    }
   }
+  private var facts: FlightFacts {
+    let d = depart ?? .distantPast
+    return FlightFacts(depart: d, arrive: diverted && s.arriveNew == nil ? nil : arrive, downAt: s.downAt, leftAt: s.leftAt ?? (s.phase == "air" ? d : nil),
+                       landedAt: s.landedAt ?? (s.phase == "landed" ? min(arrive ?? now, now) : nil), planeAt: [heardPlane.map { Date(timeIntervalSince1970: $0.at / 1000) }, heardAtLanding].compactMap { $0 }.max())
+  }
+  /// landed by the clock alone: then no landed time and no belt, as if somebody had said so
+  var assumed: Bool { phase == "landed" && !isDemo && s.landedAt == nil && s.phase != "landed" }
+  /// "20:38", when somebody heard it land
+  var landedClock: String { assumed ? "" : arriveClock }
+  /// the belt, once it is down by somebody's word
+  var belt: String? { assumed ? nil : s.baggage.flatMap { $0.isEmpty ? nil : $0 } }
+  /// before it leaves: what the card changes to by itself at take-off, as nobody may be there to draw it again
+  var landsAfterLeaving: String? { isFlight && !isCancelled && !isDemo && beforeDeparture && (depart.map { $0.timeIntervalSince(now) < 24 * 3600 } ?? false) && !arriveClock.isEmpty ? arriveClock : nil }
+  /// the word it was drawn from counts as now for 15 minutes
+  var wordHolds: Date { (lastWord ?? Date()).addingTimeInterval(15 * 60) }
+  /// somebody has heard it leave: our server's word, StayOdds's own or the plane itself
+  var heardUp: Bool { s.phase == "air" || s.phase == "landed" || s.leftAt != nil || heardPlane.map { $0.at > (depart?.timeIntervalSince1970 ?? 0) * 1000 } ?? false }
+  /// our server says "in the air" at the landing time or after it only when it has just heard the plane up there
+  private var heardAtLanding: Date? { if s.phase == "air", let p = s.pushedAt, let land = arrive, p >= land.addingTimeInterval(-60) { return p }; return nil }
+  private var heardPlane: PlaneHeard? { PlaneHeard.read(s.plane ?? LiveCardStore.kept(a.fromCode, a.toCode, s.departAt)) }
   var isDemo: Bool { s.statusLabel.uppercased() == "DEMO" }
   /// N250: where the plane is, its height and speed, while it is up
-  var plane: PlaneHeard? { phase == "air" ? PlaneHeard.read(s.plane ?? LiveCardStore.kept(a.fromCode, a.toCode, s.departAt))?.current(Date()) : nil }
+  /// (its time goes with it once it is a while ago, so it stays true on a card nobody has updated)
+  var plane: PlaneHeard? { phase == "air" ? heardPlane?.current(now) : nil }
   /** N140: an update (push or the app) came in the last 15 minutes, so the plane's place on the bar is right now */
   var fresh: Bool { !context.isStale }
 
-  /// N366: the last minute, or the landing time come with nothing newer heard ("0 minutes", Oliver's watch, AZ 109, 1 Jan 2027). Apple may
-  /// draw the stale card ahead of time, so the clock alone cannot tell: it goes stale a quarter of an hour after the last word, or to land
-  var landingNow: Bool {
-    guard phase == "air", let land = arrive else { return false }
-    let now = Date()
-    return land.timeIntervalSince(now) <= 60 || (context.isStale && land.timeIntervalSince(s.pushedAt ?? now) <= 15 * 60 + 30)
-  }
+  /// N366: the last minute, or the landing time come with the plane still up by word just in ("0 minutes", AZ 109, 1 Jan 2027)
+  var landingNow: Bool { phase == "air" && !(diverted && s.arriveNew == nil) && (arrive.map { $0.timeIntervalSince(now) <= 60 } ?? false) }
+  /// N367: a running timer only where the next drawing comes before it can stand at zero
+  /// (on a card only due to land too: the redraw comes at the landing time)
+  var timerToLanding: Date? { (phase == "air" || (phase == "due" && !context.isStale)) && !landingNow && !(diverted && s.arriveNew == nil) ? arrive : nil }
 
   // MARK: N84 journey helpers
   var flightNo: String { a.flightCode?.components(separatedBy: " · ").first ?? "" }
   var delay: Int { s.delayMinutes ?? 0 }
   var isCancelled: Bool { isFlight && s.cancelled == true }
   /** late enough to say so (5+ minutes), and still on the ground */
-  var isDelayed: Bool { isFlight && delay >= 5 && phase != "air" && phase != "landed" }
+  var isDelayed: Bool { isFlight && delay >= 5 && (phase == "before" || phase == "boarding") }
   /// N254: live data has said how the flight is doing (a new time or a belt also only come from live data)
   var liveKnown: Bool { s.liveKnown == true || delay > 0 || s.departNew != nil || s.arriveNew != nil || s.baggage != nil || isDemo }
   var onlyScheduled: Bool { isFlight && !isCancelled && phase == "before" && !liveKnown }
   /// the round badge behind the white plane
-  var badgeColor: Color { onlyScheduled ? LiveBrand.plainBadge : statusColor }
+  var badgeColor: Color { onlyScheduled || (phase == "due" && !liveKnown) ? LiveBrand.plainBadge : statusColor }
   var statusColor: Color {
     if !isFlight { return LiveBrand.apricot }
     if isCancelled { return LiveBrand.bad }
-    if onlyScheduled { return LiveBrand.plain }
+    if onlyScheduled || (phase == "due" && !liveKnown) { return LiveBrand.plain }
+    if diverted { return LiveBrand.late }
     // one flight colour everywhere (Oliver 11 Dec, lib/flightColors.ts in the app): green on time, amber 15+ min
     // late, red 45+ or cancelled, in the air too (no separate blue: being in the air isn't news, being late is)
     if delay >= 45 { return LiveBrand.bad }
@@ -349,11 +463,15 @@ private struct LiveModel {
   }
   var statusText: String {
     if isCancelled { return "Cancelled" }
+    if diverted { return "Diverted" }
+    let late = delay >= 5 ? "Delayed \(delay >= 60 ? "\(delay / 60)h \(delay % 60)m" : "\(delay)m")" : nil
     switch phase {
     case "landed": return "Landed"
     case "air": return "In the air"
+    case "waiting": return late ?? "On the ground"
+    case "due": return late ?? (heardUp ? "Took off" : "Scheduled")
     default:
-      if isDelayed { return "Delayed \(delay >= 60 ? "\(delay / 60)h \(delay % 60)m" : "\(delay)m")" }
+      if let late { return late }
       return phase == "boarding" ? "Boarding" : liveKnown ? "On time" : "Scheduled"
     }
   }
@@ -369,8 +487,13 @@ private struct LiveModel {
   var leftClock: String { LiveModel.clock(s.departNew ?? a.departTime) }
   /// N94: "At home" only when home's clock differs from the destination's (Reykjavik = UK in winter showed 10:40 twice)
   var homeClockIfDifferent: String? { homeClock.flatMap { $0 == arriveClock ? nil : $0 } }
-  var arriveClock: String { LiveModel.clock(s.arriveNew ?? a.arriveTime) }
-  var homeClock: String? { s.homeArrive.map { LiveModel.clock($0) }.flatMap { $0.isEmpty ? nil : $0 } }
+  /// sent somewhere else with no time for it yet: the old landing time is no longer true
+  var arriveClock: String { diverted && s.arriveNew == nil ? "" : LiveModel.clock(s.arriveNew ?? a.arriveTime) }
+  /// "20:40 +1"
+  var arriveDay: String { arriveClock.isEmpty ? "" : arriveClock + (LiveModel.dayTag(s.arriveNew ?? a.arriveTime).map { " \($0)" } ?? "") }
+  /// the gate it had before, while it has a new one
+  var gateWas: String? { s.gate.flatMap { $0.isEmpty ? nil : LiveCardStore.gateWas(a.fromCode, a.toCode, s.departAt, now: $0) } }
+  var homeClock: String? { diverted && s.arriveNew == nil ? nil : s.homeArrive.map { LiveModel.clock($0) }.flatMap { $0.isEmpty ? nil : $0 } }
   /// 1.5.3: home's clock, live, whenever the flight or the phone is on another clock (Oliver 20 Dec: "the local time of
   /// the origin of the app remains visible at all times ... we want to know what time is back home")
   var homeZone: TimeZone? {
@@ -961,7 +1084,7 @@ private struct StayLockScreen: View {
           Text(m.s.statusLabel.uppercased())
             .font(.system(size: 11, weight: .heavy))
             .foregroundStyle(LiveBrand.sand)
-          FlightCountdown(goal: m.s.targetDate)
+          FlightCountdown(goal: m.s.targetDate, ticks: true)
             .font(.system(size: 18, weight: .black, design: .rounded))
             .foregroundStyle(.white)
             .monospacedDigit()
@@ -1218,6 +1341,7 @@ private struct JText: View {
 @available(iOS 16.2, *)
 private struct JTimer: View {
   let goal: Date
+  let size: CGFloat
   var width: CGFloat = 86
   /// the flight colour: green on time, amber 15+ min late, red 45+ (Oliver 20 Dec: "those colors should be used with the
   /// times, not just white")
@@ -1225,9 +1349,8 @@ private struct JTimer: View {
   var body: some View {
     // a fixed width: Apple's live timer asks for far more room than it draws, so with only a maximum the one-line
     // "to Bangkok 32°  in 2:57:53" never fitted and fell back to two lines (20 Dec)
-    FlightCountdown(goal: goal)
+    FlightCountdown(goal: goal, size: size, most: width)
       .monospacedDigit().foregroundStyle(tint)
-      .frame(width: width, alignment: .leading)
   }
 }
 
@@ -1290,7 +1413,7 @@ private struct JHeader: View {
   /// (Oliver, 29 Dec 2026: MEX was cut on a folded Duo). The three wordings always differ: ViewThatFits stops the process
   /// on two alike.
   @ViewBuilder private var line: some View {
-    let from = m.a.fromCode ?? "", to = m.a.toCode ?? "", no = m.flightNo
+    let from = m.a.fromCode ?? "", to = m.toCode ?? "", no = m.flightNo
     if route, !no.isEmpty, !from.isEmpty, !to.isEmpty {
       ViewThatFits(in: .horizontal) {
         part("\(no) · \(from) → \(to)")
@@ -1309,8 +1432,30 @@ private struct JHeader: View {
       if m.isDemo {
         Text("DEMO").font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand).fixedSize()
       }
-      JStatus(text: m.statusText, color: m.statusColor)
+      TurnsAt(goal: m.phase == "boarding" && m.landsAfterLeaving != nil ? m.depart : nil, align: .trailing) { JStatus(text: m.statusText, color: m.statusColor) } after: { JStatus(text: "Scheduled", color: m.statusColor) }
     }
+  }
+}
+
+/// N367: one thing until `goal` and another from then on, in the same place, with nobody drawing the card again: with no internet and
+/// StayOdds closed Apple draws it once more only, and that is for the landing. Apple's own timer bar, which moves by itself, is the mask:
+/// it fills (or empties) in the second after `goal`. Its faint track is why there are three. Seen working on iOS 27's Lock Screen and island; before
+/// that the first thing simply stays, as it always did.
+@available(iOS 16.2, *)
+private struct TurnsAt<Before: View, After: View>: View {
+  let goal: Date?
+  var align: Alignment = .leading
+  @ViewBuilder let before: () -> Before
+  @ViewBuilder let after: () -> After
+  private func step(_ goal: Date, _ first: Bool) -> some View {
+    ProgressView(timerInterval: goal...goal.addingTimeInterval(1), countsDown: first) { EmptyView() } currentValueLabel: { EmptyView() }
+      .progressViewStyle(.linear).tint(.black).padding(.horizontal, -8).scaleEffect(y: 30)
+  }
+  var body: some View {
+    if #available(iOS 27.0, *), let goal, goal > Date() {
+      before().mask { step(goal, true) }.mask { step(goal, true) }.mask { step(goal, true) }
+        .overlay(alignment: align) { after().mask { step(goal, false) }.mask { step(goal, false) }.mask { step(goal, false) }.accessibilityHidden(true) }
+    } else { before() }
   }
 }
 
@@ -1361,24 +1506,7 @@ private struct JRoute: View {
   @Environment(\.jTight) private var tight
   /// the codes' own size: the line and the plane stand level with them
   private var code: CGFloat { island ? 22 : [30, 27, 24, 22][tight] }
-  var body: some View {
-    // from the top, so the two airport codes are level whatever stands under them (29 Dec 2026: BKK had two lines under
-    // it and LHR one, and from the bottom LHR hung lower)
-    HStack(alignment: .top, spacing: 10) {
-      VStack(alignment: .leading, spacing: island || tight > 0 ? 0 : 2) {
-        Text(m.a.fromCode ?? "").font(.system(size: island ? 22 : [30, 27, 24, 22][tight], weight: .black)).foregroundStyle(.white)
-        if !m.departClock.isEmpty {
-          Text("\(m.beforeDeparture ? "leaves" : "left") \(m.leftClock)").font(.system(size: island ? 15 : tight > 2 ? 12 : 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
-        }
-        // the time back home now, live, under the departure (the landing side has home's landing time)
-        if !island, let tz = m.homeZone {
-          HStack(spacing: 3) {
-            Text("\(m.homeName) now").foregroundStyle(LiveBrand.sand)
-            HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold)
-          }
-          .font(.system(size: tight > 2 ? 12 : 13, weight: .semibold)).lineLimit(1)
-        }
-      }
+  private func bar(_ fresh: Bool) -> some View {
       GeometryReader { g in
         let p = max(0.04, min(0.96, m.progress))
         ZStack(alignment: .leading) {
@@ -1387,8 +1515,8 @@ private struct JRoute: View {
           // only Apple's timer bar moves between updates. So: with signal (an update in the last 15 minutes, Supabase
           // pushes every 5) the bar stops at the plane and the plane moves with each push; once updates stop (no Wi-Fi)
           // the card goes stale and Apple's moving bar takes over with no plane left behind.
-          let inAir = !m.beforeDeparture && m.depart != nil && m.arrive != nil && m.arrive! > m.depart! && m.arrive! > Date()
-          if inAir && !m.fresh, let d = m.depart, let r = m.arrive {
+          let inAir = !m.beforeDeparture && m.depart != nil && m.arrive != nil && m.arrive! > m.depart! && m.arrive! > m.now
+          if inAir && !fresh, let d = m.depart, let r = m.arrive {
             ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
               .progressViewStyle(.linear).tint(m.statusColor).frame(height: 3)
           } else {
@@ -1396,7 +1524,7 @@ private struct JRoute: View {
             // (Oliver 20 Dec: "separate it so it's not part of the line but an icon at the end")
             Capsule().fill(m.statusColor).frame(width: max(0, min(g.size.width - 20, g.size.width * p - 10) - 3), height: 3)
           }
-          if !inAir || m.fresh {
+          if !inAir || fresh {
             ZStack {
               Circle().fill(Color.black).frame(width: 22, height: 22)
               Circle().fill(m.badgeColor).frame(width: 18, height: 18)
@@ -1407,24 +1535,50 @@ private struct JRoute: View {
         }
         .frame(height: 22).frame(maxHeight: .infinity, alignment: .center)
       }
+  }
+  var body: some View {
+    // from the top, so the two airport codes are level whatever stands under them (29 Dec 2026: BKK had two lines under
+    // it and LHR one, and from the bottom LHR hung lower)
+    HStack(alignment: .top, spacing: 10) {
+      VStack(alignment: .leading, spacing: island || tight > 0 ? 0 : 2) {
+        Text(m.a.fromCode ?? "").font(.system(size: island ? 22 : [30, 27, 24, 22][tight], weight: .black)).foregroundStyle(.white)
+        if !m.departClock.isEmpty {
+          Text("\(m.beforeDeparture ? "leaves" : m.heardUp || m.isDemo ? "left" : "due") \(m.leftClock)").font(.system(size: island ? 15 : tight > 2 ? 12 : 13, weight: .semibold)).foregroundStyle(LiveBrand.sand).monospacedDigit()
+        }
+        // the time back home now, live, under the departure (the landing side has home's landing time)
+        if !island, let tz = m.homeZone {
+          HStack(spacing: 3) {
+            Text("\(m.homeName) now").foregroundStyle(LiveBrand.sand)
+            HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold)
+          }
+          .font(.system(size: tight > 2 ? 12 : 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+      }
+      .layoutPriority(m.homeZone == nil ? 0 : 1)
+      // the plane where it is while the word is new, then Apple's own moving bar
+      TurnsAt(goal: m.fresh && !m.isDemo && !m.beforeDeparture && m.arrive.map { m.wordHolds < $0 } ?? false ? m.wordHolds : nil) { bar(m.fresh) } after: { bar(false) }
       .frame(height: 22)
       .padding(.top, max(0, (code * 1.193 - 22) / 2))
       VStack(alignment: .trailing, spacing: island || tight > 0 ? 0 : 2) {
-        Text(m.a.toCode ?? "").font(.system(size: island ? 22 : [30, 27, 24, 22][tight], weight: .black)).foregroundStyle(.white)
+        Text(m.toCode ?? "").font(.system(size: island ? 22 : [30, 27, 24, 22][tight], weight: .black)).foregroundStyle(.white)
         if !m.arriveClock.isEmpty {
-          (Text("lands ").foregroundColor(LiveBrand.sand)
+          // while it is only due, the landing is the big "Due to land" below, and is not said twice
+          if m.phase != "due" || m.timerToLanding != nil {
+          (Text(m.phase == "due" ? "due " : "lands ").foregroundColor(LiveBrand.sand)
            + Text(m.arriveClock).foregroundColor(m.statusColor).fontWeight(.bold)
            + Text(LiveModel.dayTag(m.s.arriveNew ?? m.a.arriveTime).map { " \($0)" } ?? "").foregroundColor(LiveBrand.sand))
             // in the island the landing is as big as the tiles below, so home's clock is never bigger (Oliver 20 Dec)
             .font(.system(size: island ? 15 : tight > 2 ? 12 : 13, weight: .semibold)).monospacedDigit().lineLimit(1)
+          }
           // your home clock right under the landing, always (Oliver 19 Dec: "the local time where you are from showing at
           // all times ... during the flight")
           if !island, let home = m.homeClockIfDifferent {
             (Text(home).foregroundColor(.white).fontWeight(.bold) + Text(" at home").foregroundColor(LiveBrand.sand))
-              .font(.system(size: tight > 2 ? 12 : 13, weight: .semibold)).monospacedDigit().lineLimit(1)
+              .font(.system(size: tight > 2 ? 12 : 13, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
           }
         }
       }
+      .layoutPriority(m.homeZone == nil ? 0 : 1)
     }
   }
 }
@@ -1434,9 +1588,13 @@ private struct JRoute: View {
 @available(iOS 16.2, *)
 private struct JPlane: View {
   let p: PlaneHeard
+  /// the moment the card is drawn for
+  let now: Date
+  /// how far is left, unless it is going somewhere else now
+  var toGo = true
   var size: CGFloat = 13
   private func line(_ n: Int, _ size: CGFloat) -> some View {
-    let now = Date(), old = p.old(now), climb = p.climbM ?? 0
+    let old = p.old(now), climb = p.climbM ?? 0
     return HStack(spacing: 0) {
       if let place = p.place(now), n != 2 { Text(place).foregroundStyle(.white).fontWeight(.bold); if n > 0 { Spacer(minLength: 9) } }
       if n > 0, let h = p.height {
@@ -1446,14 +1604,39 @@ private struct JPlane: View {
         }
       }
       if n > 1, let s = p.speed { Spacer(minLength: 9); Text(s).foregroundStyle(.white) }
-      if n > 3, !old, let g = p.toGo { Spacer(minLength: 9); Text(g).foregroundStyle(LiveBrand.sand) }
+      if n > 3, !old, toGo, let g = p.toGo { Spacer(minLength: 9); Text(g).foregroundStyle(LiveBrand.sand) }
     }
     .font(.system(size: size, weight: .semibold)).monospacedDigit().lineLimit(1).fixedSize(horizontal: false, vertical: true)
   }
+  /// only the lines that say something, each once: ViewThatFits stops on two alike or an empty one
+  private var choices: [(n: Int, size: CGFloat)] {
+    let old = p.old(now), place = p.place(now) != nil, h = p.height != nil, s = p.speed != nil, g = !old && toGo && p.toGo != nil
+    var seen = Set<String>(), out: [(n: Int, size: CGFloat)] = []
+    for (n, z) in [(4, size), (4, size - 1), (3, size), (3, size - 1), (1, size)] + (old ? [] : [(2, size)]) + [(0, size - 1)] {
+      let has = [place && n != 2, h && n > 0, s && n > 1, g && n > 3]
+      if has.contains(true), seen.insert("\(has)\(z)").inserted { out.append((n, z)) }
+    }
+    return out
+  }
   var body: some View {
     // n: 4 everything, 3 without the way to go, 1 place and height, 2 height and speed, 0 the place alone
-    ViewThatFits(in: .horizontal) { line(4, size); line(4, size - 1); line(3, size); line(3, size - 1); line(1, size); if !p.old(Date()) { line(2, size) }; line(0, size - 1) }
-      .accessibilityElement(children: .ignore).accessibilityLabel(p.lines(Date()).first ?? "")
+    let all = choices
+    if p.old(now), p.place(now) == nil { PlaneLine(p, now: now, size: size, weight: .semibold).foregroundStyle(.white) }
+    else if !all.isEmpty {
+      ViewThatFits(in: .horizontal) { ForEach(all.indices, id: \.self) { i in line(all[i].n, all[i].size) } }
+        .accessibilityElement(children: .ignore).accessibilityLabel(p.lines(now).first ?? "")
+    }
+  }
+}
+
+/// where the plane is, and from a while after it was heard the same with its time: "Over the North Sea at 19:34"
+@available(iOS 16.2, *)
+private struct PlaneRow: View {
+  let m: LiveModel
+  let p: PlaneHeard
+  var body: some View {
+    let old = Date(timeIntervalSince1970: p.at / 1000 + 20 * 60), later = p.current(old)
+    TurnsAt(goal: p.old(m.now) || later == nil ? nil : old) { JPlane(p: p, now: m.now, toGo: !m.diverted) } after: { if let later { JPlane(p: later, now: old, toGo: false) } }
   }
 }
 
@@ -1480,16 +1663,24 @@ private struct FlightJourneyLockScreen: View {
   /// under the camera, so the island draws only the big fact and the tiles from here.
   var island = false
   private var departGoal: Date { m.depart ?? m.s.targetDate }
-  private var landsValue: String {
-    let t = m.arriveClock
-    return t.isEmpty ? "—" : t + (LiveModel.dayTag(m.s.arriveNew ?? m.a.arriveTime).map { " \($0)" } ?? "")
+  /// "in 1:57:53", left out for the last few minutes
+  /// (`alone`: nothing else stands beside the big value, and that place may not be empty)
+  @ViewBuilder private func inTime(alone: Bool = false) -> some View {
+    if m.leavesSoon { if alone { Text("Leaves soon") } } else {
+      // from take-off on, the landing stands there (or nothing, when a tile below says it): a timer nobody draws again would stand at
+      // 0:00 for the whole flight
+      let said = facts.contains { $0.label == "Lands" }
+      TurnsAt(goal: m.landsAfterLeaving == nil ? nil : m.depart) {
+        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, size: island ? 13.5 : 15, width: 150, tint: m.statusColor) }
+      } after: { if !said { (Text("lands ") + Text(m.landsAfterLeaving ?? "").foregroundColor(m.statusColor).bold()).lineLimit(1).fixedSize() } }
+    }
   }
   var body: some View {
     if island {
       VStack(alignment: .leading, spacing: 3) {
         hero
         tiles
-        if let p = m.plane { JPlane(p: p).padding(.top, 1) }
+        if let p = m.plane { PlaneRow(m: m, p: p).padding(.top, 1) }
       }
       .environment(\.jIsland, true)
     } else {
@@ -1499,12 +1690,12 @@ private struct FlightJourneyLockScreen: View {
 
   private func card(_ tight: Int) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      JHeader(m: m, route: m.phase != "air")
+      JHeader(m: m, route: m.phase != "air" && m.phase != "due")
       Spacer(minLength: [6, 4, 2, 1][tight])
       hero
       Spacer(minLength: [8, 5, 4, 2][tight])
       tiles
-      if let p = m.plane { JPlane(p: p).padding(.top, [5, 3, 1, 0][tight]) }
+      if let p = m.plane { PlaneRow(m: m, p: p).padding(.top, [5, 3, 1, 0][tight]) }
     }
     .padding(.horizontal, 15).padding(.vertical, [13, 11, 9, 8][tight])
     .fixedSize(horizontal: false, vertical: true)
@@ -1513,21 +1704,25 @@ private struct FlightJourneyLockScreen: View {
 
   @ViewBuilder private var hero: some View {
     if m.isCancelled {
-      JHero("FLIGHT", "Cancelled", tint: LiveBrand.bad, size: 34) {
+      JHero("FLIGHT", "Cancelled", tint: LiveBrand.bad, size: 32) {
         Text("Check the airline")
-        Text("for your new flight").foregroundStyle(.white)
+        Text("for a new flight").foregroundStyle(.white)
       }
-    } else if m.phase == "air" {
+    } else if m.phase == "air" || m.phase == "due" {
       JRoute(m: m)
+    } else if m.phase == "waiting" {
+      JHero("WAITING TO TAKE OFF", m.leftClock.isEmpty ? m.toCity ?? m.toCode ?? "" : m.leftClock, tint: m.statusColor) {
+        if let city = m.toCity ?? m.toCode { (Text("to ") + Text(city).foregroundColor(.white).bold() + (m.hasWx ? Text(" ") + m.wxValue.bold() : Text(""))) }
+      }
     } else if m.phase == "landed" {
-      if let belt = m.s.baggage {
+      if let belt = m.belt {
         JHero("BAGS", "Belt \(belt)", tint: m.statusColor) {
-          if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(m.statusColor).bold()) }
+          if m.landedClock.isEmpty { Text("Landed") } else { (Text("Landed ") + Text(m.landedClock).foregroundColor(m.statusColor).bold()) }
           if let t = m.landTerminal { (Text("Terminal ") + Text(t).foregroundColor(.white).bold()) }
         }
       } else {
-        JHero("WELCOME TO", m.a.toCity ?? m.a.toCode ?? "", size: 34) {
-          if !m.arriveClock.isEmpty { (Text("Landed ") + Text(m.arriveClock).foregroundColor(m.statusColor).bold()) }
+        JHero("WELCOME TO", m.toCity ?? m.toCode ?? "", size: 34) {
+          if m.landedClock.isEmpty { Text("Landed") } else { (Text("Landed ") + Text(m.landedClock).foregroundColor(m.statusColor).bold()) }
           // home's clock on its own line, not in a grey box with nothing beside it (Oliver 19 Dec, Warsaw: "a lot of
           // empty space... might look better without the grey shaded area")
           if let tz = m.homeZone { HStack(spacing: 3) { Text("\(m.homeName) now"); HomeNow(tz: tz).foregroundStyle(.white).fontWeight(.bold) } }
@@ -1538,27 +1733,30 @@ private struct FlightJourneyLockScreen: View {
       }
     } else if m.isDelayed {
       JHero("NEW TIME", LiveModel.clock(m.s.departNew).isEmpty ? m.departClock : LiveModel.clock(m.s.departNew), tint: m.statusColor) {
-        if !m.departClock.isEmpty, m.s.departNew != nil { (Text("was ") + Text(m.departClock).strikethrough()) }
-        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, width: 58, tint: m.statusColor).fontWeight(.bold) }
+        let was = !m.departClock.isEmpty && m.s.departNew != nil
+        if was { (Text("was ") + Text(m.departClock).strikethrough()) }
+        inTime(alone: !was)
       }
     } else if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty {
-      JHero("GATE", gate, tint: LiveBrand.go) {
+      JHero(m.gateWas.map { "NEW GATE · WAS \($0)" } ?? "GATE", gate, tint: LiveBrand.go) {
         if !m.departClock.isEmpty { (Text("Departs ") + Text(m.departClock).foregroundColor(m.statusColor).bold()) }
-        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, width: 58, tint: m.statusColor).fontWeight(.bold) }
+        inTime(alone: m.departClock.isEmpty)
       }
     } else {
-      JHero(m.phase == "boarding" ? "BOARDING · DEPARTS" : "DEPARTS", m.departClock.isEmpty ? "—" : m.departClock, tint: m.statusColor) {
+      JHero(m.phase == "boarding" ? "BOARDING · DEPARTS" : "DEPARTS", m.departClock.isEmpty ? m.toCity ?? m.toCode ?? "" : m.departClock, tint: m.statusColor) {
         if let city = m.a.toCity { (Text("to ") + Text(city).foregroundColor(.white).bold() + (m.hasWx ? Text(" ") + m.wxValue.bold() : Text(""))) }
-        HStack(spacing: 4) { Text("in"); JTimer(goal: departGoal, width: 58, tint: m.statusColor).fontWeight(.bold) }
+        inTime(alone: m.a.toCity == nil)
       }
     }
   }
 
   @ViewBuilder private var tiles: some View {
     HStack(alignment: .top, spacing: 12) {
-      if m.phase == "air" {
+      if m.phase == "air" || m.phase == "due" {
         if m.landingNow { JTile("Landing") { JText("Now") } }
-        else { JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110, tint: m.statusColor) } }
+        else if let goal = m.timerToLanding { JTile(m.phase == "due" ? "Due to land in" : "Lands in") { JTimer(goal: goal, size: island ? 15 : 20, width: 116, tint: m.statusColor).padding(.bottom, -4) }.frame(minWidth: goal.timeIntervalSinceNow > 3540 ? 116 : nil) }
+        else if !m.arriveDay.isEmpty { JTile("Due to land") { JText(m.arriveDay, tint: m.statusColor) } }
+        else if let to = m.toCity { JTile("Now going to") { Fit(to, island ? 15 : 20, .black, design: .rounded, least: 0.6).foregroundStyle(.white) } }
         if m.hasWx { JTile(m.a.toCity ?? "Weather", align: island ? .center : .leading) { m.wxValue } }
         else if let t = m.landTerminal { JTile("Arrival", align: island ? .center : .leading) { JText("T\(t)") } }
         else if let seat = m.a.seat { JTile("Seat", align: island ? .center : .leading) { JText(seat) } }
@@ -1584,28 +1782,31 @@ private struct FlightJourneyLockScreen: View {
         // no Belt tile: the big BAGS "Belt 7" already says it (Oliver 20 Dec: never the same thing twice), and the hotel
         // name gets the room
         // with a belt the hero is BAGS, so home's clock stays here; without one it's in the hero's lines
-        if m.s.baggage != nil, let tz = m.homeZone { JTile("\(m.homeName) now", align: island ? .trailing : .leading) { HomeNow(tz: tz).foregroundStyle(.white) } }
-        else if m.s.baggage != nil, let home = m.homeClockIfDifferent { JTile("At home", align: island ? .trailing : .leading) { JText(home) } }
+        if m.belt != nil, let tz = m.homeZone { JTile("\(m.homeName) now", align: island ? .trailing : .leading) { HomeNow(tz: tz).foregroundStyle(.white) } }
+        else if m.belt != nil, let home = m.homeClockIfDifferent { JTile("At home", align: island ? .trailing : .leading) { JText(home) } }
       } else {
         // the island lines its tiles up with the card above: first on the left, middle centred, last flush right under
         // the status pill (Oliver 20 Dec: "check alignments of all designs")
         let mid: HorizontalAlignment = island ? .center : .leading
         let end: HorizontalAlignment = island ? .trailing : .leading
-        JTile("Terminal") { JText(m.a.terminal ?? "—") }
-        if !(m.phase == "boarding" && m.s.gate != nil) || m.isDelayed || m.isCancelled {
-          JTile("Gate", align: mid) { JText(m.s.gate ?? "—") }
-        }
-        if m.isDelayed {
-          JTile("Lands", align: end) { JText(landsValue, tint: m.statusColor) }
-        } else if let seat = m.a.seat {
-          let landsToo = m.phase == "boarding" && m.s.gate != nil
-          JTile("Seat", align: landsToo ? mid : end) { JText(seat) }
-          if landsToo { JTile("Lands", align: end) { JText(landsValue, tint: m.statusColor) } }
-        } else {
-          JTile("Lands", align: end) { JText(landsValue, tint: m.statusColor) }
+        // what nobody has said yet is left out (never a dash), and the landing takes the free place
+        let all = facts
+        ForEach(all.indices, id: \.self) { i in
+          JTile(all[i].label, align: i == 0 ? .leading : i == all.count - 1 ? end : mid) { JText(all[i].value, tint: all[i].tint) }
         }
       }
     }
+  }
+  private var facts: [(label: String, value: String, tint: Color)] {
+    var out: [(label: String, value: String, tint: Color)] = []
+    func add(_ l: String, _ v: String?, _ tint: Color = .white) { if let v, !v.isEmpty { out.append((l, v, tint)) } }
+    add("Terminal", m.a.terminal)
+    if m.phase != "boarding" || (m.s.gate ?? "").isEmpty || m.isDelayed || m.isCancelled {
+      add(m.gateWas.map { "Gate · was \($0)" } ?? "Gate", m.s.gate, m.gateWas == nil ? .white : LiveBrand.late)
+    }
+    if !m.isDelayed, m.phase != "waiting" { add("Seat", m.a.seat) }
+    if out.count < 3, !m.isCancelled { add(m.phase == "waiting" ? "Due to land" : "Lands", m.arriveDay, m.statusColor) }
+    return out
   }
 }
 
@@ -1758,7 +1959,7 @@ private struct IslandFact: View {
       VStack(alignment: .leading, spacing: 0) {
         Text(m.beforeDeparture ? "DEPARTS IN" : "LANDS IN")
           .font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundStyle(LiveBrand.sand)
-        FlightCountdown(goal: m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate))
+        FlightCountdown(goal: m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate), size: 22, most: 124)
           .font(.system(size: 22, weight: .black, design: .rounded)).foregroundStyle(m.statusColor)
           .monospacedDigit().lineLimit(1).multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true) // the island squeezes height: never shrink the time
@@ -1847,7 +2048,7 @@ private func islandTint(_ m: LiveModel) -> Color { m.isFlight ? m.statusColor : 
 private func islandValue(_ m: LiveModel) -> (label: String?, text: String?, goal: Date?) {
   if m.isCancelled { return (nil, "Cancelled", nil) }
   switch m.phase {
-  case "landed": return m.s.baggage.map { ("Belt", $0, nil) } ?? (nil, "Landed", nil)
+  case "landed": return m.belt.map { ("Belt", $0, nil) } ?? (nil, "Landed", nil)
   case "stay":
     if let i = m.s.nightIndex, let n = m.a.nights { return ("Night", "\(i)/\(n)", nil) }
     return (nil, nil, m.s.targetDate)
@@ -1858,8 +2059,12 @@ private func islandValue(_ m: LiveModel) -> (label: String?, text: String?, goal
     return ("Late", d >= 60 ? "\(d / 60)h\(String(format: "%02d", d % 60))" : "\(d)m", nil)
   }
   if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty { return ("Gate", gate, nil) }
-  if m.hasRoute, m.beforeDeparture { return (nil, nil, m.depart ?? m.s.targetDate) }
+  if m.phase == "waiting" { return (nil, "Waiting", nil) }
+  if m.hasRoute, m.beforeDeparture { return m.leavesSoon && !m.leftClock.isEmpty ? ("Leaves", m.leftClock, nil) : (nil, nil, m.depart ?? m.s.targetDate) }
   if m.landingNow { return ("Landing", "Now", nil) }
+  // the landing as it is now: targetDate stays on the timetable when a delay comes by push, and the island was 40 minutes early
+  if let goal = m.timerToLanding { return (nil, nil, goal) }
+  if m.isFlight { return m.arriveClock.isEmpty ? ("To", m.toCode ?? "", nil) : ("Due", m.arriveClock, nil) }
   return (nil, nil, m.s.targetDate)
 }
 
@@ -1870,48 +2075,71 @@ private func islandValue(_ m: LiveModel) -> (label: String?, text: String?, goal
 private struct HMTimer: View {
   let goal: Date
   var size: CGFloat = 16
-  var tint: Color
+  var tint: Color? = nil
   var vertical = false
+  /// N370: a flight's: a minute that has begun counts as a whole one, so the last one stays "1 min"
+  var flight = false
+  /// with nobody drawing it again, "0h 59m" becomes "59 min" by itself (iOS 27)
+  var turns = false
   private var k: CGFloat { size / 13 }
-  private func part(_ range: ClosedRange<Date>, shift: CGFloat, width: CGFloat) -> some View {
-    Text(timerInterval: range, pauseTime: nil, countsDown: true)
-      .font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(tint)
+  private var ink: AnyShapeStyle { tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground) }
+  private func part(_ range: ClosedRange<Date>, shift: CGFloat, width: CGFloat, until: Date? = nil) -> some View {
+    Text(timerInterval: range, pauseTime: until, countsDown: true)
+      .font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(ink)
       .monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
       .frame(width: 110 * k, alignment: .trailing)
       .offset(x: shift * k)
       .frame(width: width * k, height: size * 1.25, alignment: .trailing).clipped()
   }
   private func unit(_ u: String) -> some View {
-    Text(u).font(.system(size: size * 0.7, weight: .heavy, design: .rounded)).foregroundStyle(tint.opacity(0.85))
+    Text(u).font(.system(size: flight ? min(size, max(11, size * 0.7)) : size * 0.7, weight: .heavy, design: .rounded)).foregroundStyle(ink.opacity(0.85))
       .fixedSize().layoutPriority(1)
   }
+  @ViewBuilder private func minutes(_ range: ClosedRange<Date>) -> some View {
+    if vertical { VStack(spacing: -2) { part(range, shift: 23.6, width: 18.6); unit("min") } }
+    else { HStack(alignment: .lastTextBaseline, spacing: 3) { part(range, shift: 23.6, width: 18.6); unit("min") } }
+  }
   var body: some View {
+    let goal = flight ? max(goal, Date()).addingTimeInterval(59) : goal
     let left = goal.timeIntervalSinceNow
     let range = Date()...max(Date().addingTimeInterval(1), goal)
     if left > 24 * 3600 {
       // more than a day out: whole days, there's no ticking needed
       HStack(alignment: .lastTextBaseline, spacing: 0) {
         let far = farOff(calendarDaysTo(goal))
-        Text("\(far.n)").font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(tint)
+        Text("\(far.n)").font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(ink)
         unit(far.unit == "months" ? "mo" : far.unit.hasPrefix("year") ? "y" : "d")
       }
     } else if left >= 3600 {
       // under 10 hours a one-digit hour window from a timer 10 hours ahead, so the hour never drops to a blank
       let under10 = left < 10 * 3600
+      // N367: it stops at the goal, or the hour went on to "9h 0m" once the time had passed; and a card drawn with 10 hours or more
+      // to go takes its two digits from a timer 100 hours ahead, or the hour was blank in the last one
+      let ahead = goal.addingTimeInterval((under10 ? 10 : 100) * 3600)
       let hours = HStack(alignment: .lastTextBaseline, spacing: 0) {
-        part(under10 ? Date()...goal.addingTimeInterval(10 * 3600) : range, shift: 46.5, width: under10 ? 9.3 : 18.6)
+        part(Date()...ahead, shift: 46.5, width: under10 ? 9.3 : 18.6, until: goal)
         unit("h")
       }
       let mins = HStack(alignment: .lastTextBaseline, spacing: 0) { part(range, shift: 23.6, width: 18.6); unit("m") }
-      if vertical {
-        VStack(spacing: -2) { hours; mins }
-      } else {
-        HStack(alignment: .lastTextBaseline, spacing: 3) { hours; mins }
+      let both = Group {
+        if vertical {
+          VStack(spacing: -2) { hours; mins }
+        } else {
+          HStack(alignment: .lastTextBaseline, spacing: 3) { hours; mins }
+        }
       }
+      if flight, turns { TurnsAt(goal: goal.addingTimeInterval(-3600), align: vertical ? .top : .leading) { both } after: { minutes(range) } } else { both }
+    } else if flight {
+      minutes(range)
     } else {
       HStack(alignment: .lastTextBaseline, spacing: 0) { part(range, shift: 23.6, width: 18.6); unit("m") }
     }
   }
+}
+
+/// the small word over a value in the island, the one place text goes under 11 pt
+private func islandCap(_ word: String, _ tint: Color) -> some View {
+  Text(word).font(.system(size: 9, weight: .heavy, design: .rounded)).foregroundStyle(tint.opacity(0.85))
 }
 
 /// The small island's value, side by side (iPhone) or stacked (Duo / limited width).
@@ -1920,15 +2148,25 @@ private struct IslandValue: View {
   let m: LiveModel
   var vertical = false
   var body: some View {
+    let tint = islandTint(m)
+    TurnsAt(goal: m.landsAfterLeaving == nil ? nil : m.depart, align: vertical ? .top : .trailing) { value } after: {
+      VStack(spacing: -1) {
+        if vertical { islandCap("Due", tint) }
+        Text(m.landsAfterLeaving ?? "").font(.system(size: vertical ? 12.5 : 16, weight: .black, design: .rounded)).foregroundStyle(tint)
+      }
+      .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+    }
+  }
+  private var value: some View {
     let v = islandValue(m)
     let tint = islandTint(m)
     let size: CGFloat = vertical ? 12.5 : 16
-    Group {
+    return Group {
       if let goal = v.goal {
-        HMTimer(goal: goal, size: size, tint: tint, vertical: vertical)
+        HMTimer(goal: goal, size: size, tint: tint, vertical: vertical, flight: m.isFlight, turns: true)
       } else if vertical {
         VStack(spacing: -1) {
-          if let l = v.label { Text(l).font(.system(size: 9, weight: .heavy, design: .rounded)).foregroundStyle(tint.opacity(0.85)) }
+          if let l = v.label { islandCap(l, tint) }
           Text(v.text ?? "").font(.system(size: v.label == nil ? 10 : size, weight: .black, design: .rounded)).foregroundStyle(tint)
         }
         .lineLimit(1).minimumScaleFactor(0.5)
@@ -1982,7 +2220,7 @@ private struct FlagRingStroke: View {
   let tint: Color
   let size: CGFloat
   var body: some View {
-    if m.isFlight, m.phase == "air", !m.isCancelled, let d = m.depart, let r = m.arrive, r > d {
+    if m.isFlight, m.phase == "air" || m.phase == "due", !m.isCancelled, let d = m.depart, let r = m.arrive, r > d {
       ZStack {
         Circle().stroke(tint.opacity(0.28), lineWidth: 2)
         ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
@@ -2093,7 +2331,7 @@ struct StayOddsTripLiveActivity: Widget {
             // N85: flight and route on one line under the camera. A wide status pill ("Delayed 45m") on the Duo
             // left too little room and the route was cut to "TG917 · DEMO · L…", so it steps down instead: the
             // route always stays whole, DEMO stays whenever it fits, the flight number goes first
-            let route = "\(m.a.fromCode ?? "") → \(m.a.toCode ?? "")"
+            let route = "\(m.a.fromCode ?? "") → \(m.toCode ?? "")"
             let demo = m.isDemo ? " · DEMO" : ""
             // Oliver 20 Dec: the same line at the same size in every stage (it was "TG917 · DEMO · LHR → BKK" landed but
             // "LHR → BKK · DEMO", smaller, when delayed): always flight · route, DEMO last and the first thing dropped
@@ -2173,7 +2411,7 @@ struct StayOddsTripLiveActivity: Widget {
                 .lineLimit(1).fixedSize()
               Group {
                 if m.hasRoute {
-                  FlightCountdown(goal: m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate))
+                  FlightCountdown(goal: m.beforeDeparture ? (m.depart ?? m.s.targetDate) : (m.arrive ?? m.s.targetDate), size: 24, most: 150)
                 } else {
                   StayCountdown(goal: m.s.targetDate)
                 }
@@ -2306,10 +2544,15 @@ private struct WatchSmallLiveView: View {
 @available(iOS 16.2, *)
 private struct WristDownLeft: View {
   let goal: Date
+  var flight = true
   var body: some View {
     let now = Date(), end = max(now.addingTimeInterval(1), goal)
     if #available(iOS 18.0, *) {
-      Text(.currentDate, format: .timer(countingDownIn: now..<end, showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)))
+      // N370: a flight's minute that has begun counts, so the last one stays "1 minute" and never 0; the hotel's counts as it did
+      if flight { LeftWords.text(goal, now) }
+      else { Text(.currentDate, format: .timer(countingDownIn: now..<end, showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60))) }
+    } else if flight {
+      HMTimer(goal: goal, size: 15, flight: true)
     } else {
       Text(timerInterval: now...end, countsDown: true)
     }
@@ -2327,8 +2570,8 @@ private struct WatchLook {
   private static func filled(_ s: String?) -> String? { s.flatMap { $0.isEmpty ? nil : $0 } }
   init(_ m: LiveModel, dim: Bool) {
     let flying = m.isFlight && !m.isCancelled
-    gate = flying && m.phase != "landed" && m.beforeDeparture ? Self.filled(m.s.gate) : nil
-    belt = flying && m.phase == "landed" ? Self.filled(m.s.baggage) : nil
+    gate = flying && (m.beforeDeparture || m.phase == "waiting") ? Self.filled(m.s.gate) : nil
+    belt = flying && m.phase == "landed" ? m.belt : nil
     was = gate.flatMap { LiveCardStore.gateWas(m.a.fromCode, m.a.toCode, m.s.departAt, now: $0) }
     // Always On: a pale card would glare, so a changed gate turns to pale words on the dark card
     colour = was != nil ? (dim ? LiveBrand.espresso : Self.care) : gate != nil || belt != nil ? Self.teal : nil
@@ -2339,8 +2582,8 @@ private struct WatchLook {
   /// smoothly up to 288 x 134 px (under Apple's limit, the smallest card is 304 x 139). No photo at all: the dark card.
   /// N362: up in the sky: by the plane's own height when it has just been heard, else until the last stretch before landing
   static func high(_ m: LiveModel) -> Bool {
-    guard m.isFlight, !m.isCancelled, m.phase == "air", let d = m.depart, let r = m.arrive, r > d else { return false }
-    let now = Date(), span = r.timeIntervalSince(d), left = r.timeIntervalSince(now)
+    guard m.isFlight, !m.isCancelled, m.phase == "air" || m.phase == "due", let d = m.depart, let r = m.arrive, r > d else { return false }
+    let now = m.now, span = r.timeIntervalSince(d), left = r.timeIntervalSince(now)
     if let p = m.plane, let alt = p.altM, !p.old(now) { return alt >= 3000 || now.timeIntervalSince(d) < left }
     return left > min(span / 4, max(span / 20, 15 * 60))
   }
@@ -2422,12 +2665,12 @@ private struct WatchSmallCard: View {
   private var small: CGFloat { [11.5, 11, 11, 10.5][tight] }
   /// "10h 50m"
   private var length: String? {
-    guard let d = m.depart, let r = m.arrive, r > d else { return nil }
+    guard !m.diverted, let d = m.depart, let r = m.arrive, r > d else { return nil }
     let min = Int(r.timeIntervalSince(d) / 60)
     return (min >= 60 ? "\(min / 60)h \(min % 60)m" : "\(min)m") + " flight"
   }
   private var late: String? { m.isDelayed ? (m.delay >= 60 ? "\(m.delay / 60)h \(m.delay % 60)m late" : "\(m.delay) min late") : nil }
-  private var route: String { m.hasRoute ? "\(m.a.fromCode ?? "") to \(m.a.toCode ?? "")" : (m.a.hotelName ?? m.a.tripName) }
+  private var route: String { m.hasRoute ? "\(m.a.fromCode ?? "") to \(m.toCode ?? "")" : (m.a.hotelName ?? m.a.tripName) }
   private func short(_ t: String?) -> String? {
     Self.filled(t).map { $0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "^(Terminal\\s*|T)(?=[0-9])", with: "", options: [.regularExpression, .caseInsensitive]) }
       .map { $0.first?.isNumber == true || $0.count <= 2 ? "T\($0)" : $0 }
@@ -2452,7 +2695,7 @@ private struct WatchSmallCard: View {
     let h = goal.timeIntervalSinceNow / 3600
     if h <= 24 {
       // N362: words with the wrist up as well (Oliver, 1 Jan 2027). "1 hour, 20 minutes" stands on two lines
-      WristDownLeft(goal: goal)
+      WristDownLeft(goal: goal, flight: m.isFlight)
         .font(.system(size: h >= 1 ? [15, 14.5, 14, 13][tight] : size([25, 24, 23, 22][tight], "45 minutes", beside: beside), weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
         .multilineTextAlignment(.leading).lineLimit(h >= 1 ? 2 : 1).minimumScaleFactor(0.5)
     } else {
@@ -2472,7 +2715,7 @@ private struct WatchSmallCard: View {
   /// "Leaves in" over the time left, beside a gate
   @ViewBuilder private func leaves(_ goal: Date) -> some View {
     let left = goal.timeIntervalSinceNow, short = left <= 24 * 3600
-    let at = short && left >= 3600 ? Self.filled(m.leftClock) : nil // wrist down, over an hour: "Leaves at 15:45"
+    let at = short && (left >= 3600 || m.leavesSoon) ? Self.filled(m.leftClock) : nil // wrist down, over an hour: "Leaves at 15:45"
     VStack(alignment: .trailing, spacing: 0) {
       Text(at == nil ? "Leaves in" : "Leaves at")
       Group { if let at { Text(at) } else if short { WristDownLeft(goal: goal) } else { FlightCountdown(goal: goal) } }
@@ -2487,6 +2730,7 @@ private struct WatchSmallCard: View {
       else if m.isCancelled { cancelled }
       else if m.phase == "landed" { landed }
       else if m.beforeDeparture { before }
+      else if m.phase == "waiting" { waiting }
       else { air }
     }
     .foregroundStyle(look.ink)
@@ -2508,31 +2752,52 @@ private struct WatchSmallCard: View {
         if more { WatchLine(facts: [late, now, t, length, said], small) }
       }
     } else {
-      top(timer(goal, clean, beside: ["Leaves in", late])) {
-        Text("Leaves in")
+      let at = m.leavesSoon ? Self.filled(m.leftClock) : nil
+      top(Group { if let at { word(at, clean, beside: ["Leaves at", late]) } else { timer(goal, clean, beside: ["Leaves in", late]) } }) {
+        Text(at == nil ? "Leaves in" : "Leaves at")
         if let late { Text(late).foregroundStyle(clean) } else if let t { Text(t) }
       }
-      WatchLine(["\(route) · Gate not out yet", "\(route) · No gate yet", route], foot)
+      WatchLine(facts: [route, Self.filled(m.a.seat).map { "Seat \($0)" }], foot)
       if more { WatchLine(facts: [now, late == nil ? nil : t, said, length, m.flightNo], small) }
     }
   }
 
+  @ViewBuilder private var waiting: some View {
+    let t = short(m.a.terminal), due = Self.filled(m.arriveClock).map { "Due to land \($0)" }, was = Self.filled(m.leftClock).map { "Due out \($0)" }
+    top(word("Waiting", beside: ["to take off"])) { Text("to take off"); if let was { Text(was) } }
+    WatchLine(facts: [look.gate.map { "Gate \($0)" }, route, Self.filled(m.a.seat)], foot)
+    if more { WatchLine(facts: [due, t, length], small) }
+  }
+
+  /// in the air, or due to land with nothing heard: then the landing time stands where the time left would
   @ViewBuilder private var air: some View {
-    let heard = m.plane.flatMap { $0.lines(Date()).isEmpty ? nil : $0 }
-    let goal = m.arrive ?? m.s.targetDate, lands = Self.filled(m.arriveClock)
+    let now = m.now, heard = m.plane.flatMap { $0.lines(now).isEmpty ? nil : $0 }, lands = Self.filled(m.arriveClock)
     // N362: as the flight box on the watch face: the time left in words, whole and on a line of its own, under "Lands in"
-    let at = [lands, m.hasRoute ? m.a.toCode : nil].compactMap { $0 }.joined(separator: " ")
+    let at = [lands, m.hasRoute ? m.toCode : nil].compactMap { $0 }.joined(separator: " ")
     let both = [at, atHome].compactMap { $0 }.joined(separator: " · ")
+    if !m.landingNow, m.timerToLanding == nil {
+      let label = lands == nil ? "Now going to" : "Due to land"
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 4) { Text(label); Spacer(minLength: 4); if let atHome { Text(atHome) } }
+        Text([lands == nil ? "Going to" : "Due", atHome].compactMap { $0 }.joined(separator: " · ")).minimumScaleFactor(0.75)
+      }.font(.system(size: side, weight: .bold)).lineLimit(1)
+    } else {
     ViewThatFits(in: .horizontal) { // the landing on the home clock never goes
-      if !m.landingNow { HStack(spacing: 4) { Text("Lands in"); Spacer(minLength: 4); Text(both) } }
-      Text("Lands \(both)")
-      Text("Lands \([lands, atHome].compactMap { $0 }.joined(separator: " · "))").minimumScaleFactor(0.75)
+      let due = m.phase == "due"
+      if !m.landingNow { HStack(spacing: 4) { Text(due ? "Due to land" : "Lands in"); Spacer(minLength: 4); Text(both) } }
+      Text("\(due ? "Due" : "Lands") \(both)")
+      if m.hasRoute { Text("\(due ? "Due" : "Lands") \([lands, atHome].compactMap { $0 }.joined(separator: " · "))").minimumScaleFactor(0.75) }
     }.font(.system(size: side, weight: .bold)).lineLimit(1)
-    Group { if m.landingNow { Text("Landing now") } else if goal.timeIntervalSinceNow <= 24 * 3600 { WristDownLeft(goal: goal) } else { FlightCountdown(goal: goal) } }
+    }
+    Group {
+      if m.landingNow { Text("Landing now") }
+      else if let goal = m.timerToLanding { if goal.timeIntervalSince(now) <= 24 * 3600 { WristDownLeft(goal: goal) } else { FlightCountdown(goal: goal) } }
+      else { Text(lands == nil ? m.toCity ?? m.toCode ?? "" : [m.arriveDay, m.toCode].compactMap { $0 }.joined(separator: " ")) }
+    }
       .font(.system(size: [23, 21, 20, 19][tight], weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(m.statusColor)
-      .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .leading).padding(.top, -1)
+      .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity, alignment: .leading).padding(.top, -1)
     bar.padding(.vertical, 1)
-    if let heard { WatchLine(heard.faceLines(Date()), tight == 3 ? 10.8 : foot) } else { WatchLine(facts: [route, length], foot) }
+    if let heard { WatchLine(heard.faceLines(now), tight == 3 ? 10.8 : foot) } else { WatchLine(facts: [route, length], foot) }
     if more, heard != nil { WatchLine(facts: [route, length, m.flightNo], small) }
   }
   /// with word in the last 15 minutes, the plane on its line; without, Apple's own bar, which moves by itself
@@ -2552,7 +2817,7 @@ private struct WatchSmallCard: View {
   }
 
   @ViewBuilder private var landed: some View {
-    let at = Self.filled(m.arriveClock), t = short(m.landTerminal), hotel = Self.filled(m.a.hotelName)
+    let at = Self.filled(m.landedClock), t = short(m.landTerminal), hotel = Self.filled(m.a.hotelName)
     if let belt = look.belt {
       top(word(belt, beside: ["Landed"])) {
         Text("Landed")
@@ -2561,8 +2826,9 @@ private struct WatchSmallCard: View {
       WatchLine(["Bags"].flatMap { b in hotel.map { h in ([h] + FitWords.shorter(h)).map { "\(b) · \($0)" } + [b] } ?? ["\(b) · \(route)", b] }, foot)
       if more { WatchLine(facts: [t, hotel == nil ? nil : route, atHome], small) }
     } else {
-      top(word("Landed", m.statusColor, beside: [at, atHome])) {
-        if let at { Text(at) }
+      let city = m.diverted ? m.toCode : nil
+      top(word("Landed", m.statusColor, beside: [at ?? city, atHome])) {
+        if let at { Text(at) } else if let city { Text(city) }
         if let atHome { Text(atHome) }
       }
       WatchLine(facts: [hotel ?? route], foot)
@@ -2609,11 +2875,22 @@ enum LiveCardStore {
   private static func sameFlight(_ d: [String: Any], _ from: String, _ to: String, _ dep: Date) -> Bool {
     d["fromCode"] as? String == from && d["toCode"] as? String == to && abs((d["departAt"] as? Double ?? 0) - dep.timeIntervalSince1970 * 1000) < 12 * 3_600_000
   }
+  /// everything last saved about this flight, whoever said it
+  static func facts(_ from: String?, _ to: String?, _ dep: Date?) -> [String: Any]? {
+    guard let from, let to, let dep, var d = UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: "stayodds_live_card_state"), sameFlight(d, from, to, dep) else { return nil }
+    // N370: the same route twice in a day: a take-off or landing well before this one leaves was the earlier flight's
+    for k in ["leftAt", "landedAt"] { if let t = d[k] as? Double, t < dep.timeIntervalSince1970 * 1000 - 3_600_000 { d[k] = nil } }
+    return d
+  }
   /// the gate this flight had before the one it has now
   static func gateWas(_ from: String?, _ to: String?, _ dep: Date?, now gate: String) -> String? {
     guard let from, let to, let dep, let d = UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: "stayodds_live_card_state"),
           sameFlight(d, from, to, dep), d["gateLast"] as? String == gate, let b = d["gateBefore"] as? String, b != gate else { return nil }
     return b
+  }
+  /// the newest word is that it is up, or that it lands later: a landing heard before that no longer counts
+  static func stillFlying(_ st: StayOddsTripAttributes.ContentState) -> Bool {
+    st.landedAt == nil && st.phase != "landed" && (st.phase == "air" || (st.arriveAt ?? .distantPast) > Date())
   }
   @discardableResult
   static func save(_ context: ActivityViewContext<StayOddsTripAttributes>) -> Bool {
@@ -2632,19 +2909,35 @@ enum LiveCardStore {
     if let v = st.baggage, !v.isEmpty { o["baggage"] = v }
     if st.cancelled == true { o["cancelled"] = true }
     if st.liveKnown == true { o["liveKnown"] = true }
+    // N367: kept from one push to the next, as our server's pushes don't carry them all
+    let was = facts(from, to, dep)
+    for (k, v) in [("wxTemp", st.wxTemp), ("wxSymbol", st.wxSymbol), ("wxWords", st.wxWords), ("homeTz", st.homeTz), ("homeName", st.homeName), ("divertedTo", st.divertedTo), ("divertedCity", st.divertedCity)] {
+      if let x = v ?? was?[k] as? String, !x.isEmpty { o[k] = x }
+    }
+    if let v = st.homeAway ?? was?["homeAway"] as? Bool { o["homeAway"] = v }
+    // our server says only that it has left or landed, not when
+    let left = st.leftAt ?? (st.phase == "air" && was?["leftAt"] == nil ? dep : nil), down = st.landedAt ?? (st.phase == "landed" && was?["landedAt"] == nil ? st.arriveAt : nil)
+    let flying = stillFlying(st)
+    for (k, v) in [("downAt", st.downAt), ("leftAt", left), ("landedAt", down)] {
+      if let x = v.map({ $0.timeIntervalSince1970 * 1000 }) ?? (k == "landedAt" && flying ? nil : was?[k] as? Double) { o[k] = x }
+    }
+    if o["divertedTo"] != nil { o["diverted"] = true }
     // a changed gate, for the watch card's "New gate · was B42" (the pushes only carry the gate as it is now)
     if let prev = defaults.dictionary(forKey: "stayodds_live_card_state"), sameFlight(prev, from, to, dep) {
       let now = st.gate.flatMap { $0.isEmpty ? nil : $0 }, last = prev["gateLast"] as? String
       if let now, let last, now != last { o["gateBefore"] = last } else if let b = prev["gateBefore"] { o["gateBefore"] = b }
       if let g = now ?? last { o["gateLast"] = g }
     } else if let g = st.gate, !g.isEmpty { o["gateLast"] = g }
-    let sig = "\(from)\(to)\(o["departAt"] ?? "")\(o["arriveAt"] ?? "")\(st.delayMinutes ?? 0)\(st.departNew ?? "")\(st.arriveNew ?? "")\(st.gate ?? "")\(context.attributes.terminal ?? "")\(st.arriveTerminal ?? "")\(st.baggage ?? "")\(st.cancelled == true)\(st.liveKnown == true)"
+    let sig = "\(from)\(to)\(o["departAt"] ?? "")\(o["arriveAt"] ?? "")\(st.delayMinutes ?? 0)\(st.departNew ?? "")\(st.arriveNew ?? "")\(st.gate ?? "")\(context.attributes.terminal ?? "")\(st.arriveTerminal ?? "")\(st.baggage ?? "")\(st.cancelled == true)\(st.liveKnown == true)\(st.phase ?? "")\(o["leftAt"] == nil)\(o["landedAt"] == nil)\(o["divertedTo"] ?? "")\(o["downAt"] == nil)"
     if let v = st.plane ?? kept(from, to, dep) { o["plane"] = v }
+    // when the news was heard, never when the card was drawn: an old gate would win over a newer one in the widgets
+    o["savedAt"] = [st.pushedAt, st.heardAt].compactMap { $0 }.max().map { $0.timeIntervalSince1970 * 1000 } ?? was?["savedAt"] as? Double ?? Date().timeIntervalSince1970 * 1000
     if defaults.string(forKey: "stayodds_live_card_sig") == sig {
       // N250: only the plane moved on: kept for the widgets each time, but they redraw for it every 20 minutes at most, as
       // iOS allows a widget only so many redraws a day and a new gate or delay must never be the one it refuses
-      guard let v = st.plane, v != (defaults.dictionary(forKey: "stayodds_live_card_state")?["plane"] as? String) else { return false }
-      o["savedAt"] = (st.pushedAt ?? Date()).timeIntervalSince1970 * 1000
+      let had = defaults.dictionary(forKey: "stayodds_live_card_state")
+      if had?["downAt"] as? Double != o["downAt"] as? Double { defaults.set(o, forKey: "stayodds_live_card_state") }
+      guard let v = st.plane, v != had?["plane"] as? String else { return false }
       defaults.set(o, forKey: "stayodds_live_card_state")
       let now = Date().timeIntervalSince1970
       guard now - defaults.double(forKey: "stayodds_live_card_plane_at") > 20 * 60 else { return false }
@@ -2652,7 +2945,6 @@ enum LiveCardStore {
       WidgetCenter.shared.reloadAllTimelines()
       return true
     }
-    o["savedAt"] = (st.pushedAt ?? Date()).timeIntervalSince1970 * 1000
     defaults.set(o, forKey: "stayodds_live_card_state")
     defaults.set(sig, forKey: "stayodds_live_card_sig")
     WidgetCenter.shared.reloadAllTimelines()

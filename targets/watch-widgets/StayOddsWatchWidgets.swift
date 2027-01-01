@@ -115,7 +115,7 @@ struct WatchComplicationEntry: TimelineEntry {
   /// (Oliver 20 Dec: "when flying ... the flight time information should be the one that appears at the top")
   var flight = false
   var relevance: TimelineEntryRelevance? {
-    guard flight, let leg = snapshot?.nextLeg, let d = leg.departureDate else { return nil }
+    guard flight, let leg = snapshot?.nextLeg(at: date), let d = leg.departureDate else { return nil }
     let a = leg.arrivalDate ?? d.addingTimeInterval(3 * 3600)
     let from = d.addingTimeInterval(-3 * 3600), to = a.addingTimeInterval(30 * 60)
     if date >= from && date < to { return TimelineEntryRelevance(score: 100, duration: to.timeIntervalSince(date)) }
@@ -140,55 +140,66 @@ struct WatchComplicationProvider: TimelineProvider {
   }
   private func line(_ snap: StayOddsWidgetSnapshot?) -> Timeline<WatchComplicationEntry> {
     let now = Date()
-    var entries = [WatchComplicationEntry(date: now, snapshot: snap, slot: 0)]
-    // every half hour for 6 hours: countdowns tick over without the phone, and the Hotel score face swaps between
-    // your next trip's hotel and the best one near you
-    for i in 1...12 {
-      entries.append(WatchComplicationEntry(date: now.addingTimeInterval(Double(i) * 1800), snapshot: snap, slot: i))
-    }
-    // N95: swap exactly at take-off and at landing (flight -> in the air -> your hotel)
-    for d in [snap?.nextLeg?.departureDate, snap?.nextLeg?.arrivalDate, snap?.nextLeg?.arrivalDate?.addingTimeInterval(45 * 60)].compactMap({ $0 }) where d > now && d < now.addingTimeInterval(6 * 3600) {
-      entries.append(WatchComplicationEntry(date: d, snapshot: snap, slot: entries.count))
-    }
-    if let d = snap?.nextLeg?.departureDate, let a = snap?.nextLeg?.arrivalDate { entries += inAirSteps(d, a, now: now, snap: snap, from: entries.count) }
-    entries.sort { $0.date < $1.date }
-    if flight {
-      for k in entries.indices { entries[k].flight = true }
-      // an entry at the start of the "flight first" window, so the Smart Stack moves it up on time
-      if let d = snap?.nextLeg?.departureDate, d.addingTimeInterval(-3 * 3600) > now, d.addingTimeInterval(-3 * 3600) < now.addingTimeInterval(6 * 3600) {
-        var e = WatchComplicationEntry(date: d.addingTimeInterval(-3 * 3600), snapshot: snap, slot: entries.count)
-        e.flight = true
-        entries.append(e)
-        entries.sort { $0.date < $1.date }
-      }
-    }
-    return Timeline(entries: entries, policy: WatchNews.next(snap).map { .after($0) } ?? .atEnd)
+    return Timeline(entries: pictures(now, snap, flight: flight), policy: .after(WatchNews.next(snap, now) ?? now.addingTimeInterval(6 * 3600)))
   }
 }
 
-/// while a flight is in the air (or about to be), an entry every few minutes up to landing, so the plane on the line
+/// The pictures of a face, made ahead so they are right with no internet: every half hour for 6 hours (countdowns tick over without the phone,
+/// and the Hotel score face swaps between your next trip's hotel and the best one near you), the plane's steps, and the exact moment of
+/// every change: boarding, leaving, landing, the hotel, the next flight. A change takes the place of a plain picture close to it.
+/// N350: as few as that needs. The face shows nothing until every one is drawn.
+private func pictures(_ now: Date, _ snap: StayOddsWidgetSnapshot?, flight: Bool, steps: Bool = true) -> [WatchComplicationEntry] {
+  var plain = (1...12).map { now.addingTimeInterval(Double($0) * 1800) }, exact: [Date] = [], most = 12
+  func near(_ p: Date) -> Double { exact.map { abs($0.timeIntervalSince(p)) }.min() ?? .infinity }
+  if let snap {
+    exact = Array(snap.flightTurns(after: now).filter { $0 < now.addingTimeInterval(26 * 3600) }.prefix(12))
+    if let b = snap.board(at: now) ?? snap.nextLeg(at: now).flatMap({ snap.board(for: $0) }), steps {
+      let on = inAirSteps(b.departDate, b.arriveDate, now: now), soon = { (d: Date) in d > now && d < now.addingTimeInterval(6 * 3600) }
+      plain += on
+      most += on.count + [b.departDate, b.arriveDate, b.arriveDate.addingTimeInterval(45 * 60)].filter(soon).count + (flight && soon(b.departDate.addingTimeInterval(-3 * 3600)) ? 1 : 0)
+      // "1 minute" stands still for the last one, never "0 minutes". Before landing too, heard or not: as a plain step it was dropped for
+      // being close to "Landed", and the face read "0 minutes" (the untouched watch, 1 Jan 2027)
+      exact += [b.departDate, b.arriveDate].map { $0.addingTimeInterval(-60) }
+      // after the belt, your hotel
+      if [.landed, .air, .landingNow].contains(b.moment(at: now)) || !b.isFlight { exact.append(NextLegComplicationView.beltEnds(b)) }
+      // the start of the "flight first" window, so the Smart Stack moves it up on time
+      if flight { exact.append(b.departDate.addingTimeInterval(-3 * 3600)) }
+    }
+  }
+  exact = Array(Set(exact.filter { $0 > now && $0 < now.addingTimeInterval(26 * 3600) }))
+  plain = plain.filter { p in !exact.contains { abs($0.timeIntervalSince(p)) < 150 } }
+  // never more than there were before the exact moments came (1.9.3): the plain picture nearest to an exact one makes way for it
+  while plain.count + exact.count > most, let k = plain.indices.filter({ plain[$0] > now.addingTimeInterval(3600) }).min(by: { near(plain[$0]) < near(plain[$1]) }) { plain.remove(at: k) }
+  return ([now] + Set(plain + exact).sorted()).map { d in
+    var e = WatchComplicationEntry(date: d, snapshot: snap, slot: Int(d.timeIntervalSince(now) / 1800))
+    e.flight = flight
+    return e
+  }
+}
+
+/// while a flight is in the air (or about to be), a moment every few minutes up to landing, so the plane on the line
 /// moves along with the flight (Oliver 19 Dec). Never closer than 5 minutes apart.
 /// N350: closely only for the next hour, and hourly after the half-hourly entries every face has for 6 hours. The face shows nothing until
 /// every picture is drawn, and it asks for a new set each half hour anyway: 85 pictures for BA 15 left Oliver's Next leg blank (1 Jan 2027).
-func inAirSteps(_ depart: Date, _ arrive: Date, now: Date, snap: StayOddsWidgetSnapshot?, from slot: Int) -> [WatchComplicationEntry] {
+func inAirSteps(_ depart: Date, _ arrive: Date, now: Date) -> [Date] {
   let start = max(now, depart), span = arrive.timeIntervalSince(start)
   guard span > 0, arrive.timeIntervalSince(now) < 20 * 3600 else { return [] }
   let step = max(300, span / 72)
-  var out: [WatchComplicationEntry] = []
+  var out: [Date] = []
   var t = start.addingTimeInterval(step)
   while t < arrive {
-    out.append(WatchComplicationEntry(date: t, snapshot: snap, slot: slot + out.count))
+    out.append(t)
     let next = t.addingTimeInterval(step)
     t = next < now.addingTimeInterval(3600) ? next : max(t.addingTimeInterval(3600), now.addingTimeInterval(7 * 3600))
   }
   // N354: the two moments the photo and the badge change, each in place of the step nearest to it, so the face never saves more pictures
   let climb = FlightPart.climb(depart, arrive)
   for d in [depart.addingTimeInterval(climb), arrive.addingTimeInterval(-climb)] where d > now {
-    if let k = out.indices.min(by: { abs(out[$0].date.timeIntervalSince(d)) < abs(out[$1].date.timeIntervalSince(d)) }) { out.remove(at: k) }
-    out.append(WatchComplicationEntry(date: d, snapshot: snap, slot: slot + out.count))
+    if let k = out.indices.min(by: { abs(out[$0].timeIntervalSince(d)) < abs(out[$1].timeIntervalSince(d)) }) { out.remove(at: k) }
+    out.append(d)
   }
   let last = arrive.addingTimeInterval(-60)
-  if last > now { out.append(WatchComplicationEntry(date: last, snapshot: snap, slot: slot + out.count)) }
+  if last > now { out.append(last) }
   return out
 }
 
@@ -530,23 +541,28 @@ private struct FlightFace<Big: View, Side: View, Mid: View>: View {
 private func big(_ t: String, _ size: CGFloat) -> some View {
   Text(t).font(.system(size: size, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.5).widgetAccentable()
 }
-private func bigTimer(_ from: Date, _ to: Date, _ size: CGFloat) -> some View { BigTimer(from: from, to: to, size: size) }
+private func bigTimer(_ from: Date, _ to: Date, _ size: CGFloat, ticks: Bool = false) -> some View { BigTimer(from: from, to: to, size: size, ticks: ticks) }
 /// N358: with the wrist down Apple hides the seconds ("8:--", Oliver, 1 Jan 2027: "make that look better"), so the time left is
-/// said in words then, "8 minutes", which still counts down by itself. The seconds tick when the wrist is up.
-private func timeLeft(_ from: Date, _ to: Date, dim: Bool) -> Text {
-  let end = max(from.addingTimeInterval(1), to)
-  if #available(watchOS 11.0, *), dim {
-    return Text(.currentDate, format: .timer(countingDownIn: from..<end, showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)))
+/// said in words then, "8 minutes", which still counts down by itself.
+/// N367: with the wrist up too: nobody knows a take-off or a landing to the second, and a clock ticking to 0:00 with the plane still at
+/// the gate looked wrong (Oliver, 1 Jan 2027). The last minute stands still as "1 minute".
+/// `ticks`: anything else you count down to (a boat, a check-in) keeps its seconds while the wrist is up
+private func timeLeft(_ from: Date, _ to: Date, ticks: Bool = false) -> Text {
+  if ticks { return Text(timerInterval: from...max(from.addingTimeInterval(1), to), countsDown: true) }
+  if to.timeIntervalSince(from) <= 61 { return Text("1 minute") }
+  if #available(watchOS 11.0, *) {
+    return Text(.currentDate, format: .timer(countingDownIn: from..<to, showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)))
   }
-  return Text(timerInterval: from...end, countsDown: true)
+  return Text(timerInterval: from...to, countsDown: true)
 }
 private struct BigTimer: View {
   let from: Date, to: Date, size: CGFloat
+  var ticks = false
   @Environment(\.isLuminanceReduced) private var dim
   var body: some View {
     // "1 hour, 20 minutes" stands on two lines
-    let two = dim && to.timeIntervalSince(from) >= 3600
-    timeLeft(from, to, dim: dim).font(.system(size: two ? max(13, size * 0.5) : dim ? size * 0.72 : size, weight: .black, design: .rounded)).monospacedDigit()
+    let words = !ticks || dim, two = words && to.timeIntervalSince(from) >= 3600
+    timeLeft(from, to, ticks: !words).font(.system(size: two ? max(13, size * 0.5) : words ? size * 0.72 : size, weight: .black, design: .rounded)).monospacedDigit()
       .multilineTextAlignment(.leading).lineLimit(two ? 2 : 1).minimumScaleFactor(0.5).widgetAccentable()
   }
 }
@@ -556,10 +572,12 @@ private struct AirFace<Mid: View>: View {
   let from: Date, to: Date, tint: Color, lands: String, landsHome: String?, route: String, plane: PlaneHeard?
   var tz: TimeZone? = nil
   var home = "Home"
-  var waits = false
+  /// the one answer of FlightFacts
+  var stage: FlightStage = .air
+  /// nobody knows when it lands
+  var unknown = false
+  var code = ""
   @ViewBuilder let mid: () -> Mid
-  /// N366: never "0 minutes". inAirSteps draws a picture for the last minute
-  private var soon: Bool { !waits && to.timeIntervalSince(from) <= 61 }
   var body: some View {
     let facts = plane?.current(from)?.faceLines(from) ?? []
     // home's clock only when the watch itself shows another time: "15:49 UK now" stood right under 15:49
@@ -570,12 +588,23 @@ private struct AirFace<Mid: View>: View {
     VStack(alignment: .leading, spacing: 0) {
       // the landing on the home clock never goes: "Lands in" gives up its room first
       let both = landsHome.map { "\(lands) · \($0)" } ?? lands
-      ViewThatFits(in: .horizontal) {
-        if !soon { HStack(spacing: 4) { Text(waits ? "On the ground" : "Lands in"); Spacer(minLength: 4); Text(both) } }
-        Text("Lands \(both)")
-        Text(both).minimumScaleFactor(0.75)
+      Group {
+        if unknown { Text(code.isEmpty ? route : code) }
+        else {
+          ViewThatFits(in: .horizontal) {
+            if stage != .landingNow { HStack(spacing: 4) { Text(stage == .waiting ? "On the ground" : stage == .due ? "Due to land" : "Lands in"); Spacer(minLength: 4); Text(both) } }
+            Text("\(stage == .waiting || stage == .due ? "Due" : "Lands") \(both)")
+            Text(both).minimumScaleFactor(0.75)
+          }
+        }
       }.font(.system(size: t, weight: .bold)).lineLimit(1)
-      Group { if waits { Text("Waiting to take off") } else if soon { Text("Landing now") } else { WordsLeft(from: from, to: to) } }.font(.system(size: b, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
+      Group {
+        switch stage {
+        case .waiting: Text("Waiting to take off")
+        case .landingNow: Text("Landing now")
+        default: if unknown { Text(stage == .due ? "No news yet" : "In the air") } else { WordsLeft(from: from, to: to) }
+        }
+      }.font(.system(size: b, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
         .lineLimit(1).minimumScaleFactor(0.7).widgetAccentable().padding(.top, -1)
       mid()
       if facts.isEmpty {
@@ -594,17 +623,16 @@ private struct AirFace<Mid: View>: View {
 /// "1 hour, 7 minutes", counting down by itself; a clock on watches before 11
 private struct WordsLeft: View {
   let from: Date, to: Date
-  var body: some View { timeLeft(from, to, dim: true) }
+  var body: some View { timeLeft(from, to) }
 }
-/// "Leaves in" over the time left, beside a gate; with the wrist down and over an hour to go, "Leaves at 15:45"
+/// "Leaves in" over the time left, beside a gate; with over an hour to go, "Leaves at 15:45"
 private struct LeavesSide: View {
   let from: Date, to: Date, clock: String?, size: CGFloat
-  @Environment(\.isLuminanceReduced) private var dim
   var body: some View {
-    let at = dim && to.timeIntervalSince(from) >= 3600 ? clock : nil
+    let at = to.timeIntervalSince(from) >= 3600 ? clock : nil
     Text(at == nil ? "Leaves in" : "Leaves at")
-    (at.map { Text($0) } ?? timeLeft(from, to, dim: dim)).font(.system(size: size + 3, weight: .black, design: .rounded)).monospacedDigit()
-      .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.7).frame(width: dim ? 72 : 62, alignment: .trailing)
+    (at.map { Text($0) } ?? timeLeft(from, to)).font(.system(size: size + 3, weight: .black, design: .rounded)).monospacedDigit()
+      .multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.7).frame(width: 72, alignment: .trailing)
   }
 }
 
@@ -613,11 +641,13 @@ private struct LeavesSide: View {
 private func curved(_ name: String?, less: Int = 0) -> String? { name.map { FitWords.within($0, 18 - less) } }
 
 /// "T4" or "T4 North", but "Satellite" on its own
-private func terminalShort(_ x: String) -> String { x.first?.isNumber == true || x.count <= 2 ? "T\(x)" : x }
+private func terminalShort(_ x: String) -> String { x.first?.isNumber == true || (x.count <= 2 && x.uppercased().first != "T") ? "T\(x)" : x }
 
-private func countdown(to date: Date?, from now: Date) -> String? {
+/// "3h", "2d 10h". In the last hour the time it leaves (`clock`): a picture made ahead stands still, and "28m" was up to half an hour old
+private func countdown(to date: Date?, from now: Date, clock: String? = nil) -> String? {
   guard let date = date else { return nil }
   let secs = date.timeIntervalSince(now)
+  if secs > 0, secs < 3600, let clock, !clock.isEmpty { return clock }
   if secs <= 0 { return "now" }
   let hours = Int(secs / 3600)
   if hours < 1 { return "\(max(1, Int(secs / 60)))m" }
@@ -637,11 +667,11 @@ struct TripComplicationView: View {
 
   var body: some View {
     let trip = entry.snapshot?.upcomingTrip
-    let days = trip?.daysUntil
+    let days = trip?.daysUntil, today = trip?.leavesToday == true
     switch family {
     case .accessoryRectangular:
       let n = days ?? 0
-      let when = trip == nil ? "Plan a trip" : days == nil ? trip!.stopsText : n == 1 ? "Tomorrow" : n > 0 ? farWords(n) : trip!.leavesToday ? "Today" : "Now"
+      let when = trip == nil ? "Plan a trip" : days == nil ? trip?.stopsText ?? "" : n == 1 ? "Tomorrow" : n > 0 ? farWords(n) : today ? "Today" : "Now"
       let rest = trip.map { [days == nil ? nil : $0.stopsText, $0.tripScore.map { "Trip score \($0)%" }].compactMap { $0 }.joined(separator: " · ") } ?? ""
       ViewThatFits(in: .vertical) {
         ForEach([28, 25, 21] as [CGFloat], id: \.self) { size in
@@ -655,14 +685,14 @@ struct TripComplicationView: View {
       }
     case .accessoryInline:
       if let d = days {
-        FitInline(trip?.name ?? "StayOdds trip", head: d > 0 ? "\(farShort(d)) · " : trip?.leavesToday == true ? "Today · " : "Now · ", symbol: "suitcase.rolling")
+        FitInline(trip?.name ?? "StayOdds trip", head: d > 0 ? "\(farShort(d)) · " : today ? "Today · " : "Now · ", symbol: "suitcase.rolling")
       } else {
         FitInline(trip?.name ?? "StayOdds", symbol: "suitcase.rolling")
       }
     default:
       Group {
         if let d = days, d > 0 { let f = farOff(d); RoundFace(top: f.unit.uppercased(), value: "\(f.n)", under: true) }
-        else { RoundFace(top: days != nil ? "TRIP" : "SCORE", value: days != nil ? (trip?.leavesToday == true ? "Today" : "Now") : trip?.tripScore.map { "\($0)%" } ?? "-", under: true) }
+        else { RoundFace(top: days != nil ? "TRIP" : "SCORE", value: days != nil ? (today ? "Today" : "Now") : trip?.tripScore.map { "\($0)%" } ?? "-", under: true) }
       }
       .widgetLabel(trip?.tripScore.map { "Trip score \($0)%" } ?? curved(trip?.name) ?? "StayOdds")
     }
@@ -889,51 +919,62 @@ struct NextLegComplicationView: View {
   @Environment(\.widgetRenderingMode) var renderingMode
   let entry: WatchComplicationEntry
 
+  /// What it shows at a moment: a flight or a journey as the Flight board shows it, your hotel once you are there, or a journey more than a
+  /// day away. Oliver 20 Dec: Next leg and Flight board should "say the same thing and show the same thing"
+  enum Shows { case board(WidgetFlightBoard), hotel(WidgetTripStop, String?), far(WidgetFlightSnapshot?), way(WidgetFlightSnapshot, Date, Date) }
+  /// "After the baggage, it should be hotel directions and information about the hotel" (Oliver 20 Dec)
+  static func beltEnds(_ b: WidgetFlightBoard) -> Date { (b.landedAt.map { Date(timeIntervalSince1970: $0 / 1000) } ?? b.arriveDate).addingTimeInterval(45 * 60) }
+  static func shows(_ entry: WatchComplicationEntry) -> Shows {
+    let now = entry.date, s = entry.snapshot, trip = s?.upcomingTrip, next = s?.nextLeg(at: now)
+    // down and off the board: your hotel until three hours after the landing, unless you fly on within half a day
+    if next.map({ ($0.departureDate ?? now) > now.addingTimeInterval(12 * 3600) }) ?? true, let stop = trip?.stay(at: now),
+       let down = (s?.legs ?? s?.flights ?? []).last(where: { l in
+         guard l.cancelled != true, let f = s?.board(for: l)?.facts ?? l.facts, f.stage(at: now) == .over, let at = f.landedAt ?? f.arrive else { return false }
+         return at <= now && now < at.addingTimeInterval(3 * 3600)
+       }) { return .hotel(stop, down.arrivePlace ?? down.toCode) }
+    guard let leg = next, let b = s?.board(for: leg)?.said(at: now) else { return .far(next) }
+    // a boat, a train or a drive keeps its own look: the time to go, then the hotel once you are there
+    if !leg.isFlight {
+      if let a = leg.arrivalDate, now >= a, let stop = trip?.stay(at: now) { return .hotel(stop, leg.arrivePlace ?? leg.toCode) }
+      if let d = leg.departureDate, let a = leg.arrivalDate, a > d, now >= d, now < a { return .way(leg, d, a) }
+      return .far(leg)
+    }
+    let stage = b.moment(at: now)
+    // landed: the belt, then the hotel you are going to
+    if stage == .landed, now >= beltEnds(b), let stop = trip?.stay(at: now) { return .hotel(stop, leg.arrivePlace ?? leg.toCode) }
+    if s?.flightBoard?.isSame(leg) == true || stage != .before || b.departDate.timeIntervalSince(now) < 24 * 3600 { return .board(b) }
+    return .far(leg)
+  }
+
   /// where a tap goes: the taxi card once the face shows your hotel (the address for the driver), otherwise the flight
   /// page, which has home's clock now (Oliver 20 Dec: the face opened on Trips; one link per widget, Apple's rule)
   static func link(_ entry: WatchComplicationEntry) -> URL? {
-    let leg = entry.snapshot?.nextLeg
-    if let a = leg?.arrivalDate, entry.date >= a.addingTimeInterval(45 * 60), entry.snapshot?.upcomingTrip?.stops.first != nil {
-      return URL(string: "stayodds-watch://taxi")
-    }
-    if let a = leg?.arrivalDate, entry.date >= a, entry.snapshot?.flightBoard == nil, entry.snapshot?.upcomingTrip?.stops.first != nil {
-      return URL(string: "stayodds-watch://taxi")
-    }
+    if case .hotel = shows(entry) { return URL(string: "stayodds-watch://taxi") }
     return URL(string: "stayodds-watch://flights")
   }
 
   /// the country you land in behind the flight, then your hotel once you are there
   static func ground(_ entry: WatchComplicationEntry) -> (photo: String?, region: String?, ground: FaceGround) {
-    let leg = entry.snapshot?.nextLeg, trip = entry.snapshot?.upcomingTrip
-    if let leg, leg.mode == nil || leg.mode == "flight", let d = leg.departureDate, let a = leg.arrivalDate, a > d, entry.date >= d, entry.date < a {
-      return (nil, FlightPart.at(entry.date, d, a, leg.plane, waits: leg.waits(entry.date)).photo(from: leg.fromRegionKey, to: leg.regionKey), .place)
+    let trip = entry.snapshot?.upcomingTrip
+    switch shows(entry) {
+    case .hotel: return (tripPhotoKey(entry.snapshot), trip?.regionKey, .photo)
+    case .board(let b):
+      let g = FlightBoardComplicationView.ground(b, entry)
+      return (g.ground == .place ? nil : b.imageKey, g.region ?? (g.ground == .place ? nil : trip?.regionKey), g.ground)
+    case .far(let leg): return (nil, leg?.regionKey ?? trip?.regionKey, .soft)
+    case .way(let leg, _, _): return (nil, leg.regionKey ?? trip?.regionKey, .soft)
     }
-    if let b = entry.snapshot?.flightBoard, entry.date < b.expiresDate, let leg, b.flightCode.replacingOccurrences(of: " ", with: "") == leg.flightCode.replacingOccurrences(of: " ", with: ""),
-       leg.arrivalDate.map({ entry.date < $0.addingTimeInterval(45 * 60) }) ?? true { return (b.imageKey, b.regionKey ?? leg.regionKey ?? trip?.regionKey, b.ground(at: entry.date)) }
-    if let a = leg?.arrivalDate, entry.date >= a, trip?.stops.first != nil { return (tripPhotoKey(entry.snapshot), trip?.regionKey, .photo) }
-    return (nil, leg?.regionKey ?? trip?.regionKey, .soft)
   }
 
   var body: some View {
-    let leg = entry.snapshot?.nextLeg
-    let dep = leg?.departureDate, arr = leg?.arrivalDate
-    // N95: in the air, then the hotel once you've landed (like the folded trip planner)
-    if let d = dep, let a = arr, a > d, entry.date >= d, entry.date < a {
-      InFlightComplication(leg: leg!, depart: d, arrive: a, at: entry.date)
-    } else if let a = arr, entry.date >= a, entry.date < a.addingTimeInterval(45 * 60), let leg, let b = entry.snapshot?.flightBoard,
-              entry.date < b.expiresDate, b.flightCode.replacingOccurrences(of: " ", with: "") == leg.flightCode.replacingOccurrences(of: " ", with: "") {
-      // just landed: the baggage belt first, the same as Flight board, then your hotel (Oliver 20 Dec: "After the
-      // baggage, it should be hotel directions and information about the hotel")
-      FlightBoardComplicationView(entry: entry)
-    } else if let a = arr, entry.date >= a, let stop = entry.snapshot?.upcomingTrip?.stops.first {
-      LandedHotelComplication(stop: stop, place: leg?.arrivePlace ?? leg?.toCode) // tap: the taxi card (link() below)
-    } else if let b = entry.snapshot?.flightBoard, entry.date < b.expiresDate, let leg,
-              b.flightCode.replacingOccurrences(of: " ", with: "") == leg.flightCode.replacingOccurrences(of: " ", with: "") {
-      // before take-off, Next leg shows the same as Flight board: gate, terminal, boarding, time left, the drive there
-      // (Oliver 20 Dec: both should "say the same thing and show the same thing")
-      FlightBoardComplicationView(entry: entry)
-    } else {
-      beforeView(leg: leg, left: countdown(to: dep, from: entry.date))
+    switch Self.shows(entry) {
+    case .board(let b): FlightBoardComplicationView(entry: entry, only: b)
+    case .hotel(let stop, let place): LandedHotelComplication(stop: stop, place: place) // tap: the taxi card (link() above)
+    case .way(let leg, let d, let a):
+      let lands = leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? ""
+      InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "", lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes,
+                        homeTz: leg.homeZoneIfAway, homeName: leg.homeName ?? "Home", depart: d, arrive: a, symbol: leg.symbolName, at: entry.date, plane: leg.plane, stage: a.timeIntervalSince(entry.date) <= 61 ? .landingNow : .air, ticks: true)
+    case .far(let leg): beforeView(leg: leg, left: countdown(to: leg?.departureDate, from: entry.date, clock: leg?.isFlight == true ? leg?.departTime : nil))
     }
   }
 
@@ -944,7 +985,7 @@ struct NextLegComplicationView: View {
       FlightFace(line: leg.map { [$0.fromCode?.isEmpty == false && $0.toCode?.isEmpty == false ? "\($0.fromCode!) to \($0.toCode!)" : $0.route, $0.terminal.map { terminalShort($0) }] } ?? ["Open StayOdds"],
                  more: [leg?.driveMinutes.map { "\($0) min drive" }, leg?.dateLabel, leg?.departTime, leg?.seat.map { "Seat \($0)" }, leg?.flightCode].map { $0?.isEmpty == false ? $0 : nil },
                  tz: leg?.homeZoneIfAway, home: leg?.homeName ?? "Home") { size in
-        if let d = leg?.departureDate, d > entry.date, !far { bigTimer(entry.date, d, size) } else { big(left ?? leg?.modeLabel ?? "Add a flight", size) }
+        if let d = leg?.departureDate, d > entry.date, !far { bigTimer(entry.date, d, size, ticks: leg?.isFlight == false) } else { big(left ?? leg?.modeLabel ?? "Add a flight", size) }
       } side: { _ in AirlineMark(key: leg?.airlineLogoKey, symbol: leg?.symbolName ?? "airplane") } mid: { EmptyView() }
     case .accessoryInline:
       FitInline(leg?.route ?? "StayOdds", tail: left.map { " · \($0)" } ?? "", symbol: leg?.symbolName ?? "airplane")
@@ -960,12 +1001,13 @@ struct NextLegComplicationView: View {
 /// logo (full colour) and a small plane, the flight number, the time left counting down, the route with the landing time
 /// and the progress bar. The bar, ring and clock are Apple's timer views, so they move on their own all flight.
 /// The one flight colour rule (lib/flightColors.ts): green on time, amber 15+ min late, red 45+ min late or cancelled
-func flightStatusTint(delay: Int?, cancelled: Bool? = nil) -> Color {
+/// `known`: live data has said something. With only the timetable it is white, as in the app (N254)
+func flightStatusTint(delay: Int?, cancelled: Bool? = nil, known: Bool = true) -> Color {
   if cancelled == true { return Color(red: 1.0, green: 0.318, blue: 0.278) }
   let d = delay ?? 0
   if d >= 45 { return Color(red: 1.0, green: 0.318, blue: 0.278) }
   if d >= 15 { return Color(red: 1.0, green: 0.639, blue: 0.102) }
-  return Color(red: 0.204, green: 0.780, blue: 0.435)
+  return known ? Color(red: 0.204, green: 0.780, blue: 0.435) : .white
 }
 
 struct InAirComplication: View {
@@ -990,34 +1032,56 @@ struct InAirComplication: View {
   /// the time this entry is drawn for: the plane sits where the flight is then (timelines add one every few minutes)
   var at: Date = Date()
   var plane: PlaneHeard? = nil
-  /// still on the ground past its time (N361)
-  var waits = false
+  /// waiting to take off, in the air, due or landing now (FlightFacts): the same words in every shape
+  var stage: FlightStage = .air
+  var unknown = false
+  var known = true
+  /// a boat or a drive: its seconds stay
+  var ticks = false
   /// both landing times, never one alone (Oliver 19 Dec: "it should show both arrival times... also the UK time")
   private var landsLine: String { home.map { "\(lands) · \($0)" } ?? "lands \(lands)" }
   var body: some View {
-    let tint = flightStatusTint(delay: delay)
+    // green is good news, and "No news yet" is none
+    let tint = flightStatusTint(delay: delay, known: known && !(unknown && stage == .due)), waits = stage == .waiting, due = lands.isEmpty || unknown ? "No news yet" : "Due \(lands)"
     switch family {
     case .accessoryRectangular:
       AirFace(from: at, to: arrive, tint: tint, lands: lands.isEmpty ? toCode : toCode.count == 3 ? "\(lands) \(toCode)" : lands, landsHome: home,
-              route: fromCode.isEmpty ? (code.isEmpty ? "In the air" : code) : "\(fromCode) to \(toCode)", plane: waits ? nil : plane, tz: homeTz, home: homeName, waits: waits) {
-        PlaneTrack(progress: waits ? 0 : flightProgress(depart, arrive, at: at), tint: tint, symbol: symbol ?? FlightPart.at(at, depart, arrive, plane, waits: waits).symbol, mark: 0.64).frame(height: 15.5)
+              route: fromCode.isEmpty ? (code.isEmpty ? "In the air" : code) : "\(fromCode) to \(toCode)", plane: waits || stage == .due ? nil : plane, tz: homeTz, home: homeName, stage: stage, unknown: unknown, code: code) {
+        PlaneTrack(progress: waits ? 0 : unknown ? 0.5 : flightProgress(depart, arrive, at: at), tint: tint, symbol: symbol ?? FlightPart.at(at, depart, arrive, plane, waits: waits).symbol, mark: 0.64).frame(height: 15.5)
       }
     case .accessoryInline:
-      FitChoiceInline(["\(code) · lands \(lands)\(home.map { " (\($0))" } ?? "")", "\(code) · lands \(lands)", "Lands \(lands)"], symbol: "airplane")
-    case .accessoryCorner:
-      Image(systemName: "airplane").font(.system(size: 16, weight: .bold))
-        .widgetLabel { ProgressView(timerInterval: depart...arrive, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }.tint(tint) }
-    default:
-      ProgressView(timerInterval: depart...arrive, countsDown: false) {
-        Image(systemName: "airplane")
-      } currentValueLabel: {
-        VStack(spacing: -1) {
-          Image(systemName: "airplane.arrival").font(.system(size: 11, weight: .black))
-          if !lands.isEmpty { Text(lands).font(.system(size: 13, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.75) }
-        }
+      switch stage {
+      case .waiting: FitChoiceInline(["\(code) · Waiting to take off", "Waiting to take off", "On the ground"], symbol: "airplane.departure")
+      case .landingNow: FitChoiceInline(["\(code) · Landing now", "Landing now"], symbol: "airplane.arrival")
+      case .due: FitChoiceInline(unknown || lands.isEmpty ? ["\(code) · \(due)", due] : ["\(code) · due \(lands)\(home.map { " (\($0))" } ?? "")", "Due to land \(lands)", due], symbol: "airplane")
+      default:
+        if unknown || lands.isEmpty { FitChoiceInline(["\(code) · In the air", "In the air"], symbol: "airplane") }
+        else { FitChoiceInline(["\(code) · lands \(lands)\(home.map { " (\($0))" } ?? "")", "\(code) · lands \(lands)", "Lands \(lands)"], symbol: "airplane") }
       }
-      .progressViewStyle(.circular).tint(tint)
-      .widgetLabel { Text(timerInterval: Date()...max(Date(), arrive), countsDown: true) }
+    case .accessoryCorner:
+      let icon = Image(systemName: waits ? "airplane.departure" : "airplane").font(.system(size: 16, weight: .bold))
+      if stage == .air, !unknown {
+        icon.widgetLabel { ProgressView(timerInterval: depart...max(depart.addingTimeInterval(1), arrive), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }.tint(tint) }
+      } else { icon.widgetLabel(short(due)) }
+    default:
+      if stage == .air, !unknown {
+        ProgressView(timerInterval: depart...max(depart.addingTimeInterval(1), arrive), countsDown: false) { Image(systemName: "airplane") } currentValueLabel: { ringed }
+          .progressViewStyle(.circular).tint(tint)
+          .widgetLabel { timeLeft(at, arrive, ticks: ticks) }
+      } else {
+        // the ring fills by itself only when the plane was heard to leave
+        ProgressView(value: waits ? 0 : stage == .landingNow ? 1 : unknown ? 0.5 : flightProgress(depart, arrive, at: at)) { Image(systemName: "airplane") } currentValueLabel: { ringed }
+          .progressViewStyle(.circular).tint(tint)
+          .widgetLabel(short(due))
+      }
+    }
+  }
+  /// beside a round slot and in a corner, where 18 letters fit
+  private func short(_ due: String) -> String { stage == .waiting ? "On the ground" : stage == .landingNow ? "Landing now" : stage == .due ? due : "In the air" }
+  private var ringed: some View {
+    VStack(spacing: -1) {
+      Image(systemName: stage == .waiting ? "airplane.departure" : "airplane.arrival").font(.system(size: 11, weight: .black))
+      if !lands.isEmpty, !unknown { Text(lands).font(.system(size: 13, weight: .black, design: .rounded)).lineLimit(1).minimumScaleFactor(0.75) }
     }
   }
 }
@@ -1076,20 +1140,6 @@ func homeLanding(_ leg: WidgetFlightSnapshot?, local: String) -> String? {
   return "\(h) \(name)"
 }
 
-/// N95: Next leg in the air
-struct InFlightComplication: View {
-  let leg: WidgetFlightSnapshot
-  let depart: Date
-  let arrive: Date
-  var at: Date = Date()
-  var body: some View {
-    let lands = leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? ""
-    InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "",
-                      lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes, homeTz: leg.homeZoneIfAway, homeName: leg.homeName ?? "Home",
-                      depart: depart, arrive: arrive, symbol: leg.mode == nil || leg.mode == "flight" ? nil : leg.symbolName, at: at, plane: leg.plane, waits: leg.waits(at))
-  }
-}
-
 /// N95: landed. Your hotel takes over: its name and StayOdds score on its own photo.
 struct LandedHotelComplication: View {
   @Environment(\.widgetFamily) var family
@@ -1106,7 +1156,7 @@ struct LandedHotelComplication: View {
         AccessoryWidgetBackground()
         VStack(spacing: 0) {
           Image(systemName: "bed.double.fill").font(.system(size: 11, weight: .bold))
-          Text(stop.stayOdds.map { "\($0)" } ?? "—").font(.system(size: 15, weight: .black, design: .rounded))
+          if let odds = stop.stayOdds { Text("\(odds)").font(.system(size: 15, weight: .black, design: .rounded)) }
         }
       }
       .widgetLabel(curved(stop.name) ?? "Your hotel")
@@ -1411,17 +1461,7 @@ struct WatchExtrasProvider: TimelineProvider {
   }
   private func line(_ snap: StayOddsWidgetSnapshot?) -> Timeline<WatchComplicationEntry> {
     let now = Date()
-    var entries = (0...12).map { WatchComplicationEntry(date: now.addingTimeInterval(Double($0) * 1800), snapshot: snap, slot: $0) }
-    // the flight board turns over exactly at boarding, take-off, landing and when it clears
-    if let b = snap?.flightBoard {
-      for d in [b.boardingDate, b.departDate, b.arriveDate, b.expiresDate] where d > now && d < now.addingTimeInterval(6 * 3600) {
-        entries.append(WatchComplicationEntry(date: d, snapshot: snap, slot: entries.count))
-      }
-      entries += inAirSteps(b.departDate, b.arriveDate, now: now, snap: snap, from: entries.count)
-    }
-    entries.sort { $0.date < $1.date }
-    if flight { for k in entries.indices { entries[k].flight = true } }
-    return Timeline(entries: entries, policy: WatchNews.next(snap).map { .after($0) } ?? .atEnd)
+    return Timeline(entries: pictures(now, snap, flight: flight), policy: .after(WatchNews.next(snap, now) ?? now.addingTimeInterval(6 * 3600)))
   }
 }
 
@@ -1539,44 +1579,49 @@ private extension WidgetFlightBoard {
   /// the gate it had before, when it was changed
   var oldGate: String? { gateWas.flatMap { $0.isEmpty || $0 == gate ? nil : $0 } }
   func ground(at now: Date) -> FaceGround {
-    if cancelled == true { return .soft }
-    let st = stage(at: now)
+    let st = moment(at: now)
     if st == .landed { return baggage == nil ? .soft : .teal }
-    if st == .air || gate == nil { return .soft }
+    guard st == .before || st == .boarding, gate != nil else { return .soft }
     return oldGate == nil ? .teal : .care
   }
 }
 
-/// the board's flight while it is still on the board (until 3 h after landing)
-private func boardFlight(_ entry: WatchComplicationEntry) -> WidgetFlightBoard? {
-  guard let b = entry.snapshot?.flightBoard, entry.date < b.expiresDate else { return nil }
-  return b
-}
+/// the flight on the board at this moment: for an hour after landing, or until the next one is due
+private func boardFlight(_ entry: WatchComplicationEntry) -> WidgetFlightBoard? { entry.snapshot?.board(at: entry.date)?.said(at: entry.date) }
 
 private struct BoardStatus {
   let words: String
   let color: Color
   let symbol: String
   init(_ b: WidgetFlightBoard, at now: Date) {
-    if b.cancelled == true { words = "Cancelled"; color = boardRed; symbol = "xmark.octagon.fill"; return }
+    let stage = b.moment(at: now)
+    if stage == .cancelled { words = "Cancelled"; color = boardRed; symbol = "xmark.octagon.fill"; return }
+    if stage == .diverted { words = b.divertedTo.map { "Diverted to \($0)" } ?? "Diverted"; color = orange; symbol = "arrow.triangle.turn.up.right.diamond.fill"; return }
     // a boat, seaplane, train or car (1.4.2: the board shows your next journey of any kind) in its own words and symbol
     if !b.isFlight {
-      switch b.stage(at: now) {
-      case .landed: words = "Arrived"; color = boardGreen; symbol = "checkmark.circle.fill"
-      case .air: words = b.mode == "boat" ? "At sea" : b.mode == "seaplane" ? "In the air" : "On the way"; color = boardGreen; symbol = b.symbolName
+      switch stage {
+      case .landed, .over: words = "Arrived"; color = boardGreen; symbol = "checkmark.circle.fill"
       case .boarding: words = b.mode == "train" ? "Leaving soon" : "Boarding"; color = orange; symbol = b.symbolName
-      case .before: words = "On time"; color = boardGreen; symbol = b.symbolName
+      // nothing has said so: no "On time", no flight colour (N254)
+      case .before: words = b.liveKnown == true ? "On time" : "Scheduled"; color = b.liveKnown == true ? boardGreen : .white; symbol = b.symbolName
+      default: words = b.mode == "boat" ? "At sea" : b.mode == "seaplane" ? "In the air" : "On the way"; color = boardGreen; symbol = b.symbolName
       }
       return
     }
-    switch b.stage(at: now) {
-    case .landed:
+    switch stage {
+    case .landed, .over:
       words = b.baggage.map { "Landed · Belt \($0)" } ?? "Landed"; color = boardGreen; symbol = "airplane.arrival"
     case .air:
       words = "In the air"; color = boardGreen; symbol = "airplane"
+    case .waiting:
+      words = "Waiting to take off"; color = .white; symbol = "airplane.departure"
+    case .landingNow:
+      words = "Landing now"; color = boardGreen; symbol = "airplane.arrival"
+    case .due:
+      words = b.arriveUnknown == true ? "No news yet" : "Due \(b.arriveTime ?? "to land")"; color = .white; symbol = "airplane"
     case .boarding:
       words = "Boarding"; color = orange; symbol = "figure.walk"
-    case .before:
+    default:
       if let d = b.delayMinutes, d >= 5 {
         words = "Delayed \(d >= 60 ? "\(d / 60)h \(d % 60)m" : "\(d)m")"; color = orange; symbol = "clock.badge.exclamationmark"
       } else if b.liveKnown != true {
@@ -1594,19 +1639,25 @@ struct FlightBoardComplicationView: View {
   @Environment(\.widgetRenderingMode) var renderingMode
   let entry: WatchComplicationEntry
 
+  /// Next leg draws its own flight with it
+  var only: WidgetFlightBoard? = nil
+
+  private static func leg(_ b: WidgetFlightBoard, _ entry: WatchComplicationEntry) -> WidgetFlightSnapshot? { (entry.snapshot?.legs ?? entry.snapshot?.flights ?? []).first { b.isSame($0) } }
+  /// from its leaving time until it is down, as one picture with the plane on its line
+  private static func up(_ b: WidgetFlightBoard, _ stage: FlightStage) -> Bool { b.isFlight && [.waiting, .air, .due, .landingNow].contains(stage) }
+
   /// what the flight stands on; in the air the same photo as Next leg
   static func ground(_ entry: WatchComplicationEntry) -> (region: String?, ground: FaceGround) {
-    guard let b = boardFlight(entry) else { return (nil, .soft) }
-    if b.stage(at: entry.date) == .air, b.isFlight, b.cancelled != true {
-      let plain = { (s: String) in s.replacingOccurrences(of: " ", with: "") }
-      let leg = (entry.snapshot?.legs ?? []).first { plain($0.flightCode) == plain(b.flightCode) && $0.fromCode == b.fromCode }
-      return (FlightPart.at(entry.date, b.departDate, b.arriveDate, b.plane, waits: b.waits(entry.date)).photo(from: leg?.fromRegionKey, to: leg?.regionKey ?? b.regionKey), .place)
-    }
-    return (b.regionKey, b.ground(at: entry.date))
+    boardFlight(entry).map { ground($0, entry) } ?? (nil, .soft)
+  }
+  static func ground(_ b: WidgetFlightBoard, _ entry: WatchComplicationEntry) -> (region: String?, ground: FaceGround) {
+    let stage = b.moment(at: entry.date), leg = leg(b, entry)
+    if up(b, stage) { return (FlightPart.at(entry.date, b.departDate, b.arriveDate, b.plane, waits: stage == .waiting).photo(from: leg?.fromRegionKey, to: leg?.regionKey ?? b.regionKey), .place) }
+    return (b.regionKey ?? leg?.regionKey, b.ground(at: entry.date))
   }
 
   var body: some View {
-    if let b = boardFlight(entry) {
+    if let b = only ?? boardFlight(entry) {
       board(b, status: BoardStatus(b, at: entry.date))
     } else {
       empty
@@ -1614,20 +1665,20 @@ struct FlightBoardComplicationView: View {
   }
 
   @ViewBuilder private func board(_ b: WidgetFlightBoard, status: BoardStatus) -> some View {
-    let stage = b.stage(at: entry.date)
-    if stage == .air && b.isFlight && b.cancelled != true {
+    let stage = b.moment(at: entry.date), leg = Self.leg(b, entry)
+    // the home landing comes from the same flight in the trip's legs, else from the board
+    let home = leg.flatMap { homeLanding($0, local: b.arriveTime ?? "") } ?? (leg == nil ? b.landsAtHome : nil)
+    if Self.up(b, stage) {
       // the same as Next leg in the air (Oliver 19 Dec)
-      // the home landing comes from the same flight in the trip's legs (the board has no home clock of its own)
-      let same = (entry.snapshot?.legs ?? []).first { $0.flightCode.replacingOccurrences(of: " ", with: "") == b.flightCode.replacingOccurrences(of: " ", with: "") && $0.fromCode == b.fromCode }
       InAirComplication(code: b.flightCode, logoKey: b.airlineLogoKey, fromCode: b.fromCode, toCode: b.toCode,
-                        lands: b.arriveTime ?? "", home: homeLanding(same ?? entry.snapshot?.nextLeg, local: b.arriveTime ?? ""), delay: b.delayMinutes,
-                        homeTz: (same ?? entry.snapshot?.nextLeg)?.homeZoneIfAway, homeName: (same ?? entry.snapshot?.nextLeg)?.homeName ?? "Home", depart: b.departDate, arrive: b.arriveDate, at: entry.date, plane: b.plane, waits: b.waits(entry.date))
+                        lands: b.arriveTime ?? "", home: home, delay: b.delayMinutes, homeTz: leg?.homeZoneIfAway, homeName: leg?.homeName ?? "Home",
+                        depart: b.departDate, arrive: b.arriveDate, at: entry.date, plane: b.plane, stage: stage, unknown: b.arriveUnknown == true, known: b.liveKnown == true || (b.delayMinutes ?? 0) >= 5)
     } else {
-      boardBody(b, status: status, stage: stage)
+      boardBody(b, status: status, stage: stage, home: home, leg: leg)
     }
   }
 
-  @ViewBuilder private func boardBody(_ b: WidgetFlightBoard, status: BoardStatus, stage: WidgetFlightBoard.Stage) -> some View {
+  @ViewBuilder private func boardBody(_ b: WidgetFlightBoard, status: BoardStatus, stage: FlightStage, home: String?, leg: WidgetFlightSnapshot?) -> some View {
     let gate = b.gate.map { "Gate \($0)" }
     switch family {
     case .accessoryRectangular:
@@ -1637,12 +1688,17 @@ struct FlightBoardComplicationView: View {
       let soon = b.departDate.timeIntervalSince(entry.date) < 24 * 3600
       if b.cancelled == true {
         FlightFace(line: [route, b.flightCode], more: ["Check the airline app"]) { big("Cancelled", $0).foregroundStyle(boardRed) } side: { _ in EmptyView() } mid: { EmptyView() }
+      } else if stage == .diverted {
+        FlightFace(line: [b.divertedTo.map { "Now to \($0)" } ?? route, b.flightCode], more: ["Check the airline app"]) { big("Diverted", $0) } side: { _ in AirlineMark(key: b.airlineLogoKey, symbol: b.symbolName) } mid: { EmptyView() }
       } else if stage == .landed {
-        FlightFace(line: b.baggage == nil ? [b.hotelName ?? route] : ["Bags", b.hotelName ?? route],
-                   more: [b.arriveTerminal.map { terminalShort($0) }, b.hotelName == nil ? nil : route, b.flightCode], trimLast: b.baggage != nil && b.hotelName != nil) { size in
+        // home's time stands beside the route, or the smallest watch had no room for it
+        // nobody heard it land: no time and no belt, and home's clock as it is now
+        let guess = b.assumed(at: entry.date), home = guess ? nil : home, beside = b.baggage == nil && b.hotelName == nil ? home : nil
+        FlightFace(line: b.baggage == nil ? [b.hotelName ?? route, beside] : ["Bags", b.hotelName ?? route],
+                   more: [beside == nil ? home : nil, b.arriveTerminal.map { terminalShort($0) }, b.hotelName == nil ? nil : route, b.flightCode], tz: guess ? leg?.homeZoneIfAway : nil, home: leg?.homeName ?? "Home", trimLast: b.baggage != nil && b.hotelName != nil) { size in
           if let belt = b.baggage { big(belt, size + 4) } else { big(status.words, size).foregroundStyle(boardGreen) }
         } side: { size in
-          if b.baggage != nil { Text("Landed") } else { AirlineMark(key: b.airlineLogoKey, symbol: b.symbolName) }
+          if b.baggage != nil { Text(b.isFlight ? "Landed" : "Arrived") } else { AirlineMark(key: b.airlineLogoKey, symbol: b.symbolName) }
           if let at = b.arriveTime { Text(at).font(.system(size: size + 3, weight: .black, design: .rounded)) }
         } mid: { EmptyView() }
       } else if stage == .air {
@@ -1656,12 +1712,14 @@ struct FlightBoardComplicationView: View {
         // the gate first and biggest, then the seat; the drive to the airport leads the small line (Oliver 20 Dec)
         // N357: it says "Boarding" too, as the card in the Smart Stack does (Oliver, 1 Jan 2027: "they shouldn't say different things")
         let now = stage == .boarding ? status.words : nil
-        FlightFace(line: b.oldGate.map { ["New gate", "was \($0)", now ?? seat] } ?? ["Gate", now, late, term, seat],
-                   more: [b.oldGate == nil ? nil : late, drive, b.oldGate == nil ? nil : term, route, times, b.flightCode]) { big(g, $0 + 4) } side: { size in
+        FlightFace(line: b.oldGate.map { ["New gate", "was \($0)", now == nil ? seat : nil] } ?? ["Gate", now, now == nil ? late : nil, term, seat],
+                   more: [b.oldGate == nil ? nil : now, b.oldGate == nil && now == nil ? nil : late, drive, b.oldGate == nil ? nil : term, route, times, b.flightCode]) { big(g, $0 + 4) } side: { size in
           if soon { LeavesSide(from: entry.date, to: b.departDate, clock: b.departTime, size: size) } else { Text("Leaves in"); Text(countdown(to: b.departDate, from: entry.date) ?? "") }
         } mid: { EmptyView() }
       } else {
-        FlightFace(line: [route, term], more: [drive, times, seat, b.flightCode, late == nil ? status.words : nil]) { size in
+        // boarding is said on the second line, which every size of watch keeps
+        let now = stage == .boarding ? status.words : nil
+        FlightFace(line: [route, now ?? term], more: [now == nil ? nil : term, drive, times, seat, b.flightCode, late == nil && now == nil ? status.words : nil]) { size in
           Group { if soon { bigTimer(entry.date, b.departDate, size) } else { big(countdown(to: b.departDate, from: entry.date) ?? status.words, size) } }
             .foregroundStyle((b.delayMinutes ?? 0) >= 15 ? AnyShapeStyle(flightStatusTint(delay: b.delayMinutes)) : AnyShapeStyle(.primary))
         } side: { _ in
@@ -1671,25 +1729,26 @@ struct FlightBoardComplicationView: View {
       }
     case .accessoryInline:
       // N357: "Boarding · Gate D22" in the last 45 minutes
+      let gate = stage == .before || stage == .boarding ? gate : nil
       let says = gate.map { stage == .boarding ? "\(status.words) · \($0)" : $0 } ?? status.words
       FitChoiceInline(["\(b.flightCode) · \(says)", says, gate ?? status.words, b.flightCode], symbol: status.symbol)
     default:
       if stage == .air {
-        ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) {
+        ProgressView(timerInterval: b.departDate...max(b.departDate.addingTimeInterval(1), b.arriveDate), countsDown: false) {
           Image(systemName: b.symbolName)
         } currentValueLabel: {
           Image(systemName: b.symbolName).font(.system(size: 13, weight: .bold))
         }
         .progressViewStyle(.circular).tint(boardGreen)
-        .widgetLabel("\(b.flightCode) \(b.isFlight ? "lands" : "arrives") \(b.arriveTime ?? "")")
+        .widgetLabel(b.arriveUnknown == true ? status.words : "\(b.flightCode) arrives \(b.arriveTime ?? "")")
       } else {
         Group {
-          if b.cancelled == true { ZStack { AccessoryWidgetBackground(); Image(systemName: status.symbol).font(.system(size: 20, weight: .bold)).foregroundStyle(status.color) } }
-          else if stage == .landed { RoundFace(top: "BAGS", value: b.baggage ?? b.arriveTime ?? "-", symbol: b.baggage == nil ? status.symbol : nil) }
+          if stage == .cancelled || stage == .diverted { ZStack { AccessoryWidgetBackground(); Image(systemName: status.symbol).font(.system(size: 20, weight: .bold)).foregroundStyle(status.color) } }
+          else if stage == .landed { RoundFace(top: "BAGS", value: b.baggage ?? b.arriveTime ?? "Landed", symbol: b.baggage == nil ? status.symbol : nil) }
           else if let g = b.gate, g.count <= 4 { RoundFace(top: "GATE", value: g) }
-          else { RoundFace(top: "", value: countdown(to: b.departDate, from: entry.date) ?? "-", symbol: b.isFlight ? "airplane.departure" : b.symbolName) }
+          else { RoundFace(top: "", value: countdown(to: b.departDate, from: entry.date, clock: b.departTime) ?? "-", symbol: b.isFlight ? "airplane.departure" : b.symbolName) }
         }
-        .widgetLabel("\(b.flightCode) · \(status.words)")
+        .widgetLabel(stage == .diverted ? status.words : "\(b.flightCode) · \(status.words)")
       }
     }
   }
@@ -1894,7 +1953,13 @@ struct WindowSeatComplicationView: View {
   let entry: WatchComplicationEntry
 
   var body: some View {
-    let w = entry.snapshot?.windowSeat.flatMap { $0.arrive > entry.date ? $0 : nil }
+    // gone when the flight is down or will not go; a late one keeps it until it has landed
+    let w = entry.snapshot?.windowSeat.flatMap { w -> WidgetWindowSeat? in
+      let bare = { (x: String) in x.replacingOccurrences(of: " ", with: "").uppercased() }
+      let leg = (entry.snapshot?.legs ?? entry.snapshot?.flights ?? []).first { bare($0.flightCode) == bare(w.flight) && $0.fromCode == w.from && abs(($0.arrivalEpochMs ?? w.arrMs) - w.arrMs) < 12 * 3_600_000 }
+      guard let f = leg.flatMap({ entry.snapshot?.board(for: $0)?.facts }) else { return w.arrive > entry.date ? w : nil }
+      return [.landed, .cancelled, .over].contains(f.stage(at: entry.date)) ? nil : w
+    }
     let first = w?.see.first
     let symbol = first?.symbol ?? "airplane"
     switch family {
@@ -2135,9 +2200,9 @@ struct MyWatchProvider: AppIntentTimelineProvider {
     // exactly when the words change: days to a clock, the moment itself, take-off, landing, midnight
     var turns: [Date] = [Calendar.current.startOfDay(for: now.addingTimeInterval(86400))]
     if let ms = w?.hero?.countdownMs { let d = Date(timeIntervalSince1970: ms / 1000); turns += [d, d.addingTimeInterval(-36 * 3600)] }
-    if let l = MyFace.leg(w, s) { turns += [l.departureDate, l.arrivalDate].compactMap { $0 } }
-    dates += turns.filter { $0 > now && $0 < end }
-    return Timeline(entries: Set(dates).sorted().map { MyWatchEntry(date: $0, snapshot: s, widget: w) }, policy: WatchNews.next(s, now).map { .after($0) } ?? .atEnd)
+    if MyFace.leg(w, s, now) != nil { turns += s?.flightTurns(after: now) ?? [] }
+    dates += turns.filter { $0 > now && $0 < end }.sorted().prefix(12)
+    return Timeline(entries: Set(dates).sorted().map { MyWatchEntry(date: $0, snapshot: s, widget: w) }, policy: .after(WatchNews.next(s, now) ?? end))
   }
   /// watchOS has no editor for a complication, so each widget you made is offered by its name in the face editor
   func recommendations() -> [AppIntentRecommendation<MyWatchIntent>] {
@@ -2160,12 +2225,17 @@ struct MyFace {
   private static func bare(_ s: String) -> String { s.replacingOccurrences(of: " ", with: "").uppercased() }
 
   /// the flight the big block is about, if it is one: the block's value is then the flight's code and nothing else
-  static func leg(_ w: WidgetCustom?, _ s: StayOddsWidgetSnapshot?) -> WidgetFlightSnapshot? {
+  /// Once that one is down and another is due, or an hour later, it is about your next flight: nil when there is none
+  static func leg(_ w: WidgetCustom?, _ s: StayOddsWidgetSnapshot?, _ now: Date) -> WidgetFlightSnapshot? {
     guard let h = w?.hero else { return nil }
     let same = ((s?.legs ?? []) + (s?.flights ?? [])).filter { bare($0.flightCode) == bare(h.value) }
-    guard let ms = h.countdownMs else { return same.first }
-    let gap = { (l: WidgetFlightSnapshot) in min(abs((l.departureEpochMs ?? 0) - ms), abs((l.arrivalEpochMs ?? 0) - ms)) }
-    return same.min { gap($0) < gap($1) }
+    let gap = { (l: WidgetFlightSnapshot) in h.countdownMs.map { ms in min(abs((l.departureEpochMs ?? 0) - ms), abs((l.arrivalEpochMs ?? 0) - ms)) } ?? 0 }
+    guard let own = same.min(by: { gap($0) < gap($1) }) else { return nil }
+    // a connection takes over when the first is down, as in the other boxes and the app
+    let stage = s?.board(for: own)?.moment(at: now), next = s?.nextLeg(at: now, flightsOnly: true)
+    if stage == .over { return next }
+    if stage == .landed, let next, (next.departureEpochMs ?? 0) > (own.departureEpochMs ?? 0) { return next }
+    return own
   }
 
   private static func place(_ t: WidgetCustomTile, _ s: StayOddsWidgetSnapshot?) -> String? {
@@ -2209,26 +2279,35 @@ struct MyFace {
       symbol = h.symbol ?? "sparkles"
       big = h.value; short = h.value
       let detail = h.detail.map { [$0] + $0.components(separatedBy: " · ").prefix(1) }
-      if let l = Self.leg(w, s), let dep = l.departureDate {
+      if let l = Self.leg(w, s, now), let dep = l.departureDate {
         link = "stayodds-watch://flights"
         let to = l.arrivePlace ?? l.toCode ?? ""
         let name = to.isEmpty ? [l.flightCode] : ["\(l.flightCode) to \(to)", "\(l.flightCode) \(l.toCode ?? "")", l.flightCode]
-        let board = s?.flightBoard.flatMap { Self.bare($0.flightCode) == Self.bare(l.flightCode) && abs($0.departEpochMs - (l.departureEpochMs ?? 0)) < 12 * 3_600_000 ? $0 : nil }
-        if board?.cancelled == true { big = "Cancelled"; short = "Off"; unit = l.flightCode; must = [name] }
-        else if let a = l.arrivalDate, a <= now { big = "Landed"; short = "Here"; unit = l.toCode ?? ""; must = [[to.isEmpty ? l.flightCode : to]]; symbol = "airplane.arrival" }
-        else if dep <= now {
-          let at = l.arriveLocal?.components(separatedBy: " ").first
-          big = at ?? "In the air"; short = at ?? l.flightCode; unit = "lands"; symbol = "airplane"
-          must = [at == nil ? name : to.isEmpty ? ["Lands"] : ["Lands in \(to)", "Lands"]]; extra = [name]
-        } else if let g = board?.gate, !g.isEmpty {
+        let board = s?.board(for: l)?.said(at: now), stage = board?.moment(at: now) ?? .before
+        let at = l.arriveLocal?.components(separatedBy: " ").first ?? (board?.arriveUnknown == true ? nil : board?.arriveTime)
+        let lands = at == nil ? name : to.isEmpty ? (stage == .due ? ["Due to land", "Due"] : ["Lands"]) : stage == .due ? ["Due to land in \(to)", "Due to land", "Due"] : ["Lands in \(to)", "Lands"]
+        switch stage {
+        case .cancelled: big = "Cancelled"; short = "Off"; unit = l.flightCode; must = [name]
+        case .diverted: big = "Diverted"; short = board?.divertedTo ?? "New"; unit = "airport"; must = [board?.divertedTo.map { ["Now to \($0)"] } ?? name]; extra = [name]
+        case .landed, .over:
+          big = "Landed"; short = "Here"; unit = l.toCode ?? ""; must = [[to.isEmpty ? l.flightCode : to]]; symbol = "airplane.arrival"
+          if let belt = board?.baggage, !belt.isEmpty { extra = [["Bags on belt \(belt)", "Belt \(belt)"]] }
+        case .waiting: big = "Waiting to take off"; short = at ?? l.flightCode; unit = at == nil ? "" : "due"; symbol = "airplane.departure"; must = [name]; extra = at.map { [["Due to land \($0)", "Due \($0)"]] } ?? []
+        case .landingNow: big = "Landing now"; short = at ?? "Now"; unit = "lands"; symbol = "airplane.arrival"; must = [to.isEmpty ? name : [to]]; extra = [name]
+        case .air, .due:
+          big = at ?? (stage == .due ? "No news yet" : "In the air"); short = at ?? l.flightCode; unit = at == nil ? "" : stage == .due ? "due" : "lands"; symbol = "airplane"
+          must = [lands]; extra = [name]
+        default:
+        if let g = board?.gate, !g.isEmpty {
           big = "Gate \(g)"; short = g; unit = "gate"
           // N357: and that it is boarding, as the other flight widgets say
-          must = board?.stage(at: now) == .boarding && board?.isFlight == true ? [["Boarding"], name] : [name]
+          must = stage == .boarding && board?.isFlight == true ? [["Boarding"], name] : [name]
           extra = [l.departTime.map { ["Leaves \($0)"] }].compactMap { $0 }
         } else {
           big = l.departTime ?? l.flightCode; short = big; unit = l.toCode ?? "flight"
           // a time alone reads as tonight: more than a day away it says the day
-          if dep.timeIntervalSince(now) > 24 * 3600, let day = l.dateLabel { must = [["\(l.flightCode) · \(day)", day]]; extra = [name] } else { must = [name] }
+          if dep.timeIntervalSince(now) > 24 * 3600, let day = l.dateLabel { must = [["\(l.flightCode) · \(day)", day]]; extra = [name] } else { must = stage == .boarding && board?.isFlight == true ? [["Boarding"], name] : [name] }
+        }
         }
       } else if let n = Self.days(h, now) {
         let f = farOff(n, from: now)
@@ -2288,8 +2367,8 @@ struct MyWatchView: View {
     case .accessoryRectangular:
       ViewThatFits(in: .vertical) { card(31, 14); card(28, 13); card(25, 12.5); card(22, 12); card(19, 11) }
     case .accessoryInline:
-      if let t = f.timer { Label { timeLeft(entry.date, t, dim: dim) } icon: { Image(systemName: f.symbol) } }
-      else { FitChoiceInline(first.map { "\(f.big) · \($0)" } + [f.big], symbol: f.symbol) }
+      if let t = f.timer { Label { timeLeft(entry.date, t, ticks: !dim) } icon: { Image(systemName: f.symbol) } }
+      else { FitChoiceInline(first.map { "\(f.big) · \($0)" } + [f.big, f.big == "Waiting to take off" ? "On the ground" : nil], symbol: f.symbol) }
     default:
       Group {
         if f.unit.isEmpty { RoundFace(top: "", value: f.short, symbol: f.symbol) }
@@ -2301,8 +2380,10 @@ struct MyWatchView: View {
 
   private func card(_ b: CGFloat, _ t: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      if let to = f.timer { bigTimer(entry.date, to, b) }
+      if let to = f.timer { bigTimer(entry.date, to, b, ticks: true) }
       else if f.isScore, mode == .fullColor, let n = Int(f.big.dropLast()) { ScorePlate(odds: n, size: b * 0.8) }
+      // "Waiting to take off": smaller, never short of its last word
+      else if f.big == "Waiting to take off", f.lines.count > 1 { big(f.big, b * 0.72) }
       else { Fit(f.big, b, .black, design: .rounded, least: 0.55).widgetAccentable() }
       ForEach(Array(f.lines.enumerated()), id: \.offset) { i, words in
         FitChoice(words, t, .bold).foregroundStyle(i == 1 && mode == .fullColor && f.ground != .ours && f.ground.words(dim) == .white ? Color(red: 1, green: 0.85, blue: 0.66) : f.ground == .photo || mode != .fullColor ? .primary : f.ground.words(dim))

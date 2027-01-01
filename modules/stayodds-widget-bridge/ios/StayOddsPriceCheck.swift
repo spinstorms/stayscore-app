@@ -11,6 +11,7 @@ enum StayOddsPriceCheck {
   private static let watchesKey = "stayodds_price_watches_native_v1"
   private static let lowsKey = "stayodds_price_lows_native_v1"
   private static let ratesUrl = "https://yfupehkygkkccybefuam.supabase.co/functions/v1/live-hotel-rates"
+  private static let dueKey = "stayodds_price_check_due"
   private static var registered = false
 
   struct Watch: Codable {
@@ -40,10 +41,17 @@ enum StayOddsPriceCheck {
 
   static func setWatches(_ json: String) {
     UserDefaults.standard.set(json, forKey: watchesKey)
-    if watches().isEmpty {
-      BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: taskId)
-    } else {
+    schedule()
+  }
+
+  /// N367: a live flight card is looked after whenever StayOdds is awake (StayOddsCards), and the next wake-up is asked for.
+  /// `done` comes back on the main thread.
+  static func tendCards(_ done: (() -> Void)? = nil) {
+    guard #available(iOS 16.2, *) else { done?(); return }
+    Task {
+      await StayOddsCards.tend()
       schedule()
+      if let done { await MainActor.run { done() } }
     }
   }
 
@@ -70,15 +78,29 @@ enum StayOddsPriceCheck {
   }
 
   static func schedule() {
+    let d = UserDefaults.standard, now = Date()
+    var next: [Date] = []
+    if watches().isEmpty { d.removeObject(forKey: dueKey) } else {
+      // iOS decides the exact time; asking for no sooner than 12 hours keeps it to about one check a day per stay. A wake-up for
+      // a flight's card in between doesn't put it off.
+      let due = (d.object(forKey: dueKey) as? Date).flatMap { $0 > now ? $0 : nil } ?? now.addingTimeInterval(12 * 3600)
+      d.set(due, forKey: dueKey)
+      next.append(due)
+    }
+    if #available(iOS 16.2, *), let card = StayOddsCards.next() { next.append(card) }
+    guard let first = next.min() else { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: taskId); return }
     let req = BGAppRefreshTaskRequest(identifier: taskId)
-    // iOS decides the exact time; asking for no sooner than 12 hours keeps it to about one check a day per stay
-    req.earliestBeginDate = Date(timeIntervalSinceNow: 12 * 3600)
+    req.earliestBeginDate = first
     try? BGTaskScheduler.shared.submit(req)
   }
 
   private static func handle(_ task: BGAppRefreshTask) {
-    schedule()
-    let list = Array(watches().prefix(8))
+    let due = (UserDefaults.standard.object(forKey: dueKey) as? Date).map { $0 <= Date() } ?? true
+    tendCards { checkPrices(task, due: due) }
+  }
+
+  private static func checkPrices(_ task: BGAppRefreshTask, due: Bool) {
+    let list = due ? Array(watches().prefix(8)) : []
     if list.isEmpty {
       task.setTaskCompleted(success: true)
       return
@@ -152,5 +174,15 @@ public class StayOddsPriceCheckAppDelegate: ExpoAppDelegateSubscriber {
   ) -> Bool {
     StayOddsPriceCheck.register()
     return true
+  }
+
+  /// N367: a flight's card that is over goes, and one that has moved on is drawn again, with or without internet
+  public func applicationDidBecomeActive(_ application: UIApplication) { StayOddsPriceCheck.tendCards() }
+
+  public func applicationDidEnterBackground(_ application: UIApplication) {
+    var held = UIBackgroundTaskIdentifier.invalid
+    let free = { if held != .invalid { application.endBackgroundTask(held); held = .invalid } }
+    held = application.beginBackgroundTask(expirationHandler: free)
+    StayOddsPriceCheck.tendCards(free)
   }
 }

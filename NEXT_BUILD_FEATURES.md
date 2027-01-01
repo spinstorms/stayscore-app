@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 01 Jan 2027, 19:13 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 01 Jan 2027, 23:01 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**345 of 345 ready**
+**349 of 349 ready**
 
-## For the next build (212)
+## For the next build (216)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -221,6 +221,10 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N364** ✓ code written · Both: Restart crash fix, second part: every copy of the app engine has its own number, so an old one is never taken for the new one
 - **N365** ✓ code written · iPhone: iPhone widgets are redrawn once, not several times, when the app opens
 - **N366** ✓ code written · iPhone / Watch: The watch and the Lock Screen say "Landing now", never "0 minutes"
+- **N367** ✓ code written · iPhone + Android: Flight cards with no internet: waiting to take off, due to land, "Landed" at the last known time, gone 30 minutes later; heard landings 60 minutes. One rule on iPhone, Apple Watch, Android phone and Android watch (Oliver, 1 Jan 2027: "if it says it's in the air, that's bad")
+- **N368** ✓ code written · Both: A landing time you set (seat screen, paste, plus or minus) moves the live card, widgets and watch with no internet, and newer news wins
+- **N369** ✓ code written · iPhone: An old flight card is taken off the iPhone when the app opens, on iPhone's own background refresh, or at the airport
+- **N370** ✓ code written · iPhone: iPhone: a flight's countdown says the time left in words with no seconds ("8 minutes", "1h 15m" in the closed Dynamic Island) on the live card and every flight widget; it stays at "1 minute" and never counts to zero (Oliver, 1 Jan 2027)
 
 ## Every item, with what is already built
 
@@ -571,6 +575,10 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N364 | Restart crash fix, second part: every copy of the app engine has its own number, so an old one is never taken for the new one | Both | ✓ | **new** |
 | N365 | iPhone widgets are redrawn once, not several times, when the app opens | iPhone | ✓ | **new** |
 | N366 | The watch and the Lock Screen say "Landing now", never "0 minutes" | iPhone / Watch | ✓ | **new** |
+| N367 | Flight cards with no internet: waiting to take off, due to land, "Landed" at the last known time, gone 30 minutes later; heard landings 60 minutes. One rule on iPhone, Apple Watch, Android phone and Android watch (Oliver, 1 Jan 2027: "if it says it's in the air, that's bad") | iPhone + Android | ✓ | **new** |
+| N368 | A landing time you set (seat screen, paste, plus or minus) moves the live card, widgets and watch with no internet, and newer news wins | Both | ✓ | **new** |
+| N369 | An old flight card is taken off the iPhone when the app opens, on iPhone's own background refresh, or at the airport | iPhone | ✓ | **new** |
+| N370 | iPhone: a flight's countdown says the time left in words with no seconds ("8 minutes", "1h 15m" in the closed Dynamic Island) on the live card and every flight widget; it stays at "1 minute" and never counts to zero (Oliver, 1 Jan 2027) | iPhone | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

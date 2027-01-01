@@ -623,6 +623,8 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
   const arr = arrRaw && arrRaw > dep ? arrRaw : f.arr;
   const item = { ...f, dep, arr };
   const stage = stageOf(item, now, live);
+  // nobody has heard it land: "Landed" is only the time we had, so you can still put it right for half an hour
+  const thoughtDown = stage === 'landed' && !f.logId && live?.flightStatus !== 'landed' && now < arr + 30 * MIN;
   // flown long ago, from another app's history: its own lateness, no live data
   const old = !!f.logId && !live && stage === 'past';
   const delay = old ? Math.max(0, f.lateMin ?? 0) : delayOf(live);
@@ -773,8 +775,8 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
         )}
         {/* "We're delayed" here too (Oliver 18 Dec): from 3 h before the timetable departure until take-off, your own
             delay while the flight data still says on time */}
-        {!f.who && !f.demo && !noActions && !cancelled && f.leg.carrier && f.leg.date && stage !== 'landed' && stage !== 'past' && now > f.dep - 3 * 3600000 && (stage === 'air' || now < f.dep + 3 * 3600000) ? (
-          <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={delay} light={!p.dark} inAir={stage === 'air'} arriveMs={arr} schedArriveMs={arr - Math.round(live?.arrive.delay ?? 0) * 60000} arriveClock={lt.arriveLocal?.split(' ')[0]} />
+        {!f.who && !f.demo && !noActions && !cancelled && f.leg.carrier && f.leg.date && (stage !== 'landed' || thoughtDown) && stage !== 'past' && now > f.dep - 3 * 3600000 && (stage === 'air' || thoughtDown || now < f.dep + 3 * 3600000) ? (
+          <DelayChips carrier={f.leg.carrier} date={f.leg.date} liveDelay={delay} light={!p.dark} inAir={stage === 'air' || thoughtDown} arriveMs={arr} schedArriveMs={arr - Math.round(live?.arrive.delay ?? 0) * 60000} arriveClock={lt.arriveLocal?.split(' ')[0]} />
         ) : null}
         {/* where the plane is and all it says, under the flight itself */}
         {pos ? <View ref={liveAt} collapsable={false}><PlaneNowLine pos={pos} now={now} lands={arr} worked={live?.arrive.by === 'plane'} /></View> : stage === 'air' && !f.demo && !still && now < arr ? <PlaneQuiet f={f} from={from} to={to} /> : null}

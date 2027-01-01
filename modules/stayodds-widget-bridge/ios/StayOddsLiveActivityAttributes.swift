@@ -56,6 +56,20 @@ public struct StayOddsTripAttributes: ActivityAttributes {
     public var checkOutAt: Date?
     /** the hotel's own time zone ("Asia/Singapore"), so 11:00 there never reads 03:00 on a phone still at home */
     public var stayTz: String?
+    /** N367: past its time and last heard to be still on the ground at this moment: "Waiting to take off" */
+    public var downAt: Date?
+    /** N367: when it was heard to have left and to have landed */
+    public var leftAt: Date?
+    public var landedAt: Date?
+    /** N367: the airport it is really going to ("MAN"), and its city, when it was sent somewhere else */
+    public var divertedTo: String?
+    public var divertedCity: String?
+    /** N367: when StayOdds itself last changed the card (pushedAt is only ever our server's) */
+    public var saidAt: Date?
+    /** N367: when the times, gate and belt StayOdds gave it were heard, so the widgets know which news is the newest */
+    public var heardAt: Date?
+    /** N367: when this card counts as out of date, Apple's one redraw with no internet: the landing time. Missing = an older sender's rule */
+    public var staleAt: Date?
 
     public init(
       subtitle: String,

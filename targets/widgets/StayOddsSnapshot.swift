@@ -50,6 +50,34 @@ public struct WidgetTripSnapshot: Codable, Identifiable, Hashable {
     f.dateFormat = "d MMM yyyy"
     return f.string(from: Date()) == startLabel
   }
+  /// the day you leave home, as a day here
+  private var starts: Date? {
+    guard let startLabel else { return nil }
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "d MMM yyyy"
+    return f.date(from: startLabel)
+  }
+  /// The days to go on a given day, for a picture made ahead: the saved count froze at the last word from the iPhone. Nil once the last
+  /// night is over, so a past trip never says "Now" for ever (N367)
+  public func days(at now: Date) -> Int? {
+    guard let daysUntil else { return nil }
+    let cal = Calendar.current, today = cal.startOfDay(for: now)
+    if let out = stops.compactMap(Self.out).max(), today > cal.startOfDay(for: out) { return nil }
+    guard let starts else { return daysUntil }
+    return max(0, cal.dateComponents([.day], from: today, to: cal.startOfDay(for: starts)).day ?? daysUntil)
+  }
+  private static func out(_ st: WidgetTripStop) -> Date? {
+    let iso = DateFormatter()
+    iso.locale = Locale(identifier: "en_US_POSIX"); iso.dateFormat = "yyyy-MM-dd"
+    return st.checkInISO.flatMap(iso.date(from:)).flatMap { Calendar.current.date(byAdding: .day, value: max(1, st.nights), to: $0) }
+  }
+  /// The hotel you are on your way to or staying at. Nil on the flight home: it offered the hotel you had just left
+  public func stay(at now: Date) -> WidgetTripStop? {
+    let today = Calendar.current.startOfDay(for: now)
+    return stops.first { Self.out($0).map { $0 > today } ?? true }
+  }
+  public func leaves(on now: Date) -> Bool { starts.map { Calendar.current.isDate($0, inSameDayAs: now) } ?? false }
   /// "3 stops", "1 stop"
   public var stopsText: String { "\(stopCount) stop\(stopCount == 1 ? "" : "s")" }
   /// "Today · 1 stop", "Now · 3 stops", "Tomorrow · 1 stop", "In 5 days · 3 stops"
@@ -135,6 +163,18 @@ public struct WidgetFilmSnapshot: Codable, Identifiable, Hashable {
   public let deepLink: String
 }
 
+/// A fact that may be missing, or written by another version in another shape: then it is not known, and everything else still draws. One
+/// field that did not read used to lose the whole saved picture, and every face with it
+@propertyWrapper public struct Soft<T: Codable & Hashable>: Codable, Hashable {
+  public var wrappedValue: T?
+  public init(wrappedValue: T?) { self.wrappedValue = wrappedValue }
+  public init(from d: Decoder) throws { wrappedValue = try? d.singleValueContainer().decode(T.self) }
+  public func encode(to e: Encoder) throws { var c = e.singleValueContainer(); if let wrappedValue { try c.encode(wrappedValue) } else { try c.encodeNil() } }
+}
+extension KeyedDecodingContainer {
+  public func decode<T>(_: Soft<T>.Type, forKey k: Key) throws -> Soft<T> { ((try? decodeIfPresent(Soft<T>.self, forKey: k)) ?? nil) ?? Soft(wrappedValue: nil) }
+}
+
 /// N250 (Oliver 27 Dec 2026): what the plane itself was last heard to be doing: where, how high, how fast, how far to go.
 /// It comes with every flight push, so it gets through a plane's free messaging Wi-Fi, and only ever says what was heard.
 public struct PlaneHeard: Codable, Hashable {
@@ -150,13 +190,6 @@ public struct PlaneHeard: Codable, Hashable {
   public static func read(_ json: String?) -> PlaneHeard? {
     guard let d = json?.data(using: .utf8), !d.isEmpty else { return nil }
     return try? JSONDecoder().decode(PlaneHeard.self, from: d)
-  }
-  /// N361 (Oliver, 1 Jan 2027: "a countdown which goes to 0 looks bad if we haven't actually taken off"): on the ground by word less
-  /// than 20 minutes old, with nothing newer heard from the air
-  public static func waits(_ downAt: Double?, _ plane: PlaneHeard?, _ now: Date) -> Bool {
-    guard let downAt else { return false }
-    let ago = now.timeIntervalSince1970 * 1000 - downAt
-    return ago < 20 * 60_000 && ago > -5 * 60_000 && (plane?.at ?? 0) <= downAt
   }
   /// nothing to say once it is three hours old
   public func current(_ now: Date) -> PlaneHeard? { now.timeIntervalSince1970 * 1000 - at < 3 * 3_600_000 ? self : nil }
@@ -213,6 +246,146 @@ public struct PlaneLine: View {
   }
 }
 
+// MARK: - One flight, one answer (N367, 1 Jan 2027)
+
+/// Where a flight is, for every card, box and page on the iPhone and the watch. Nobody works it out for themselves: one said "Lands in",
+/// one "Waiting to take off" and one filled its ring, all for the same plane on the ground (BA 447, 1 Jan 2027).
+public enum FlightStage: String {
+  case before, boarding
+  /// past its time and known to be still on the ground
+  case waiting
+  /// heard to have left
+  case air
+  /// past its time and nobody has heard anything: the time left under "Due to land 20:40", never "Lands in"
+  case due
+  /// heard to have left and the landing a minute away, or the plane itself heard in the air within ten minutes at its landing time
+  case landingNow
+  /// heard to have landed, or its landing time has come and nobody says otherwise (`FlightFacts.assumed`): then no time and no belt
+  case landed
+  case cancelled, diverted
+  /// time to make way for the next flight, the hotel or the trip
+  case over
+}
+
+/// What is known of a flight. Everything heard carries its moment, so old news never stands as new.
+public struct FlightFacts {
+  public var depart: Date
+  /// nil when nobody knows when it lands
+  public var arrive: Date?
+  /// a boat, a train or a car: nobody hears those, so they go by the clock alone
+  public var isFlight = true
+  public var cancelled = false
+  public var diverted = false
+  /// last known to be on the ground where it leaves from
+  public var downAt: Date?
+  /// when it took off; when only leaving the gate is known, ten minutes after that (`upAfterGate`)
+  public var leftAt: Date?
+  public var landedAt: Date?
+  /// last heard in the air
+  public var planeAt: Date?
+  public static let upAfterGate: TimeInterval = 10 * 60
+
+  public init(depart: Date, arrive: Date?, isFlight: Bool = true, cancelled: Bool = false, diverted: Bool = false,
+              downAt: Date? = nil, leftAt: Date? = nil, landedAt: Date? = nil, planeAt: Date? = nil) {
+    self.depart = depart; self.arrive = arrive; self.isFlight = isFlight; self.cancelled = cancelled; self.diverted = diverted
+    self.downAt = downAt; self.leftAt = leftAt; self.landedAt = landedAt; self.planeAt = planeAt
+  }
+
+  private static let min: TimeInterval = 60
+  /// the same number flies every day: only what was heard since this one left
+  private var heardUp: Date? { planeAt.flatMap { $0 >= depart.addingTimeInterval(-15 * Self.min) ? $0 : nil } }
+  /// the newest word that it is up, by `now`
+  private func up(_ now: Date) -> Date? { [heardUp, leftAt].compactMap { $0 }.filter { $0 <= now }.max() }
+  /// until when a word from the ground holds: 30 minutes, or 15 past the leaving time when it is from before that
+  private var groundUntil: Date? {
+    guard let downAt else { return nil }
+    let fresh = downAt.addingTimeInterval(30 * Self.min)
+    return downAt < depart ? Swift.min(fresh, depart.addingTimeInterval(15 * Self.min)) : fresh
+  }
+  /// "Landing now" past the landing time only when the plane itself was heard in the air in the last ten minutes, and for at most five
+  /// minutes past the landing time or the last time it was heard
+  private var landingUntil: Date? {
+    guard let arrive, let heardUp else { return nil }
+    return Swift.min(heardUp.addingTimeInterval(10 * Self.min), Swift.max(arrive, heardUp).addingTimeInterval(5 * Self.min))
+  }
+
+  /// "Landed" by the clock alone (Oliver, 1 Jan 2027: "if the plane is scheduled to land and we lose internet, then say landed"): say only
+  /// that, with no landed time and no belt. Whatever is heard later corrects it
+  public func assumed(at now: Date) -> Bool { isFlight && stage(at: now) == .landed && landedAt.map { now < $0 } ?? true }
+
+  /// when it makes way: 60 minutes after a landing that was heard, 30 after one nobody heard
+  public var ends: Date {
+    let hour = 60 * Self.min
+    if let landedAt { return landedAt.addingTimeInterval(hour) }
+    if cancelled { return Swift.min(depart.addingTimeInterval(3 * hour), (arrive ?? .distantFuture).addingTimeInterval(hour)) }
+    if !isFlight { return arrive.map { $0.addingTimeInterval(hour) } ?? depart.addingTimeInterval(hour) }
+    if diverted { return arrive.map { $0.addingTimeInterval(30 * Self.min) } ?? depart.addingTimeInterval(5 * hour) }
+    // no landing time at all: five hours after the last word, as a card that says "In the air" for ever is worse than none
+    var all = [arrive.map { Swift.max($0, heardUp ?? $0).addingTimeInterval(30 * Self.min) } ?? Swift.max(depart, heardUp ?? depart, leftAt ?? depart).addingTimeInterval(5 * hour)]
+    if let g = groundUntil, let downAt, downAt > (up(downAt) ?? .distantPast), downAt > (heardUp ?? .distantPast) { all.append(g) }
+    return all.max() ?? depart
+  }
+
+  public func stage(at now: Date) -> FlightStage {
+    if now >= ends { return .over }
+    if cancelled { return .cancelled }
+    if diverted { return .diverted }
+    if let landedAt, now >= landedAt { return .landed }
+    let up = isFlight ? self.up(now) : nil
+    if now < depart, up == nil { return now >= depart.addingTimeInterval(-45 * Self.min) ? .boarding : .before }
+    if !isFlight { return arrive.map { now >= $0 } == true ? .landed : .air }
+    if let downAt, let until = groundUntil, now < until, downAt <= now.addingTimeInterval(5 * Self.min), downAt > (up ?? .distantPast) { return .waiting }
+    // its landing time has come: landed, unless the plane itself has just been heard
+    if let arrive, now >= arrive {
+      if let heardUp, heardUp <= now, let landingUntil, now < landingUntil { return .landingNow }
+      return .landed
+    }
+    // it has left its gate, and nothing is in the air ten minutes after that
+    if let leftAt, leftAt > now, leftAt.timeIntervalSince(now) <= 30 * Self.min, up == nil { return .waiting }
+    guard up != nil else { return .due }
+    return arrive.map { now >= $0.addingTimeInterval(-Self.min) } == true ? .landingNow : .air
+  }
+
+  /// every later moment the stage changes by the clock alone: a picture made ahead for each works with no internet
+  public func turns(after now: Date) -> [Date] {
+    let m = Self.min
+    var all = [depart.addingTimeInterval(-45 * m), depart, ends]
+    if let arrive { all += [arrive.addingTimeInterval(-m), arrive] }
+    all += [leftAt, heardUp, groundUntil, landingUntil, landedAt].compactMap { $0 }
+    return Set(all).filter { $0 > now && stage(at: $0) != stage(at: $0.addingTimeInterval(-0.5)) }.sorted()
+  }
+
+  /// nothing more to follow: it is down (heard or assumed), or will not go
+  func done(at now: Date) -> Bool {
+    switch stage(at: now) {
+    case .landed, .over: return true
+    case .cancelled: return now >= depart
+    case .diverted: return landedAt.map { now >= $0 } ?? arrive.map { now >= $0 } ?? false
+    default: return false
+    }
+  }
+
+  /// Which of several to show at `now`. One that has not landed comes first when it is under way or leaves within 12 hours, as in
+  /// lib/flightNow.ts, so a connection takes over the moment the first flight is down. A boat or a car waits for the belt: it takes over
+  /// 15 minutes before it leaves. Otherwise the one just landed, until it is over, then the next.
+  public static func shown(_ all: [FlightFacts], at now: Date) -> Int? {
+    let live = all.indices.filter { all[$0].stage(at: now) != .over }
+    let ahead = live.filter { !all[$0].done(at: now) }.min { all[$0].depart < all[$1].depart }
+    let down = live.filter { all[$0].done(at: now) }.max { (all[$0].landedAt ?? all[$0].arrive ?? all[$0].depart) < (all[$1].landedAt ?? all[$1].arrive ?? all[$1].depart) }
+    guard let ahead, let down else { return ahead ?? down }
+    let next = all[ahead], wait = next.isFlight || !all[down].isFlight ? 12 * 60 * min : 15 * min
+    return next.depart.timeIntervalSince(now) <= wait ? ahead : down
+  }
+  /// every later moment another one takes over
+  public static func changes(_ all: [FlightFacts], after now: Date) -> [Date] {
+    let m = min
+    let at = Set(all.flatMap { f in f.turns(after: now) + [f.depart.addingTimeInterval(-15 * m), f.depart.addingTimeInterval(-12 * 60 * m)] })
+    return at.filter { $0 > now && shown(all, at: $0) != shown(all, at: $0.addingTimeInterval(-0.5)) }.sorted()
+  }
+}
+
+private func ms(_ v: Double?) -> Date? { v.map { Date(timeIntervalSince1970: $0 / 1000) } }
+
 public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public let id: String
   public let flightCode: String
@@ -254,8 +427,19 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   /// N250: where the plane was last heard, its height and speed
   public var plane: PlaneHeard? = nil
   /// N361: past its time, and last known to be still on the ground at this moment (ms)
-  public var downAt: Double? = nil
-  public func waits(_ now: Date) -> Bool { PlaneHeard.waits(downAt, plane, now) }
+  @Soft public var downAt: Double? = nil
+  /// N367: what was heard of it and when (ms), as in FlightFacts
+  @Soft public var leftAt: Double? = nil
+  @Soft public var landedAt: Double? = nil
+  @Soft public var diverted: Bool? = nil
+  /// "MAN": where it is going instead, when that is known
+  @Soft public var divertedTo: String? = nil
+  /// when these times, gate and belt were heard: older news never replaces newer, whoever wrote it last
+  @Soft public var heardAt: Double? = nil
+  @Soft public var cancelled: Bool? = nil
+  /// where its two airports are, for the watch's own look at the plane when this flight's turn comes
+  @Soft public var fromAt: [Double]? = nil
+  @Soft public var toAt: [Double]? = nil
   /// N279: the photo of the country this flight lands in (the watch showed the next trip's place, 29 Dec 2026)
   public var regionKey: String? = nil
   /// N354: the photo of the country it leaves from, behind the watch's flight box just after take-off
@@ -306,6 +490,14 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var departureDate: Date? {
     departureEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) }
   }
+  public var isFlight: Bool { mode == nil || mode == "flight" }
+  /// "Landed" by the clock alone: no landed time, no belt (FlightFacts.assumed)
+  public func assumed(at now: Date) -> Bool { facts?.assumed(at: now) ?? false }
+  /// nil while nobody knows when it leaves
+  public var facts: FlightFacts? {
+    departureDate.map { FlightFacts(depart: $0, arrive: arrivalDate, isFlight: isFlight, cancelled: cancelled == true, diverted: diverted == true,
+                                    downAt: ms(downAt), leftAt: ms(leftAt), landedAt: ms(landedAt), planeAt: ms(plane?.at)) }
+  }
 }
 
 /// 1.3.5 Flight board widget: the next or current flight as the tent board shows it (lib/flightBoardWidget.ts).
@@ -344,7 +536,7 @@ public struct WidgetFlightBoard: Codable, Hashable {
   public var delayMinutes: Int? = nil
   /// N254: live data has said how this flight is doing; until then it is "Scheduled", never "On time"
   public var liveKnown: Bool? = nil
-  public var cancelled: Bool? = nil
+  @Soft public var cancelled: Bool? = nil
   public var hotelName: String? = nil
   public var hotelLogoKey: String? = nil
   public var stayOdds: Int? = nil
@@ -357,12 +549,60 @@ public struct WidgetFlightBoard: Codable, Hashable {
   /// N250: where the plane was last heard, its height and speed
   public var plane: PlaneHeard? = nil
   /// N361: past its time, and last known to be still on the ground at this moment (ms)
-  public var downAt: Double? = nil
+  @Soft public var downAt: Double? = nil
+  /// N367: what was heard of it and when (ms), as in FlightFacts
+  @Soft public var leftAt: Double? = nil
+  @Soft public var landedAt: Double? = nil
+  @Soft public var diverted: Bool? = nil
+  /// "MAN": where it is going instead, when that is known
+  @Soft public var divertedTo: String? = nil
+  /// when these times, gate and belt were heard: older news never replaces newer, whoever wrote it last
+  @Soft public var heardAt: Double? = nil
   /// N363: the two airports, [latitude, longitude], for the watch's own look at where the plane is
-  public var fromAt: [Double]? = nil
-  public var toAt: [Double]? = nil
-  public func waits(_ now: Date) -> Bool { PlaneHeard.waits(downAt, plane, now) }
+  @Soft public var fromAt: [Double]? = nil
+  @Soft public var toAt: [Double]? = nil
 
+  public var facts: FlightFacts {
+    FlightFacts(depart: departDate, arrive: arriveUnknown == true ? nil : arriveDate, isFlight: isFlight && demo != true, cancelled: cancelled == true, diverted: diverted == true,
+                downAt: ms(downAt), leftAt: ms(leftAt), landedAt: ms(landedAt), planeAt: ms(plane?.at))
+  }
+  public func moment(at now: Date) -> FlightStage { facts.stage(at: now) }
+  /// "Landed" by the clock alone: no landed time, no belt (FlightFacts.assumed)
+  public func assumed(at now: Date) -> Bool { facts.assumed(at: now) && !(heardAt == nil && baggage?.isEmpty == false) }
+  /// with only what may be said at a moment: a landing nobody heard has no time and no belt
+  public func said(at now: Date) -> WidgetFlightBoard {
+    // (an iPhone app from before 1.9.4 never says when it heard something, but a belt only comes with a landing it heard)
+    guard assumed(at: now) else { return self }
+    var b = self; b.arriveTime = nil; b.arriveWas = nil; b.baggage = nil
+    return b
+  }
+
+  /// one of your own flights as a board of its own, for when the saved board is about another
+  public init(leg l: WidgetFlightSnapshot, depart: Double) {
+    let ends = l.route.components(separatedBy: " → ")
+    id = l.id; flightCode = l.flightCode; mode = l.isFlight ? nil : l.mode
+    fromCode = l.fromCode ?? ends.first ?? ""; toCode = l.toCode ?? ends.last ?? ""
+    departEpochMs = depart; arriveEpochMs = l.arrivalEpochMs ?? depart + 3_600_000
+    arriveUnknown = l.arrivalEpochMs == nil ? true : nil
+    airlineLogoKey = l.airlineLogoKey; toCity = l.arrivePlace
+    departTime = l.departTime; arriveTime = l.arriveLocal?.split(separator: " ").first.map(String.init)
+    homeTz = l.arriveHome != nil && l.arriveHome != l.arriveLocal ? l.homeTz : nil; homeName = l.homeName
+    terminal = l.terminal; seat = l.seat; delayMinutes = l.delayMinutes; liveKnown = l.liveKnown; cancelled = l.cancelled
+    regionKey = l.regionKey; driveMinutes = l.driveMinutes; plane = l.plane; downAt = l.downAt
+    leftAt = l.leftAt; landedAt = l.landedAt; diverted = l.diverted; divertedTo = l.divertedTo; heardAt = l.heardAt
+    fromAt = l.fromAt; toAt = l.toAt
+  }
+  init(id: String, flightCode: String, fromCode: String, toCode: String, departEpochMs: Double, arriveEpochMs: Double) {
+    self.id = id; self.flightCode = flightCode; self.fromCode = fromCode; self.toCode = toCode
+    self.departEpochMs = departEpochMs; self.arriveEpochMs = arriveEpochMs
+  }
+
+  /// the same flight as this leg (they come from the same plan, and a delay moves both)
+  public func isSame(_ l: WidgetFlightSnapshot) -> Bool {
+    let bare = { (x: String) in x.replacingOccurrences(of: " ", with: "").uppercased() }
+    return bare(flightCode) == bare(l.flightCode) && abs(departEpochMs - (l.departureEpochMs ?? 0)) < 12 * 3_600_000
+      && (l.fromCode ?? fromCode).uppercased() == fromCode.uppercased()
+  }
   public var departDate: Date { Date(timeIntervalSince1970: departEpochMs / 1000) }
   public var arriveDate: Date { Date(timeIntervalSince1970: arriveEpochMs / 1000) }
   public var isFlight: Bool { mode == nil || mode == "flight" }
@@ -378,8 +618,8 @@ public struct WidgetFlightBoard: Codable, Hashable {
   }
   /// boarding shows for the last 45 minutes before the (live) departure
   public var boardingDate: Date { departDate.addingTimeInterval(-45 * 60) }
-  /// the board keeps the flight for 3 hours after landing (the belt, then the hotel)
-  public var expiresDate: Date { arriveUnknown == true ? arriveDate : arriveDate.addingTimeInterval(3 * 3600) }
+  /// the board keeps the flight for an hour after a landing that was heard (the belt), half an hour after one that was not
+  public var expiresDate: Date { facts.ends }
   /// "13:41 UK", worked out from the landing itself, so a push with a new landing time moves it too
   public var landsAtHome: String? {
     guard let id = homeTz, let tz = TimeZone(identifier: id), let name = homeName, arriveUnknown != true else { return nil }
@@ -390,6 +630,7 @@ public struct WidgetFlightBoard: Codable, Hashable {
     return "\(f.string(from: arriveDate)) \(name)"
   }
 
+  /// by the clock alone: for a colour or a place on a line. What a flight SAYS comes from `moment(at:)`
   public func stage(at now: Date) -> Stage {
     if now >= arriveDate && arriveUnknown != true { return .landed }
     if now >= departDate { return .air }
@@ -736,17 +977,44 @@ public struct StayOddsWidgetSnapshot: Codable {
     return upcomingTrip.map { [$0] } ?? []
   }
 
-  /** The next leg still ahead (by its departure time), else the first leg with no time. */
-  public var nextLeg: WidgetFlightSnapshot? {
-    let all = legs ?? flights ?? []
-    let now = Date()
-    // N95: a leg stays "next" until 3 h after it lands (or 1 h after it leaves when the landing time is unknown), so
-    // complications and widgets can follow it in the air and then show the hotel (Oliver 11 Dec)
-    if let timed = all.filter({ ($0.arrivalDate?.addingTimeInterval(3 * 3600) ?? ($0.departureDate ?? .distantPast).addingTimeInterval(3600)) > now })
-      .sorted(by: { ($0.departureDate ?? .distantFuture) < ($1.departureDate ?? .distantFuture) }).first {
-      return timed
+  /// The leg to show now, else the first with no time (FlightFacts.shown)
+  public var nextLeg: WidgetFlightSnapshot? { nextLeg(at: Date()) }
+  /// The same for a later moment, so a picture made ahead moves on to the next flight by itself
+  public func nextLeg(at now: Date, flightsOnly: Bool = false) -> WidgetFlightSnapshot? {
+    let all = (legs ?? flights ?? []).filter { !flightsOnly || $0.isFlight }, timed = all.filter { $0.departureDate != nil }
+    if let i = FlightFacts.shown(timed.map { facts($0) }, at: now) { return timed[i] }
+    return all.first { $0.departureDate == nil }
+  }
+  /// the leg's facts; a landing the leg only guesses at ("≈17:40") comes from the board of the same flight
+  private func facts(_ l: WidgetFlightSnapshot) -> FlightFacts {
+    var f = l.facts ?? FlightFacts(depart: .distantFuture, arrive: nil)
+    if let b = flightBoard, b.isSame(l) {
+      if f.arrive == nil { f.arrive = b.facts.arrive }
+      if b.demo == true { f.isFlight = false }
     }
-    return all.first(where: { $0.departureDate == nil })
+    return f
+  }
+  /// The board to show at a moment: the one the iPhone chose, or one of your own flights when that one is over or another is due
+  public func board(at now: Date) -> WidgetFlightBoard? {
+    if let b = flightBoard, b.demo == true { return b.moment(at: now) == .over ? nil : b }
+    let all = boards
+    return FlightFacts.shown(all.map(\.facts), at: now).map { all[$0] }
+  }
+  /// the board that belongs to a leg
+  public func board(for leg: WidgetFlightSnapshot) -> WidgetFlightBoard? {
+    if let b = flightBoard, b.isSame(leg) { return b }
+    return leg.departureEpochMs.map { WidgetFlightBoard(leg: leg, depart: $0) }
+  }
+  private var boards: [WidgetFlightBoard] {
+    (flightBoard.map { [$0] } ?? []) + (legs ?? flights ?? []).compactMap { l in
+      // a boat or a drive is no flight: the Flight board never showed one
+      !l.isFlight || flightBoard?.isSame(l) == true ? nil : l.departureEpochMs.map { WidgetFlightBoard(leg: l, depart: $0) }
+    }
+  }
+  /// every later moment the board or the leg shown changes, or says something else
+  public func flightTurns(after now: Date) -> [Date] {
+    let b = boards.map(\.facts), l = (legs ?? flights ?? []).filter { $0.departureDate != nil }.map { facts($0) }
+    return Set((b + l).flatMap { f in f.isFlight ? f.turns(after: now) : [f.depart, f.arrive, f.arrive?.addingTimeInterval(45 * 60)].compactMap { $0 }.filter { $0 > now } } + FlightFacts.changes(b, after: now) + FlightFacts.changes(l, after: now)).sorted()
   }
 
   public static let placeholder = StayOddsWidgetSnapshot(
@@ -826,13 +1094,8 @@ public enum SnapshotStore {
       let raw = defaults.string(forKey: stayOddsSnapshotKey),
       let data = raw.data(using: .utf8)
     else { return nil }
-    let snap = (try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data)).map(applyFocus)
-    #if os(watchOS)
-    // N340: the news the watch face fetched itself (WatchNews)
-    return snap.map(applyLiveCard)
-    #else
-    return snap
-    #endif
+    // with what the Lock Screen card heard by push (iPhone), or what the watch asked for itself (WatchNews)
+    return (try? JSONDecoder().decode(StayOddsWidgetSnapshot.self, from: data)).map { applyLiveCard(applyFocus($0)) }
   }
 
   /// Travel Focus (1.3.4): the StayOdds Focus filter (targets/app StayOddsTravelFocusFilter) is on.
@@ -861,10 +1124,6 @@ public enum SnapshotStore {
     return applyLiveCard(applyFocus(decoded))
   }
 
-  /// N171 (Oliver 18 Dec, BA612 on messaging Wi-Fi: the phone's widgets kept the timetable). The Lock Screen card keeps
-  /// getting the flight's new times through Apple's push service even when the phone has no internet; it saves the
-  /// last state it drew (LiveCardStore in StayOddsLiveActivity.swift). The widgets take the new take-off, landing and
-  /// delay from it for the same flight when it's newer than the app's own snapshot.
   /// "≈17:20 +1d" -> 1040
   static func clockMinutes(_ t: String) -> Int? {
     let c = t.drop(while: { !$0.isNumber }).prefix(5).split(separator: ":").compactMap { Int($0) }
@@ -879,88 +1138,157 @@ public enum SnapshotStore {
     return "\(head)\(String(format: "%02d:%02d", v / 60, v % 60))\(day == 0 ? "" : day > 0 ? " +\(day)d" : " \(day)d")"
   }
 
-  private static func withPlane(_ snap: StayOddsWidgetSnapshot, _ d: [String: Any], _ from: String, _ to: String, _ depAt: Double) -> StayOddsWidgetSnapshot {
-    guard let p = PlaneHeard.read(d["plane"] as? String) else { return snap }
-    var out = snap
-    if var b = out.flightBoard, b.fromCode == from, b.toCode == to, abs(b.departEpochMs - depAt) < 12 * 3_600_000, p.at > (b.plane?.at ?? 0) { b.plane = p; out.flightBoard = b }
-    if var legs = out.legs {
-      for i in legs.indices where legs[i].fromCode == from && legs[i].toCode == to && abs((legs[i].departureEpochMs ?? 0) - depAt) < 12 * 3_600_000 && p.at > (legs[i].plane?.at ?? 0) { legs[i].plane = p }
-      out.legs = legs
-    }
-    return out
+  /// N171 (Oliver 18 Dec, BA612 on messaging Wi-Fi: the phone's widgets kept the timetable). The Lock Screen card keeps
+  /// getting the flight's new times through Apple's push service even when the phone has no internet; it saves the
+  /// last state it drew (LiveCardStore in StayOddsLiveActivity.swift). The widgets take the new take-off, landing and
+  /// delay from it for the same flight when it's newer than the app's own snapshot.
+  ///
+  /// The saved news ("stayodds_live_card_state", on the watch also "stayodds_live_cards_before" for flights asked about earlier), laid
+  /// over the plan. All times in ms since 1970. Times, gate and belt only when they were heard after the plan's own (`heardAt`, else
+  /// when the plan was written). The facts of the flight (plane, downAt, leftAt, landedAt, diverted) carry their own time, so they always count.
+  public static func applyLiveCard(_ snap: StayOddsWidgetSnapshot) -> StayOddsWidgetSnapshot {
+    guard let store = UserDefaults(suiteName: stayOddsAppGroup) else { return snap }
+    let before = store.array(forKey: "stayodds_live_cards_before") as? [[String: Any]] ?? []
+    let all = before + [store.dictionary(forKey: "stayodds_live_card_state")].compactMap { $0 } + (store.array(forKey: mineKey) as? [[String: Any]] ?? [])
+    return inOrder(all).reduce(snap) { lay($1, over: $0) }
+  }
+  /// oldest first, so the newest word on a time is the one that stands, the airline's or your own
+  static func inOrder(_ all: [[String: Any]]) -> [[String: Any]] {
+    all.enumerated().sorted { a, b in (a.element["savedAt"] as? Double ?? 0, a.offset) < (b.element["savedAt"] as? Double ?? 0, b.offset) }.map(\.element)
   }
 
-  public static func applyLiveCard(_ snap: StayOddsWidgetSnapshot) -> StayOddsWidgetSnapshot {
-    guard let d = UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: "stayodds_live_card_state"),
-          let from = d["fromCode"] as? String, let to = d["toCode"] as? String,
-          let pushed = d["savedAt"] as? Double,
-          let depAt = d["departAt"] as? Double else { return snap }
-    // the iPhone's times are newer: they stay. The plane's place has its own time, so the newest one is shown whoever heard it
-    if pushed < snap.updatedAt { return withPlane(snap, d, from, to, depAt) }
-    var out = snap
-    func fix(_ legs: [WidgetFlightSnapshot]?) -> [WidgetFlightSnapshot]? {
-      guard var legs = legs else { return nil }
-      for i in legs.indices {
-        let l = legs[i]
-        guard l.fromCode == from, l.toCode == to, let dep = l.departureEpochMs, abs(dep - depAt) < 12 * 3600 * 1000 else { continue }
-        legs[i].departureEpochMs = depAt
-        if let a = d["arriveAt"] as? Double {
-          // N359: a small move comes with no new clock: the face counted down to 17:08 and said "17:04" (KL 1013, 1 Jan 2027)
-          if (d["arriveNew"] as? String ?? "").isEmpty, let was = l.arrivalEpochMs {
-            let by = Int(((a - was) / 60_000).rounded())
-            legs[i].arriveLocal = l.arriveLocal.map { shifted($0, by: by) }
-            legs[i].arriveHome = l.arriveHome.map { shifted($0, by: by) }
-          }
-          legs[i].arrivalEpochMs = a
-        }
-        if let dn = d["departNew"] as? String, !dn.isEmpty { legs[i].departTime = dn }
-        if let an = d["arriveNew"] as? String, !an.isEmpty, let cur = l.arriveLocal {
-          let rest = cur.drop(while: { !$0.isNumber }).dropFirst(5)
-          legs[i].arriveLocal = an + rest
-          // home's clock moves by the same minutes (27 Dec 2026: it kept the old landing time after a delay)
-          if let home = l.arriveHome, let was = clockMinutes(cur), let new = clockMinutes(an) {
-            legs[i].arriveHome = shifted(home, by: ((new - was + 2160) % 1440 + 1440) % 1440 - 720)
-          }
-        }
-        if let dm = d["delayMinutes"] as? Int { legs[i].delayMinutes = dm }
-        if d["liveKnown"] as? Bool == true { legs[i].liveKnown = true }
-        if let p = PlaneHeard.read(d["plane"] as? String), p.at > (l.plane?.at ?? 0) { legs[i].plane = p }
-        if let g = d["downAt"] as? Double, g > (l.downAt ?? 0) { legs[i].downAt = g }
-      }
-      return legs
+  // ---- your own times, set on the Watch with "Running late?" (only the Watch writes them)
+  static let mineKey = "stayodds_watch_manual_cards"
+  /// Your own word on a flight, as one more piece of news with its own time. `late`: minutes late in all; before it has left the whole
+  /// flight moves, after that the landing. Nil `late` takes it back. `tells` is what the iPhone is asked to do: minutes after the timetable
+  static func mine(_ late: Int?, _ leg: WidgetFlightSnapshot, _ board: WidgetFlightBoard?, had: [String: Any]?, news: [String: Any]?, at now: Date) -> (card: [String: Any]?, minutes: Int, departAt: Double)? {
+    guard let dep = leg.departureEpochMs else { return nil }
+    let t = now.timeIntervalSince1970 * 1000
+    var o = had ?? ["id": leg.id, "flightCode": leg.flightCode, "fromCode": leg.fromCode ?? "", "toCode": leg.toCode ?? "", "mine": true,
+                    "hadDepart": dep, "hadLate": leg.delayMinutes ?? 0]
+    if had == nil { o["hadArrive"] = leg.arrivalEpochMs; o["hadClock"] = leg.departTime }
+    o["savedAt"] = t
+    guard let late else {
+      let first = o["hadDepart"] as? Double ?? dep
+      // the airline has spoken since: its times stand by themselves
+      if let had, let news, news["yours"] as? Bool != true, news["savedAt"] as? Double ?? 0 > had["savedAt"] as? Double ?? 0 { return (nil, 0, news["departAt"] as? Double ?? first) }
+      o["departAt"] = first; o["arriveAt"] = o["hadArrive"]; o["departNew"] = o["hadClock"]; o["delayMinutes"] = o["hadLate"]; o["minutes"] = 0
+      return (o, 0, first)
     }
-    out.legs = fix(snap.legs)
-    out.flights = fix(snap.flights)
+    let by = late - max(leg.delayMinutes ?? 0, board?.delayMinutes ?? 0), move = Double(by) * 60_000
+    let whole = [.before, .boarding, .waiting].contains((board?.facts ?? leg.facts)?.stage(at: now) ?? .before)
+    o["departAt"] = whole ? dep + move : dep
+    o["departNew"] = whole ? leg.departTime.map { shifted($0, by: by) } : leg.departTime
+    o["arriveAt"] = leg.arrivalEpochMs.map { $0 + move }; o["delayMinutes"] = late; o["minutes"] = late
+    // in the air the iPhone counts from the timetable's landing, which may already have moved without the take-off
+    var minutes = late
+    if !whole, let was = clockMinutes(board?.arriveWas ?? ""), let is_ = clockMinutes(board?.arriveTime ?? "") { minutes = max(1, ((is_ - was) % 1440 + 2160) % 1440 - 720 + by) }
+    else if !whole { minutes = max(1, by) }
+    return (o, minutes, o["departAt"] as? Double ?? dep)
+  }
+
+  /// the news is about this flight: its route, its number when the news has one, and a take-off within 12 hours
+  static func about(_ d: [String: Any], _ from: String?, _ to: String?, _ code: String, _ depart: Double?) -> Bool {
+    let bare = { (x: String) in x.replacingOccurrences(of: " ", with: "").uppercased() }
+    guard let from, let to, let depart, d["fromCode"] as? String == from, d["toCode"] as? String == to, let at = d["departAt"] as? Double else { return false }
+    if let c = d["flightCode"] as? String, !c.isEmpty, bare(c) != bare(code) { return false }
+    return abs(at - depart) < 12 * 3_600_000
+  }
+  private static func latest(_ a: Double?, _ b: Any?) -> Double? { [a, b as? Double].compactMap { $0 }.max() }
+
+  static func lay(_ d: [String: Any], over snap: StayOddsWidgetSnapshot) -> StayOddsWidgetSnapshot {
+    guard let savedAt = d["savedAt"] as? Double, let depAt = d["departAt"] as? Double else { return snap }
+    let plane = PlaneHeard.read(d["plane"] as? String), mine = d["mine"] as? Bool == true
+    // heard to have landed by somebody else than the times came from: the landing is then
+    func landedNow(_ had: Double?, _ arrive: Double?) -> Double? {
+      guard had == nil, let l = d["landedAt"] as? Double, let arrive, abs(l - arrive) >= 60_000 else { return nil }
+      return l
+    }
+    func fix(_ legs: [WidgetFlightSnapshot]?) -> [WidgetFlightSnapshot]? {
+      legs.map { $0.map { old in
+        guard about(d, old.fromCode, old.toCode, old.flightCode, old.departureEpochMs) else { return old }
+        var l = old
+        if savedAt >= l.heardAt ?? (mine ? 0 : snap.updatedAt) {
+          l.departureEpochMs = depAt
+          if let a = d["arriveAt"] as? Double {
+            // N359: a small move comes with no new clock: the face counted down to 17:08 and said "17:04" (KL 1013, 1 Jan 2027)
+            if (d["arriveNew"] as? String ?? "").isEmpty, let was = old.arrivalEpochMs {
+              let by = Int(((a - was) / 60_000).rounded())
+              l.arriveLocal = old.arriveLocal.map { shifted($0, by: by) }
+              l.arriveHome = old.arriveHome.map { shifted($0, by: by) }
+            }
+            l.arrivalEpochMs = a
+          }
+          // the clock goes with the moment, also when the news names none: BA 447's leaving time crept on by its 13 minutes at every second
+          // look, 19:25 to 20:30, and the plane on the line jumped back each time (1 Jan 2027)
+          if let dn = d["departNew"] as? String, !dn.isEmpty { l.departTime = dn }
+          else if let was = old.departureEpochMs { l.departTime = old.departTime.map { shifted($0, by: Int(((depAt - was) / 60_000).rounded())) } }
+          if let an = d["arriveNew"] as? String, !an.isEmpty, let cur = old.arriveLocal {
+            let rest = cur.drop(while: { !$0.isNumber }).dropFirst(5)
+            l.arriveLocal = an + rest
+            // home's clock moves by the same minutes (27 Dec 2026: it kept the old landing time after a delay)
+            if let home = old.arriveHome, let was = clockMinutes(cur), let new = clockMinutes(an) {
+              l.arriveHome = shifted(home, by: ((new - was + 2160) % 1440 + 1440) % 1440 - 720)
+            }
+          }
+          if let dm = d["delayMinutes"] as? Int { l.delayMinutes = dm }
+          if d["liveKnown"] as? Bool == true { l.liveKnown = true }
+          if d["cancelled"] as? Bool == true { l.cancelled = true }
+        } else if let a = landedNow(old.landedAt, old.arrivalEpochMs), let was = old.arrivalEpochMs {
+          let by = Int(((a - was) / 60_000).rounded())
+          l.arriveLocal = old.arriveLocal.map { shifted($0, by: by) }; l.arriveHome = old.arriveHome.map { shifted($0, by: by) }
+          l.arrivalEpochMs = a
+        }
+        if let plane, plane.at > (l.plane?.at ?? 0) { l.plane = plane }
+        l.downAt = latest(l.downAt, d["downAt"]); l.leftAt = latest(l.leftAt, d["leftAt"]); l.landedAt = latest(l.landedAt, d["landedAt"])
+        if d["diverted"] as? Bool == true { l.diverted = true; l.divertedTo = d["divertedTo"] as? String ?? l.divertedTo }
+        return l
+      } }
+    }
     // N175: the Flight Board widget takes the same delay, new times, gate, terminals and belt as the Next Leg widget
-    func board(_ b: WidgetFlightBoard?) -> WidgetFlightBoard? {
-      guard var b = b, b.isFlight, b.fromCode == from, b.toCode == to, abs(b.departEpochMs - depAt) < 12 * 3600 * 1000 else { return b }
-      if b.departEpochMs != depAt, b.departWas == nil { b.departWas = b.departTime }
-      b.departEpochMs = depAt
-      if let a = d["arriveAt"] as? Double {
-        if b.arriveEpochMs != a, b.arriveWas == nil { b.arriveWas = b.arriveTime }
-        if (d["arriveNew"] as? String ?? "").isEmpty { b.arriveTime = b.arriveTime.map { shifted($0, by: Int(((a - b.arriveEpochMs) / 60_000).rounded())) } }
-        b.arriveEpochMs = a
+    func board(_ old: WidgetFlightBoard?) -> WidgetFlightBoard? {
+      guard let old, old.isFlight, about(d, old.fromCode, old.toCode, old.flightCode, old.departEpochMs) else { return old }
+      var b = old
+      if savedAt >= b.heardAt ?? (mine ? 0 : snap.updatedAt) {
+        if b.departEpochMs != depAt, b.departWas == nil { b.departWas = b.departTime }
+        b.departEpochMs = depAt
+        if let a = d["arriveAt"] as? Double {
+          if b.arriveEpochMs != a, b.arriveWas == nil { b.arriveWas = b.arriveTime }
+          if (d["arriveNew"] as? String ?? "").isEmpty { b.arriveTime = b.arriveTime.map { shifted($0, by: Int(((a - b.arriveEpochMs) / 60_000).rounded())) } }
+          b.arriveEpochMs = a
+        }
+        if let dn = d["departNew"] as? String, !dn.isEmpty { b.departTime = dn }
+        else { b.departTime = b.departTime.map { shifted($0, by: Int(((depAt - old.departEpochMs) / 60_000).rounded())) } }
+        if let an = d["arriveNew"] as? String, !an.isEmpty { b.arriveTime = an }
+        if let dm = d["delayMinutes"] as? Int { b.delayMinutes = dm }
+        if d["liveKnown"] as? Bool == true { b.liveKnown = true }
+        if let g = d["gate"] as? String, !g.isEmpty {
+          if let was = b.gate, !was.isEmpty, was != g { b.gateWas = was }
+          b.gate = g
+        }
+        if let t = d["terminal"] as? String { b.terminal = t }
+        if let t = d["arriveTerminal"] as? String { b.arriveTerminal = t }
+        if let bg = d["baggage"] as? String { b.baggage = bg }
+        if d["cancelled"] as? Bool == true { b.cancelled = true }
+      } else {
+        if let a = landedNow(old.landedAt, old.arriveUnknown == true ? nil : old.arriveEpochMs) {
+          b.arriveTime = b.arriveTime.map { shifted($0, by: Int(((a - b.arriveEpochMs) / 60_000).rounded())) }
+          b.arriveEpochMs = a
+        }
+        // what the plan does not have at all is never older news
+        if (b.baggage ?? "").isEmpty, let bg = d["baggage"] as? String { b.baggage = bg }
       }
-      if let dn = d["departNew"] as? String, !dn.isEmpty { b.departTime = dn }
-      if let g = d["downAt"] as? Double, g > (b.downAt ?? 0) { b.downAt = g }
-      if let an = d["arriveNew"] as? String, !an.isEmpty { b.arriveTime = an }
-      if let dm = d["delayMinutes"] as? Int { b.delayMinutes = dm }
-      if d["liveKnown"] as? Bool == true { b.liveKnown = true }
-      if let g = d["gate"] as? String {
-        #if os(watchOS)
-        if let was = b.gate, !was.isEmpty, was != g { b.gateWas = was }
-        #endif
-        b.gate = g
-      }
-      if let t = d["terminal"] as? String { b.terminal = t }
-      if let t = d["arriveTerminal"] as? String { b.arriveTerminal = t }
-      if let bg = d["baggage"] as? String { b.baggage = bg }
-      if let p = PlaneHeard.read(d["plane"] as? String), p.at > (b.plane?.at ?? 0) { b.plane = p }
-      if d["cancelled"] as? Bool == true { b.cancelled = true }
+      if let plane, plane.at > (b.plane?.at ?? 0) { b.plane = plane }
+      b.downAt = latest(b.downAt, d["downAt"]); b.leftAt = latest(b.leftAt, d["leftAt"]); b.landedAt = latest(b.landedAt, d["landedAt"])
+      if d["diverted"] as? Bool == true { b.diverted = true; b.divertedTo = d["divertedTo"] as? String ?? b.divertedTo }
       return b
     }
+    var out = snap
+    out.legs = fix(snap.legs)
+    out.flights = fix(snap.flights)
     out.flightBoard = board(snap.flightBoard)
     if let m = snap.flightBoardByTrip { out.flightBoardByTrip = m.mapValues { board($0) } }
+    if let m = snap.legsByTrip { out.legsByTrip = m.mapValues { fix($0) ?? $0 } }
     return out
   }
 }
@@ -1462,16 +1790,23 @@ actor WatchNews {
 
   /// when to look again; nil while no flight is near
   static func next(_ s: StayOddsWidgetSnapshot?, _ now: Date = Date()) -> Date? {
-    guard let b = s?.flightBoard, b.isFlight, b.demo != true, b.cancelled != true else { return nil }
-    let end = b.arriveDate.addingTimeInterval(30 * 60)
-    guard now < end, b.departDate.timeIntervalSince(now) < 8 * 3600 else { return nil }
-    return now.addingTimeInterval(b.departDate.timeIntervalSince(now) < 3 * 3600 ? 15 * 60 : 30 * 60)
+    guard let b = s?.board(at: now), b.isFlight, b.demo != true, b.departDate.timeIntervalSince(now) < 8 * 3600 else { return nil }
+    switch b.moment(at: now) {
+    case .over, .cancelled: return nil
+    // the belt is often given half an hour after landing; once it is known there is nothing left to ask
+    case .landed where !(b.baggage ?? "").isEmpty: return nil
+    default: break
+    }
+    let then = now.addingTimeInterval(b.departDate.timeIntervalSince(now) < 3 * 3600 ? 15 * 60 : 30 * 60), left = b.departDate.addingTimeInterval(justLeft)
+    return left > now && left < then ? left : then
   }
+  /// one look just after the leaving time: has it gone, or is it still waiting?
+  private static let justLeft: TimeInterval = 2 * 60
 
   /// the newest snapshot, with the server's news on it
   func snapshot() async -> StayOddsWidgetSnapshot? {
     let s = SnapshotStore.loadIfSynced()
-    guard Self.next(s) != nil, let b = s?.flightBoard else { return s }
+    guard Self.next(s) != nil, let b = s?.board(at: Date()) else { return s }
     if let running { await running.value } else {
       let t = Task { await Self.ask(b) }
       running = t
@@ -1494,8 +1829,11 @@ actor WatchNews {
     guard let store = UserDefaults(suiteName: stayOddsAppGroup) else { return }
     let code = b.flightCode.uppercased().filter { !$0.isWhitespace }, now = Date().timeIntervalSince1970
     // one question for all the pieces on the face
-    if store.string(forKey: "stayodds_watch_news_for") == b.id, now - store.double(forKey: "stayodds_watch_news_at") < 4 * 60 { return }
-    guard let dep = clock(b.departTime), let arr = clock(b.arriveTime), code.count >= 3 else { return }
+    let asked = store.double(forKey: "stayodds_watch_news_at"), left = b.departDate.addingTimeInterval(justLeft).timeIntervalSince1970
+    if store.string(forKey: "stayodds_watch_news_for") == b.id, now - asked < 4 * 60, !(asked < left && now >= left) { return }
+    // a landing nobody has told us is never worked out from a made-up one
+    let arr = b.arriveUnknown == true ? nil : clock(b.arriveTime)
+    guard let dep = clock(b.departTime), arr != nil || b.arriveUnknown == true, code.count >= 3 else { return }
     // the timetable's own take-off, and its date where the flight leaves
     let depSched = clock(b.departWas) ?? dep
     let sched = b.departEpochMs / 1000 - Double(move(dep, depSched) * 60)
@@ -1527,7 +1865,9 @@ actor WatchNews {
     guard j["status"] as? String == "live", let d = j["depart"] as? [String: Any], let a = j["arrive"] as? [String: Any] else { keep(sky, b, store); return }
     // another part of the same flight number is not this flight
     if let f = d["iata"] as? String, f.count == 3, f != b.fromCode { return }
-    if let t = a["iata"] as? String, t.count == 3, t != b.toCode { return }
+    // sent to another airport: the flight is still this one
+    let status = j["flightStatus"] as? String, goes = a["iata"] as? String
+    if status != "diverted", let goes, goes.count == 3, goes != b.toCode { keep(sky, b, store); return }
     func str(_ o: [String: Any], _ k: String) -> String? { (o[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }
     func hour(_ o: [String: Any], _ k: String) -> Int? { str(o, k).flatMap { $0.count >= 16 ? clock(String($0.dropFirst(11).prefix(5))) : nil } }
     // when the server heard it: something newer from the iPhone wins. An airport's own board is read as we ask, with no time on it
@@ -1535,9 +1875,9 @@ actor WatchNews {
     let air = j["air"] as? [String: Any]
     let heard = [str(j, "fetchedAt").flatMap { parse.date(from: $0) ?? iso.date(from: $0) }.map { $0.timeIntervalSince1970 * 1000 }, air?["asked"] as? Double, air?["gateAt"] as? Double].compactMap { $0 }.max()
     let boards = (j["airports"] as? [Any])?.isEmpty == false
-    guard let heard = boards ? now * 1000 : heard else { return }
-    var o: [String: Any] = ["fromCode": b.fromCode, "toCode": b.toCode, "savedAt": heard, "liveKnown": true, "departAt": b.departEpochMs]
-    if j["flightStatus"] as? String == "cancelled" {
+    guard let heard = boards ? now * 1000 : heard else { keep(sky, b, store); return }
+    var o = fresh(b); o["savedAt"] = heard; o["liveKnown"] = true
+    if status == "cancelled" {
       o["cancelled"] = true
     } else {
       // the same rules as applyLiveTimes in lib/flightStatus.ts, so the wrist and the phone say the same time
@@ -1546,40 +1886,90 @@ actor WatchNews {
       let depTo = real ?? (late > 0 ? hour(d, "estimated") ?? plan.map { $0 + late } : plan.flatMap { abs(move($0, depSched)) <= 180 ? $0 : nil })
       // a delay you typed in yourself stays until somebody has really seen the plane leave
       let yours = late == 0 && real == nil && (b.delayMinutes ?? 0) > 0
-      if let depTo, !yours { let m = move(depTo, dep); o["departAt"] = b.departEpochMs + Double(m) * 60_000; if m != 0 { o["departNew"] = text(depTo) } }
+      if let depTo, !yours { let m = move(depTo, dep); o["departAt"] = b.departEpochMs + Double(m) * 60_000; o["departNew"] = text(depTo) }
       o["delayMinutes"] = yours ? b.delayMinutes ?? 0 : late
-      let arrPlan = hour(a, "scheduled") ?? clock(b.arriveWas) ?? arr, est = hour(a, "estimated"), arrSaid = (a["delay"] as? NSNumber)?.intValue
-      let quiet = arrSaid == nil && (est == nil || est == hour(a, "scheduled"))
-      let arrLate = (arrSaid ?? 0) >= 5 ? arrSaid ?? 0 : quiet && late >= 15 ? late : 0
-      var arrTo: Int? = arrLate > 0 || (est != nil && est != arrPlan) ? est ?? arrPlan + arrLate : hour(a, "scheduled").flatMap { abs(move($0, arrPlan)) <= 180 ? $0 : nil }
-      if j["flightStatus"] as? String != "landed", a["by"] as? String != "plane", late >= 15 {
-        let least = max(0, late - 20)
-        if least > (arrTo.map { move($0, arrPlan) } ?? 0) { arrTo = arrPlan + least }
+      let own = (store.array(forKey: SnapshotStore.mineKey) as? [[String: Any]] ?? []).contains { $0["minutes"] as? Int ?? 0 > 0 && SnapshotStore.about($0, b.fromCode, b.toCode, b.flightCode, b.departEpochMs) }
+      if yours { o["yours"] = true }
+      // at another airport its landing time is another clock: the planned one stays
+      if let arr, status != "diverted" {
+        let arrPlan = hour(a, "scheduled") ?? clock(b.arriveWas) ?? arr, est = hour(a, "estimated"), arrSaid = (a["delay"] as? NSNumber)?.intValue
+        let quiet = arrSaid == nil && (est == nil || est == hour(a, "scheduled"))
+        let arrLate = (arrSaid ?? 0) >= 5 ? arrSaid ?? 0 : quiet && late >= 15 ? late : 0
+        var arrTo: Int? = arrLate > 0 || (est != nil && est != arrPlan) ? est ?? arrPlan + arrLate : hour(a, "scheduled").flatMap { abs(move($0, arrPlan)) <= 180 ? $0 : nil }
+        if status != "landed", a["by"] as? String != "plane", late >= 15 {
+          let least = max(0, late - 20)
+          if least > (arrTo.map { move($0, arrPlan) } ?? 0) { arrTo = arrPlan + least }
+        }
+        // no word on the landing in this answer: one set by you (here, or on the iPhone from the seat screen) stays as it is
+        if quiet, !yours, own || (b.arriveWas != nil && late == b.delayMinutes ?? 0) { o["arriveAt"] = b.arriveEpochMs; o["arriveNew"] = text(arr); if own { o["yours"] = true } }
+        else if let arrTo, !yours { let m = move(arrTo, arr); o["arriveAt"] = b.arriveEpochMs + Double(m) * 60_000; o["arriveNew"] = text(arrTo) }
       }
-      if let arrTo, !yours { let m = move(arrTo, arr); o["arriveAt"] = b.arriveEpochMs + Double(m) * 60_000; if m != 0 { o["arriveNew"] = text(arrTo) } }
+      // what was really heard of it, each with its time (N367)
+      let goneAt = { (k: String) in hour(d, k).map { b.departEpochMs + Double(move($0, dep)) * 60_000 } }
+      switch status {
+      // N361: nobody has seen it leave. Said before its time too, so a face made ahead waits from the first minute
+      case "scheduled": if str(d, "runway") == nil { o["downAt"] = heard }
+      case "active", "landed", "diverted":
+        // leaving the gate is not taking off: BA 447 was still on the ground while the app said "Lands in 59 min" (1 Jan 2027)
+        o["leftAt"] = goneAt("runway") ?? (goneAt("actual") ?? o["departAt"] as? Double ?? b.departEpochMs) + FlightFacts.upAfterGate * 1000
+        if goneAt("runway") != nil { o["tookOff"] = true }
+      default: break
+      }
+      if status == "landed" { o["landedAt"] = min(heard, o["arriveAt"] as? Double ?? (arr == nil ? heard : b.arriveEpochMs)) }
+      if status == "diverted" {
+        o["diverted"] = true
+        if let goes, goes.count == 3, goes != b.toCode { o["divertedTo"] = goes }
+      }
     }
-    // N361: past its time and nobody has seen it leave (as heldOnGroundByData in lib/flightStatus.ts)
-    if j["flightStatus"] as? String == "scheduled", str(d, "runway") == nil, heard > (o["departAt"] as? Double ?? .infinity) { o["downAt"] = heard }
     if let g = str(d, "gate") { o["gate"] = g }
     if let t = str(d, "terminal") { o["terminal"] = t }
     if let t = str(a, "terminal") { o["arriveTerminal"] = t }
     if let v = str(a, "baggage") { o["baggage"] = v }
-    // no new place this time: the last one heard of this flight stays, or the page went back to an older one (16:25, then 16:17)
-    let had = store.dictionary(forKey: "stayodds_live_card_state").flatMap { h -> String? in
-      h["fromCode"] as? String == b.fromCode && h["toCode"] as? String == b.toCode && abs((h["departAt"] as? Double ?? 0) - b.departEpochMs) < 12 * 3_600_000 ? h["plane"] as? String : nil
-    }
-    if let p = sky?.plane ?? had { o["plane"] = p }
     // heard on the ground where it lands: it is down, whatever the estimate says
-    if let down = sky?.landed, o["cancelled"] == nil { o["arriveAt"] = down; o["arriveNew"] = text(arr + Int(((down - b.arriveEpochMs) / 60_000).rounded())) }
-    store.set(o, forKey: "stayodds_live_card_state")
+    if let down = sky?.landed, o["cancelled"] == nil, let arr { o["arriveAt"] = down; o["arriveNew"] = text(arr + Int(((down - b.arriveEpochMs) / 60_000).rounded())) }
+    save(o, sky, b, store)
   }
 
-  private struct Sky { var plane: String?; var landed: Double? }
+  private static func fresh(_ b: WidgetFlightBoard) -> [String: Any] {
+    ["flightCode": b.flightCode, "fromCode": b.fromCode, "toCode": b.toCode, "departAt": b.departEpochMs]
+  }
+  /// The news of one flight, on top of what was heard of it before: a fact already heard (its place, that it left, that it landed) is never
+  /// lost to an answer without it. The flight before it keeps its own news, so a connection does not wipe out a landing
+  private static func save(_ new: [String: Any], _ sky: Sky?, _ b: WidgetFlightBoard, _ store: UserDefaults) {
+    let last = store.dictionary(forKey: "stayodds_live_card_state"), before = store.array(forKey: "stayodds_live_cards_before") as? [[String: Any]] ?? []
+    let ours = { (d: [String: Any]) in SnapshotStore.about(d, b.fromCode, b.toCode, b.flightCode, b.departEpochMs) }
+    let had = last.flatMap { ours($0) ? $0 : nil } ?? before.last(where: ours)
+    // an older answer never takes the place of a newer one
+    var o = new
+    if let had, had["savedAt"] as? Double ?? 0 > new["savedAt"] as? Double ?? 0 {
+      o = had
+      for k in ["downAt", "leftAt", "landedAt"] { if let v = new[k] as? Double { o[k] = max(v, had[k] as? Double ?? 0) } }
+    }
+    if let had { for k in ["plane", "downAt", "leftAt", "landedAt", "tookOff"] where o[k] == nil { o[k] = had[k] } }
+    if let p = sky?.plane, (PlaneHeard.read(p)?.at ?? 0) >= (PlaneHeard.read(o["plane"] as? String)?.at ?? 0) { o["plane"] = p }
+    if let l = sky?.landed { o["landedAt"] = l }
+    // heard by a receiver, and not in the air: still at the airport it leaves from. Not for ever, as the last thing heard may be old
+    let now = Date().timeIntervalSince1970 * 1000
+    if sky?.ground == true, o["tookOff"] == nil, now < b.departEpochMs + 60 * 60_000, PlaneHeard.read(o["plane"] as? String).map({ $0.at < b.departEpochMs - 15 * 60_000 }) ?? true, now < b.arriveEpochMs { o["downAt"] = now }
+    if let last, !ours(last) {
+      let day = now - 24 * 3_600_000
+      store.set(Array((before.filter { !ours($0) } + [last]).filter { ($0["departAt"] as? Double ?? 0) > day }.suffix(3)), forKey: "stayodds_live_cards_before")
+    }
+    store.set(o, forKey: "stayodds_live_card_state")
+  }
+  /// what was heard, without the time of asking: the face is drawn again only when this changes
+  static func heardNow() -> NSDictionary {
+    var d = UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: "stayodds_live_card_state") ?? [:]
+    d["savedAt"] = nil
+    return d as NSDictionary
+  }
+
+  private struct Sky { var plane: String?; var landed: Double?; /** heard, and neither up nor at the airport it goes to */ var ground = false }
   /// our own server's free answer (plane-position): the place in words, height and speed. Only while the flight is up, and only when the
   /// iPhone has said where the two airports are
   private static func plane(_ b: WidgetFlightBoard, _ code: String) async -> Sky? {
     let now = Date()
-    guard let a = b.fromAt, let z = b.toAt, a.count == 2, z.count == 2, now > b.departDate, now < b.arriveDate.addingTimeInterval(3600) else { return nil }
+    guard let a = b.fromAt, let z = b.toAt, a.count == 2, z.count == 2, now > b.departDate, now < b.arriveDate.addingTimeInterval(3600), b.landedAt == nil else { return nil }
     var c = URLComponents(string: url.replacingOccurrences(of: "flight-status", with: "plane-position"))
     c?.queryItems = [("brief", "1"), ("flight", code), ("ax", "\(a[0])"), ("ay", "\(a[1])"), ("bx", "\(z[0])"), ("by", "\(z[1])"),
                      ("dep", "\(Int(b.departEpochMs))"), ("arr", "\(Int(b.arriveEpochMs))")].map { URLQueryItem(name: $0.0, value: $0.1) }
@@ -1589,18 +1979,14 @@ actor WatchNews {
     guard let (data, res) = try? await URLSession.shared.data(for: r), (res as? HTTPURLResponse)?.statusCode == 200,
           let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
     let p = (j["plane"] as? [String: Any]).flatMap { try? JSONSerialization.data(withJSONObject: $0) }.flatMap { String(data: $0, encoding: .utf8) }
-    return Sky(plane: p, landed: j["landed"] as? Double)
+    let landed = j["landed"] as? Double
+    return Sky(plane: p, landed: landed, ground: j["status"] as? String == "live" && p == nil && landed == nil)
   }
-  /// the plane's place alone, when there is no news of its times: on top of what was last heard of this flight
+  /// what the receivers heard, when there is no news of its times: those, and when they were heard, stay as they are
   private static func keep(_ sky: Sky?, _ b: WidgetFlightBoard, _ store: UserDefaults) {
-    guard let p = sky?.plane else { return }
-    var o = store.dictionary(forKey: "stayodds_live_card_state") ?? [:]
-    if o["fromCode"] as? String != b.fromCode || o["toCode"] as? String != b.toCode || abs((o["departAt"] as? Double ?? 0) - b.departEpochMs) > 12 * 3_600_000 {
-      o = ["fromCode": b.fromCode, "toCode": b.toCode, "departAt": b.departEpochMs]
-    }
-    o["savedAt"] = max(o["savedAt"] as? Double ?? 0, Date().timeIntervalSince1970 * 1000)
-    o["plane"] = p
-    store.set(o, forKey: "stayodds_live_card_state")
+    guard let sky, sky.plane != nil || sky.landed != nil || sky.ground else { return }
+    var o = fresh(b); o["savedAt"] = 0.0
+    save(o, sky, b, store)
   }
 }
 #endif
