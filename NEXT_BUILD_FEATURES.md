@@ -1,11 +1,11 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 01 Jan 2027, 16:33 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 01 Jan 2027, 16:35 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**340 of 341 ready** · items marked ✗ still need code
+**341 of 341 ready**
 
 ## For the next build (208)
 
@@ -164,7 +164,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N288** ✓ code written · Android: Android: no crash when a folding phone makes the screen anew (Pixel Fold, 29 Dec 2026, 11:35: Pausing an activity that is not the current activity)
 - **N289** ✓ code written · iPhone: iPhone Lock Screen flight card and open Dynamic Island: every airline logo in one box of the same size, the airline name where there is no readable logo, and the airport never cut off (Oliver 29 Dec 2026: MEX cut on a folded Duo; JAPAN AIRLINES pushed the card off the screen)
 - **N290** ✓ code written · iPhone: iPhone postcard: Image Playground draws a new landscape picture of the place, never asking for a person (Oliver, 29 Dec 2026)
-- **N291** ✗ code still to write · iPhone: Apple Watch live card in the Smart Stack: countdown and flight length always, gate, terminal and seat at the airport (gate big in the last 45 minutes), a delay with the new time, where the plane is while it is up, the belt after landing; whole on every watch size (Oliver, 29 Dec 2026)
+- **N291** ✓ code written · iPhone: Apple Watch live card in the Smart Stack: countdown and flight length always, gate, terminal and seat at the airport (gate big in the last 45 minutes), a delay with the new time, where the plane is while it is up, the belt after landing; whole on every watch size (Oliver, 29 Dec 2026)
 - **N292** ✓ code written · Android: Android saved hotels widget says "Hotels to compare": it can hold a trip's hotels or our top ones, which nobody saved (it said "Top Saved Resorts")
 - **N293** ✓ code written · Android: Android live flight card never says the city twice: "Lands 03:20" when the trip is already named "London to Mexico City" (Oliver's Pixel, 29 Dec 2026)
 - **N294** ✓ code written · iPhone: iPhone Compare map widget: a hotel name on two lines gets a taller plate, so the words never touch the edge (Oliver's CarPlay, 29 Dec 2026)
@@ -510,7 +510,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N288 | Android: no crash when a folding phone makes the screen anew (Pixel Fold, 29 Dec 2026, 11:35: Pausing an activity that is not the current activity) | Android | ✓ | **new for Android** |
 | N289 | iPhone Lock Screen flight card and open Dynamic Island: every airline logo in one box of the same size, the airline name where there is no readable logo, and the airport never cut off (Oliver 29 Dec 2026: MEX cut on a folded Duo; JAPAN AIRLINES pushed the card off the screen) | iPhone | ✓ | **new** |
 | N290 | iPhone postcard: Image Playground draws a new landscape picture of the place, never asking for a person (Oliver, 29 Dec 2026) | iPhone | ✓ | **new** |
-| N291 | Apple Watch live card in the Smart Stack: countdown and flight length always, gate, terminal and seat at the airport (gate big in the last 45 minutes), a delay with the new time, where the plane is while it is up, the belt after landing; whole on every watch size (Oliver, 29 Dec 2026) | iPhone | ✗ | **new** |
+| N291 | Apple Watch live card in the Smart Stack: countdown and flight length always, gate, terminal and seat at the airport (gate big in the last 45 minutes), a delay with the new time, where the plane is while it is up, the belt after landing; whole on every watch size (Oliver, 29 Dec 2026) | iPhone | ✓ | **new** |
 | N292 | Android saved hotels widget says "Hotels to compare": it can hold a trip's hotels or our top ones, which nobody saved (it said "Top Saved Resorts") | Android | ✓ | **new for Android** |
 | N293 | Android live flight card never says the city twice: "Lands 03:20" when the trip is already named "London to Mexico City" (Oliver's Pixel, 29 Dec 2026) | Android | ✓ | **new for Android** |
 | N294 | iPhone Compare map widget: a hotel name on two lines gets a taller plate, so the words never touch the edge (Oliver's CarPlay, 29 Dec 2026) | iPhone | ✓ | **new** |
