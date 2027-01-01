@@ -240,6 +240,8 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var plane: PlaneHeard? = nil
   /// N279: the photo of the country this flight lands in (the watch showed the next trip's place, 29 Dec 2026)
   public var regionKey: String? = nil
+  /// N354: the photo of the country it leaves from, behind the watch's flight box just after take-off
+  public var fromRegionKey: String? = nil
 
   public var arrivalDate: Date? { arrivalEpochMs.map { Date(timeIntervalSince1970: $0 / 1000) } }
 

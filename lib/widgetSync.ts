@@ -279,6 +279,8 @@ export interface WidgetFlightSnapshot {
   flightCode: string;
   route: string;
   fromCode?: string;
+  /** the photo of the country it leaves from (N354) */
+  fromRegionKey?: string;
   toCode?: string;
   duration?: string;
   departureEpochMs?: number;
@@ -407,6 +409,8 @@ type RawLeg = {
   aircraft?: string;
 };
 
+const flightPhoto = (code?: string) => (require('./countryPhotos') as typeof import('./countryPhotos')).airportPhotoKey(code);
+
 function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?: string, fromZone?: string, toZone?: string): WidgetFlightSnapshot {
   // a boat or a car between two hotels has no airports: the hotels' own clocks
   const planned = homeZone ? placeLegTimes(leg, homeZone, fromZone, toZone) : null;
@@ -447,7 +451,11 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     homeTz: homeZone || undefined,
     homeAway: homeZone ? awayFromHome(leg.fromCode, leg.toCode, homeZone) : undefined,
     arrivePlace: lt?.arrivePlace,
+    // N354: the watch's flight box shows the start, then the sky, then the landing. The airport's own country, else its part of the world
+    fromRegionKey: flightPhoto(leg.fromCode),
     regionKey: (() => {
+      const own = flightPhoto(leg.toCode);
+      if (own) return own;
       const to = airportByCode(leg.toCode);
       return to ? regionalKeyNear(to.lat, to.lng)?.replace(/-/g, '_') : undefined;
     })(),

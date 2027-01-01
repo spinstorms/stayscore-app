@@ -30,6 +30,23 @@ function builtIn(iso: string): { uri: string } | null {
   }
 }
 
+const MIDDLE_EAST = new Set(['AE', 'BH', 'IL', 'IQ', 'IR', 'JO', 'KW', 'LB', 'OM', 'PS', 'QA', 'SA', 'SY', 'YE']);
+const CARIBBEAN = new Set(['AG', 'AI', 'AN', 'AW', 'BB', 'BL', 'BM', 'BQ', 'BS', 'CU', 'CW', 'DM', 'DO', 'GD', 'GP', 'HT', 'JM', 'KN', 'KY', 'LC', 'MF', 'MQ', 'MS', 'PR', 'SX', 'TC', 'TT', 'VC', 'VG', 'VI']);
+const PARTS: [RegExp, string][] = [[/^Europe\//, 'region_europe'], [/^Africa\//, 'region_africa'], [/^America\//, 'region_americas'], [/^(Pacific|Australia)\//, 'region_pacific'], [/^Indian\//, 'region_indian_ocean'], [/^Asia\//, 'region_asia'], [/^Atlantic\//, 'region_europe']];
+
+/**
+ * The photo built into the widgets for an airport: its own country's ('united_kingdom'), else the general one for its part of the
+ * world ('region_europe'), never a neighbour's (N354: Helsinki could show Stockholm).
+ */
+export function airportPhotoKey(code?: string | null): string | undefined {
+  const { airportCountry, airportTimeZone } = require('./airports') as typeof import('./airports');
+  const iso = airportCountry(code), zone = airportTimeZone(code);
+  if (iso && BUNDLED[iso]) return BUNDLED[iso].replace(/-/g, '_');
+  if (iso && MIDDLE_EAST.has(iso)) return 'region_middle_east';
+  if (iso && CARIBBEAN.has(iso)) return 'caribbean';
+  return zone ? PARTS.find(([r]) => r.test(zone))?.[1] : undefined;
+}
+
 export function countryPhoto(iso: string): number | { uri: string } {
   const k = BUNDLED[iso];
   return k && REGIONAL_PHOTO_ASSETS[k] ? REGIONAL_PHOTO_ASSETS[k] : builtIn(iso) ?? countryPhotoOnline(iso);

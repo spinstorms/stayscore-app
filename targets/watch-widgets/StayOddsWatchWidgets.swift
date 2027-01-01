@@ -72,6 +72,26 @@ enum WatchPhotos {
     return done
   }
 
+  /// N354: the place itself, sharp, behind a flight in the air. Cut to the box (260 x 117 = 30,420 px, inside the photo budget), and only
+  /// the last three kept: the start, the sky and the landing. Each step of the face still holds ONE picture, as before.
+  private static let places: NSCache<NSString, UIImage> = { let c = NSCache<NSString, UIImage>(); c.countLimit = 3; return c }()
+  static func place(_ regionKey: String?) -> UIImage? {
+    guard let regionKey, !regionKey.isEmpty else { return nil }
+    if let hit = places.object(forKey: regionKey as NSString) { return hit }
+    let k = regionKey.replacingOccurrences(of: "-", with: "_")
+    guard let url = Bundle.main.url(forResource: "region_\(k)", withExtension: "jpg") ?? Bundle.main.url(forResource: "widget_\(k)", withExtension: "jpg"),
+          let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 300, kCGImageSourceShouldCacheImmediately: true] as [CFString: Any] as CFDictionary),
+          let c = CGContext(data: nil, width: 260, height: 117, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+    c.interpolationQuality = .high
+    let f = max(260 / CGFloat(cg.width), 117 / CGFloat(cg.height)), w = CGFloat(cg.width) * f, h = CGFloat(cg.height) * f
+    c.draw(cg, in: CGRect(x: (260 - w) / 2, y: (117 - h) / 2, width: w, height: h))
+    guard let out = c.makeImage() else { return nil }
+    let img = UIImage(cgImage: out)
+    places.setObject(img, forKey: regionKey as NSString)
+    return img
+  }
+
   /// A bundled brand or airline logo, kept under the logo budget
   static func logo(_ key: String?) -> UIImage? {
     guard let key, !key.isEmpty, let url = Bundle.main.url(forResource: key, withExtension: "png") else { return nil }
@@ -274,7 +294,30 @@ func inAirSteps(_ depart: Date, _ arrive: Date, now: Date, snap: StayOddsWidgetS
     let next = t.addingTimeInterval(step)
     t = next < now.addingTimeInterval(3600) ? next : max(t.addingTimeInterval(3600), now.addingTimeInterval(7 * 3600))
   }
+  // N354: the two moments the photo and the badge change, each in place of the step nearest to it, so the face never saves more pictures
+  let climb = FlightPart.climb(depart, arrive)
+  for d in [depart.addingTimeInterval(climb), arrive.addingTimeInterval(-climb)] where d > now {
+    if let k = out.indices.min(by: { abs(out[$0].date.timeIntervalSince(d)) < abs(out[$1].date.timeIntervalSince(d)) }) { out.remove(at: k) }
+    out.append(WatchComplicationEntry(date: d, snapshot: snap, slot: slot + out.count))
+  }
   return out
+}
+
+/// N354 (Oliver, 1 Jan 2027: "It shows a picture of the place you're going and the place you're starting... and then sky when you're
+/// flying"): the start, the sky or the landing. The first and last twentieth of the flight, at least 15 minutes, never over a quarter.
+enum FlightPart {
+  case up, sky, down
+  static func climb(_ depart: Date, _ arrive: Date) -> Double {
+    let span = max(0, arrive.timeIntervalSince(depart))
+    return min(span / 4, max(span / 20, 900))
+  }
+  static func at(_ now: Date, _ depart: Date, _ arrive: Date) -> FlightPart {
+    let c = climb(depart, arrive)
+    return now < depart.addingTimeInterval(c) ? .up : now >= arrive.addingTimeInterval(-c) ? .down : .sky
+  }
+  var symbol: String { self == .up ? "airplane.departure" : self == .down ? "airplane.arrival" : "airplane" }
+  /// a country with no photo of its own gets the sky, never another country
+  func photo(from: String?, to: String?) -> String { (self == .up ? from : self == .down ? to : nil).flatMap { $0.isEmpty ? nil : $0 } ?? "sky" }
 }
 
 /// N3 + N6: in the Smart Stack (and on faces that show backgrounds) each complication sits on the hotel's own photo,
@@ -291,6 +334,10 @@ struct ComplicationBackdrop: View {
       Color(red: 0.078, green: 0.071, blue: 0.063)
       // a solid colour only where colours are real: on a tinted face it would be a plain block
       if let c = ground.colour(mode == .fullColor, dim) { c }
+      else if ground == .place, let img = WatchPhotos.place(regionKey) {
+        Color.clear.overlay(Image(uiImage: img).resizable().scaledToFill()).clipped()
+        LinearGradient(colors: [.black.opacity(0.56), .black.opacity(0.46), .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+      }
       else if ground == .photo || ground == .soft, let img = ground == .soft ? WatchPhotos.soft(photoKey: photoKey, regionKey: regionKey) : WatchPhotos.image(photoKey: photoKey, regionKey: regionKey) {
         // the photo fills the complication's own frame (not its own larger fill size), so a rounded clip shows
         Color.clear
@@ -308,7 +355,8 @@ struct ComplicationBackdrop: View {
 /// the "take care" colour for a changed gate (lib/palette.ts). N337: a widget of your own can also be plain dark, cream, or in
 /// its subject's colour: yellow for the weather, our orange for a score
 enum FaceGround {
-  case photo, soft, teal, care, dark, sun, ours, cream
+  /// `place`: the start, the sky or the landing, sharp, while a flight is in the air (N354)
+  case photo, soft, place, teal, care, dark, sun, ours, cream
   static let ink = Color(red: 0.059, green: 0.169, blue: 0.200)
   static let careInk = Color(red: 0.353, green: 0.180, blue: 0.020), careFill = Color(red: 1.0, green: 0.890, blue: 0.722)
   /// Always On: a pale card would glare, so a changed gate stays dark with pale words
@@ -888,6 +936,9 @@ struct NextLegComplicationView: View {
   /// the country you land in behind the flight, then your hotel once you are there
   static func ground(_ entry: WatchComplicationEntry) -> (photo: String?, region: String?, ground: FaceGround) {
     let leg = entry.snapshot?.nextLeg, trip = entry.snapshot?.upcomingTrip
+    if let leg, leg.mode == nil || leg.mode == "flight", let d = leg.departureDate, let a = leg.arrivalDate, a > d, entry.date >= d, entry.date < a {
+      return (nil, FlightPart.at(entry.date, d, a).photo(from: leg.fromRegionKey, to: leg.regionKey), .place)
+    }
     if let b = entry.snapshot?.flightBoard, entry.date < b.expiresDate, let leg, b.flightCode.replacingOccurrences(of: " ", with: "") == leg.flightCode.replacingOccurrences(of: " ", with: ""),
        leg.arrivalDate.map({ entry.date < $0.addingTimeInterval(45 * 60) }) ?? true { return (b.imageKey, b.regionKey ?? leg.regionKey ?? trip?.regionKey, b.ground(at: entry.date)) }
     if let a = leg?.arrivalDate, entry.date >= a, trip?.stops.first != nil { return (tripPhotoKey(entry.snapshot), trip?.regionKey, .photo) }
@@ -965,6 +1016,8 @@ struct InAirComplication: View {
   var homeName: String = "Home"
   let depart: Date
   let arrive: Date
+  /// a boat or a train keeps its own sign; a flight's changes at take-off and landing (N354)
+  var symbol: String? = nil
   /// the time this entry is drawn for: the plane sits where the flight is then (timelines add one every few minutes)
   var at: Date = Date()
   /// both landing times, never one alone (Oliver 19 Dec: "it should show both arrival times... also the UK time")
@@ -985,7 +1038,7 @@ struct InAirComplication: View {
           if !lands.isEmpty { Text(toCode.count == 3 ? "\(lands) \(toCode)" : lands) }
           if let h = home?.split(separator: " ").first { Text("\(String(h)) at home") }
         }.font(.system(size: size - 0.5, weight: .bold))
-      } mid: { PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint).frame(height: 12).padding(.vertical, 1) }
+      } mid: { PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint, symbol: symbol ?? FlightPart.at(at, depart, arrive).symbol, mark: 0.64).frame(height: 15.5) }
     case .accessoryInline:
       FitChoiceInline(["\(code) · lands \(lands)\(home.map { " (\($0))" } ?? "")", "\(code) · lands \(lands)", "Lands \(lands)"], symbol: "airplane")
     case .accessoryCorner:
@@ -1017,7 +1070,7 @@ struct HomeClockNow: View {
         if #available(watchOS 11.0, *) { Text(.currentDate, format: WidgetFlightSnapshot.homeClockStyle(tz)) }
         else { Text(Date(), format: WidgetFlightSnapshot.homeClockStyle(tz)) }
       }
-      .font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(width: size * 3.3, alignment: .trailing)
+      .font(.system(size: size, weight: .black, design: .rounded)).monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.7).frame(width: size * 3.3, alignment: .trailing)
       Text(name).font(.system(size: 10.5, weight: .bold)).lineLimit(1).fixedSize()
     }
   }
@@ -1035,6 +1088,8 @@ struct PlaneTrack: View {
   let progress: Double
   let tint: Color
   var symbol = "airplane"
+  /// the sign's size in its disc
+  var mark: CGFloat = 0.6
   var body: some View {
     GeometryReader { g in
       let w = g.size.width, h = g.size.height, d = h
@@ -1044,7 +1099,7 @@ struct PlaneTrack: View {
           .stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [2.5, 2.5]))
         Capsule().fill(tint).frame(width: max(0, x), height: 3).offset(y: 0)
         Circle().fill(tint).frame(width: d, height: d)
-          .overlay(Image(systemName: symbol).font(.system(size: d * 0.6, weight: .black)).foregroundStyle(.black))
+          .overlay(Image(systemName: symbol).font(.system(size: d * mark, weight: .black)).foregroundStyle(.black))
           .position(x: x, y: h / 2)
       }
       .widgetAccentable()
@@ -1068,7 +1123,7 @@ struct InFlightComplication: View {
     let lands = leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? ""
     InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "",
                       lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes, homeTz: leg.homeZoneIfAway, homeName: leg.homeName ?? "Home",
-                      depart: depart, arrive: arrive, at: at)
+                      depart: depart, arrive: arrive, symbol: leg.mode == nil || leg.mode == "flight" ? nil : leg.symbolName, at: at)
   }
 }
 
@@ -1576,6 +1631,17 @@ struct FlightBoardComplicationView: View {
   @Environment(\.widgetRenderingMode) var renderingMode
   let entry: WatchComplicationEntry
 
+  /// what the flight stands on; in the air the same photo as Next leg
+  static func ground(_ entry: WatchComplicationEntry) -> (region: String?, ground: FaceGround) {
+    guard let b = boardFlight(entry) else { return (nil, .soft) }
+    if b.stage(at: entry.date) == .air, b.isFlight, b.cancelled != true {
+      let plain = { (s: String) in s.replacingOccurrences(of: " ", with: "") }
+      let leg = (entry.snapshot?.legs ?? []).first { plain($0.flightCode) == plain(b.flightCode) && $0.fromCode == b.fromCode }
+      return (FlightPart.at(entry.date, b.departDate, b.arriveDate).photo(from: leg?.fromRegionKey, to: leg?.regionKey ?? b.regionKey), .place)
+    }
+    return (b.regionKey, b.ground(at: entry.date))
+  }
+
   var body: some View {
     if let b = boardFlight(entry) {
       board(b, status: BoardStatus(b, at: entry.date))
@@ -1688,11 +1754,11 @@ struct FlightBoardComplication: Widget {
   let kind = "StayOddsWatchFlightBoard"
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: WatchExtrasProvider(flight: true)) { entry in
-      let b = boardFlight(entry)
+      let b = boardFlight(entry), g = FlightBoardComplicationView.ground(entry)
       FlightBoardComplicationView(entry: entry)
         .widgetURL(URL(string: "stayodds-watch://flights"))
-        .facePhoto(photoKey: b?.imageKey, regionKey: b?.regionKey, ground: b?.ground(at: entry.date) ?? .soft)
-        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: b?.imageKey, regionKey: b?.regionKey, ground: b?.ground(at: entry.date) ?? .soft) }
+        .facePhoto(photoKey: b?.imageKey, regionKey: g.region, ground: g.ground)
+        .containerBackground(for: .widget) { ComplicationBackdrop(photoKey: b?.imageKey, regionKey: g.region, ground: g.ground) }
         .realInPlaceholder()
     }
     .configurationDisplayName("Flight board")

@@ -12,6 +12,7 @@ for k, v in sorted(load(f'{A}/lib/countryPhotoCredits.json').items()):
     out['countries'].append([k, v.get('author') or '', v.get('licence') or '', v.get('page') or ''])
 for road, by, lic, page in re.findall(r"\n## ([^,\n]+).*?- Author: (.*?)\n- Licence: (.*?)(?: \(http.*?)?\n- Source: (\S+)", open(f'{A}/assets/images/roads/CREDITS.md', encoding='utf-8').read(), re.S):
     out['roads'].append([road, by, lic, page])
+out['planes'].append(['Above the clouds (Apple Watch)', 'Thomas Roessler', 'CC BY-SA 3.0', 'https://commons.wikimedia.org/wiki/File:4150033108_Jpg_(165456849).jpeg'])
 src = load(f'{W}/assets/places/SOURCES.json')
 for k, v in sorted(src.items()):
     out['places'].append([v.get('place') or k.split('.')[0].title(), v.get('author') or v.get('by') or '', v.get('licence') or v.get('lic') or '', v.get('page') or v.get('url') or v.get('source') or ''])
