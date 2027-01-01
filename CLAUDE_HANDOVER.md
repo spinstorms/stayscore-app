@@ -1,3 +1,9 @@
+**1 Jan 2027 01:40 (Mac Claude): iPHONE 1.8.18 PULLED FROM APPLE, 1.8.19 (122) ON TESTFLIGHT; GOOGLE STILL GETS 1.8.18**
+
+- Apple: Oliver had 1.8.18 taken out of review (Apple Watch flight boxes drew 85 pictures for a long flight and stayed blank for minutes, N350). 1.8.19 draws 23. Submit 1.8.19 only after Oliver has tested it and says yes: `resubmit` with `pullFrom` 1.8.18, and the three tips again (`withTips`). The nine-picture submission 30af7a13 stays in review.
+- Google: NEWEST TO SEND IS STILL 1.8.18 (phone 121, watch 900108180), once BOTH 113 and 900108071 are approved, not before (Oliver, 1 Jan). The task `stayodds-google-newest-1818` does it.
+- Widgets and cards: a flight just added counts as new (`justAdded`, iPhone and Android), a trip with only a month starts the day its flight lands (`plannedStart`), days between hotels are in `gapBefore`, and the plan goes to the widgets before the slow parts (`sendPlanFirst`).
+
 **31 Dec 2026 22:30 (Mac Claude): iPHONE 1.8.18 (121) WITH APPLE, WITH THE THREE TIPS; ANDROID PHONE AND WATCH 1.8.18 WAIT FOR GOOGLE'S CURRENT REVIEW**
 
 - Oliver, 31 Dec: "once the iOS update is on test flight, just submit it to the App Store, do the screenshots, update the description and put it out". Submission 77389408, released by itself after approval. The tips go in the same submission through the API (`withTips` in scripts/asc-screenshots.js; Apple's `inAppPurchaseVersion` item). Text `store/i18n-1.8.18`, pictures `app-store-screenshots/1.8.18` (made by `promo-artwork/make_store_shots_1818.py`), framed watch pictures.
