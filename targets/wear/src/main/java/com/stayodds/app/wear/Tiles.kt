@@ -230,7 +230,7 @@ fun flightFace(ctx: Context, snap: Snapshot?, now: Long): TileFace {
     val before = listOfNotNull(b.terminal?.takeIf { it.isNotBlank() }?.let(::terminalShort), seat()).joinToString(" · ").ifBlank { null }
     val time = clock24(b.arriveTime)?.substringBefore(" ")?.ifBlank { null }
     val said = "${b.flightCode} ${st.words}, " + t(R.string.a_to_b, b.fromCode, b.toCode)
-    fun face(ground: Ground, line: String, recipes: List<List<Part>>) = TileFace("flights", "$said. $line", recipes, ground, icon = modeIcon(b.mode), logoKey = b.airlineLogoKey, freshMs = 5 * 60_000L)
+    fun face(ground: Ground, line: String, recipes: List<List<Part>>, pic: Pic? = null, sign: Int = modeIcon(b.mode)) = TileFace("flights", "$said. $line", recipes, ground, pic, icon = sign, logoKey = b.airlineLogoKey, freshMs = 5 * 60_000L)
     fun sign(ground: Ground, top: String, big: String, size: Float, foot: String?, extra: String?, extraColor: Long = INK, last: String? = null, color: Long = INK): TileFace {
         val a = say(top, 18f, 2); val g = say(big, size, 1, color, 22f); val c = say(foot, 16f, 2); val d = say(extra, 14f, 2, extraColor); val e = say(last, 14f, 1, SOFT)
         return face(ground, foot ?: "", listOf(recipe(code, a, g, c, d, e), recipe(code, a, g, c, d), recipe(a, g, c, d, e), recipe(code, a, g, c), recipe(a, g, c, d), recipe(a, g, c), recipe(a, g), recipe(g)))
@@ -245,8 +245,11 @@ fun flightFace(ctx: Context, snap: Snapshot?, now: Long): TileFace {
             val fly = Flown(b.progress(now), if (tint == INK) 0xFFFFFFFFL else tint)
             fun stamp(c: Pair<String, String?>?, w: String) = c?.let { listOfNotNull(it.first, it.second).joinToString(" ") + " " + w }
             val here = say(stamp(f.here, f.place), 15f, 2); val home = say(stamp(f.home, t(R.string.at_home)), 14f, 1, SOFT)
-            face(Ground.BLACK, if (b.arriveUnknown) st.words else t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now)),
-                listOf(recipe(code, top, big, fly, here, home), recipe(top, big, fly, here, home), recipe(top, big, fly, here), recipe(top, big, here), recipe(top, big)))
+            // large words on a small watch: both clocks in short, never the home one left out
+            val hereShort = f.here?.let { say("${it.first} ${b.toCode}", 15f, 1) }; val homeShort = f.home?.let { say(it.first + " " + t(R.string.at_home), 14f, 1, SOFT) }
+            face(if (b.isFlight) Ground.PHOTO else Ground.BLACK, if (b.arriveUnknown) st.words else t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now)),
+                listOf(recipe(code, top, big, fly, here, home), recipe(top, big, fly, here, home), recipe(top, big, fly, hereShort, homeShort), recipe(big, fly, hereShort, homeShort), recipe(top, big, fly, here), recipe(top, big, here), recipe(top, big)),
+                if (b.isFlight) snap.airPic(b, now) else null, b.part(now)?.icon ?: modeIcon(b.mode))
         }
         gate != null && f.gateWas != null -> sign(Ground.CARE, t(R.string.fl_gate_new), gate, 78f, t(R.string.fl_was, f.gateWas!!), leaves, last = before)
         gate != null -> sign(Ground.TEAL, t(R.string.fl_gate), gate, 78f, leaves, going?.words ?: before, last = before.takeIf { going != null })

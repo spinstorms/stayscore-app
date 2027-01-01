@@ -425,7 +425,7 @@ private fun InAir(f: Flying, now: Long) {
     RoundPage(gap = 2.dp) { k ->
         if (arr != null) line { Words(t(if (f.flies) R.string.lands_in else R.string.arrives_in), 16.sp, tint, FontWeight.Black) }
         line { Big(arr?.let { gap(it - now, now) } ?: t(if (f.flies) R.string.st_in_air else R.string.st_on_way), 40f * k, tint) }
-        if (arr != null && dep != null && arr > dep) line { PlaneLine(((now - dep).toFloat() / (arr - dep)).coerceIn(0f, 1f), tint, modeIcon(f.mode)) }
+        if (arr != null && dep != null && arr > dep) line { PlaneLine(((now - dep).toFloat() / (arr - dep)).coerceIn(0f, 1f), tint, if (f.mode == "flight") FlightPart.at(now, dep, arr).icon else modeIcon(f.mode)) }
         val here = f.here; val home = f.home
         if (here != null && home != null) line(whole = true) { TwoClocks(here, f.place, home, t(R.string.at_home), k) }
         else (here ?: home)?.let { c -> line { Stamp(c, 20.sp) }; line { Words(if (here == null) t(R.string.at_home) else f.place, 13.sp, Ink.Soft) } }

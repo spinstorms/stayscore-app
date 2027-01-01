@@ -147,6 +147,8 @@ data class Leg(
     /** the photo of the place this flight lands in, not of the trip as a whole */
     val regionKey: String? = null,
     val cancelled: Boolean = false,
+    /** the photo of the country it leaves from (N354) */
+    val fromRegionKey: String? = null,
 ) {
     val isFlight get() = mode == "flight"
 
@@ -220,6 +222,19 @@ data class Heard(val at: Long, val iso: String?, val over: String?, val altM: Do
 
 enum class Stage { BEFORE, BOARDING, AIR, LANDED }
 
+/** N354, as the Apple Watch (Oliver, 1 Jan 2027): where you leave from, then the sky, then where you land. The first and last twentieth of
+ *  the flight, at least 15 minutes, never over a quarter of it */
+enum class FlightPart(val icon: Int) {
+    UP(R.drawable.ic_takeoff), SKY(R.drawable.ic_plane), DOWN(R.drawable.ic_landing);
+
+    fun pic(from: String?, to: String?) = Pic(null, null, (if (this == UP) from else if (this == DOWN) to else null)?.takeIf { it.isNotBlank() } ?: "sky")
+
+    companion object {
+        fun climb(dep: Long, arr: Long) = minOf((arr - dep) / 4, maxOf((arr - dep) / 20, 15 * 60_000L))
+        fun at(now: Long, dep: Long, arr: Long) = if (now < dep + climb(dep, arr)) UP else if (now >= arr - climb(dep, arr)) DOWN else SKY
+    }
+}
+
 /** The Flight board: the next or current journey as the tent board shows it (WidgetFlightBoard) */
 data class Board(
     val id: String,
@@ -260,6 +275,9 @@ data class Board(
     val boardingMs get() = departMs - 45 * 60_000L
     /** the board keeps the flight for 3 hours after landing (the belt, then the hotel) */
     val expiresMs get() = if (arriveUnknown) arriveMs else arriveMs + 3 * 3_600_000L
+
+    /** in the air: its photo and its sign; null for a boat, a train or a car */
+    fun part(now: Long): FlightPart? = if (isFlight) FlightPart.at(now, departMs, arriveMs) else null
 
     fun stage(now: Long): Stage = when {
         now >= arriveMs && !arriveUnknown -> Stage.LANDED
@@ -434,6 +452,12 @@ data class Snapshot(
     }
 
     /** the board's flight while it is still on the board (until 3 h after landing) */
+    /** the photo behind the board's flight in the air */
+    fun airPic(b: Board, now: Long): Pic {
+        val l = legs.firstOrNull { it.flightCode.replace(" ", "") == b.flightCode.replace(" ", "") && it.fromCode == b.fromCode }
+        return b.part(now)?.pic(l?.fromRegionKey, l?.regionKey ?: b.pic.regionKey) ?: b.pic
+    }
+
     fun boardNow(now: Long): Board? {
         val b = board ?: return null
         if (b.isCurrent(now)) return b
@@ -613,7 +637,7 @@ data class Snapshot(
             aircraftLogoKey = o.str("aircraftLogoKey"), aircraft = o.str("aircraft"),
             homeTz = o.str("homeTz"), homeAway = if (o.has("homeAway")) o.optBoolean("homeAway") else null,
             driveMinutes = if (o.has("driveMinutes") && !o.isNull("driveMinutes")) o.optInt("driveMinutes") else null,
-            heard = Heard.of(o.optJSONObject("plane")), regionKey = o.str("regionKey"), cancelled = o.optBoolean("cancelled", false),
+            heard = Heard.of(o.optJSONObject("plane")), regionKey = o.str("regionKey"), cancelled = o.optBoolean("cancelled", false), fromRegionKey = o.str("fromRegionKey"),
         )
 
         private fun board(o: JSONObject) = Board(

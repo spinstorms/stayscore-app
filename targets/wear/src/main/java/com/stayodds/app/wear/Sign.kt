@@ -250,7 +250,7 @@ class SignFit(private val screen: Float, private val scale: Float, private val g
                     col.addContent(row().setHeight(dp(18f)).apply {
                         if (gone >= 5f) addContent(bar(gone, p.tint))
                         addContent(gapW(1f)); addContent(image("plane", 16f, 16f, null)); addContent(gapW(1f))
-                        if (all - gone >= 5f) addContent(bar(all - gone, 0xFF3A3A3E))
+                        if (all - gone >= 5f) addContent(bar(all - gone, if (ground == Ground.PHOTO) 0x80FFFFFF else 0xFF3A3A3E))
                     }.build())
                 }
                 is Days -> col.addContent(row().apply {

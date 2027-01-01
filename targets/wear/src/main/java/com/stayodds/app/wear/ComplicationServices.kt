@@ -61,11 +61,14 @@ class HotelScoreComplicationService : StayComplication() {
     }
 }
 
+/** the two moments a flight's photo and sign change (N354) */
+private fun turns(dep: Long?, arr: Long?): List<Long> = if (dep == null || arr == null || arr <= dep) emptyList() else FlightPart.climb(dep, arr).let { listOf(dep + it, arr - it) }
+
 /** 3. Next leg: count down to the next flight, seaplane, boat, train or drive; in the air a ring that fills by itself; then the hotel */
 class NextLegComplicationService : StayComplication() {
     override fun page(snap: Snapshot?, now: Long) = "flights"
     override fun sample(now: Long) = spec(Samples.snapshot(now), now)
-    override fun moments(snap: Snapshot?, now: Long) = snap?.nextLeg(now)?.let { listOfNotNull(it.departMs, it.arriveMs, it.arriveMs?.plus(45 * 60_000L)) }.orEmpty()
+    override fun moments(snap: Snapshot?, now: Long) = snap?.nextLeg(now)?.let { l -> listOfNotNull(l.departMs, l.arriveMs, l.arriveMs?.plus(45 * 60_000L)) + turns(l.departMs, l.arriveMs) }.orEmpty()
     override fun spec(snap: Snapshot?, now: Long): Spec {
         val leg = snap?.nextLeg(now)
         val dep = leg?.departMs; val arr = leg?.arriveMs
@@ -81,7 +84,8 @@ class NextLegComplicationService : StayComplication() {
             return Spec(
                 short = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
                 long = countdown(arr, airLine(leg.toCode, lands, home)), longTitle = homeNowTitle(leg.flightCode.ifBlank { t(R.string.st_in_air) }, leg),
-                description = "${leg.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, lands), icon = R.drawable.ic_takeoff, pic = pic,
+                description = "${leg.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, lands), icon = (if (leg.isFlight) FlightPart.at(now, dep, arr).icon.takeIf { it != R.drawable.ic_plane } else modeIcon(leg.mode)) ?: R.drawable.ic_takeoff,
+                pic = if (leg.isFlight) FlightPart.at(now, dep, arr).pic(leg.fromRegionKey, leg.regionKey) else pic,
                 ring = Ring((now - dep) / 60_000f, 0f, (arr - dep) / 60_000f, intArrayOf(tint.toInt()), dep, arr), ringText = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
             )
         }
@@ -183,7 +187,7 @@ class TopPickComplicationService : StayComplication() {
 class FlightBoardComplicationService : StayComplication() {
     override fun page(snap: Snapshot?, now: Long) = "flights"
     override fun sample(now: Long) = spec(Samples.snapshot(now), now)
-    override fun moments(snap: Snapshot?, now: Long) = snap?.boardNow(now)?.let { listOf(it.boardingMs, it.departMs, it.arriveMs, it.expiresMs) }.orEmpty()
+    override fun moments(snap: Snapshot?, now: Long) = snap?.boardNow(now)?.let { listOf(it.boardingMs, it.departMs, it.arriveMs, it.expiresMs) + turns(it.departMs, it.arriveMs) }.orEmpty()
     override fun spec(snap: Snapshot?, now: Long): Spec = boardSpec(snap, now)
 }
 
@@ -204,7 +208,7 @@ fun boardSpec(snap: Snapshot?, now: Long): Spec {
           Spec(
             short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
             long = countdown(b.arriveMs, airLine(b.toCode, b.arriveTime ?: "", home)), longTitle = homeNowTitle(b.flightCode.ifBlank { t(R.string.st_in_air) }, same ?: snap?.nextLeg(now)),
-            description = "${b.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, b.arriveTime ?: ""), icon = R.drawable.ic_takeoff, pic = pic,
+            description = "${b.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, b.arriveTime ?: ""), icon = b.part(now)?.icon?.takeIf { it != R.drawable.ic_plane } ?: R.drawable.ic_takeoff, pic = snap?.airPic(b, now) ?: pic,
             ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(flightTint(b.delayMinutes, b.cancelled).toInt()), b.departMs, b.arriveMs),
             ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
           )
