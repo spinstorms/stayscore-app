@@ -1,0 +1,6 @@
+• Pas d'internet à bord ? Votre vol continue le compte à rebours, annonce l'atterrissage, puis disparaît
+• Tableaux des aéroports : départs et arrivées, avec portes et tapis à bagages, pour les aéroports qui les publient
+• Plans de 16 aéroports, avec l'emplacement de votre porte
+• Créez votre propre widget pour l'écran d'accueil ou votre montre Wear OS
+• Une alerte quand l'avion qui précède votre vol est en retard
+• Transférez un e-mail de réservation et il s'ajoute à votre voyage

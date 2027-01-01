@@ -1,0 +1,6 @@
+• No internet on the plane? Your flight card counts down, says Landed, then clears itself
+• Airport boards: flights leaving and landing, with gates and belts, for airports that publish them
+• Maps of 16 airports, showing where your gate is
+• Make your own widget for your home screen or Wear OS watch
+• A warning when the plane before yours is running late
+• Forward a booking email and it goes into your trip

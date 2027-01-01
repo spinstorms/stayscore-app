@@ -1,0 +1,6 @@
+• Sem internet no avião? O cartão do voo continua a contagem, avisa o pouso e some
+• Painéis de aeroportos: partidas e chegadas, com portões e esteiras de bagagem, nos aeroportos que os publicam
+• Mapas de 16 aeroportos que mostram onde fica o seu portão
+• Crie seu próprio widget para a tela inicial ou seu relógio Wear OS
+• Um aviso quando o avião anterior ao seu está atrasado
+• Encaminhe um e-mail de reserva e ele entra na sua viagem

@@ -1,0 +1,6 @@
+• ¿Sin internet en el avión? Tu vuelo sigue la cuenta atrás, avisa al aterrizar y desaparece
+• Paneles de aeropuertos: salidas y llegadas, con puertas y cintas de equipaje, en los aeropuertos que los publican
+• Mapas de 16 aeropuertos que muestran dónde está tu puerta
+• Crea tu propio widget para la pantalla de inicio o tu reloj Wear OS
+• Un aviso cuando el avión anterior al tuyo va con retraso
+• Reenvía un correo de reserva y se añade a tu viaje
