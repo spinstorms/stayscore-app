@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 01 Jan 2027, 02:28 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 01 Jan 2027, 02:54 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**331 of 331 ready**
+**331 of 332 ready** · items marked ✗ still need code
 
-## For the next build (198)
+## For the next build (199)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -71,7 +71,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N195** ✓ code written · iPhone / Watch: Apple Watch app opens on the right page from a cold start (flight while travelling, complication links), "Now"/"Tomorrow" instead of "In 0 days"; plane circle clear of the airline logo
 - **N196** ✓ code written · iPhone / Watch: Watch face before take-off keeps a live ticking countdown beside gate and drive; tapping Next leg opens the flight page (with home time now), the hotel opens the taxi card
 - **N197** ✓ code written · iPhone / Watch: In flight, the face shows home time NOW (live, smaller than the landing time) on Apple Watch and Wear OS complications (the phone Next flight widget became the flight board on 28 Dec: home time of landing)
-- **N198** ✓ code written · Both: Wear OS Next leg = Flight board before take-off (gate, drive) and at the belt, then the hotel; Wear trips say Today
+- **N198** ✗ code still to write · Both: Wear OS Next leg = Flight board before take-off (gate, drive) and at the belt, then the hotel; Wear trips say Today
 - **N199** ✓ code written · Android: Android widgets draw on Android 16 (no plain View spacers, which the launcher refuses: "Can't load widget")
 - **N200** ✓ code written · Android: Android Next flight widget: the plane moves along the route line (as the iPhone widget); Wear flight card says "Lands 11:03 UK" beside "UK now"
 - **N201** ✓ code written · iPhone: Held-open island: home now the same size as the other values and the landing as big (never bigger than the arrival); no Belt tile under the big Belt; one flight · route line at one size in every stage
@@ -207,6 +207,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N350** ✓ code written · iPhone / Watch: Apple Watch flight boxes appear much sooner in the air: about a third of the pictures to draw (85 for a London to Singapore flight left Next leg blank), and the same news from the iPhone no longer starts the face drawing again (Oliver, 1 Jan 2027)
 - **N351** ✓ code written · iPhone / Watch: Apple Watch takes in a new flight while its own app is closed, as the iPhone sends it (Oliver's Watch, 1 Jan 2027)
 - **N352** ✓ code written · Android: Android: a flight's reminders (online check-in, time to head to the airport, landing) move with a delay and stop when it is cancelled, with the app closed; "Boarding soon" comes only once (1 Jan 2027)
+- **N353** ✓ code written · Android: Android widgets and watch with the app closed: the trip countdown counts by itself and says you are on your trip; the board shows your next flight once one is over; the watch names the right hotel after landing, says On the way when no arrival time is known, keeps the page you left open and the +1d of a delay; "Welcome" comes once (1 Jan 2027)
 
 ## Every item, with what is already built
 
@@ -407,7 +408,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N195 | Apple Watch app opens on the right page from a cold start (flight while travelling, complication links), "Now"/"Tomorrow" instead of "In 0 days"; plane circle clear of the airline logo | iPhone / Watch | ✓ | **new** |
 | N196 | Watch face before take-off keeps a live ticking countdown beside gate and drive; tapping Next leg opens the flight page (with home time now), the hotel opens the taxi card | iPhone / Watch | ✓ | **new** |
 | N197 | In flight, the face shows home time NOW (live, smaller than the landing time) on Apple Watch and Wear OS complications (the phone Next flight widget became the flight board on 28 Dec: home time of landing) | iPhone / Watch | ✓ | **new** |
-| N198 | Wear OS Next leg = Flight board before take-off (gate, drive) and at the belt, then the hotel; Wear trips say Today | Both | ✓ | **new** |
+| N198 | Wear OS Next leg = Flight board before take-off (gate, drive) and at the belt, then the hotel; Wear trips say Today | Both | ✗ | **new** |
 | N199 | Android widgets draw on Android 16 (no plain View spacers, which the launcher refuses: "Can't load widget") | Android | ✓ | **new for Android** |
 | N200 | Android Next flight widget: the plane moves along the route line (as the iPhone widget); Wear flight card says "Lands 11:03 UK" beside "UK now" | Android | ✓ | **new for Android** |
 | N201 | Held-open island: home now the same size as the other values and the landing as big (never bigger than the arrival); no Belt tile under the big Belt; one flight · route line at one size in every stage | iPhone | ✓ | **new** |
@@ -543,6 +544,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N350 | Apple Watch flight boxes appear much sooner in the air: about a third of the pictures to draw (85 for a London to Singapore flight left Next leg blank), and the same news from the iPhone no longer starts the face drawing again (Oliver, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
 | N351 | Apple Watch takes in a new flight while its own app is closed, as the iPhone sends it (Oliver's Watch, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
 | N352 | Android: a flight's reminders (online check-in, time to head to the airport, landing) move with a delay and stop when it is cancelled, with the app closed; "Boarding soon" comes only once (1 Jan 2027) | Android | ✓ | **new for Android** |
+| N353 | Android widgets and watch with the app closed: the trip countdown counts by itself and says you are on your trip; the board shows your next flight once one is over; the watch names the right hotel after landing, says On the way when no arrival time is known, keeps the page you left open and the +1d of a delay; "Welcome" comes once (1 Jan 2027) | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
