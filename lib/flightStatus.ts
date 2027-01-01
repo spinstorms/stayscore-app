@@ -104,7 +104,7 @@ export async function fetchLiveFlight(carrier: string | undefined, date: string 
 // A delay the traveller enters by hand. It only ever makes the flight later than the data says, and it stops
 // counting once the data catches up (a bigger delay, or the take-off time) or after 12 hours.
 const MANUAL_KEY = 'stayodds.flightManualDelay.v1';
-let manual: Record<string, { min: number; at: number; /** in the air: landing this many min after the timetable (can be early, < 0) */ land?: number }> | null = null;
+let manual: Record<string, { min: number; at: number; /** in the air: landing this many min after the timetable (can be early, < 0) */ land?: number; /** the plane itself was heard on the ground where it lands, at this local time */ down?: string }> | null = null;
 const manualListeners = new Set<() => void>();
 async function loadManual() {
   if (manual) return manual;
@@ -118,6 +118,10 @@ async function loadManual() {
 }
 function withManual(l: LiveFlight | null, key: string): LiveFlight | null {
   const m = key && manual ? manual[key] : undefined;
+  // the plane's own word that it is down comes before any estimate
+  if (l && m?.down && l.arrive.scheduled && l.flightStatus !== 'landed') {
+    return { ...l, flightStatus: 'landed', arrive: { ...l.arrive, estimated: m.down, delay: minutesApart(m.down, l.arrive.scheduled), by: 'plane' } };
+  }
   // in the air: the landing time the traveller set (from the seat-back screen or Wi-Fi portal) wins until landing
   if (l && m && typeof m.land === 'number' && l.flightStatus !== 'landed' && l.arrive.scheduled) {
     return { ...l, arrive: { ...l.arrive, delay: m.land, estimated: addMinutes(l.arrive.scheduled, m.land) } };
@@ -130,6 +134,33 @@ function withManual(l: LiveFlight | null, key: string): LiveFlight | null {
   const aBase = l.arrive.estimated && l.arrive.estimated.length >= 16 ? l.arrive.estimated : l.arrive.scheduled;
   const arr = aBase ? { ...l.arrive, delay: Math.max(Math.round(l.arrive.delay ?? 0), 0) + extra, estimated: addMinutes(aBase, extra) } : l.arrive;
   return { ...l, depart: dep, arrive: arr };
+}
+const minutesApart = (a: string, b: string) => Math.round((Date.parse(`${a.slice(0, 16)}Z`) - Date.parse(`${b.slice(0, 16)}Z`)) / 60_000);
+/**
+ * The plane was heard on the ground at the airport it flies to, at this moment: it has landed, whatever the estimate says. KL 1013 was
+ * 38 miles from Heathrow and low while the airport's time, and every clock in the app, still gave it 24 minutes (1 Jan 2027).
+ */
+export async function planeIsDown(carrier: string | undefined, at: number): Promise<void> {
+  const flight = normaliseFlightNumber(carrier);
+  if (!flight) return;
+  const { airportTimeZone, localTimeToDate, zoneOffsetMinutes } = require('./airports') as typeof import('./airports');
+  const cache = await load(), m = await loadManual();
+  let told = false;
+  for (const [k, hit] of Object.entries(cache)) {
+    const a = hit?.data?.arrive, zone = k.startsWith(`${flight}|`) && a?.scheduled ? airportTimeZone(a.iata) : null;
+    if (!zone || !a?.scheduled || m[k]?.down) continue;
+    const due = localTimeToDate(a.scheduled.slice(0, 10), a.scheduled.slice(11, 16), zone)?.getTime();
+    // the same number flies every day: only the one due about now
+    if (due == null || Math.abs(at - due) > 6 * HOUR) continue;
+    m[k] = { ...(m[k] ?? { min: 0 }), at: Date.now(), down: new Date(at + zoneOffsetMinutes(zone, new Date(at)) * 60_000).toISOString().slice(0, 16) };
+    told = true;
+  }
+  if (!told) return;
+  await AsyncStorage.setItem(MANUAL_KEY, JSON.stringify(m)).catch(() => {});
+  manualListeners.forEach((f) => f());
+  const w = require('./widgetSync') as typeof import('./widgetSync');
+  w.resyncWidgetsAndWatch();
+  void w.refreshLiveActivity().catch(() => undefined);
 }
 /** a new delay, time, gate, belt or status: the widgets, Apple Watch and Wear OS should hear about it */
 function flightChanged(a: LiveFlight | null, b: LiveFlight | null): boolean {

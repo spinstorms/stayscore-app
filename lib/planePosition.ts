@@ -107,6 +107,17 @@ export function planeSays(carrier: string | undefined, dep: number, now = Date.n
   return null;
 }
 
+/** heard in the air in the last few minutes: then it has not landed, whatever the estimate said */
+export function planeStillUp(carrier: string | undefined, now = Date.now()): boolean {
+  const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
+  return !!flight && Object.entries(seen).some(([k, v]) => k.startsWith(`${flight}|`) && !!v.p && !v.p.ground && now - v.p.at < 3 * 60_000);
+}
+/** heard on the ground where it was going: every clock in the app hears it has landed */
+function noteLanding(flight: string, p: PlaneSeen, from: P, to: P): void {
+  if (!p.ground || Date.now() - p.at > 60 * 60_000 || kmBetween(p, to) > 12 || kmBetween(from, to) < 40) return;
+  void (require('./flightStatus') as typeof import('./flightStatus')).planeIsDown(flight, p.at);
+}
+
 /** past its time and heard still on the ground: that moment, for the watch's "Waiting to take off" */
 export function downForWidgets(carrier: string | undefined, dep: number, now = Date.now()): number | undefined {
   return now > dep && planeSays(carrier, dep, now) === 'ground' ? now : undefined;
@@ -134,6 +145,7 @@ export async function hearForCard(carrier: string | undefined, fromCode: string 
     const now = seen[id].p;
     seen[id].p = joined(now, p);
     watchers.forEach((tell) => tell());
+    noteLanding(flight, seen[id].p as PlaneSeen, from, to);
     await tellCard(flight, seen[id].p as PlaneSeen);
   } catch {
     seen[id].asked = had?.asked ?? 0;
@@ -141,7 +153,7 @@ export async function hearForCard(carrier: string | undefined, fromCode: string 
 }
 
 const following: Record<string, { n: number; stop: () => void }> = {};
-function follow(id: string, to: P) {
+function follow(id: string, from: P, to: P) {
   let timer: ReturnType<typeof setTimeout> | undefined, gone = false, looks = 0, opened = 0;
   const look = async () => {
     const had = seen[id]?.p;
@@ -157,6 +169,7 @@ function follow(id: string, to: P) {
       if (next && !gone) {
         seen[id].p = next;
         watchers.forEach((tell) => tell());
+        noteLanding(id.split('|')[0], next, from, to);
       }
       wait = spare ? 60_000 : liveWait(next ?? had, kmBetween(next ?? had, to), isSaving('data'), undefined, ++opened <= 4);
     }
@@ -171,10 +184,10 @@ export function useLivePlane(carrier: string | undefined, from: P | null | undef
   const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
   const id = on && from && to ? `${flight}|${from.lat},${from.lng}|${to.lat},${to.lng}` : '';
   useEffect(() => {
-    if (!id || !to) return undefined;
+    if (!id || !from || !to) return undefined;
     // the card, the map and the board can all follow one plane: it is asked after once
     if (following[id]) following[id].n++;
-    else following[id] = { n: 1, stop: follow(id, to) };
+    else following[id] = { n: 1, stop: follow(id, from, to) };
     return () => {
       if (--following[id].n > 0) return;
       following[id].stop();
@@ -232,7 +245,7 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
           }
           watchers.forEach((tell) => tell());
           const heard = seen[id]?.p;
-          if (heard) { tellWidgets(flight, heard); await tellCard(flight, heard); }
+          if (heard) { noteLanding(flight, heard, from, to); tellWidgets(flight, heard); await tellCard(flight, heard); }
         })
         // no internet, or only a plane's messaging Wi-Fi: try again within the minute, so it goes live as soon as there is some
         .catch(() => { if (seen[id]) seen[id].asked = Math.min(seen[id].asked, Date.now() - EVERY + 45_000); });

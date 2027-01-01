@@ -86,7 +86,7 @@ import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { placeName as placeUnder, planeOver } from '../lib/planeOver';
 import PlaneFacts from './flights/PlaneFacts';
-import { planeSays, planeLastHeard, useLivePlane, usePlanePosition } from '../lib/planePosition';
+import { planeSays, planeLastHeard, planeStillUp, useLivePlane, usePlanePosition } from '../lib/planePosition';
 import type { PlaneNow } from '../lib/planeMath';
 import { usesMiles } from '../lib/units';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
@@ -268,7 +268,9 @@ export function withLive(f: FlightItem, live: LiveFlight | null): FlightItem {
 }
 export function stageOf(item: FlightItem, now: number, live: LiveFlight | null): Stage {
   const f = withLive(item, live);
-  if (live?.flightStatus === 'landed' || now >= f.arr) return now - f.arr > 6 * 60 * MIN ? 'past' : 'landed';
+  // still heard in the air past its landing time: not down yet
+  const up = now >= f.arr && now < f.arr + 60 * MIN && live?.flightStatus !== 'landed' && !f.demo && planeStillUp(f.leg.carrier, now);
+  if (live?.flightStatus === 'landed' || (now >= f.arr && !up)) return now - f.arr > 6 * 60 * MIN ? 'past' : 'landed';
   // past the departure time but the flight data hasn't seen a take-off: still on the ground (BA612 18 Dec, runway closed)
   if (now >= f.dep) {
     // what the plane itself says comes before both the data and the timetable
@@ -684,7 +686,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
   const signGate = gate && !cancelled && (stage === 'upcoming' || stage === 'boarding') && dep - now < 86400000 ? gate : null;
   const signBelt = belt && stage === 'landed' ? belt : null;
   const bigWord = stage === 'air' ? t('Lands in') : stage === 'landed' || stage === 'past' ? t('Landed') : cancelled ? t('Cancelled') : now >= dep ? t('Waiting to take off') : t('Departs in');
-  const bigNow = stage === 'past' || stage === 'landed' ? (f.noTimes ? '' : clock(arr, f.leg.toCode)) : cancelled || (stage !== 'air' && now >= dep) ? '' : farDays ? timeLength(farDays) : span(Math.max(0, goal - now));
+  const bigNow = stage === 'past' || stage === 'landed' ? (f.noTimes ? '' : clock(arr, f.leg.toCode)) : cancelled || (stage !== 'air' && now >= dep) ? '' : farDays ? timeLength(farDays) : span(Math.max(stage === 'air' ? MIN : 0, goal - now));
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
   const arrDay = new Date(arr);
   const arrIso = `${arrDay.getFullYear()}-${String(arrDay.getMonth() + 1).padStart(2, '0')}-${String(arrDay.getDate()).padStart(2, '0')}`;
