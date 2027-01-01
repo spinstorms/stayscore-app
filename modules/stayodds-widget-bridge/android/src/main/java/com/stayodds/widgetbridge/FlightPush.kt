@@ -88,6 +88,7 @@ internal object FlightPush {
     data["plane"]?.takeIf { it.isNotBlank() }?.let { o.put("plane", it) }
     o.put("pushedAt", System.currentTimeMillis())
     LiveFlightTicker.save(context, o)
+    try { CheckinReminders.follow(context, o) } catch (_: Throwable) {}
     LiveFlightTicker.tick(context) // does nothing for a card that was swiped away
     try { intoWidgets(context, o) } catch (_: Throwable) {}
   }

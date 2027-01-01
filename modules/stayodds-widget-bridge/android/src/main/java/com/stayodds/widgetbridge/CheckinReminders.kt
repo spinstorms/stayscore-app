@@ -56,6 +56,44 @@ object CheckinReminders {
     return count
   }
 
+  /**
+   * N352: a delay, a new landing time or a cancellation moves the flight's own reminders with the app closed. "Time to head to the
+   * airport" used to come four hours before the timetable, also for a flight that was cancelled or half a day late (1 Jan 2027).
+   */
+  fun follow(context: Context, card: org.json.JSONObject) {
+    val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val list = try { JSONArray(prefs.getString(KEY, "[]") ?: "[]") } catch (_: Exception) { return }
+    val dep = card.optLong("departAtMs"); val arr = card.optLong("arriveAtMs"); val now = System.currentTimeMillis()
+    if (dep == 0L) return
+    val alarms = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+    val keep = JSONArray(); var changed = false
+    for (i in 0 until list.length()) {
+      val o = list.optJSONObject(i) ?: continue
+      val f = o.optJSONObject("flight"); val was = o.optDouble("fireAtMs", 0.0).toLong()
+      // another flight, a hotel's reminder, or one that has already been shown
+      if (f == null || was <= now || f.optString("from") != card.optString("fromCode") || f.optString("to") != card.optString("toCode") || Math.abs(f.optLong("dep") - dep) > 20 * 3_600_000L) { keep.put(o); continue }
+      if (card.optBoolean("cancelled")) { alarms.cancel(pending(context, o.optString("id"), null)); changed = true; continue }
+      val land = f.optInt("land") == 1
+      val from = if (land) arr else dep
+      keep.put(o)
+      if (from == 0L) continue
+      val at = maxOf(from + f.optLong("off"), now + 5_000L)
+      // the times it says, as well as when it comes
+      fun say(key: String, new: String) {
+        val old = f.optString(key); val v = new.take(5)
+        if (old.isBlank() || old == v || !Regex("\\d{2}:\\d{2}").matches(v)) return
+        for (k in listOf("title", "body")) o.put(k, o.optString(k).replace(old, v))
+        f.put(key, v); changed = true
+      }
+      say("clock", card.optString(if (land) "arriveTime" else "departTime"))
+      if (land) say("home", card.optString("homeArrive"))
+      if (Math.abs(at - was) >= 60_000L) { o.put("fireAtMs", at); changed = true }
+    }
+    if (!changed) return
+    prefs.edit().putString(KEY, keep.toString()).apply()
+    arm(context)
+  }
+
   private fun pending(context: Context, id: String, payload: String?): PendingIntent {
     val intent = Intent(context, StayOddsCheckinReceiver::class.java).apply {
       action = "com.stayodds.CHECKIN_REMINDER"

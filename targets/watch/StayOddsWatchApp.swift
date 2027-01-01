@@ -15,6 +15,23 @@ private let apricot = Color(red: 1.0, green: 0.549, blue: 0.353)
 private let emptySnapshot = StayOddsWidgetSnapshot(updatedAt: 0, upcomingTrip: nil, shortlist: [], latestFilm: nil, flights: nil)
 
 final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
+  /// N351: one for the whole app, made as it starts, also when the iPhone wakes it with the screen off
+  static let shared = WatchDataStore()
+  private var wakes: [WKWatchConnectivityRefreshBackgroundTask] = []
+  /// Apple's wake-up is held until everything that came with it is saved and the face has been told
+  func hold(_ task: WKWatchConnectivityRefreshBackgroundTask) {
+    wakes.append(task)
+    letGo()
+    // never kept longer than this: watchOS closes an app that holds on
+    DispatchQueue.main.asyncAfter(deadline: .now() + 12) { self.letGo(force: true) }
+  }
+  func letGo(force: Bool = false) {
+    DispatchQueue.main.async {
+      guard !self.wakes.isEmpty, force || (WCSession.default.activationState == .activated && !WCSession.default.hasContentPending) else { return }
+      self.wakes.forEach { $0.setTaskCompletedWithSnapshot(false) }
+      self.wakes = []
+    }
+  }
   /// bumps when a new photo arrives from the iPhone, so the cards redraw with it
   @Published var photoVersion = 0
   @Published var snapshot: StayOddsWidgetSnapshot = SnapshotStore.loadIfSynced() ?? emptySnapshot
@@ -56,12 +73,14 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     if let raw = session.receivedApplicationContext[stayOddsSnapshotKey] as? String {
       applyRawJson(raw)
     }
+    letGo()
   }
 
   func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
     if let raw = applicationContext[stayOddsSnapshotKey] as? String {
       applyRawJson(raw)
     }
+    letGo()
   }
 
   /// N340: flight news for the watch face, sent so that it wakes the Watch
@@ -69,10 +88,12 @@ final class WatchDataStore: NSObject, ObservableObject, WCSessionDelegate {
     if let raw = userInfo[stayOddsSnapshotKey] as? String {
       applyRawJson(raw)
     }
+    letGo()
   }
 
   /// N1/N6: small hotel photos from the iPhone, saved where the Watch app and its complications read them
   func session(_ session: WCSession, didReceive file: WCSessionFile) {
+    defer { letGo() }
     guard let key = file.metadata?["stayodds_photo"] as? String,
           let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) else { return }
     let dir = base.appendingPathComponent("widget-images", isDirectory: true)
@@ -1678,9 +1699,22 @@ enum WatchPage: Hashable {
   case trip(String), stop(String, Int), hotel(WidgetHotelSnapshot)
 }
 
+/// N351: the iPhone's news is taken in while the Watch app is closed. Without this the store was only made when the app's screen
+/// opened, so a new flight sat unread until you tapped the app (Oliver's Watch, 1 Jan 2027).
+final class StayOddsWatchDelegate: NSObject, WKApplicationDelegate {
+  func applicationDidFinishLaunching() { _ = WatchDataStore.shared }
+  func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
+    for task in backgroundTasks {
+      if let news = task as? WKWatchConnectivityRefreshBackgroundTask { WatchDataStore.shared.hold(news) }
+      else { task.setTaskCompletedWithSnapshot(false) }
+    }
+  }
+}
+
 @main
 struct StayOddsWatchApp: App {
-  @StateObject private var store = WatchDataStore()
+  @WKApplicationDelegateAdaptor(StayOddsWatchDelegate.self) private var delegate
+  @StateObject private var store = WatchDataStore.shared
   @State private var path: [WatchPage] = []
   /// when a complication last opened a page (that page wins over "open on the flight")
   @State private var linkedAt = Date.distantPast

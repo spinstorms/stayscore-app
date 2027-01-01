@@ -1109,7 +1109,8 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: Wi
   const bridge = getNativeBridge();
   if (!bridge?.scheduleReminders) return;
   const now = Date.now();
-  const list: { id: string; title: string; body: string; fireAtMs: number; url: string }[] = [];
+  /** `flight`: which flight it is about and what it counts from, so Android can move it with a delay while the app is closed (N352) */
+  const list: { id: string; title: string; body: string; fireAtMs: number; url: string; flight?: { from?: string; to?: string; dep: number; land?: 1; off: number; clock?: string; home?: string } }[] = [];
   for (const trip of trips) {
     for (const st of trip.stops) {
       if (!st.checkInISO) continue;
@@ -1135,8 +1136,9 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: Wi
     const route = f.route || '';
     const code = f.flightCode || t('Your flight');
     const url = 'stayodds://trips';
+    const about = { from: f.fromCode, to: f.toCode, dep: f.departureEpochMs };
     const c = f.departureEpochMs - 24 * 3600000;
-    if (c > now) list.push({ id: `ciF24-${f.id}`, title: t('{flight}: online check-in should be open', { flight: code }), body: t('{route} departs {time} tomorrow. Most airlines open check-in 24 hours before, so check yours and pick your seat.', { route, time: f.departTime }), fireAtMs: c, url });
+    if (c > now) list.push({ id: `ciF24-${f.id}`, title: t('{flight}: online check-in should be open', { flight: code }), body: t('{route} departs {time} tomorrow. Most airlines open check-in 24 hours before, so check yours and pick your seat.', { route, time: f.departTime }), fireAtMs: c, url, flight: { ...about, off: -24 * 3600000, clock: f.departTime } });
     // landing: the local time and the time back home, the moment you touch down
     if (f.arrivalEpochMs && f.arrivalEpochMs > now) {
       const local = (f.arriveLocal || '').replace(/\s*[+-]\d+d$/, '');
@@ -1149,10 +1151,11 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: Wi
         body: `${t('{flight} was due to land now.', { flight: code })} ${home} ${t('Have a great trip!')}`.replace(/\s+/g, ' ').trim(),
         fireAtMs: f.arrivalEpochMs,
         url,
+        flight: { ...about, land: 1, off: 0, clock: local || undefined, home: f.arriveHomeHHMM || undefined },
       });
     }
     const g = f.departureEpochMs - 4 * 3600000;
-    if (g > now) list.push({ id: `ciF4-${f.id}`, title: t('{flight} leaves in 4 hours', { flight: code }), body: `${route} · ${f.departTime}${f.terminal ? ` · ${t('Terminal {n}', { n: f.terminal })}` : ''}. ${t('Time to head to the airport.')}`, fireAtMs: g, url });
+    if (g > now) list.push({ id: `ciF4-${f.id}`, title: t('{flight} leaves in 4 hours', { flight: code }), body: `${route} · ${f.departTime}${f.terminal ? ` · ${t('Terminal {n}', { n: f.terminal })}` : ''}. ${t('Time to head to the airport.')}`, fireAtMs: g, url, flight: { ...about, off: -4 * 3600000, clock: f.departTime } });
   }
   list.sort((x, y) => x.fireAtMs - y.fireAtMs);
   const json = JSON.stringify(list.slice(0, 40)); // iOS keeps at most 64 pending

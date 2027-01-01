@@ -70,6 +70,8 @@ internal object LiveFlightTicker {
       val now = (sent["gate"] as? String)?.takeIf { it.isNotBlank() }
       val o = JSONObject().put("gate", had.optString("gate")).put("gateWas", had.optString("gateWas"))
       if (now != null) gate(o, now)
+      // N352: said once, also when the app sends the card again (it forgot, and "Boarding soon" came twice)
+      if (had.optBoolean("toldBoarding")) payload["toldBoarding"] = true
       o.optString("gateWas").takeIf { it.isNotBlank() && it != "null" }?.let { payload["gateWas"] = it }
     }
     val f = FlightWords(payload, System.currentTimeMillis())
