@@ -1,6 +1,10 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
-New in 1.9.2
+New in 1.9.3
+- Fixes a crash that could happen when the app restarted itself to switch to a downloaded update.
+- Adding a flight or a trip, and the trip tools, ask one question at a time.
+
+New in 1.9.2 (sent, not released)
 - Apple Watch: while a flight is in the air, the watch shows where the plane is, its height and speed. The watch asks our server for it, sending only the flight number, the two airports and the times.
 - Tap a hotel's score to see what it is built from.
 
