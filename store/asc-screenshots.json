@@ -1,1 +1,1 @@
-{"mode":"status","versions":2}
+{"mode":"resubmit","version":"1.9.4","pullFrom":"1.9.3","cancel":true,"textDir":"store/i18n-1.9.4","reviewNotes":"store/review-notes-1.9.4.txt","build":"130","withTips":true,"submit":true}
