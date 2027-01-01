@@ -1,3 +1,10 @@
+**1 Jan 2027 11:40 (Mac Claude): GOOGLE APPROVED PHONE 1.8.10 (113) AND WATCH 1.8.7 (900108071); PHONE 1.9.0 (124) AND WATCH 1.9.0 (900109001) SENT FOR REVIEW**
+
+- Google put both live on 1 Jan 09:19. Sent the same morning on Oliver's standing yes: both 1.9.0 releases (full rollout, all countries, notes in 14 languages) and the short and full descriptions of `store/google-play-1818` in 14 languages: 30 changes. Titles and pictures not touched. "AI asset declaration" left unanswered, as in December; Google let it save.
+- The task `stayodds-google-newest-1818` is PAUSED. Send nothing more to Google's production while this runs; testing tracks are fine.
+- How: release pages take text set by script from raw.githubusercontent.com (this repo is public); the listing editor is now at `/store-listings/default/edit`, "Next language" goes through all 14.
+- Apple: 1.8.19 (122) still WAITING FOR REVIEW; iPhone 1.9.0 (124) TestFlight only.
+
 **1 Jan 2027 03:50 (Mac Claude): NEWEST TO SEND TO GOOGLE: PHONE 1.9.0 (version code 124); WATCH 1.9.0 (version code 900109001, never 900109000). Both are on the testing tracks and checked**
 
 - Whichever app Google approves first gets its own newest at once; they never wait for each other. Apple: 1.8.19 (122) stays in review; 1.9.0 (124) is ready in TestFlight for Oliver to test.
