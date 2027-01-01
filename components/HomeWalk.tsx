@@ -220,7 +220,7 @@ function Walk({ ready: pageReady, steps, seen, done, onOpen }: { ready: boolean;
   const top = insets.top + 12;
   const bottom = height - insets.bottom - 12;
   let cw = Math.min(400, width - sideL - sideR);
-  let left = (width - cw) / 2;
+  let left = sideL + (width - sideL - sideR - cw) / 2; // centred beside a folded Duo's clock column, never under it
   let y = Math.max(top, (height - cardH) / 2);
   if (hole) {
     left = Math.min(Math.max(sideL, hole.x + hole.w / 2 - cw / 2), width - sideR - cw);

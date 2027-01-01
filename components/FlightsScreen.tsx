@@ -94,6 +94,7 @@ import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { tripStartDate, tripStopDates } from '../lib/packing';
 import { flightYear } from '../lib/flightYear';
 import { askDelete, useDeleteFlight } from './FlightHold';
+import { FlightSwipe } from './FlightSwipe';
 import { MoveFlightSheet } from './MoveFlight';
 import { archivedFlights, archiveFlight, onHomeFlights } from '../lib/homeArchive';
 import { useStayOdds } from '../lib/store';
@@ -591,7 +592,21 @@ function LiveLook({ f, onLive }: { f: FlightItem; onLive: (v: { key: string; liv
   return null;
 }
 
-function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, flat, onClose, photoW, onRemoved, onShare }: { /** bring the live figures, further down, into view */ onLive?: (at: React.ComponentRef<typeof View>) => void; /** what LiveLook heard */ live: LiveFlight | null; /** another flight's card is open over this one: this one's plane is not asked after */ still?: boolean; /** the photo runs on under the Duo's buttons, wider than the text */ photoW?: number; /** where the card has no Share of its own floating over it */ onShare?: () => void; f: FlightItem; /** a flight was removed, or changed (then its new key) */ onRemoved?: (key?: string) => void; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean }) {
+type HeroCardProps = { /** bring the live figures, further down, into view */ onLive?: (at: React.ComponentRef<typeof View>) => void; /** what LiveLook heard */ live: LiveFlight | null; /** another flight's card is open over this one: this one's plane is not asked after */ still?: boolean; /** the photo runs on under the Duo's buttons, wider than the text */ photoW?: number; /** where the card has no Share of its own floating over it */ onShare?: () => void; f: FlightItem; /** a flight was removed, or changed (then its new key) */ onRemoved?: (key?: string) => void; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean };
+
+/** the whole flight slides left for Delete, like the lines under it (Oliver, 1 Jan 2027: a flight in the air, and the page it
+ *  opens on, had Delete only behind Edit) */
+function HeroCard(x: HeroCardProps) {
+  const remove = useDeleteFlight();
+  if (WEB || x.noActions || x.f.demo || !x.onRemoved) return <HeroCardInside {...x} />;
+  return (
+    <FlightSwipe label={(x.f.leg.carrier || '').toUpperCase()} round={26} onDelete={() => void remove(x.f, () => x.onRemoved?.())}>
+      <HeroCardInside {...x} />
+    </FlightSwipe>
+  );
+}
+
+function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, noMap, flat, onClose, photoW, onRemoved, onShare }: HeroCardProps) {
   const { s, p } = useFS();
   const lt = applyLiveTimes(f.lt, live);
   const dep = lt.depart?.getTime() ?? f.dep;
@@ -1922,62 +1937,6 @@ function DeleteFlightButton({ f, onDeleted }: { f: FlightItem; onDeleted: () => 
   );
 }
 
-/** swipe a flight left for Delete (Oliver 17 Dec); a long swipe asks straight away */
-function SwipeToDelete({ children, onDelete, label }: { children: React.ReactNode; onDelete: () => void; label: string }) {
-  const W = 96;
-  const x = useRef(new Animated.Value(0)).current;
-  const open = useRef(false);
-  const del = useRef(onDelete);
-  del.current = onDelete;
-  const snap = useCallback(
-    (to: number) => {
-      open.current = to !== 0;
-      Animated.spring(x, { toValue: to, useNativeDriver: !WEB, bounciness: 0, speed: 22 }).start();
-    },
-    [x],
-  );
-  const pan = useMemo(() => {
-    const wants = (_: unknown, g: { dx: number; dy: number }) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6 && (g.dx < 0 || open.current);
-    return PanResponder.create({
-      onMoveShouldSetPanResponder: wants,
-      onMoveShouldSetPanResponderCapture: wants,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (_, g) => x.setValue(Math.min(0, Math.max(-W * 2, (open.current ? -W : 0) + g.dx))),
-      onPanResponderRelease: (_, g) => {
-        const pos = (open.current ? -W : 0) + g.dx;
-        if (pos < -W * 1.6) {
-          snap(0);
-          del.current();
-        } else snap(pos < -W / 2 ? -W : 0);
-      },
-      onPanResponderTerminate: () => snap(open.current ? -W : 0),
-    });
-  }, [x, snap]);
-  const shown = x.interpolate({ inputRange: [-24, -4], outputRange: [1, 0], extrapolate: 'clamp' });
-  return (
-    <View>
-      <Animated.View style={[StyleSheet.absoluteFill, { flexDirection: 'row', justifyContent: 'flex-end', opacity: shown }]}>
-        <Pressable
-          onPress={() => {
-            lightImpact();
-            snap(0);
-            del.current();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={`Delete ${label}`}
-          style={({ pressed }) => ({ width: W - 8, borderRadius: 20, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', gap: 4, opacity: pressed ? 0.8 : 1 })}
-        >
-          <Ionicons name="trash" size={22} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '900' }}>Delete</Text>
-        </Pressable>
-      </Animated.View>
-      <Animated.View style={{ transform: [{ translateX: x }] }} {...pan.panHandlers}>
-        {children}
-      </Animated.View>
-    </View>
-  );
-}
-
 /** a From / To box: type a code, an airport or a city and pick from the matches (Oliver 17 Dec: "London Heathrow ... Tromsø ... Gatwick") */
 
 /** A date as a tile; tapping it opens a month calendar right under it (Oliver 17 Dec 2026: "put an actual date
@@ -2023,22 +1982,26 @@ function DayPick({ value, onChange, open, onOpen }: { value: string; onChange: (
       onPress={() => { lightImpact(); Keyboard.dismiss(); go(); }}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: oneRow ? 'auto' : '40%', minHeight: 48, paddingHorizontal: oneRow ? 7 : 12, borderRadius: 14, borderWidth: 1, borderColor: on ? '#E8501C' : p.LINE, backgroundColor: on ? '#E8501C' : p.TILE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: pressed ? 0.75 : 1 })}
+      style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: oneRow ? 'auto' : 0, minHeight: 48, paddingHorizontal: oneRow ? 7 : 12, borderRadius: 14, borderWidth: 1, borderColor: on ? '#E8501C' : p.LINE, backgroundColor: on ? '#E8501C' : p.TILE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: pressed ? 0.75 : 1 })}
     >
       {icon && !on && !oneRow ? <Ionicons name="calendar-outline" size={18} color={on ? '#FFFFFF' : p.INK} /> : null}
-      <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#FFFFFF' : p.INK }}>{label}</Text>
+      <Text style={{ fontSize: 16, fontWeight: '800', color: on ? '#FFFFFF' : p.INK, flexShrink: 1, textAlign: 'center' }}>{label}</Text>
     </Pressable>
   );
+  const days = [
+    chip(t('Yesterday'), iso === day(-1), () => { onOpen(false); onChange(day(-1)); }),
+    chip(t('Today'), iso === day(0), () => { onOpen(false); onChange(day(0)); }),
+    chip(t('Tomorrow'), iso === day(1), () => { onOpen(false); onChange(day(1)); }),
+    chip(other ?? t('Another day'), !!other, () => onOpen(!open), true),
+  ];
   return (
     <View>
       <Text style={s.famLabel}>{t('Which day does it leave?')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {/* a flight that left before midnight is one tap too (Oliver, 29 Dec 2026) */}
-        {chip(t('Yesterday'), iso === day(-1), () => { onOpen(false); onChange(day(-1)); })}
-        {chip(t('Today'), iso === day(0), () => { onOpen(false); onChange(day(0)); })}
-        {chip(t('Tomorrow'), iso === day(1), () => { onOpen(false); onChange(day(1)); })}
-        {chip(other ?? t('Another day'), !!other, () => onOpen(!open), true)}
-      </View>
+      {/* two rows of two, set here rather than wrapped: wrapping sometimes put one on each row on a folded Duo.
+          A flight that left before midnight is one tap too (Oliver, 29 Dec 2026) */}
+      {(oneRow ? [days] : [days.slice(0, 2), days.slice(2)]).map((row, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 8, marginTop: i ? 8 : 0 }}>{row}</View>
+      ))}
     </View>
   );
 }
@@ -2245,7 +2208,8 @@ export function AddMyFlightSheet({
   startNumber?: string;
   visible: boolean;
   onClose: () => void;
-  onAdded?: (key: string) => void;
+  /** `alone` comes with a flight that has just gone in on its own, so the page can ask about a trip */
+  onAdded?: (key: string, alone?: { leg: TransportLeg; tripId: string }) => void;
   trips?: TripCollection[];
   forTrip?: FlightSheetTarget | null;
   onPickLeg?: (leg: TransportLeg) => void;
@@ -2349,7 +2313,7 @@ export function AddMyFlightSheet({
       return;
     }
     await addFlightToTrip({ tripId: created.id, tripName: created.name, slot: { kind: 'arrival' }, where: 'your flight there' }, leg, 'replace');
-    onAdded?.(flightLegKey(leg));
+    onAdded?.(flightLegKey(leg), { leg, tripId: created.id });
   };
   const addLeg = async (leg: TransportLeg, seen: PassLeg | null = pass) => {
     // from the trip planner: straight into the slot it was opened for
@@ -3122,13 +3086,14 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   };
   const swipeRow = (f: FlightItem, row: React.ReactElement) =>
     f.demo ? row : (
-      <SwipeToDelete key={f.key} label={(f.leg.carrier || 'flight').toUpperCase()} onDelete={() => deleteFlight(f)}>
+      <FlightSwipe key={f.key} label={(f.leg.carrier || 'flight').toUpperCase()} onDelete={() => deleteFlight(f)}>
         {row}
-      </SwipeToDelete>
+      </FlightSwipe>
     );
 
   const { openLoyalty, loyaltySheets } = useLoyaltySheets();
   const [adding, setAdding] = useState(false);
+  const [askTrip, setAskTrip] = useState<{ leg: TransportLeg; tripId: string } | null>(null);
   const historyBar = (
     <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); setMoving(false); setHistory(true); }} accessibilityRole="button" accessibilityLabel={t('Bring your flights from Flighty or another app')} style={({ pressed }) => [s.addBar, { marginTop: 16, borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}>
       <View style={[s.addPlus, { backgroundColor: '#0B6E73' }]}>
@@ -3293,14 +3258,18 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           // after the sheet has gone, so the two never sit on top of each other
           setTimeout(() => setAddingFamily(true), 350);
         }}
-        onAdded={(key) => {
+        onAdded={(key, alone) => {
           setAddingMine(false);
+          // after the sheet has gone: iOS drops a window opened while another closes
+          if (alone && tripCollections.some((c) => c.id !== 'trip_showcase_asia_maldives')) setTimeout(() => setAskTrip(alone), 600);
           setTab('flights');
           load();
           setPick(key);
           if (!WEB) showCard(true);
         }}
       />
+      {/* "do you want to add it to a trip" (Oliver, 1 Jan 2027) */}
+      {askTrip ? <MoveFlightSheet ask leg={askTrip.leg} tripId={askTrip.tripId} onClose={() => setAskTrip(null)} onMoved={() => { setAskTrip(null); load(); }} /> : null}
     </>
   );
 

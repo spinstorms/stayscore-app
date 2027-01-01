@@ -15,6 +15,7 @@ import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '../lib/SystemIcon';
 import { Image } from './SafeImage';
+import { SmoothShade } from './SmoothShade';
 import { useDarkFoot } from '../lib/navButtons';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -2212,6 +2213,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const [packingOpen, setPackingOpen] = useState(false);
   const { openLoyalty, loyaltySheets } = useLoyaltySheets();
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  /** the plus menu's "Add to Thailand" is open: hotel, flight, bookings */
+  const [addInto, setAddInto] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
   const recapData = useMemo(() => buildRecap(schedule, activeMeta, ownStays), [schedule, activeMeta, ownStays]);
   useEffect(() => {
@@ -2829,7 +2832,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         {quickBeside ? <QuickLink page="trips" /> : null}
         {/* beside the tabs, not floating: over the page it covered the flight card's words (Oliver, 28 Dec 2026, on Flights) */}
         {shownTab === 'plan' ? (
-          <PressableBounce scaleTo={0.92} hitSlop={4} onPress={() => { lightImpact(); setAddMenuOpen(true); }} accessibilityRole="button" accessibilityLabel={t('Add')} style={styles.addRound}>
+          <PressableBounce scaleTo={0.92} hitSlop={4} onPress={() => { lightImpact(); setAddInto(false); setAddMenuOpen(true); }} accessibilityRole="button" accessibilityLabel={t('Add')} style={styles.addRound}>
             <Ionicons name="add" size={26} color="#FFFFFF" />
           </PressableBounce>
         ) : null}
@@ -3801,45 +3804,80 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         </Pressable>
       </Modal>
 
-      {/* Add: a hotel, a flight or bookings (the card's + Add) */}
-      <Modal visible={addMenuOpen && Boolean(activeTrip)} transparent animationType="fade" onRequestClose={() => setAddMenuOpen(false)}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={styles.modalBackdrop} onPress={() => setAddMenuOpen(false)}>
-          <Pressable style={[styles.modalCard, { backgroundColor: sc.cardBg, borderColor: sc.cardBorder, gap: 10 }]} onPress={() => {}}>
-            {/* a new trip first: it was only behind the trip's name (Oliver, 1 Jan 2027: "it's not very easy or intuitive to add a new trip") */}
-            <PressableBounce
-              scaleTo={0.97}
-              onPress={() => { lightImpact(); setAddMenuOpen(false); setTimeout(() => setCreateOpen(true), 250); }}
-              style={{ minHeight: 56, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, backgroundColor: '#C2410C' }}
-              accessibilityRole="button"
-              accessibilityLabel={t('New trip')}
-            >
-              <Ionicons name="add" size={24} color="#FFFFFF" />
-              <Text style={{ color: '#FFFFFF', fontSize: 19, lineHeight: 24, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{t('New trip')}</Text>
-            </PressableBounce>
-            <Text style={[styles.modalTitle, { color: sc.ink, marginTop: 8 }]} numberOfLines={2}>{t('Add to {name}', { name: activeTrip?.name || '' })}</Text>
-            {(
-              [
-                { icon: 'bed-outline', label: t('Add Hotel'), go: () => { setPickerSearch(''); setPickerOpen(true); } },
-                { icon: 'airplane-outline', label: t('Add Flight'), go: addFlight },
-                { icon: 'download-outline', label: t('Import bookings (email, screenshot, calendar)'), go: () => { setImportInitial(null); setImportOpen(true); } },
-              ] as const
-            ).map((it) => (
-              <Pressable
-                key={it.icon}
-                onPress={() => {
-                  lightImpact();
-                  setAddMenuOpen(false);
-                  setTimeout(it.go, 250);
-                }}
-                style={[styles.secondaryCta, { justifyContent: 'flex-start', paddingVertical: 13, backgroundColor: sc.pillBg, borderColor: sc.cardBorder }]}
+      {/* The plus: a flight, a trip, or something for the trip that is open (Oliver, 1 Jan 2027: "it should say plus new flight plus
+          new trip, and then underneath it should say add to whatever your existing trip is, and then tap on that") */}
+      <Modal visible={addMenuOpen && Boolean(activeTrip)} transparent animationType="fade" statusBarTranslucent onRequestClose={() => (addInto ? setAddInto(false) : setAddMenuOpen(false))}>
+        <View style={[styles.modalBackdrop, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingLeft: 20 + besideL, paddingRight: 20 + besideR }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} style={StyleSheet.absoluteFill} onPress={() => setAddMenuOpen(false)} />
+          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12 }} bounces={false} showsVerticalScrollIndicator={false}>
+            <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder, padding: 14, borderRadius: 30 }]}>
+              {addInto ? null : (
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  {(
+                    [
+                      { icon: 'airplane', label: t('New flight'), go: () => (Platform.OS === 'ios' ? router.navigate({ pathname: '/my-flights', params: { add: '1', tap: String(Date.now()) } } as never) : router.push({ pathname: '/flights', params: { add: '1' } } as never)) },
+                      { icon: 'briefcase', label: t('New trip'), go: () => setCreateOpen(true) },
+                    ] as const
+                  ).map((it) => (
+                    <PressableBounce
+                      key={it.icon}
+                      scaleTo={0.96}
+                      wrapStyle={{ flex: 1 }}
+                      onPress={() => { lightImpact(); setAddMenuOpen(false); setTimeout(it.go, 300); }}
+                      style={{ minHeight: 116, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 12, backgroundColor: '#C2410C' }}
+                      accessibilityRole="button"
+                      accessibilityLabel={it.label}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <Ionicons name="add" size={26} color="#FFFFFF" />
+                        <Ionicons name={it.icon} size={28} color="#FFFFFF" />
+                      </View>
+                      <Text style={{ color: '#FFFFFF', fontSize: 19, lineHeight: 24, fontWeight: '900', textAlign: 'center' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{it.label}</Text>
+                    </PressableBounce>
+                  ))}
+                </View>
+              )}
+              {/* the trip that is open, on its own photo */}
+              <PressableBounce
+                scaleTo={addInto ? 1 : 0.97}
+                onPress={() => { lightImpact(); setAddInto((v) => !v); }}
+                style={{ minHeight: 104, borderRadius: 22, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: '#0C3F69' }}
                 accessibilityRole="button"
+                accessibilityState={{ expanded: addInto }}
+                accessibilityLabel={t('Add to {name}', { name: activeTrip?.name || '' })}
               >
-                <Ionicons name={it.icon} size={18} color={sc.orange} />
-                <Text style={[styles.secondaryCtaText, { color: sc.ink, fontSize: 14.5, flexShrink: 1 }]}>{it.label}</Text>
-              </Pressable>
-            ))}
-          </Pressable>
-        </Pressable>
+                <Image source={cover.source} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                <SmoothShade stops={[[0, 0.1], [0.4, 0.25], [1, 0.8]]} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 13 }}>
+                  <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 20, lineHeight: 25, fontWeight: '900' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{t('Add to {name}', { name: (activeTrip?.name || '').trim().split(/\s+/).length > 2 ? `“${activeTrip?.name}”` : activeTrip?.name || '' })}</Text>
+                  <Ionicons name={addInto ? 'chevron-up' : 'chevron-forward'} size={22} color="#FFFFFF" />
+                </View>
+              </PressableBounce>
+              {addInto ? (
+                [
+                  { icon: 'bed-outline', label: t('Hotel'), sub: '', go: () => { setPickerSearch(''); setPickerOpen(true); } },
+                  { icon: 'airplane-outline', label: t('Flight'), sub: '', go: addFlight },
+                  { icon: 'mail-outline', label: t('Import bookings'), sub: t('Email, screenshot or calendar'), go: () => { setImportInitial(null); setImportOpen(true); } },
+                ] as const
+              ).map((it) => (
+                <PressableBounce
+                  key={it.icon}
+                  scaleTo={0.97}
+                  onPress={() => { lightImpact(); setAddMenuOpen(false); setTimeout(it.go, 300); }}
+                  style={{ minHeight: 62, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 10, backgroundColor: sc.cardBg }}
+                  accessibilityRole="button"
+                  accessibilityLabel={[it.label, it.sub].filter(Boolean).join('. ')}
+                >
+                  <Ionicons name={it.icon} size={26} color={isDark ? '#FF8B5E' : '#C2410C'} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={{ color: sc.ink, fontSize: 18, lineHeight: 23, fontWeight: '800' }} maxFontSizeMultiplier={1.3}>{it.label}</Text>
+                    {it.sub ? <Text style={{ color: sc.muted, fontSize: 15, lineHeight: 20, fontWeight: '600' }} maxFontSizeMultiplier={1.3}>{it.sub}</Text> : null}
+                  </View>
+                </PressableBounce>
+              )) : null}
+            </View>
+          </ScrollView>
+        </View>
       </Modal>
       {activeTrip && recapData && recapOpen ? <TripRecapModal visible={recapOpen} onClose={() => setRecapOpen(false)} trip={activeTrip} data={recapData} /> : null}
 

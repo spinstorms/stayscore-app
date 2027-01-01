@@ -76737,5 +76737,57 @@
   "fa": "ممکن است موارد قبلی هنوز در تقویم شما باشند. گوشی شما فقط اجازهٔ افزودن به StayOdds می‌دهد، پس خودتان آن‌ها را حذف کنید.",
   "zh-Hans": "旧日程可能仍在你的日历中。手机只允许 StayOdds 添加，请自行删除旧日程。",
   "ko": "이전 일정이 캘린더에 남아 있을 수 있습니다. 휴대폰은 StayOdds에 추가만 허용하므로 직접 삭제해 주세요."
+ },
+ "New flight": {
+  "es": "Nuevo vuelo",
+  "pt-BR": "Novo voo",
+  "fr": "Nouveau vol",
+  "de": "Neuer Flug",
+  "it": "Nuovo volo",
+  "ar": "رحلة جوية جديدة",
+  "ja": "新しいフライト",
+  "id": "Penerbangan baru",
+  "fa": "پرواز جدید",
+  "zh-Hans": "新航班",
+  "ko": "새 항공편"
+ },
+ "Add it to a trip?": {
+  "es": "¿Añadirlo a un viaje?",
+  "pt-BR": "Adicionar a uma viagem?",
+  "fr": "L'ajouter à un voyage ?",
+  "de": "Zu einer Reise hinzufügen?",
+  "it": "Aggiungerlo a un viaggio?",
+  "ar": "هل تريد إضافتها إلى رحلة؟",
+  "ja": "旅行に追加しますか？",
+  "id": "Tambahkan ke perjalanan?",
+  "fa": "به یک سفر اضافه شود؟",
+  "zh-Hans": "要添加到行程吗？",
+  "ko": "여행에 추가할까요?"
+ },
+ "Keep it on its own": {
+  "es": "Dejarlo solo",
+  "pt-BR": "Deixar separado",
+  "fr": "Le garder à part",
+  "de": "Einzeln lassen",
+  "it": "Lasciarlo da solo",
+  "ar": "إبقاؤها وحدها",
+  "ja": "単独のままにする",
+  "id": "Biarkan terpisah",
+  "fa": "جداگانه بماند",
+  "zh-Hans": "单独保留",
+  "ko": "따로 두기"
+ },
+ "Email, screenshot or calendar": {
+  "es": "Correo, captura o calendario",
+  "pt-BR": "E-mail, captura de tela ou calendário",
+  "fr": "E-mail, capture d'écran ou calendrier",
+  "de": "E-Mail, Screenshot oder Kalender",
+  "it": "Email, screenshot o calendario",
+  "ar": "بريد إلكتروني أو لقطة شاشة أو تقويم",
+  "ja": "メール、スクリーンショット、カレンダー",
+  "id": "Email, tangkapan layar, atau kalender",
+  "fa": "ایمیل، عکس صفحه یا تقویم",
+  "zh-Hans": "邮件、截图或日历",
+  "ko": "이메일, 스크린샷 또는 캘린더"
  }
 }

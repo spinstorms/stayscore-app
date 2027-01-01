@@ -37,6 +37,10 @@ import { BrandPlate } from './BrandPlate';
 import { DateRangePicker } from './DateRangePicker';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
+import { useDeleteFlight } from './FlightHold';
+import { FlightSwipe } from './FlightSwipe';
+import { homeFlightsChanged } from '../lib/homeArchive';
+import { flightLegKey } from '../lib/tripExport';
 import { GLOBE, NextFlightChoice, useLooseFlight } from './SimpleHome';
 import { asTop, BigButton, Choice, FootPair, GAP, SeeAllButton, sharpFace, SimplePage } from './SimplePages';
 import { noWatchHeader } from './WatchHeader';
@@ -135,13 +139,20 @@ export function SimpleFlights() {
   const family = <Choice key="fam" title={t("Family's flights")} sub={t('Follow someone home')} {...pick('indonesia', 'thailand')} onPress={() => open({ tab: 'family' })} />;
   const passport = <Choice key="pass" title={t('Passport')} sub={t('Everywhere you have flown')} {...pick('japan', 'greece')} onPress={() => open({ tab: 'passport' })} />;
   const boards = <Choice key="boards" title={t('Airport boards')} sub={t('See every flight leaving and landing')} {...region('norway')} onPress={() => router.push('/airport-board' as never)} />;
-  const card = (/** as tall as its room */ fill: boolean, w: number) => soon ? (
+  const plain = (/** as tall as its room */ fill: boolean, w: number) => soon ? (
     <FlightIslandCard hotels={hotels} trip={tripCollections.find((x) => x.id === soon.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={soon} onOpen={flight} fill={fill} hideRing={w < 600} marginBottom={0} />
   ) : next ? (
     <NextFlightChoice f={next} big onPress={flight} />
   ) : (
     <Choice big title={t('Add your flight')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={add} />
   );
+  const remove = useDeleteFlight();
+  /** it slides left for Delete, as on the full page (Oliver, 1 Jan 2027) */
+  const card = (fill: boolean, w: number) => next && !next.demo ? (
+    <FlightSwipe label={(next.leg.carrier || '').toUpperCase()} round={26} fill={fill || !soon /* a flight further off is a photo as tall as its room */} onDelete={() => void remove({ key: flightLegKey(next.leg), leg: next.leg, tripId: next.tripId, tripName: tripCollections.find((x) => x.id === next.tripId)?.name ?? '', logId: next.tripId ? undefined : (next.leg as { id?: string }).id ?? flightLegKey(next.leg) }, homeFlightsChanged)}>
+      {plain(fill, w)}
+    </FlightSwipe>
+  ) : plain(fill, w);
   return (
     <>
       {inTab ? null : <PushedHead />}

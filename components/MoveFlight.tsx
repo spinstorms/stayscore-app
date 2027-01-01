@@ -32,7 +32,7 @@ import { stayRange } from './trips/tripFormat';
  * A flight in the wrong trip: pick the right one, or a new one (Oliver, 31 Dec 2026: "there should definitely be an option to move
  * it out of a trip if it does go into the wrong trip by mistake"). The nearest trips in time come first.
  */
-export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: TransportLeg; tripId: string; onClose: () => void; onMoved: (tripId: string) => void }) {
+export function MoveFlightSheet({ leg, tripId, onClose, onMoved, ask }: { /** straight after adding it: a question, with a way to say no */ ask?: boolean; leg: TransportLeg; tripId: string; onClose: () => void; onMoved: (tripId: string) => void }) {
   const { hotels, tripCollections, allCollections, createTripCollection, deleteTripCollection, makeTripOf } = useStayOdds();
   /** a flight on its own: this puts it in a trip for the first time (Oliver, 1 Jan 2027) */
   const solo = !!allCollections.find((x) => x.id === tripId)?.flightOnly;
@@ -99,7 +99,7 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: Transp
           <View style={[st.sheet, { backgroundColor: colors.sand, maxHeight: Math.round((height - insets.top) * 0.86), paddingBottom: Math.max(16, Math.min(insets.bottom, 60) + 4) }]}>
             <View {...pull.handlers} style={{ paddingTop: 22, paddingLeft: padL + 4, paddingRight: padR, paddingBottom: 14 }}>
               <View style={[st.handle, { backgroundColor: isDark ? '#5A524A' : '#D8CBB9' }]} />
-              <Text style={{ color: colors.inkPrimary, fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.4 }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{done ? (solo ? t('Added') : t('Moved')) : solo ? t('Add to a trip') : t('Move to which trip?')}</Text>
+              <Text style={{ color: colors.inkPrimary, fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.4 }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{done ? (solo ? t('Added') : t('Moved')) : ask ? t('Add it to a trip?') : solo ? t('Add to a trip') : t('Move to which trip?')}</Text>
               <Text style={{ color: colors.inkSecondary, fontSize: 16, lineHeight: 21, marginTop: 2 }} maxFontSizeMultiplier={1.3}>{done || [leg.carrier, t('{from} to {to}', { from: airportTown(leg.fromCode), to: airportTown(leg.toCode) })].filter(Boolean).join(' · ')}</Text>
             </View>
             {done ? (
@@ -113,6 +113,11 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: Transp
               {ownTrip && trips.length ? null : <View style={{ paddingLeft: padL, paddingRight: padR, paddingTop: trips.length ? 10 : 0 }}>
                 {row('new', t('Make a new trip'), `${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`, land && !trips.length ? countryPhoto(land) : null, true, () => void move(null))}
               </View>}
+              {ask ? (
+                <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); onClose(); }} accessibilityRole="button" accessibilityLabel={t('Keep it on its own')} style={{ minHeight: 52, marginTop: 10, marginLeft: padL, marginRight: padR, borderRadius: 26, borderWidth: 1.5, borderColor: isDark ? '#FF8B5E' : '#C2410C', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+                  <Text style={{ color: isDark ? '#FF8B5E' : '#C2410C', fontSize: 17, lineHeight: 22, fontWeight: '800', textAlign: 'center' }} maxFontSizeMultiplier={1.3}>{t('Keep it on its own')}</Text>
+                </PressableBounce>
+              ) : null}
               </>
             )}
           </View>
