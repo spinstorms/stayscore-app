@@ -30,7 +30,7 @@ const FACES: Record<string, Face> = {
   'trending-7': { n: 'GetYourGuide', s: 'Tours and tickets', region: 'peru', icon: 'ticket' },
   'trending-9': { n: 'Viator', s: 'Tours by Tripadvisor', region: 'egypt', icon: 'ticket' },
   'trending-10': { n: 'Wise', s: 'Spend at the real rate', region: 'thailand', icon: 'card' },
-  'sheet-2': { n: 'Amex Gold', s: 'Bonus points', hotel: 'capella-hanoi', icon: 'card' },
+  'sheet-2': { n: 'Amex Gold', s: 'Bonus points', hotel: 'hotel-d-angleterre-geneva', icon: 'card' },
   'sheet-3': { n: 'Bonvoy debit card', s: 'Up to 2,000 bonus points', hotel: 'st-regis-maldives', icon: 'card' },
   'trending-1': { n: 'Booking.com', s: 'Hotels', hotel: 'belmond-caruso-amalfi', icon: 'bed' },
   'trending-2': { n: 'Agoda', s: 'Hotels, strong in Asia', hotel: 'six-senses-yao-noi', icon: 'bed' },

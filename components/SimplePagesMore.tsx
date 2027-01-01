@@ -324,7 +324,7 @@ export function SimpleDeals() {
   const open = (params: Record<string, string>) => go('deals', { shelf: '', find: '', ...params }, over ? '/offers' : undefined);
   const kids = [
     <Choice key="data" title={t('Phone data')} sub={t('eSIMs, with a code')} {...region('hong-kong')} onPress={() => open({ find: 'esim' })} />,
-    <Choice key="points" title={t('Points and cards')} sub={t('Money off your trip')} photo={HOME_HOTEL_PHOTOS['capella-hanoi']} tiny={HOME_TINY['capella-hanoi']} onPress={() => open({ shelf: 'getting' })} />,
+    <Choice key="points" title={t('Points and cards')} sub={t('Money off your trip')} photo={HOME_HOTEL_PHOTOS['hotel-d-angleterre-geneva']} tiny={HOME_TINY['hotel-d-angleterre-geneva']} onPress={() => open({ shelf: 'getting' })} />,
     <Choice key="tours" title={t('Tours')} sub={t('Transfers and days out')} {...region('peru')} onPress={() => open({ find: 'tours' })} />,
     <Choice key="kit" title={t('Cameras and bags')} sub={t('What we film and pack with')} {...region('norway')} onPress={() => open({ shelf: 'kit,packing' })} />,
   ];

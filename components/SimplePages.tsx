@@ -698,7 +698,7 @@ export function SimpleExplore() {
         const map = mapCard('', () => router.push(routes.mapPath as never));
         const weather = <Choice title={t('Weather')} sub="" {...faceFor('banyan-tree-samui')} onPress={() => router.push('/by-weather' as never)} />;
         const awards = <Choice title={t('Awards')} sub="" {...faceFor('il-san-pietro-positano')} onPress={() => router.push('/awards' as never)} />;
-        const city = card('city', 'capella-hanoi', t('In the middle of it all'));
+        const city = card('city', 'hotel-d-angleterre-geneva', t('In the middle of it all'));
         const views = card('views', 'belmond-caruso-amalfi', t('Hills, cliffs and sea views'));
         const ours = card('ours', '', t('Filmed and scored by us'), sharpFace('the-sira-lombok', hotels.find((h) => h.id === 'the-sira-lombok')?.thumbnail));
         if (lap) {

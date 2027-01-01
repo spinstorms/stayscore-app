@@ -16,6 +16,8 @@ import { useThemeColors } from '../../lib/theme';
 import { lightImpact } from '../../lib/haptics';
 import { awayFromHome, legTimes, type LegTimes, useHomeNow, useHomeTimeZone } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
+import type { OwnStay } from '../../lib/ownStays';
+import { tripSpan } from '../../lib/tripSpan';
 import { baseHotelId, type ScheduledStop, type TransportLeg } from '../../lib/tripExport';
 import type { Hotel } from '../../lib/types';
 import { Tiles } from '../FlipClock';
@@ -49,7 +51,7 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
 
 /** What's next on the trip right now: the flight in the air, else the next flight before the trip (or one today
  *  during it), today's hotel during the trip, the first check-in when there's no flight, the recap afterwards. */
-export function pickNextUp(flights: NextUpFlight[], schedule: ScheduledStop[], homeZone: string, now: number): Pick {
+export function pickNextUp(flights: NextUpFlight[], schedule: ScheduledStop[], homeZone: string, now: number, own: OwnStay[] = []): Pick {
   const air = flights.find((f) => typeof f.progress === 'number');
   if (air) return { kind: 'air', f: air };
   const today = isoDay(new Date(now));
@@ -58,12 +60,15 @@ export function pickNextUp(flights: NextUpFlight[], schedule: ScheduledStop[], h
     .filter(({ f, lt }) => (lt.depart ? lt.depart.getTime() > now : f.leg.date ? f.leg.date >= today : false))
     .sort((a, b) => (a.lt.depart?.getTime() ?? Date.parse(`${a.f.leg.date}T12:00:00`)) - (b.lt.depart?.getTime() ?? Date.parse(`${b.f.leg.date}T12:00:00`)));
   const next = timed[0];
-  const start = schedule[0]?.checkIn;
-  const end = schedule[schedule.length - 1]?.checkOut;
+  // a hotel you added yourself is part of the trip too: it is not over while you are still there
+  const { start, end } = tripSpan(schedule, schedule.length ? own : []);
   if (start && end && today >= start && today < end) {
     const soon = next && (next.lt.depart ? next.lt.depart.getTime() - now < 18 * 3600000 : next.f.leg.date === today);
     if (soon) return { kind: 'flight', f: next.f };
-    const stop = schedule.find((s) => s.checkIn <= today && today < s.checkOut) ?? schedule[0];
+    const here = schedule.find((s) => s.checkIn <= today && today < s.checkOut);
+    // tonight is in your own hotel, which has its box right under this one
+    if (!here && own.some((s) => (s.checkIn ?? '') <= today && today < (s.checkOut ?? ''))) return next ? { kind: 'flight', f: next.f } : null;
+    const stop = here ?? schedule[0];
     const day = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86400000) + 1;
     const days = Math.max(1, Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86400000));
     return { kind: 'today', stop, day, days };
@@ -89,6 +94,7 @@ export function NextUpBlock({
   tripId,
   flights,
   schedule,
+  own,
   compact,
   c,
   recap,
@@ -97,6 +103,7 @@ export function NextUpBlock({
   tripId: string;
   flights: NextUpFlight[];
   schedule: ScheduledStop[];
+  own?: OwnStay[];
   compact: boolean;
   c: TripCardColors;
   /** the after-trip recap banner (TripRecapButton's card, which also opens itself once after the trip) */
@@ -110,7 +117,7 @@ export function NextUpBlock({
     return () => clearInterval(id);
   }, []);
   const { isDark } = useThemeColors();
-  const pick = useMemo(() => pickNextUp(flights, schedule, homeZone, now), [flights, schedule, homeZone, now]);
+  const pick = useMemo(() => pickNextUp(flights, schedule, homeZone, now, own), [flights, schedule, homeZone, now, own]);
   const f = pick && (pick.kind === 'flight' || pick.kind === 'air') ? pick.f : null;
   const planned = useMemo(() => (f ? legTimes(f.leg, homeZone) : null), [f, homeZone]);
   const live = useLiveFlight(f?.leg.carrier, f?.leg.date, planned?.depart, undefined, legEnds(f?.leg));

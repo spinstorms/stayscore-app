@@ -2294,7 +2294,9 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         slot === 'arrival'
           ? t('+ Getting there · flight or boat to {place}', { place: shortPlace(from.location) || from.location })
           : slot === 'departure'
-          ? t('+ Going home · from {place}', { place: shortPlace(from.location) || from.location })
+          ? span.end > (schedule[schedule.length - 1]?.checkOut ?? span.end)
+            ? `+ ${t('Going home')}`
+            : t('+ Going home · from {place}', { place: shortPlace(from.location) || from.location })
           : `${t('+ Add transport')} · ${shortPlace(from.location)} → ${shortPlace(to?.location)}`;
       return (
         <LegLine key={key} icon={slot === 'departure' ? 'home-outline' : 'add-circle-outline'} text={text} empty c={cc} onPress={onPress} />
@@ -2490,6 +2492,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           tripId={activeTrip.id}
           flights={nextUpFlights}
           schedule={schedule}
+          own={ownStays}
           compact={compactCard}
           c={cc}
           onOpenHotel={openHotel}
@@ -3263,12 +3266,13 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
             onClose={() => setCoverOpen(false)}
             name={activeTrip.name}
             stops={schedule.map((it) => ({ hotel: it.hotel, nights: it.nights, checkIn: it.checkIn, odds: computeStayOdds(it.hotel).greatStayOdds ?? null }))}
+            own={ownStays}
             homeAirport={homeCode()}
             leaves={tripLeaves(activeMeta)}
             ends={tripEnd(activeTrip, activeMeta) ?? undefined}
             legs={coverFlights.map((l) => ({ from: (l.fromCode || '').toUpperCase(), to: (l.toCode || '').toUpperCase(), number: l.carrier || '', date: l.date || '', departs: l.departTime }))}
             odds={avgOdds}
-            total={schedule.length ? totalLine : ''}
+            total={!schedule.length || (estimatedTotalLocal == null && !totalPending && span.start <= todayIso) /* already there: no rooms to sell */ ? '' : totalLine}
             flights={coverFlights.length}
             onSwitch={() => { setCoverOpen(false); setRenaming(null); setTimeout(() => setSwitcherOpen(true), 350); }}
             onAddHotel={() => { setCoverOpen(false); setPickerSearch(''); setTimeout(() => setPickerOpen(true), 350); }}

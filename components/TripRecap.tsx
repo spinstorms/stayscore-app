@@ -2,6 +2,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import { fmtNum } from '../lib/format';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -27,6 +28,7 @@ import { useThemeColors } from '../lib/theme';
 import { baseHotelId, legFlights, legPairKey, type ScheduledStop, type TransportLeg, type TripPlanMeta } from '../lib/tripExport';
 import { useSheetTop } from '../lib/useSheetTop';
 import { BrandPlate } from './BrandPlate';
+import { ScorePlate } from './GapChip';
 import { Image as Photo } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
 import { homeFlightLanded } from '../lib/tripEnded';
@@ -167,13 +169,25 @@ const PHOTO_FOCUS: Record<string, { left: string; top: string }> = {
 };
 const focusFor = (hotelId: string) => PHOTO_FOCUS[hotelId] ?? 'center';
 
+/** Every place slept, in the order of the nights: our hotels by number, your own by letter (A, B), as on the trip page. */
+function recapPlaces(stops: ScheduledStop[], own: OwnStay[]) {
+  type Place = { id: string; lat: number; lng: number; mark: string; from: string; hotel?: ScheduledStop['hotel'] };
+  const out: Place[] = stops.map((s) => ({ id: s.hotel.id, lat: s.hotel.lat as number, lng: s.hotel.lng as number, mark: String(s.stopNumber), from: s.checkIn, hotel: s.hotel }));
+  own.forEach((o, i) => {
+    const from = o.checkIn || '';
+    const at = from ? out.findIndex((p) => p.from > from) : -1;
+    out.splice(at < 0 ? out.length : at, 0, { id: `own-${i}`, lat: o.lat as number, lng: o.lng as number, mark: String.fromCharCode(65 + i), from });
+  });
+  return out.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+}
+
 /** The route on a real map (Carto, free), every hotel shown by its own brand logo, joined in order. */
-function RecapMap({ stops, width, height, u, pal }: { stops: ScheduledStop[]; width: number; height: number; u: number; pal: Palette }) {
-  const geo = stops.filter((s) => Number.isFinite(s.hotel.lat) && Number.isFinite(s.hotel.lng));
+function RecapMap({ stops, own, width, height, u, pal }: { stops: ScheduledStop[]; own: OwnStay[]; width: number; height: number; u: number; pal: Palette }) {
+  const geo = recapPlaces(stops, own);
   const layout = useMemo(
-    () => (geo.length ? buildPointsMapLayout(geo.map((s) => ({ id: s.hotel.id, lat: s.hotel.lat as number, lng: s.hotel.lng as number })), width, height, pal.dark ? 'dark' : 'voyager', 0.55) : null),
+    () => (geo.length ? buildPointsMapLayout(geo.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng })), width, height, pal.dark ? 'dark' : 'voyager', 0.55) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [geo.map((s) => s.hotel.id).join('|'), width, height, pal.dark]
+    [geo.map((s) => `${s.id}${s.lat}`).join('|'), width, height, pal.dark]
   );
   if (!layout) return null;
   const pts = layout.points;
@@ -206,7 +220,7 @@ function RecapMap({ stops, width, height, u, pal }: { stops: ScheduledStop[]; wi
         const hits = (a: R, b: R) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
         const inside = (r: R) => r.x >= 2 && r.y >= 2 && r.x + r.w <= width - 2 && r.y + r.h <= height - 2;
         // number pills, one per group of stops whose numbers would touch
-        const groups: { p: { x: number; y: number }; nums: number[]; ids: string[] }[] = [];
+        const groups: { p: { x: number; y: number }; nums: string[]; ids: string[] }[] = [];
         geo.forEach((s, i) => {
           const p = pts[i];
           if (!p) return;
@@ -215,9 +229,9 @@ function RecapMap({ stops, width, height, u, pal }: { stops: ScheduledStop[]; wi
             // the pill sits in the middle of its stops
             const n = g.nums.length;
             g.p = { x: (g.p.x * n + p.x) / (n + 1), y: (g.p.y * n + p.y) / (n + 1) };
-            g.nums.push(s.stopNumber);
-            g.ids.push(s.hotel.id);
-          } else groups.push({ p, nums: [s.stopNumber], ids: [s.hotel.id] });
+            g.nums.push(s.mark);
+            g.ids.push(s.id);
+          } else groups.push({ p, nums: [s.mark], ids: [s.id] });
         });
         const pill = groups.map((g) => {
           const text = g.nums.join(', ');
@@ -227,8 +241,10 @@ function RecapMap({ stops, width, height, u, pal }: { stops: ScheduledStop[]; wi
         const placed: R[] = [];
         const spots = geo.map((s, i) => {
           const p = pts[i];
-          if (!p) return null;
-          const mine = pill.find((q) => q.g.ids.includes(s.hotel.id));
+          // a hotel we do not have has no logo: its letter marks it, as on the trip page
+          if (!p || !s.hotel) return null;
+          const hotel = s.hotel;
+          const mine = pill.find((q) => q.g.ids.includes(s.id));
           const tries: R[] = [];
           for (const k of [1, 2.2]) {
             const g = gapP * k;
@@ -245,15 +261,15 @@ function RecapMap({ stops, width, height, u, pal }: { stops: ScheduledStop[]; wi
           const r = tries.find(ok);
           if (!r) return null;
           placed.push(r);
-          return { s, p, r };
+          return { hotel, p, r };
         });
         return (
           <>
             {spots.map((sp) =>
-              sp && (sp.s.hotel.brand || baseHotelId(sp.s.hotel.id)) ? (
-                <View key={`plate-${sp.s.hotel.id}`} style={{ position: 'absolute', left: sp.r.x, top: sp.r.y, width: sp.r.w, height: sp.r.h, alignItems: 'center', justifyContent: 'center' }}>
+              sp && (sp.hotel.brand || baseHotelId(sp.hotel.id)) ? (
+                <View key={`plate-${sp.hotel.id}`} style={{ position: 'absolute', left: sp.r.x, top: sp.r.y, width: sp.r.w, height: sp.r.h, alignItems: 'center', justifyContent: 'center' }}>
                   <View style={{ shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
-                    <BrandPlate brand={sp.s.hotel.brand} hotelId={baseHotelId(sp.s.hotel.id)} height={18 * u} maxWidth={84 * u} style={{ alignSelf: 'center', borderWidth: 1.5 * u, borderColor: ORANGE }} />
+                    <BrandPlate brand={sp.hotel.brand} hotelId={baseHotelId(sp.hotel.id)} height={18 * u} maxWidth={84 * u} style={{ alignSelf: 'center', borderWidth: 1.5 * u, borderColor: ORANGE }} />
                   </View>
                 </View>
               ) : null,
@@ -369,12 +385,12 @@ function RecapCanvas({
   const heroPhoto = resolveHotelPhotoSource(baseHotelId(best.hotel.id), best.hotel.thumbnail);
   const cover = useRecapCover(trip, data);
   const hotels = data.stops.length + data.own.length;
-  const hasGeo = data.stops.some((s) => Number.isFinite(s.hotel.lat) && Number.isFinite(s.hotel.lng));
+  const places = recapPlaces(data.stops, data.own).length;
   const stats = [
     { value: String(data.nights), label: data.nights === 1 ? t('NIGHT') : t('NIGHTS') },
     { value: String(hotels), label: hotels === 1 ? t('HOTEL') : t('HOTELS') },
     data.countries.length ? { value: String(data.countries.length), label: data.countries.length === 1 ? t('COUNTRY') : t('COUNTRIES') } : null,
-    data.kmFlown > 0 ? { value: fmtKm(data.kmFlown), label: usesMiles() ? t('MI FLOWN') : t('KM FLOWN') } : data.avgOdds != null ? { value: `${data.avgOdds}%`, label: 'STAYODDS', accent: CORAL } : null,
+    data.kmFlown > 0 ? { value: fmtKm(data.kmFlown), label: usesMiles() ? t('MI FLOWN') : t('KM FLOWN') } : data.avgOdds != null ? { value: `${data.avgOdds}%`, label: 'STAYODDS', accent: pal.dark ? CORAL : ORANGE } : null,
   ].filter((x): x is { value: string; label: string; accent?: string } => Boolean(x));
 
   return (
@@ -394,10 +410,7 @@ function RecapCanvas({
             <Text style={{ color: '#FFFFFF', fontSize: 11.5 * u, fontWeight: '900', letterSpacing: 1.2 * u }}>{t('TRIP RECAP')}</Text>
           </View>
           {data.avgOdds != null ? (
-            <View style={{ backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 999, paddingHorizontal: 11 * u, paddingVertical: 4 * u, flexDirection: 'row', alignItems: 'baseline', gap: 5 * u }}>
-              <Text style={{ color: CORAL, fontSize: 15 * u, fontWeight: '900' }}>{`${data.avgOdds}%`}</Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 9.5 * u, fontWeight: '900', letterSpacing: 1 * u }}>{t('TRIP STAYODDS')}</Text>
-            </View>
+            <ScorePlate value={data.avgOdds} size={22 * u} />
           ) : null}
         </View>
         <View style={{ position: 'absolute', left: pad, right: pad, bottom: 18 * u }}>
@@ -436,10 +449,10 @@ function RecapCanvas({
         ) : null}
 
         {/* the route */}
-        {hasGeo ? (
+        {places > 0 ? (
           <>
             <SectionTitle text={t('YOUR ROUTE')} u={u} pal={pal} />
-            <RecapMap stops={data.stops} width={inner} height={(data.stops.length > 1 ? 250 : 190) * u} u={u} pal={pal} />
+            <RecapMap stops={data.stops} own={data.own} width={inner} height={(places > 1 ? 250 : 190) * u} u={u} pal={pal} />
           </>
         ) : null}
 
@@ -459,10 +472,7 @@ function RecapCanvas({
                   {rated[bestIdx] ? <Stars value={rated[bestIdx]} size={15 * u} showEmpty={false} empty="#FFFFFF" /> : null}
                 </View>
                 {bestOdds != null ? (
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={{ color: CORAL, fontSize: 40 * u, fontWeight: '900', letterSpacing: -1.2 * u, lineHeight: 42 * u }}>{`${bestOdds}%`}</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: 9.5 * u, fontWeight: '900', letterSpacing: 1.2 * u }}>STAYODDS</Text>
-                  </View>
+                  <ScorePlate value={bestOdds} size={30 * u} logoFor={best.hotel} />
                 ) : null}
               </View>
             </View>
@@ -501,8 +511,8 @@ function RecapCanvas({
                     <Text style={{ color: '#FFFFFF', fontSize: 11 * u, fontWeight: '900' }}>{i + 1}</Text>
                   </View>
                   {odds != null ? (
-                    <View style={{ position: 'absolute', right: 6 * u, bottom: 6 * u, backgroundColor: 'rgba(10,8,6,0.72)', borderRadius: 10 * u, paddingHorizontal: 7 * u, paddingVertical: 2 * u }}>
-                      <Text style={{ color: CORAL, fontSize: 17 * u, fontWeight: '900' }}>{`${odds}%`}</Text>
+                    <View style={{ position: 'absolute', right: 6 * u, bottom: 6 * u }}>
+                      <ScorePlate value={odds} size={17 * u} logoFor={s.hotel} />
                     </View>
                   ) : null}
                 </View>
@@ -531,10 +541,11 @@ function RecapCanvas({
               </View>
             );
           })}
-          {data.own.map((s) => (
+          {data.own.map((s, i) => (
             <View key={`${s.hotelName}-${s.checkIn}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 * u, padding: 12 * u, backgroundColor: pal.card, borderRadius: 20 * u, borderWidth: 1, borderColor: pal.line }}>
               <View style={{ width: 44 * u, height: 44 * u, borderRadius: 14 * u, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="bed" size={22 * u} color="#FFFFFF" />
+                <Text style={{ position: 'absolute', left: 5 * u, top: 2 * u, color: '#FFFFFF', fontSize: 10 * u, fontWeight: '900' }}>{String.fromCharCode(65 + i)}</Text>
               </View>
               <View style={{ flex: 1, gap: 2 * u }}>
                 <Text style={{ color: pal.ink, fontSize: 16.5 * u, fontWeight: '900', lineHeight: 20 * u }} numberOfLines={2}>{s.hotelName}</Text>
@@ -641,10 +652,12 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
   // the iPhone Duo keeps its clock and wifi column down the right edge, over this sheet: keep the close button and
   // the card clear of it (Oliver 11 Dec: the ✕ and the card's score pill were under it)
   const side = useSafeAreaInsets();
+  // Android's back, home and recent buttons stand over the foot of this page: Share sits above them (1 Jan 2027)
+  const under = Platform.OS === 'android' ? Math.max(28, side.bottom + 12) : 28;
   // the sheet's own width (an iPad page sheet is narrower than the window): the card fills it, up to 720 pt, instead of
   // a phone-width card between black gutters (QA 12 Dec 2026, iPad)
   const [sheetW, setSheetW] = useState(0);
-  const cardW = Math.min((sheetW || winW) - 32 - side.left - side.right, 720);
+  const cardW = Math.min((sheetW || winW) - 32, 720);
   const { ratings, rate } = useRatings();
   const [capturing, setCapturing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -684,8 +697,11 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
       {visible && Platform.OS === 'ios' && side.left <= 40 && side.right <= 40 ? <StatusBar style="light" /> : null}
       {/* an iPhone/iPad page sheet already starts below the status bar, so the window's top inset only added an empty
           band above the header (QA 12 Dec, shot 20); Android's full-screen modal still needs it */}
-      <View onLayout={(e) => setSheetW(e.nativeEvent.layout.width)} style={{ flex: 1, backgroundColor: isDark ? '#0A0908' : '#F1EAE1', paddingTop: Platform.OS === 'ios' ? 0 : sheetTop || 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 18 + side.left, paddingRight: 18 + side.right, paddingTop: 16, paddingBottom: 10 }}>
+      {/* the native view measures what really lies over the sheet: a folded Duo's clock column does, an open one's does not, and
+          keeping clear of it there pushed the whole recap to the left (1 Jan 2027) */}
+      <SafeAreaView edges={['left', 'right']} mode="padding" style={{ flex: 1, backgroundColor: isDark ? '#0A0908' : '#F1EAE1', paddingTop: Platform.OS === 'ios' ? 0 : sheetTop || 0 }}>
+      <View onLayout={(e) => setSheetW(e.nativeEvent.layout.width)} style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: ORANGE, fontSize: 12, fontWeight: '900', letterSpacing: 1.2 }}>{t('TRIP RECAP')}</Text>
             <Text style={{ color: pal.ink, fontSize: 22, fontWeight: '900' }} numberOfLines={1}>
@@ -696,26 +712,27 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
             <Ionicons name="close" size={22} color={pal.ink} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ alignItems: 'center', paddingBottom: 110, paddingTop: 4, paddingLeft: side.left, paddingRight: side.right }}>
+        <ScrollView contentContainerStyle={{ alignItems: 'center', paddingBottom: under + 82, paddingTop: 4 }}>
           <View style={{ borderRadius: 26, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
             <ViewShot ref={shot} options={{ format: 'jpg', quality: 0.92, result: 'tmpfile' }}>
               <RecapCanvas trip={trip} data={data} width={cardW} pal={pal} ratings={ratings} onRate={(stopId, n) => rate(`${trip.id}:${stopId}`, n)} capturing={capturing} />
             </ViewShot>
           </View>
         </ScrollView>
-        <View style={{ position: 'absolute', left: 18 + side.left, right: 18 + side.right, bottom: 28 }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: under, alignItems: 'center' }}>
           <Pressable
             onPress={() => void onShare()}
             accessibilityRole="button"
             accessibilityLabel={t('Share trip recap')}
             disabled={busy}
-            style={{ backgroundColor: ORANGE, borderRadius: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}
+            style={{ width: cardW, backgroundColor: ORANGE, borderRadius: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}
           >
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="share-outline" size={20} color="#FFFFFF" />}
             <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Share')}</Text>
           </Pressable>
         </View>
       </View>
+      </SafeAreaView>
     </Modal>
   );
 }

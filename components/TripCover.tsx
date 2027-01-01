@@ -16,6 +16,8 @@ import { countryName, isoForCountry } from '../lib/regionFlags';
 import { addDaysIso, formatShortDateIso } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 import { useThemeColors } from '../lib/theme';
+import type { OwnStay } from '../lib/ownStays';
+import { tripSpan } from '../lib/tripSpan';
 import type { Hotel } from '../lib/types';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
@@ -28,6 +30,7 @@ import { ScorePlate } from './GapChip';
  * for home and for every country on the trip, the trip's name big, how far off it is and how long, the dates, round
  * buttons for what you do next, then the stops in a white card. Opens over the trip planner when you tap the trip's name.
  */
+const NONE: OwnStay[] = [];
 export type TripCoverStop = { hotel: Hotel; nights: number; checkIn: string; odds: number | null };
 /** a flight, for a trip with no hotels yet */
 export type TripCoverFlight = { from: string; to: string; number: string; date: string; departs?: string };
@@ -41,6 +44,7 @@ export function TripCover({
   onClose,
   name,
   stops,
+  own = NONE,
   homeAirport,
   leaves,
   ends,
@@ -65,6 +69,8 @@ export function TripCover({
   onClose: () => void;
   name: string;
   stops: TripCoverStop[];
+  /** hotels they added themselves, which StayOdds does not have */
+  own?: OwnStay[];
   /** the airport the trip starts from (its country's flag goes first, as Tripsy shows home) */
   homeAirport?: string | null;
   /** the day you leave home, when the flight goes before the first check-in */
@@ -94,10 +100,12 @@ export function TripCover({
   // the first gallery photo is sometimes a small one, or the hotel's logo: its sharp face instead
   const face = !chosen && first ? facePhoto(first) : null;
   const photo = chosen ?? face?.source;
-  const start = stops[0]?.checkIn ?? leaves;
+  const span = tripSpan(stops.map((s) => ({ ...s, checkOut: addDaysIso(s.checkIn, s.nights) })), stops.length ? own : []);
+  const stays = stops.length + (stops.length ? own.length : 0);
+  const start = span.start || leaves;
   const away = leaves || start;
-  const end = stops.length ? addDaysIso(stops[stops.length - 1].checkIn, stops[stops.length - 1].nights) : (ends ?? leaves);
-  const nights = stops.reduce((n, s) => n + s.nights, 0);
+  const end = stops.length ? span.end : (ends ?? leaves);
+  const nights = span.nights;
 
   // home first, then each country in the order you reach it
   const flags = useMemo(() => {
@@ -201,7 +209,7 @@ export function TripCover({
               </View>
               <Text style={[s.cardTitle, { color: ink }]}>{t('Itinerary')}</Text>
               <Text style={[s.cardValue, { color: sub }]} numberOfLines={1}>
-                {!stops.length ? (legs.length ? (legs.length === 1 ? t('1 flight') : t('{n} flights', { n: legs.length })) : '') : stops.length === 1 ? t('1 stay') : t('{0} stays', { 0: stops.length })}
+                {!stops.length ? (legs.length ? (legs.length === 1 ? t('1 flight') : t('{n} flights', { n: legs.length })) : '') : stays === 1 ? t('1 stay') : t('{0} stays', { 0: stays })}
               </Text>
             </View>
             {!stops.length ? legs.slice(0, 6).map((l) => {
@@ -250,6 +258,20 @@ export function TripCover({
                 {st.odds != null ? <Text style={s.stopOdds}>{`${st.odds}%`}</Text> : null}
               </Pressable>
             ))}
+            {stops.length ? own.map((o, i) => (
+              <View key={`own${i}`} style={[s.stop, { borderTopColor: line }]}>
+                <View style={s.stopNum}>
+                  <Text style={s.stopNumText}>{String.fromCharCode(65 + i)}</Text>
+                </View>
+                <View style={[s.stopPhoto, { backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' }]}>
+                  <Ionicons name="bed" size={24} color="#FFFFFF" />
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                  <Text style={[s.stopName, { color: ink }]} numberOfLines={2}>{o.hotelName}</Text>
+                  {o.checkIn ? <Text style={[s.stopSub, { color: sub }]} numberOfLines={1}>{[formatShortDateIso(o.checkIn), o.nights ? `${o.nights} ${o.nights === 1 ? t('night') : t('nights')}` : ''].filter(Boolean).join(' · ')}</Text> : null}
+                </View>
+              </View>
+            )) : null}
           </View>
 
           <View style={[s.card, s.first, { backgroundColor: card }]}>

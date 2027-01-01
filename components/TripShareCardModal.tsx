@@ -527,14 +527,14 @@ export function TripShareCardModal(props: TripShareCardModalProps) {
       if (!(await shareImageFile(uri, { title: `${tripName}, StayOdds Trip Card`, mimeType: 'image/jpeg', UTI: 'public.jpeg' }))) {
         await Share.share({
           title: `${tripName}, StayOdds Trip`,
-          message: `${tripName} (${schedule.length} stops · ${totalNights} nights${avgOdds != null ? ` · ${avgOdds}% avg StayOdds` : ''}) ${shareUrl}`,
+          message: `${tripName} (${schedule.length} ${schedule.length === 1 ? 'stop' : 'stops'} · ${totalNights} ${totalNights === 1 ? 'night' : 'nights'}${avgOdds != null ? ` · ${avgOdds}% avg StayOdds` : ''}) ${shareUrl}`,
           url: shareUrl,
         });
       }
     } catch {
       await Share.share({
         title: `${tripName}, StayOdds Trip`,
-        message: `${tripName} (${schedule.length} stops · ${totalNights} nights) ${shareUrl}`,
+        message: `${tripName} (${schedule.length} ${schedule.length === 1 ? 'stop' : 'stops'} · ${totalNights} ${totalNights === 1 ? 'night' : 'nights'}) ${shareUrl}`,
       }).catch(() => {});
     } finally {
       setExporting(false);
