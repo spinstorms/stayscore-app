@@ -360,4 +360,18 @@
     <string name="desc_tile_my">ویجتی که خودتان ساخته‌اید</string>
     <string name="my_make">ویجت بسازید</string>
     <string name="my_make_sub">در StayOdds روی گوشی</string>
+    <string name="st_waiting">در انتظار برخاستن</string>
+    <string name="st_landing_now">در حال فرود</string>
+    <string name="due_to_land">زمان مقرر فرود</string>
+    <string name="due_to_land_x">زمان مقرر فرود %1$s</string>
+    <string name="st_diverted">تغییر مسیر داد</string>
+    <string name="diverted_to_x">تغییر مسیر به %1$s</string>
+    <string name="c_waiting">انتظار</string>
+    <string name="c_due">مقرر</string>
+    <string name="c_diverted">انحراف</string>
+    <string name="heard_at_x">ساعت %1$s</string>
+    <string name="now_to_x">اکنون به %1$s</string>
+    <string name="no_news">هنوز خبری نیست</string>
+    <string name="check_airline">برنامه ایرلاین را ببینید</string>
+    <string name="over_x">بر فراز: %1$s</string>
 </resources>

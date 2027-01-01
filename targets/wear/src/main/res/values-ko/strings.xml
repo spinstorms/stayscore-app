@@ -344,4 +344,18 @@
     <string name="desc_tile_my">내가 만든 위젯</string>
     <string name="my_make">위젯 만들기</string>
     <string name="my_make_sub">휴대폰의 StayOdds에서</string>
+    <string name="st_waiting">이륙 대기 중</string>
+    <string name="st_landing_now">착륙 중</string>
+    <string name="due_to_land">착륙 예정</string>
+    <string name="due_to_land_x">착륙 예정 %1$s</string>
+    <string name="st_diverted">회항</string>
+    <string name="diverted_to_x">%1$s(으)로 회항</string>
+    <string name="c_waiting">대기 중</string>
+    <string name="c_due">예정</string>
+    <string name="c_diverted">회항</string>
+    <string name="heard_at_x">%1$s 기준</string>
+    <string name="now_to_x">%1$s 도착으로 변경</string>
+    <string name="no_news">아직 소식 없음</string>
+    <string name="check_airline">항공사 앱을 확인하세요</string>
+    <string name="over_x">상공: %1$s</string>
 </resources>

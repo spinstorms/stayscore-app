@@ -177,7 +177,10 @@ private fun FlightKey(now: Long, modifier: Modifier, onClick: () -> Unit) {
     val words: Pair<String, String?> = when {
         f == null -> t(R.string.home_flights) to null
         f.cancelled -> t(R.string.st_cancelled) to f.way
-        f.landed(now) -> f.belt?.let { "${t(R.string.fl_belt)} $it" to f.way } ?: (t(if (f.flies) R.string.st_landed else R.string.st_arrived) to f.way)
+        f.stage(now) == Stage.DIVERTED -> t(R.string.st_diverted) to (f.board?.said?.goes?.let { t(R.string.now_to_x, it) } ?: f.way)
+        f.belt(now) != null -> "${t(R.string.fl_belt)} ${f.belt(now)}" to f.way
+        f.landed(now) -> t(if (f.flies) R.string.st_landed else R.string.st_arrived) to f.way
+        f.stage(now) in setOf(Stage.WAITING, Stage.LANDING, Stage.DUE) -> (f.board?.let { boardStatus(it, now).words } ?: "") to f.way
         f.gone(now) -> (f.arrMs?.let { t(if (f.flies) R.string.lands_in_x else R.string.arrives_in_x, gap(it - now, now)) } ?: t(if (f.flies) R.string.st_in_air else R.string.st_on_way)) to f.way
         f.depMs != null -> t(R.string.departs_in_x, gap(f.depMs!! - now, now)) to (f.gate?.let { t(R.string.gate_x, it) } ?: f.way)
         else -> t(R.string.home_flights) to f.way
@@ -311,23 +314,34 @@ class Flying(val board: Board?, val leg: Leg?) {
     val arrMs: Long? get() = if (board?.arriveUnknown == true) null else board?.arriveMs ?: leg?.arriveMs
     val gate: String? get() = board?.gate?.takeIf { it.isNotBlank() }
     val gateWas: String? get() = board?.gateWas?.takeIf { it.isNotBlank() && it != gate }
-    val belt: String? get() = board?.baggage?.takeIf { it.isNotBlank() }
+    fun belt(now: Long): String? = board?.belt(now)
     val seat: String? get() = (leg?.seat ?: board?.seat)?.takeIf { it.isNotBlank() }
     val late: Int get() = board?.delayMinutes ?: 0
     val cancelled: Boolean get() = board?.cancelled == true
     /** only the timetable so far (N254): never "on time" until live data has said so */
     val timetableOnly: Boolean get() = late < 5 && board?.liveKnown != true
-    val heard: Heard? get() = board?.heard ?: leg?.heard
+    /** the same stage as everywhere else (FlightFacts); only a journey with no leaving time has none */
+    fun stage(now: Long): Stage = board?.stage(now) ?: Stage.BEFORE
+    fun plane(now: Long): Heard? = board?.plane(now)
+    /** "Gate not out yet" stands until four hours before; from then on only for a flight live data follows: nobody else would know (N367) */
+    fun gateComes(now: Long) = mode == "flight" && (board == null || board.liveKnown || board.departMs - now >= 4 * 3_600_000L)
     private val from get() = board?.fromCode ?: leg?.fromCode
     private val to get() = board?.toCode ?: leg?.toCode
     val way: String? get() = from?.let { a -> to?.let { b -> t(R.string.a_to_b, place(a), place(b)) } }
     val place: String get() = leg?.arrivePlace ?: board?.toCity ?: to ?: ""
     val tint: Color get() = Color(flightTint(late, cancelled))
-    fun gone(now: Long) = depMs?.let { now >= it } ?: false
-    fun landed(now: Long) = arrMs?.let { now >= it } ?: false
+    /** past its leaving time, or heard to have left; what to say then is the stage's */
+    fun gone(now: Long) = stage(now) !in setOf(Stage.BEFORE, Stage.BOARDING, Stage.CANCELLED)
+    fun landed(now: Long) = stage(now) in setOf(Stage.LANDED, Stage.OVER)
     /** "15:00 +1d" as its time and its day */
-    val here: Pair<String, String?>? get() = split(leg?.arriveLocal ?: board?.arriveTime)
+    val here: Pair<String, String?>? get() = split(leg?.arriveLocal ?: board?.arriveTime?.takeIf { board.arriveUnknown != true })
     val home: Pair<String, String?>? get() = if (leg?.arriveHome == leg?.arriveLocal) null else split(leg?.arriveHome)
+    /** "20:44 at home": when it landed by home's clock, or that clock now when nobody has said when it landed, as on the Apple Watch */
+    fun homeAt(now: Long): String? = homeNow(now)?.let { _ -> leg?.homeZoneIfAway?.let { tz ->
+        val at = if (board?.facts?.assumed(now) != false) now else board.said.landedAt ?: board.arriveMs
+        java.text.SimpleDateFormat("HH:mm", Locale.UK).apply { timeZone = tz }.format(java.util.Date(at)) + " " + t(R.string.at_home) } }
+    /** "UK now 22:45", while the clocks differ */
+    fun homeNow(now: Long): String? = leg?.homeZoneIfAway?.let { tz -> leg.homeName?.takeIf { it.isNotBlank() }?.let { n -> t(R.string.home_now_x, n) + " " + java.text.SimpleDateFormat("HH:mm", Locale.UK).apply { timeZone = tz }.format(java.util.Date(now)) } }
     /** a delay can be set from 3 hours before it leaves until it lands, and taken off for as long as one is set */
     fun canBeLate(now: Long, mine: Int): Boolean {
         if (mine > 0) return true
@@ -341,11 +355,9 @@ class Flying(val board: Board?, val leg: Leg?) {
         private fun split(s: String?): Pair<String, String?>? = clock24(s)?.takeIf { it.isNotBlank() }?.let { it.substringBefore(" ") to it.substringAfter(" ", "").ifBlank { null } }
         fun now(snap: Snapshot?, now: Long): Flying? {
             snap ?: return null
-            fun norm(s: String) = s.replace(" ", "").uppercase()
             val b = snap.boardNow(now)
-            if (b != null) return Flying(b, snap.legs.firstOrNull { norm(it.flightCode) == norm(b.flightCode) && it.fromCode == b.fromCode } ?: snap.legs.firstOrNull { norm(it.flightCode) == norm(b.flightCode) && b.flightCode.isNotBlank() })
-            val l = snap.nextFlight(now) ?: snap.nextLeg(now) ?: return null
-            return Flying(null, l)
+            if (b != null) return Flying(b, snap.legFor(b))
+            return snap.nextLeg(now)?.let { Flying(snap.boardFor(it), it) }
         }
     }
 }
@@ -365,7 +377,7 @@ fun FlightsPage() {
     if (f != null) {
         val mine = ManualDelay.minutes(ctx, f.code)
         pages += { FlightStage(f, now, mine) }
-        val heard = f.heard?.takeIf { f.gone(now) && !f.landed(now) && now - it.at < 3 * 3_600_000L }
+        val heard = f.plane(now)
         if (heard != null) pages += { PlanePage(heard, now) }
         pages += { FactsPage(f, now) }
         pages += { ActionsPage(f, now, mine) }
@@ -382,33 +394,38 @@ private fun FlightStage(f: Flying, now: Long, mine: Int) {
     val lateLine = if (f.late >= 5) t(R.string.st_delayed, gap(f.late * 60_000L, now)) else null
     /** a word, one very big thing, and a word */
     @Composable
-    fun Sign(top: String, big: String, size: Float, foot: String?, back: Color, ink: Color, bigInk: Color = ink, extra: String? = null) =
+    fun Sign(top: String, big: String, size: Float, foot: String?, back: Color, ink: Color, bigInk: Color = ink, extra: String? = null, brief: String? = null) =
         RoundPage(back = if (dim) Color.Black else back, clockInk = if (dim) Color.White else ink, gap = 0.dp) { k ->
             val say = if (dim) Color.White else ink
             line { Words(top, 18.sp, say, FontWeight.Black) }
             line { Big(big, size * k, if (dim && bigInk == ink) Color.White else bigInk) }
-            foot?.takeIf { it.isNotBlank() }?.let { line { Words(it, 16.sp, say, FontWeight.Black) } }
-            extra?.takeIf { it.isNotBlank() }?.let { line { Words(it, 14.sp, say) } }
+            foot?.takeIf { it.isNotBlank() }?.let { line { if (it.length <= 18) FitText(listOf(it), max = 16f, min = 12f, color = say, weight = FontWeight.Black) else Words(it, 16.sp, say, FontWeight.Black) } }
+            // large words on a small watch: the last line in short, rather than a page to scroll
+            (if (k < 0.7f && brief != null) brief else extra)?.takeIf { it.isNotBlank() }?.let { line { Words(it, 14.sp, say) } }
         }
-    val landTime = f.board?.arriveTime?.let(::clock24) ?: f.here?.first
+    val belt = f.belt(now); val boards = t(R.string.st_boarding).takeIf { f.stage(now) == Stage.BOARDING }
+    val landTime = if (f.board?.facts?.assumed(now) == true) null else f.board?.landedTime(now) ?: f.here?.first
     when {
         f.cancelled -> Sign(f.code, t(R.string.st_cancelled), 34f, f.way, Color.Black, Color.White, Color(RED))
-        f.landed(now) && f.belt != null -> Sign(t(R.string.fl_belt), f.belt!!, 78f, landTime?.let { t(R.string.fl_landed_x, it) }, Ink.Teal, Color.White)
+        f.stage(now) == Stage.DIVERTED -> Sign(f.code, t(R.string.st_diverted), 34f, f.board?.said?.goes?.let { t(R.string.now_to_x, it) } ?: f.way, Color.Black, Color.White, extra = t(R.string.check_airline))
+        belt != null -> Sign(t(R.string.fl_belt), belt, 78f, landTime?.let { t(R.string.fl_landed_x, it) }, Ink.Teal, Color.White, extra = f.homeAt(now))
         f.landed(now) -> RoundPage { k ->
-            line { Words(t(if (f.flies) R.string.st_landed else R.string.st_arrived), 18.sp, Color.White, FontWeight.Black) }
-            line { Big(landTime ?: "", 52f * k, Color.White) }
+            val landed = t(if (f.flies) R.string.st_landed else R.string.st_arrived)
+            line { Words(if (landTime != null) landed else f.code, 18.sp, Color.White, FontWeight.Black) }
+            line { Big(landTime ?: landed, (if (landTime != null) 52f else 42f) * k, Color.White) }
             line { Words(f.place, 16.sp, Color.White, FontWeight.Black) }
+            f.homeAt(now)?.let { line { Words(it, 14.sp, Ink.Soft) } }
             if (!dim) button(t(R.string.page_taxi), Color.White, Ink.Plain) { app.go("taxi") }
         }
         f.gone(now) -> InAir(f, now)
-        f.gate != null && f.gateWas != null -> Sign(t(R.string.fl_gate_new), f.gate!!, 78f, t(R.string.fl_was, f.gateWas!!), Ink.Care, Ink.CareInk, extra = leaves)
-        f.gate != null -> Sign(t(R.string.fl_gate), f.gate!!, 78f, leaves, Ink.Teal, Color.White, extra = lateLine)
+        f.gate != null && f.gateWas != null -> Sign(t(R.string.fl_gate_new), f.gate!!, 78f, listOfNotNull(t(R.string.fl_was, f.gateWas!!), boards).joinToString(" · "), Ink.Care, Ink.CareInk, extra = leaves, brief = f.depMs?.takeIf { it > now }?.let { t(R.string.in_x, gap(it - now, now)) })
+        f.gate != null -> Sign(t(R.string.fl_gate), f.gate!!, 78f, leaves, Ink.Teal, Color.White, extra = listOfNotNull(boards, lateLine).joinToString(" · "))
         else -> RoundPage(gap = 1.dp) { k ->
             line { Words(t(R.string.departs_in), 16.sp, Color.White, FontWeight.Black) }
             line { Big(f.depMs?.let { gap(it - now, now) } ?: (f.leg?.dateLabel ?: ""), 42f * k, Color.White) }
             if (lateLine != null) line { Words(lateLine, 14.sp, f.tint, FontWeight.Black) }
             else if (!f.timetableOnly) line { Words(t(R.string.st_on_time), 14.sp, f.tint, FontWeight.Black) }
-            line { Words(if (f.mode == "flight") t(R.string.fl_gate_wait) else f.way ?: f.place, 14.sp, Ink.Soft) }
+            line { Words(boards ?: if (f.gateComes(now)) t(R.string.fl_gate_wait) else f.way ?: f.place, 14.sp, Ink.Soft) }
             if (!dim && f.canBeLate(now, mine)) lateButton(mine) { app.go("late") }
         }
     }
@@ -421,17 +438,30 @@ private fun RoundLines.lateButton(mine: Int, open: () -> Unit) {
 @Composable
 private fun InAir(f: Flying, now: Long) {
     val arr = f.arrMs; val dep = f.depMs
-    val tint = if (f.timetableOnly) Color.White else f.tint
+    val stage = f.stage(now); val due = stage == Stage.DUE
+    val lands = f.here?.first.takeIf { arr != null }
+    val tint = if (due) Color(f.board?.let { airTint(it, now) } ?: 0xFFFFFFFF) else if (f.timetableOnly || stage == Stage.WAITING) Color.White else f.tint
     RoundPage(gap = 2.dp) { k ->
-        if (arr != null) line { Words(t(if (f.flies) R.string.lands_in else R.string.arrives_in), 16.sp, tint, FontWeight.Black) }
-        line { Big(arr?.let { gap(it - now, now) } ?: t(if (f.flies) R.string.st_in_air else R.string.st_on_way), 40f * k, tint) }
-        if (arr != null && dep != null && arr > dep) line { PlaneLine(((now - dep).toFloat() / (arr - dep)).coerceIn(0f, 1f), tint, if (f.mode == "flight") FlightPart.at(now, dep, arr).icon else modeIcon(f.mode)) }
-        val here = f.here; val home = f.home
+        when {
+            // a word for what is known, never a countdown nobody heard (N367)
+            stage == Stage.WAITING || stage == Stage.LANDING -> line { Big(t(if (stage == Stage.WAITING) R.string.st_waiting else R.string.st_landing_now), 26f * maxOf(k, 0.75f), tint) }
+            due && (lands == null || arr == null) -> line { Words(f.board?.let(::dueWords) ?: f.place, 20.sp, tint, FontWeight.Black) }
+            due -> {
+                t(R.string.due_to_land_x, lands ?: "").let { w -> line { if (w.length <= 18) Big(w, 16f, tint) else Words(w, 16.sp, tint, FontWeight.Black) } }
+                line { Big(gap((arr ?: now) - now, now), 40f * k, tint) }
+            }
+            else -> {
+                if (arr != null) line { Words(t(if (f.flies) R.string.lands_in else R.string.arrives_in), 16.sp, tint, FontWeight.Black) }
+                line { Big(arr?.let { gap(it - now, now) } ?: t(if (f.flies) R.string.st_in_air else R.string.st_on_way), 40f * k, tint) }
+            }
+        }
+        if (arr != null && dep != null && arr > dep) line { PlaneLine(f.board?.progress(now) ?: 0f, tint, f.board?.part(now)?.icon ?: modeIcon(f.mode)) }
+        val here = if (due) null else f.here; val home = f.home // its landing time stands in the words already
         if (here != null && home != null) line(whole = true) { TwoClocks(here, f.place, home, t(R.string.at_home), k) }
         else (here ?: home)?.let { c -> line { Stamp(c, 20.sp) }; line { Words(if (here == null) t(R.string.at_home) else f.place, 13.sp, Ink.Soft) } }
         // no arrival time to show: where it is going
         if (arr == null && here == null && home == null) (f.way ?: f.place).takeIf { it.isNotBlank() }?.let { line { Words(it, 15.sp, Ink.Soft) } }
-        if (k > 0.7f) f.heard?.takeIf { now - it.at < 3 * 3_600_000L }?.name()?.let { over ->
+        if (k > 0.7f) f.plane(now)?.let { p -> p.name()?.let { n -> if (p.old(now)) p.lines(now).firstOrNull() else t(R.string.over_x, n) } }?.let { over ->
             // a small plane beside it, so the country it is over is never read as where it lands
             line { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { Icon(modeIcon(f.mode), tint, 13.dp); Words(over, 14.sp, Color.White, FontWeight.Black) } }
         }
@@ -513,7 +543,7 @@ private fun FactsPage(f: Flying, now: Long) {
     fun was(word: String, old: String?, now: String?) = clock24(old)?.substringBefore(" ")?.takeIf { it.isNotBlank() && now != null && it != now.substringBefore(" ") }?.let { word + ", " + t(R.string.fl_was, it) } ?: word
     val leaves = clock24(b?.departTime ?: l?.departTime)?.takeIf { it.isNotBlank() }
     val facts = listOfNotNull(
-        leaves?.let { it to was(t(if (gone) R.string.f_left else R.string.f_leaves), b?.departWas, it) },
+        leaves?.let { it to was(t(if (gone && f.stage(now) != Stage.WAITING && f.stage(now) != Stage.DUE) R.string.f_left else R.string.f_leaves), b?.departWas, it) },
         f.here?.let { it.first + (it.second?.let { d -> " $d" } ?: "") to was(t(R.string.f_lands), b?.arriveWas, it.first) },
         f.home?.let { it.first + (it.second?.let { d -> " $d" } ?: "") to t(R.string.f_lands_home) },
         l?.homeZoneIfAway?.let { tz -> java.text.SimpleDateFormat("HH:mm", Locale.UK).apply { timeZone = tz }.format(java.util.Date(now)) to t(R.string.f_home_now) },
@@ -573,18 +603,18 @@ fun LatePage() {
     if (f == null) { EmptyPage(R.drawable.ic_plane, t(R.string.late_none)); return }
     var mine by remember(f.code) { mutableIntStateOf(ManualDelay.minutes(ctx, f.code)) }
     var changing by remember { mutableStateOf(false) }
-    fun set(v: Int) { ManualDelay.set(ctx, f.code, f.depMs ?: 0L, v); mine = v; changing = false; app.reload() }
+    fun set(v: Int, more: Int) { ManualDelay.set(ctx, f.code, f.depMs ?: 0L, v, more, f.stage(now) in setOf(Stage.BEFORE, Stage.BOARDING, Stage.WAITING)); mine = v; changing = false; app.reload() }
     if (mine > 0 && !changing) RoundPage(gap = 0.dp) { k ->
         line { Words(t(R.string.late_mine), 15.sp, Color.White, FontWeight.Black) }
         line { Big(gap(mine * 60_000L, now), 38f * k, Color.White) }
         if (mine < 180) button(t(R.string.late_change), Ink.Care, Ink.CareInk) { changing = true }
-        button(t(R.string.late_cancel)) { set(0) }
+        button(t(R.string.late_cancel)) { set(0, 0) }
     } else {
         // at most 3 hours in all, however often it's tapped (Oliver 19 Dec); on top of the delay already shown
         val so = maxOf(mine, f.late)
         RoundPage(gap = 0.dp) {
             line { Words(if (so >= 5) t(R.string.st_delayed, gap(so * 60_000L, now)) else t(R.string.late_how), 15.sp, Color.White, FontWeight.Black) }
-            for (m in listOf(15, 30, 60)) button((if (so >= 5) "+" else "") + t(R.string.min_n, m), Ink.Care, Ink.CareInk) { set(minOf(180, so + m)) }
+            for (m in listOf(15, 30, 60)) button((if (so >= 5) "+" else "") + t(R.string.min_n, m), Ink.Care, Ink.CareInk) { minOf(180, so + m).let { set(it, it - so) } }
         }
     }
 }

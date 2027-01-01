@@ -149,8 +149,19 @@ data class Leg(
     val cancelled: Boolean = false,
     /** the photo of the country it leaves from (N354) */
     val fromRegionKey: String? = null,
+    /** N367: what was heard of it and when (FlightFacts). Older phone apps send none of it */
+    val said: Said = Said(),
+    // as live data last had them, so a flight that takes the board's place keeps its gate and belt; older phone apps leave them out
+    val liveKnown: Boolean = false,
+    val delayMinutes: Int? = null,
+    val gate: String? = null,
+    val gateWas: String? = null,
+    val baggage: String? = null,
+    val arriveTerminal: String? = null,
 ) {
     val isFlight get() = mode == "flight"
+    /** null while nobody knows when it leaves */
+    val facts: FlightFacts? get() = departMs?.let { said.facts(it, arriveMs, isFlight, cancelled, heard) }
 
     /** home's zone while away, for a live "UK now 01:05" line */
     val homeZoneIfAway: java.util.TimeZone?
@@ -204,15 +215,27 @@ data class Heard(val at: Long, val iso: String?, val over: String?, val altM: Do
     val inMiles get() = miles
     /** the country or sea alone */
     fun name(): String? = (iso?.let { java.util.Locale("", it).getDisplayCountry(appLocale()).takeIf { d -> d.isNotBlank() && d != it } } ?: over)?.replaceFirst(Regex("^the "), "")
-    /** the country in the watch's own language, else the sea as the phone names it; with the time once it is a while ago */
-    fun place(now: Long): String? {
-        val name = iso?.let { java.util.Locale("", it).displayCountry.takeIf { d -> d.isNotBlank() && d != it } } ?: over ?: return null
-        val said = name.replaceFirst(Regex("^the "), "")
-        return if (old(now)) "$said, " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).format(java.util.Date(at)) else said
+    /** the same in few letters: "UK", "UAE", "USA" */
+    private fun shortName(): String? = iso?.let { c ->
+        try { android.icu.text.LocaleDisplayNames.getInstance(android.icu.util.ULocale.forLocale(appLocale()), android.icu.text.DisplayContext.LENGTH_SHORT).regionDisplayName(c) } catch (_: Throwable) { null }
+            ?.takeIf { it.isNotBlank() && it != c }?.let { if (it == "United Arab Emirates") "UAE" else it }
+    } ?: name()
+    val height get() = altM?.takeIf { it > 30 }?.let { if (miles) "${n(it * 3.28084, 100)} ft" else "${n(it, 100)} m" }
+    /** when what is known of the plane changes by itself: its place gets its time, then it goes */
+    val turns: List<Long> get() = listOf(at + 12 * 60_000L + 1, at + 3 * 3_600_000L)
+    /**
+     * Where the plane is, how high and how fast, for one line, the longest first ("India · 39,000 ft · 562 mph"), as on the Apple
+     * Watch's face (faceLines). A place from a while ago always has its time and then nothing else; after three hours, nothing.
+     */
+    fun lines(now: Long): List<String> {
+        if (now - at >= 3 * 3_600_000L) return emptyList()
+        val names = listOfNotNull(name(), shortName()).distinct()
+        if (old(now)) { val clock = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).format(java.util.Date(at)); return names.map { "$it · ${t(R.string.heard_at_x, clock)}" } + names.map { "$it · $clock" } }
+        fun of(vararg x: String?) = x.filterNotNull().joinToString(" · ")
+        return (names.map { of(it, height, speed) } + names.map { of(it, height) } + of(height, speed) + names + of(height)).filter { it.isNotBlank() }.distinct()
     }
-    fun height(now: Long) = altM?.takeIf { it > 30 }?.let {
-        (if (!old(now) && Math.abs(climbM ?: 0.0) >= 90) (if (climbM!! > 0) "↗ " else "↘ ") else "") + if (miles) "${n(it * 3.28084, 100)} ft" else "${n(it, 100)} m"
-    }
+    /** the same over two lines: where, then how high and how fast */
+    fun two(now: Long): Pair<List<String>, String>? = if (old(now)) null else listOfNotNull(height, speed).joinToString(" · ").takeIf { it.isNotBlank() }?.let { f -> listOfNotNull(name(), shortName()).distinct().takeIf { it.isNotEmpty() }?.let { it to f } }
     val speed get() = kmh?.takeIf { it > 30 }?.let { if (miles) "${n(it / 1.609344, 1)} mph" else "${n(it, 1)} km/h" }
 
     companion object {
@@ -220,7 +243,19 @@ data class Heard(val at: Long, val iso: String?, val over: String?, val altM: Do
     }
 }
 
-enum class Stage { BEFORE, BOARDING, AIR, LANDED }
+/** N367: what was heard of a flight and when, as the phone sends it beside its times (the same names as on the Apple Watch) */
+data class Said(val downAt: Long? = null, val leftAt: Long? = null, val landedAt: Long? = null, val diverted: Boolean = false, val divertedTo: String? = null, val divertedCity: String? = null) {
+    /** where it goes now: the city when it is known, else the airport's code */
+    val goes: String? get() = divertedCity ?: divertedTo
+    fun facts(depart: Long, arrive: Long?, isFlight: Boolean, cancelled: Boolean, heard: Heard?) =
+        FlightFacts(depart, arrive, isFlight, cancelled, diverted, downAt, leftAt, landedAt, heard?.at)
+    /** the same flight is in the phone's message twice, as the board and as a journey: what either of them heard counts */
+    fun with(o: Said) = Said(listOfNotNull(downAt, o.downAt).maxOrNull(), leftAt ?: o.leftAt, landedAt ?: o.landedAt, diverted || o.diverted, divertedTo ?: o.divertedTo, divertedCity ?: o.divertedCity)
+
+    companion object {
+        fun of(o: JSONObject) = Said(o.ms("downAt"), o.ms("leftAt"), o.ms("landedAt"), o.optString("diverted").let { it == "true" || it == "1" }, o.str("divertedTo"), o.str("divertedCity"))
+    }
+}
 
 /** N354, as the Apple Watch (Oliver, 1 Jan 2027): where you leave from, then the sky, then where you land. The first and last twentieth of
  *  the flight, at least 15 minutes, never over a quarter of it */
@@ -232,6 +267,12 @@ enum class FlightPart(val icon: Int) {
     companion object {
         fun climb(dep: Long, arr: Long) = minOf((arr - dep) / 4, maxOf((arr - dep) / 20, 15 * 60_000L))
         fun at(now: Long, dep: Long, arr: Long) = if (now < dep + climb(dep, arr)) UP else if (now >= arr - climb(dep, arr)) DOWN else SKY
+        /** N361, as the Apple Watch: the plane's own word first. Under 3,000 m it is climbing out or coming down; not heard lately, the clock */
+        fun at(now: Long, dep: Long, arr: Long, plane: Heard?, waits: Boolean): FlightPart {
+            if (waits) return UP
+            val high = plane?.takeIf { it.at >= dep - 15 * 60_000L && !it.old(now) }?.altM ?: return at(now, dep, arr)
+            return if (high >= 3000) SKY else if (now - dep < arr - now) UP else DOWN
+        }
     }
 }
 
@@ -270,29 +311,48 @@ data class Board(
     val gateWas: String? = null,
     /** nobody gave an arrival time (a boat, a car): "On the way", never a countdown to a guess (N353, as on the phone) */
     val arriveUnknown: Boolean = false,
+    /** N367: what was heard of it and when */
+    val said: Said = Said(),
 ) {
     val isFlight get() = mode == null || mode == "flight"
-    val boardingMs get() = departMs - 45 * 60_000L
-    /** the board keeps the flight for 3 hours after landing (the belt, then the hotel) */
-    val expiresMs get() = if (arriveUnknown) arriveMs else arriveMs + 3 * 3_600_000L
+
+    /** the example flight is made up, so for it the clock is what was heard */
+    val facts: FlightFacts get() = (if (demo && !cancelled) said.with(Said(leftAt = departMs, landedAt = arriveMs.takeIf { !arriveUnknown })) else said)
+        .facts(departMs, arriveMs.takeIf { !arriveUnknown }, isFlight, cancelled, heard)
+    /** where it is, for everything the watch draws (FlightFacts) */
+    fun stage(now: Long): Stage = facts.stage(now)
+
+    /** the plane as last heard, only while it is up: a place from before it left or after it landed says nothing */
+    fun plane(now: Long): Heard? = heard?.takeIf { isFlight && it.at >= departMs - 15 * 60_000L && now - it.at < 3 * 3_600_000L && stage(now) in setOf(Stage.AIR, Stage.LANDING, Stage.DUE) }
 
     /** in the air: its photo and its sign; null for a boat, a train or a car */
-    fun part(now: Long): FlightPart? = if (isFlight) FlightPart.at(now, departMs, arriveMs) else null
+    fun part(now: Long): FlightPart? = if (isFlight) FlightPart.at(now, departMs, arriveMs, heard, stage(now) == Stage.WAITING) else null
 
-    fun stage(now: Long): Stage = when {
-        now >= arriveMs && !arriveUnknown -> Stage.LANDED
-        now >= departMs -> Stage.AIR
-        now >= boardingMs -> Stage.BOARDING
-        else -> Stage.BEFORE
+    /** "20:38": when it landed on the clock there, by the minutes it came early or late; the landing time known when nobody said */
+    fun landedTime(now: Long): String? {
+        if (facts.assumed(now)) return null
+        val due = clock24(arriveTime)?.substringBefore(" ")?.ifBlank { null } ?: return null
+        val m = Regex("^(\\d{1,2}):(\\d{2})$").find(due)?.takeIf { !arriveUnknown } ?: return due
+        val v = Math.floorMod(m.groupValues[1].toInt() * 60 + m.groupValues[2].toInt() + landedEarly, 1440)
+        return String.format(java.util.Locale.UK, "%02d:%02d", v / 60, v % 60)
     }
 
+    /** minutes between the landing that was heard and the landing time on show, below 0 when early */
+    val landedEarly: Int get() = said.landedAt?.let { Math.round((it - arriveMs) / 60_000.0).toInt() }?.takeIf { Math.abs(it) < 6 * 60 } ?: 0
+
+    /** the belt, once it was heard to have landed: a landing by the clock names none */
+    fun belt(now: Long): String? = baggage?.takeIf { it.isNotBlank() && stage(now) == Stage.LANDED && !facts.assumed(now) }
+
+    /** every later moment this flight looks different by itself */
+    fun turns(now: Long): List<Long> = (facts.turns(now) + listOf(arriveMs) + heard?.turns.orEmpty() +
+        (if (isFlight && arriveMs > departMs) FlightPart.climb(departMs, arriveMs).let { listOf(departMs + it, arriveMs - it) } else emptyList())).filter { it > now }.distinct().sorted()
+
     fun progress(now: Long): Float {
+        if (stage(now) == Stage.WAITING) return 0f
         if (arriveUnknown) return if (now >= departMs) 0.5f else 0f
         val span = maxOf(60_000L, arriveMs - departMs)
         return ((now - departMs).toFloat() / span).coerceIn(0f, 1f)
     }
-
-    fun isCurrent(now: Long) = now < expiresMs
 }
 
 data class WxDay(val date: String, val hi: Double, val lo: Double, val code: Int, val rain: Int)
@@ -424,54 +484,77 @@ data class Snapshot(
             .firstOrNull { it.id == base }
     }
 
-    /** N95: the next leg still ahead: kept until 3 h after it lands (or 1 h after it leaves with no landing time) */
-    fun nextLeg(now: Long): Leg? {
-        val timed = legs.filter { l -> ((l.arriveMs?.plus(3 * 3_600_000L)) ?: ((l.departMs ?: Long.MIN_VALUE / 2) + 3_600_000L)) > now }
-            .sortedBy { it.departMs ?: Long.MAX_VALUE }
-        return timed.firstOrNull() ?: legs.firstOrNull { it.departMs == null }
+    /** the leg to show now: one under way or next, the one just landed until it makes way, else the first with no time (FlightFacts.shown) */
+    fun nextLeg(now: Long, flightsOnly: Boolean = false): Leg? {
+        val all = legs.filter { !flightsOnly || it.isFlight }; val timed = all.filter { it.departMs != null }
+        timed.mapNotNull { l -> boardFor(l)?.let { l to it.facts } }.let { two -> FlightFacts.shown(two.map { it.second }, now)?.let { return two[it].first } }
+        return all.firstOrNull { it.departMs == null }
     }
 
     /** the next flight with a departure time, for the plane-on-a-curve card */
-    fun nextFlight(now: Long): Leg? = legs.filter { it.isFlight }
-        .filter { (it.arriveMs ?: it.departMs?.plus(4 * 3_600_000L) ?: Long.MIN_VALUE) > now }
-        .minByOrNull { it.departMs ?: Long.MAX_VALUE }
+    fun nextFlight(now: Long): Leg? = nextLeg(now, flightsOnly = true)?.takeIf { it.departMs != null }
 
-    /** travelling: from 3 h before a flight leaves until 1 h after it lands. The app then opens on the flight, above
+    /** travelling: from 3 h before a flight leaves until it is over. The app then opens on the flight, above
      *  the hotel (Oliver 19 Dec: "if you're flying, the flight information should be the top") */
-    fun travelling(now: Long): Boolean = legs.any { l ->
-        val d = l.departMs ?: return@any false
-        val a = l.arriveMs ?: (d + 4 * 3_600_000L)
-        now >= d - 3 * 3_600_000L && now <= a + 3_600_000L
-    }
+    fun travelling(now: Long): Boolean = boards.any { b -> now >= b.departMs - 3 * 3_600_000L && b.stage(now) !in setOf(Stage.OVER, Stage.CANCELLED) }
 
     /** the flight that is happening now (3 h before take-off to 1 h after landing), the phone's demo flight too: the
      *  watch face, recent apps and the tiles all show it. Google's reviewers only ever have the demo flight, and while
      *  it was left out they could never see the Ongoing Activity (rejected 21 and 24 Dec 2026) */
-    fun ongoing(now: Long): Board? = boardNow(now)?.takeIf { b ->
-        !b.cancelled && now >= b.departMs - 3 * 3_600_000L && now <= b.arriveMs + 3_600_000L
-    }
+    fun ongoing(now: Long): Board? = boardNow(now)?.takeIf { b -> !b.cancelled && now >= b.departMs - 3 * 3_600_000L }
 
-    /** the board's flight while it is still on the board (until 3 h after landing) */
     /** the photo behind the board's flight in the air */
     fun airPic(b: Board, now: Long): Pic {
-        val l = legs.firstOrNull { it.flightCode.replace(" ", "") == b.flightCode.replace(" ", "") && it.fromCode == b.fromCode }
+        val l = legFor(b)
         return b.part(now)?.pic(l?.fromRegionKey, l?.regionKey ?: b.pic.regionKey) ?: b.pic
     }
 
-    fun boardNow(now: Long): Board? {
-        val b = board ?: return null
-        if (b.isCurrent(now)) return b
-        // N353: once it is over, the next timed journey takes its place (the flight home said "No flights today")
-        val l = legs.filter { (it.arriveMs ?: 0L) + 3 * 3_600_000L > now && it.departMs != null && it.fromCode != null && it.toCode != null }.minByOrNull { it.departMs!! } ?: return null
+    private fun bare(s: String) = s.replace(" ", "").uppercase()
+    private fun same(b: Board, l: Leg) = bare(b.flightCode) == bare(l.flightCode) && Math.abs(b.departMs - (l.departMs ?: 0L)) < 12 * 3_600_000L && (l.fromCode ?: b.fromCode).equals(b.fromCode, ignoreCase = true)
+    /** the journey that is this board's flight */
+    fun legFor(b: Board): Leg? = legs.firstOrNull { same(b, it) } ?: legs.firstOrNull { b.flightCode.isNotBlank() && bare(it.flightCode) == bare(b.flightCode) && it.fromCode == b.fromCode }
+
+    /** the phone's own board, with what its journey heard */
+    private val own: Board? by lazy {
+        board?.let { b -> legs.firstOrNull { same(b, it) }?.let { l -> b.copy(heard = listOfNotNull(b.heard, l.heard).maxByOrNull { it.at }, said = b.said.with(l.said), cancelled = b.cancelled || l.cancelled) } ?: b }
+    }
+
+    /** the board of a journey: the phone's own when it is that flight, else one made from the journey (N353), with the hotel it goes to */
+    fun boardFor(l: Leg): Board? {
+        own?.let { if (same(it, l)) return it }
+        val dep = l.departMs ?: return null
+        val ends = l.route.split(" → ", " to ")
+        val stop = l.arriveMs?.let { hotelAt(it) }
         return Board(
             id = l.id, mode = l.mode.takeIf { it != "flight" }, flightCode = l.flightCode, airlineLogoKey = l.airlineLogoKey,
-            fromCode = l.fromCode!!, toCode = l.toCode!!, fromCity = null, toCity = l.arrivePlace,
+            fromCode = l.fromCode ?: ends.first(), toCode = l.toCode ?: ends.last(), fromCity = null, toCity = l.arrivePlace,
             departTime = l.departTime, departWas = null, arriveTime = l.arriveLocal?.substringBefore(" "), arriveWas = null,
-            departMs = l.departMs!!, arriveMs = l.arriveMs!!, terminal = l.terminal, gate = null, seat = l.seat,
-            arriveTerminal = null, baggage = null, delayMinutes = null, liveKnown = false, cancelled = l.cancelled,
-            hotelName = null, hotelLogoKey = null, stayOdds = null, pic = Pic(null, null, l.regionKey), demo = false, heard = l.heard,
+            departMs = dep, arriveMs = l.arriveMs ?: (dep + 3_600_000L), terminal = l.terminal, gate = l.gate, seat = l.seat,
+            arriveTerminal = l.arriveTerminal, baggage = l.baggage, delayMinutes = l.delayMinutes, liveKnown = l.liveKnown, cancelled = l.cancelled,
+            hotelName = stop?.name, hotelLogoKey = stop?.logoKey, stayOdds = stop?.stayOdds, pic = Pic(null, null, l.regionKey), demo = false, heard = l.heard,
+            gateWas = l.gateWas, arriveUnknown = l.arriveMs == null, said = l.said,
         )
     }
+
+    /** the hotel you check into the day you land, or the next morning; none on the way home (N353) */
+    fun hotelAt(landMs: Long): Stop? = localDay(landMs).let { d -> allTrips.flatMap { it.stops }.firstOrNull { it.checkIn() == d || it.checkIn() == d.plusDays(1) } }
+
+    private val boards: List<Board> by lazy { listOfNotNull(own) + legs.filter { l -> own?.let { same(it, l) } != true }.mapNotNull { boardFor(it) } }
+
+    /** the flight to show at a moment: the one the phone chose, or one of your own when that one is over or another is due */
+    fun boardNow(now: Long): Board? {
+        own?.let { if (it.demo && it.stage(now) != Stage.OVER) return it }
+        val all = boards.filter { !it.demo }
+        // the phone sends no board while the flight is days away: then "No flights today", as before, until the day before
+        return FlightFacts.shown(all.map { it.facts }, now)?.let { all[it] }?.takeIf { board != null || now >= it.departMs - DAY_BEFORE }
+    }
+
+    /** every later moment the flight shown changes or says something else: drawn ahead for the watch face, woken for by the rest */
+    fun flightTurns(now: Long): List<Long> = (boards.flatMap { it.turns(now) } + FlightFacts.changes(boards.map { it.facts }, now) + (if (board == null) boards.map { it.departMs - DAY_BEFORE } else emptyList())).distinct().filter { it > now }.sorted()
+
+    /** there were flights and the last is over: the watch moves on to the hotel you are at, else the trip, never "add a flight" */
+    fun flown(now: Long): Boolean = boards.any { !it.demo } && boardNow(now) == null && nextLeg(now)?.departMs == null
+    fun hotelNow(now: Long): Stop? = if (onTrip(now)) currentStop(now, demo = false) else null
 
     /** which trip is "yours" tonight (WatchStay.trip): `demo` lets the example trip count too */
     fun stayTrip(demo: Boolean): Trip? = upcomingTrip?.takeIf { (demo || !it.isDemo) && it.stops.isNotEmpty() }
@@ -638,6 +721,8 @@ data class Snapshot(
             homeTz = o.str("homeTz"), homeAway = if (o.has("homeAway")) o.optBoolean("homeAway") else null,
             driveMinutes = if (o.has("driveMinutes") && !o.isNull("driveMinutes")) o.optInt("driveMinutes") else null,
             heard = Heard.of(o.optJSONObject("plane")), regionKey = o.str("regionKey"), cancelled = o.optBoolean("cancelled", false), fromRegionKey = o.str("fromRegionKey"),
+            said = Said.of(o), liveKnown = o.optBoolean("liveKnown", false), delayMinutes = o.int("delayMinutes"), gate = o.str("gate"), gateWas = o.str("gateWas"),
+            baggage = o.str("baggage"), arriveTerminal = bareTerminal(o.str("arriveTerminal")),
         )
 
         private fun board(o: JSONObject) = Board(
@@ -649,6 +734,7 @@ data class Snapshot(
             baggage = o.str("baggage"), delayMinutes = o.int("delayMinutes"), liveKnown = o.optBoolean("liveKnown", false), cancelled = o.optBoolean("cancelled", false),
             hotelName = o.str("hotelName"), hotelLogoKey = o.str("hotelLogoKey"), stayOdds = o.int("stayOdds"), pic = pic(o),
             demo = o.optBoolean("demo", false), heard = Heard.of(o.optJSONObject("plane")), gateWas = o.str("gateWas"), arriveUnknown = o.optBoolean("arriveUnknown", false),
+            said = Said.of(o),
         )
 
         private fun weather(o: JSONObject) = TripWeather(
@@ -693,9 +779,13 @@ internal fun JSONArray.objects(): List<JSONObject> = (0 until length()).mapNotNu
 internal fun JSONObject.str(k: String): String? = if (!has(k) || isNull(k)) null else optString(k).takeIf { it.isNotBlank() }
 internal fun JSONObject.int(k: String): Int? = if (!has(k) || isNull(k)) null else optDouble(k).takeIf { !it.isNaN() }?.toInt()
 internal fun JSONObject.dbl(k: String): Double? = if (!has(k) || isNull(k)) null else optDouble(k).takeIf { !it.isNaN() }
+internal fun JSONObject.ms(k: String): Long? = dbl(k)?.toLong()?.takeIf { it > 0 }
 
 fun localDay(now: Long): LocalDate = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
 fun isoDay(now: Long): String = localDay(now).toString()
 
 /** "T2" and "Terminal 2" are kept as "2": the watch says TERMINAL or puts its own T in front ("TT2" after landing, 29 Dec 2026) */
 private fun bareTerminal(x: String?): String? = x?.trim()?.replace(Regex("^(?:Terminal\\s*|T)(?=\\d)", RegexOption.IGNORE_CASE), "")
+
+/** how long before it leaves a journey may take the board without the phone saying so */
+internal const val DAY_BEFORE = 24 * 3_600_000L

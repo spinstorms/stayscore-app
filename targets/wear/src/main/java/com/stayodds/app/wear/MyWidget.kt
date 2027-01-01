@@ -59,6 +59,10 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
     var unit: String? = null; private set
     /** counts down by itself on a watch face, while it is less than a day and a half away */
     var timer: Long? = null; private set
+    /** in the air with the plane's facts on the line: where it is going, for beside the landing time */
+    var where: String? = null; private set
+    /** the same facts over two rows, for a tile with large words */
+    var air: Pair<List<String>, String>? = null; private set
     /** the moments the words change by themselves */
     var turns: List<Long> = emptyList(); private set
     /** names, which keep a second row before they lose a word */
@@ -109,7 +113,8 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
         fun sign(word: String, what: String, on: Ground, vararg l: List<String>) { top = word; huge = what; tile = l.toList().filter { it.isNotEmpty() && it[0].isNotBlank() }; if (w.look != "dark" || on == Ground.CARE) ground = on }
         var onTile: List<String>? = null
         var must = emptyList<List<String>>(); var extra = emptyList<List<String>>()
-        val h = w.hero; val row = w.rows.firstOrNull()
+        // a flight that is over makes way for the rest of the widget (N367)
+        val h = w.hero?.takeUnless { x -> leg(x, snap)?.let { snap?.boardFor(it) }?.stage(now) == Stage.OVER }; val row = w.rows.firstOrNull()
         // the picks under the big one, in the order they were tapped; the trip's hotels too (N349, Oliver, 31 Dec 2026)
         val picks = w.tiles.map { line(it, snap, now) }.toMutableList()
         if (h != null && !w.rowsFirst && w.rowsAt != null && row != null) picks.add(w.rowsAt.coerceIn(0, picks.size), names(row.title).map { "$it ${row.value}".trim() })
@@ -128,22 +133,32 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
             val l = leg(h, snap); val dep = l?.departMs
             val far = days(h, now)
             val at = h.countdownMs
-            if (l != null && dep != null) {
+            val board = l?.let { snap?.boardFor(it) }
+            if (l != null && dep != null && board != null) {
                 page = "flights"; code = l.flightCode; logoKey = h.airlineLogoKey ?: l.airlineLogoKey; icon = modeIcon(l.mode)
                 val to = l.arrivePlace ?: l.toCode ?: ""
                 val name = listOfNotNull(to.ifBlank { null }?.let { t(R.string.a_to_b, l.flightCode, it) }, l.toCode?.let { t(R.string.a_to_b, l.flightCode, it) }, l.flightCode).distinct()
-                val board = snap?.board?.takeIf { bare(it.flightCode) == bare(l.flightCode) && abs(it.departMs - dep) < 12 * 3_600_000L }
-                turns = listOfNotNull(dep, dep - 86_400_000L, l.arriveMs)
+                val stage = board.stage(now)
+                turns = board.turns(now) + (dep - 86_400_000L)
                 unit = FitWords.tiny(l.toCode ?: "", t(R.string.c_flight))
-                if (board?.cancelled == true) { big = t(R.string.st_cancelled); kicker = l.flightCode; short = "✕"; color = RED; must = listOf(listOf(to)); ground = Ground.BLACK; top = "" }
-                else if (l.arriveMs != null && l.arriveMs <= now) { big = t(R.string.st_landed); kicker = l.flightCode; short = "✓"; icon = R.drawable.ic_landing; must = listOf(listOf(to)); top = ""
-                    board?.baggage?.takeIf { it.isNotBlank() }?.let { b -> sign(t(R.string.fl_belt), b, Ground.TEAL, listOfNotNull(l.arriveLocal?.substringBefore(" ")?.ifBlank { null }?.let { t(R.string.fl_landed_x, it) }), listOf(to)) } }
-                else if (dep <= now) {
-                    val lands = l.arriveLocal?.substringBefore(" ")?.ifBlank { null }
-                    kicker = t(if (lands == null) R.string.st_in_air else R.string.f_lands); big = lands ?: l.flightCode; short = lands ?: "-"; unit = t(R.string.c_lands)
-                    must = listOf(listOf(to)); extra = listOf(listOf(l.flightCode))
-                } else if (!board?.gate.isNullOrBlank()) {
-                    big = t(R.string.gate_x, board!!.gate!!); kicker = l.flightCode; short = board.gate!!.take(FitWords.TINY); unit = t(R.string.c_gate)
+                val lands = (clock24(board.arriveTime) ?: clock24(l.arriveLocal))?.substringBefore(" ")?.takeIf { it.isNotBlank() && !board.arriveUnknown }
+                val due = lands?.let { few(t(R.string.due_to_land_x, it), it) }
+                /** where the plane is, how high and how fast; then where it is going */
+                val facts = board.plane(now)?.lines(now)?.takeIf { it.isNotEmpty() }
+                if (stage == Stage.CANCELLED) { big = t(R.string.st_cancelled); kicker = l.flightCode; short = "✕"; color = RED; must = listOf(listOf(to)); ground = Ground.BLACK; top = "" }
+                else if (stage == Stage.DIVERTED) { big = boardStatus(board, now).words; kicker = l.flightCode; short = board.said.divertedTo?.takeIf { it.length <= FitWords.TINY } ?: t(R.string.c_diverted); must = listOf(listOf(board.said.goes?.let { t(R.string.now_to_x, it) } ?: to)); extra = listOf(listOf(to)); ground = Ground.BLACK; top = "" }
+                else if (stage == Stage.WAITING) { big = t(R.string.st_waiting).tied(); kicker = l.flightCode; short = t(R.string.c_waiting); icon = R.drawable.ic_takeoff; must = listOf(listOf(to)); extra = listOfNotNull(due) }
+                else if (stage == Stage.LANDING) { big = t(R.string.st_landing_now); kicker = l.flightCode; short = t(R.string.short_now); unit = t(R.string.c_lands); icon = R.drawable.ic_landing; must = listOf(listOf(to)); extra = listOfNotNull(due) }
+                else if (stage == Stage.LANDED) { big = t(if (board.isFlight) R.string.st_landed else R.string.st_arrived); kicker = l.flightCode; short = "✓"; icon = if (board.isFlight) R.drawable.ic_landing else icon; must = listOf(listOf(to)); top = ""
+                    board.belt(now)?.let { b -> big = "${t(R.string.fl_belt)} $b"; if (b.length <= FitWords.TINY) { short = b; unit = t(R.string.c_belt) }; sign(t(R.string.fl_belt), b, Ground.TEAL, listOfNotNull(board.landedTime(now)?.let { t(R.string.fl_landed_x, it) }), listOf(to)) } }
+                else if (stage == Stage.DUE) {
+                    kicker = if (lands == null) l.flightCode else t(R.string.due_to_land); big = lands ?: t(R.string.no_news); short = lands ?: l.toCode ?: "-"; unit = t(if (lands == null) R.string.c_flight else R.string.c_due); icon = R.drawable.ic_landing
+                    must = listOf(facts ?: listOf(to)); extra = listOf(listOf(if (facts != null) to else l.flightCode)); if (facts != null) { where = l.toCode; air = board.plane(now)?.two(now) }
+                } else if (stage == Stage.AIR) {
+                    kicker = t(if (lands == null) R.string.st_in_air else R.string.f_lands); big = lands ?: l.flightCode; short = lands ?: l.toCode ?: "-"; unit = t(if (lands == null) R.string.c_flight else R.string.c_lands)
+                    must = listOf(facts ?: listOf(to)); extra = listOf(listOf(if (facts != null) to else l.flightCode)); if (facts != null) { where = l.toCode; air = board.plane(now)?.two(now) }
+                } else if (!board.gate.isNullOrBlank()) {
+                    big = t(R.string.gate_x, board.gate); kicker = l.flightCode; short = board.gate.take(FitWords.TINY); unit = t(R.string.c_gate)
                     must = listOf(listOfNotNull(l.departTime?.let { t(R.string.departs_x, it) }, l.departTime)); extra = listOf(listOf(to))
                     val was = board.gateWas?.takeIf { it.isNotBlank() && it != board.gate }
                     val leaves = few(l.departTime?.let { t(R.string.departs_x, it) }, l.departTime)
@@ -196,6 +211,12 @@ class MyFace(w: Made?, snap: Snapshot?, now: Long) {
             if (pic != null && row.pic.imageKey != null) pic = row.pic
             must = listOfNotNull(names(row.title).takeIf { row.value.isNotBlank() }, h?.let { line(it, snap, now) })
             extra = w.rows.drop(1).take(1).map { r -> names(r.title).map { "$it ${r.value}".trim() } }
+        } else if (w.hero != null && snap?.hotelNow(now) != null) {
+            // the flight it was made for is over: the hotel you are at, as on Flight board
+            val s = snap.hotelNow(now)
+            icon = R.drawable.ic_bed; kicker = t(R.string.your_hotel); big = s?.name ?: w.title; logoKey = s?.logoKey; short = pct(s?.stayOdds)
+            if (pic != null && s != null) pic = s.pic
+            if (s?.stayOdds != null) { big = pct(s.stayOdds); score(big); must = listOf(names(s.name)) }
         } else {
             photoOnly = true; big = w.title; unit = t(R.string.c_trip)
             // a tiny slot has no room for the picture: the days until the next trip
@@ -245,7 +266,7 @@ class MyWidgetTileService : StayTile() {
         // a flight wears its airline's logo and code as in the app; anything else its hotel's logo
         val mark = if (m.code != null) codeRow(ctx, m.logoKey, m.code!!, m.icon) else logoMark(ctx, m.logoKey)?.let { Beside(listOf(listOf(it))) }
         if (m.photoOnly) return listOf(recipe(mark, name(m.big, size = 24f)), recipe(name(m.big, size = 24f)), recipe(Say((2..5).map { m.big to it }, 17f)), recipe(name(m.big, true, 24f)))
-        val said = m.tile ?: m.lines
+        val said = (m.tile ?: m.lines).filter { m.code == null || it.firstOrNull() != m.code } // the code stands beside the logo
         fun line(i: Int, shorter: Boolean, from: List<List<String>> = said): Part? = from.getOrNull(i)?.let { l ->
             // a name is given a second and a third row before it is shortened; anything else says less instead
             val less = l.drop(1).filter { shorter || it !in m.bareWords }.map { it to 1 }
@@ -264,14 +285,20 @@ class MyWidgetTileService : StayTile() {
         fun big(s: Boolean) = Say(listOf(head to 1) + (if (m.huge != null) emptyList() else (if (long || (head.length > 9 && head.none { it.isDigit() })) (2..(if (long) 4 else 3)).map { head to it } else emptyList()) + (FitWords.within(head, FitWords.TITLE)?.takeIf { s && it != head }?.let { listOf(it to 1, it to 2) } ?: emptyList())),
             if (m.huge != null) 78f else if (long) 24f else 40f, if (head.length > 9) 15f else 20f, m.color)
         val top = say(m.top ?: m.kicker, if (m.ground == Ground.PHOTO || m.kicker.length > 14) 14f else 16f, 2)
+        val under = top.takeIf { (m.top ?: m.kicker) != m.code } // the code is never said twice
         val most = minOf(2, said.size)
         // a name is said in full, with fewer lines under it, before it loses a word
         val order = if (long || said.firstOrNull()?.firstOrNull() in m.whole) (most downTo 1).map { it to false } + (most downTo 1).map { it to true } + listOf(0 to false, 0 to true)
             else (most downTo 0).flatMap { listOf(it to false, it to true) }
+        // in the air: where the plane is, how high and how fast, whole, before anything beside it
+        if (m.where != null) said.firstOrNull()?.firstOrNull()?.let { l -> val full = Say(said[0].filter { it.count { c -> c == '·' } == l.count { c -> c == '·' } }.map { it to 1 }, 14f, 12f); out += recipe(mark, under, big(false), full, line(1, false)); out += recipe(mark, under, big(false), full); out += recipe(top, big(false), full) }
+        if (m.air != null) said.firstOrNull()?.firstOrNull()?.let { val full = Say(listOf(it to 1), 14f, 12f); out += recipe(full, top, big(false), line(1, false)); out += recipe(full, top, big(false)) }
+        m.air?.let { (place, how) -> val p = Say(place.map { it to 1 }, 15f); val h = Say(listOf(how to 1), 14f); out += recipe(p, h, top, big(false), line(1, false)); out += recipe(p, h, top, big(false)) }
+        m.air?.let { (place, how) -> val p = Say(place.map { it to 1 }, 15f); val h = Say(listOf(how to 1), 14f); out += recipe(mark, under, big(false), p, h); out += recipe(mark, big(false), p, h); out += recipe(top, big(false), p, h) }
         for ((n, s) in order) {
             if (long && s && out.none { it.size == 2 }) { if (said.size > 1) out += recipe(top, big(false), line(1, false)); out += recipe(top, big(false)) }
             val a = if (n > 0) line(0, s) else null; val b = if (n > 1) line(1, s) else null
-            if (mark != null && n > 0) { val l = m.besideCode ?: said; out += recipe(mark, top, big(s), line(0, s, l), if (n > 1) line(1, s, l) else null) }
+            if (mark != null && n > 0) { val l = m.besideCode ?: said; out += recipe(mark, under, big(s), line(0, s, l), if (n > 1) line(1, s, l) else null) }
             out += recipe(top, big(s), a, b)
         }
         return out + listOf(recipe(big(true)))
@@ -291,13 +318,13 @@ class MyWidgetComplicationService : StayComplication() {
         val until = m.timer
         // the lines that fit whole, each in its longest wording that does
         val words = m.lines.mapNotNull { l -> l.firstOrNull { it.length <= FitWords.LINE } }
-        val first = words.firstOrNull(); val both = words.joinToString(" · ").takeIf { words.size > 1 && it.length <= FitWords.LINE }
+        val first = words.firstOrNull(); val both = words.joinToString(" · ").takeIf { words.size > 1 && it.length <= FitWords.LINE && !words[0].contains(words[1]) }
         val label = m.kicker.ifBlank { null }
         return Spec(
             short = if (until != null) countdown(until, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT) else plain(m.short), shortTitle = m.unit?.let { plain(it) },
             long = plain(both ?: first ?: FitWords.within(label ?: m.big, FitWords.LINE) ?: "StayOdds"),
             longTitle = if (until != null) countdown(until, FitWords.facts(listOf(label), FitWords.TITLE, "^1").let { s -> if (s.contains(" · ")) s.replace(" · ^1", " ^1") else s })
-                else plain(FitWords.facts(listOf(FitWords.within(m.big, FitWords.TITLE) ?: m.short, label), FitWords.TITLE)),
+                else plain(FitWords.facts(listOf(FitWords.within(m.big, FitWords.TITLE) ?: m.short, label, m.where), FitWords.TITLE)),
             description = m.said, icon = m.icon, pic = m.pic,
             ring = m.ring?.let { Ring(it * 100f, 0f, 100f) }, ringText = null,
         )

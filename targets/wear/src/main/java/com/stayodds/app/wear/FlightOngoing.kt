@@ -53,11 +53,18 @@ object FlightOngoing {
         nm.cancel(TIMER_ID) // one at a time: the flight comes first
         nm.createNotificationChannel(NotificationChannel(CHANNEL, t(R.string.flight_board), NotificationManager.IMPORTANCE_DEFAULT))
         val st = boardStatus(b, now)
+        // the clock, not "in 2 minutes": this text stands still until the watch next wakes, 5 to 15 minutes, and would be wrong by then
+        fun at(s: String?, words: Int) = clock24(s)?.substringBefore(" ")?.ifBlank { null }?.let { t(words, it) } ?: ""
         val line = when (b.stage(now)) {
-            Stage.BEFORE, Stage.BOARDING -> t(R.string.departs_in_x, countdownText(b.departMs - now))
-            Stage.AIR -> if (b.arriveUnknown) "" else t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now))
-            Stage.LANDED -> b.hotelName?.let { t(R.string.next_x, it) } ?: t(R.string.st_arrived)
+            Stage.BEFORE, Stage.BOARDING -> at(b.departTime, R.string.departs_x)
+            Stage.AIR -> if (b.arriveUnknown) "" else at(b.arriveTime, if (b.isFlight) R.string.lands_x else R.string.arrives_x)
+            Stage.WAITING, Stage.LANDING -> if (b.arriveUnknown) "" else dueWords(b)
+            Stage.DIVERTED -> listOfNotNull(b.said.goes?.let { t(R.string.now_to_x, it) }, t(R.string.check_airline)).joinToString(" · ")
+            Stage.LANDED -> b.hotelName?.let { t(R.string.next_x, it) } ?: ""
+            else -> ""
         }
+        // where the plane is, how high and how fast, as in the flight box on the face (Oliver, 1 Jan 2027); an old place with its time
+        val place = if (b.stage(now) == Stage.AIR) b.plane(now)?.lines(now)?.firstOrNull().orEmpty() else ""
         val title = "${b.flightCode} · ${b.fromCode} → ${b.toCode}"
         // never the plain plane: on a watch face that is the sign for aeroplane mode (Oliver, 24 Dec). A flight shows
         // a plane taking off over its runway line, the same icon for the whole activity
@@ -66,13 +73,13 @@ object FlightOngoing {
         val builder = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(icon)
             .setContentTitle(title)
-            .setContentText(listOf(st.words, line).filter { it.isNotBlank() }.joinToString(" · "))
+            .setContentText(listOf(st.words, line, place).filter { it.isNotBlank() }.joinToString(" · "))
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setContentIntent(open)
-            .setTimeoutAfter((b.arriveMs + 3_600_000L - now).coerceAtLeast(60_000L))
+            .setTimeoutAfter((b.facts.ends - now).coerceAtLeast(60_000L)) // gone by itself, even when nothing wakes us
         val status = Status.Builder().addTemplate("#t# · #s#")
             .addPart("t", Status.TextPart(b.flightCode))
             .addPart("s", Status.TextPart(st.words))
@@ -108,18 +115,18 @@ object FlightOngoing {
         nm.notify(TIMER_ID, builder.build())
     }
 
-    /** wake at the next edge (3 h before take-off, landing + 1 h) and every 15 min while travelling, so it appears,
-     *  keeps its status and goes on time even when the phone sends nothing new */
+    /** wake at the next moment a flight says something else (3 h before, boarding, leaving, landing, over: Snapshot.flightTurns), and
+     *  every 15 min while travelling, 5 in the last half hour, so it is right even when the phone sends nothing new */
     private fun schedule(ctx: Context, snap: Snapshot?, now: Long) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         val pi = PendingIntent.getBroadcast(ctx, ID, Intent(ctx, FlightOngoingReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val edges = snap?.legs.orEmpty().flatMap { l ->
-            val d = l.departMs ?: return@flatMap emptyList<Long>()
-            listOf(d - 3 * 3_600_000L, (l.arriveMs ?: (d + 4 * 3_600_000L)) + 3_600_000L + 1_000L)
-        }.filter { it > now }
-        val next = if (snap?.travelling(now) == true || snap?.ongoing(now) != null) now + 15 * 60_000L else edges.minOrNull()
+        val b = snap?.ongoing(now)
+        val turn = (snap?.flightTurns(now).orEmpty() + snap?.legs.orEmpty().mapNotNull { it.departMs?.minus(3 * 3_600_000L) } + listOfNotNull(snap?.board?.departMs?.minus(3 * 3_600_000L))).filter { it > now }.minOrNull()?.plus(1_000L)
+        val near = b != null && !b.arriveUnknown && b.arriveMs - now in 0..30 * 60_000L
+        val beat = if (b != null || snap?.travelling(now) == true) now + (if (near) 5 else 15) * 60_000L else null
+        val next = listOfNotNull(turn, beat).minOrNull()
         if (next == null) { am.cancel(pi); return }
-        am.setAndAllowWhileIdle(AlarmManager.RTC, next, pi)
+        am.setAndAllowWhileIdle(if (next == turn) AlarmManager.RTC_WAKEUP else AlarmManager.RTC, next, pi)
     }
 }
 

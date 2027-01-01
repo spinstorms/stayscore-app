@@ -11,7 +11,8 @@ const val DELAY_PATH = "/stayodds/delay"
 /**
  * "We're delayed" on the Wear OS watch (Oliver 18 Dec; the Apple Watch twin is N170 in targets/watch/StayOddsWatchApp.swift).
  * +15 / +30 / +60 or Clear moves this flight's times on the watch, its tiles and complications at once. The delay is kept
- * across syncs (only the part the phone hasn't already applied is added) and goes to the phone over the Data Layer, where
+ * across syncs for as long as the phone still has the times it was set against (1 Jan 2027: adding whatever `delayMinutes` lacked
+ * moved a landing twice once the phone had taken it in) and goes to the phone over the Data Layer, where
  * the bridge keeps it for lib/flightStatus takeWatchDelay, so the phone's own "We're delayed" and the Live card move too.
  */
 object ManualDelay {
@@ -33,22 +34,60 @@ object ManualDelay {
         SnapshotStore.save(context, withDelays(context, json))
     }
 
-    fun set(context: Context, flightCode: String, departMs: Long?, minutes: Int) {
+    /** the times this flight has in the phone's own message, as a journey and as the board: [leaving, landing] each */
+    private fun times(root: JSONObject, code: String, departMs: Long): List<Pair<Long, Long>> {
+        val out = ArrayList<Pair<Long, Long>>()
+        fun add(o: JSONObject?, dep: String, arr: String) {
+            if (o == null || key(o.optString("flightCode")) != key(code)) return
+            val d = o.optDouble(dep, 0.0).takeIf { !it.isNaN() }?.toLong() ?: 0L
+            if (d > 0 && (departMs <= 0 || Math.abs(d - departMs) < 12 * FlightFacts.HOUR)) out.add(d to (o.optDouble(arr, 0.0).takeIf { !it.isNaN() }?.toLong() ?: 0L))
+        }
+        for (k in listOf("legs", "flights")) root.optJSONArray(k)?.let { for (i in 0 until it.length()) add(it.optJSONObject(i), "departureEpochMs", "arrivalEpochMs") }
+        add(root.optJSONObject("flightBoard"), "departEpochMs", "arriveEpochMs")
+        return out.distinct()
+    }
+    private fun JSONObject.longs(k: String): List<Long> = optJSONArray(k)?.let { a -> (0 until a.length()).map { a.optLong(it) } }.orEmpty()
+
+    /**
+     * What is kept for a delay of `minutes` in all: the phone's times as they are now and how far each moves from them. `more` is what this
+     * press adds to the times shown. Before it leaves the whole flight moves, in the air only the landing (S10). Null: nothing to keep.
+     */
+    fun entry(phone: JSONObject, before: JSONObject?, code: String, departMs: Long, minutes: Int, more: Int, onGround: Boolean): JSONObject? {
+        val now = times(phone, code, departMs)
+        val deps = now.map { it.first }; val arrs = now.map { it.second }.filter { it > 0 }
+        fun moved(was: String, by: String, t: List<Long>, leaving: Boolean) = if (before == null || t.isEmpty()) 0L
+            else if (leaving) LateRule.leaving(t[0], before.longs(was), before.optLong(by)) else LateRule.shift(t[0], before.longs(was), before.optLong(by))
+        val add = more * FlightFacts.MIN
+        var out = moved("deps", "depBy", deps, true); var land = moved("arrs", "arrBy", arrs, false)
+        if (minutes > 0) { land += add; if (onGround) out += add }
+        else {
+            // taken off again: the phone may have moved its own times already, and will only move them back once it hears of this
+            fun back(was: String, by: String, t: List<Long>): Long { val w = before?.longs(was).orEmpty(); val m = before?.optLong(by) ?: 0L; return if (m != 0L && t.isNotEmpty() && w.none { Math.abs(it - t[0]) <= FlightFacts.MIN } && w.any { Math.abs(it + m - t[0]) <= FlightFacts.MIN }) -m else 0L }
+            out = back("deps", "depBy", deps); land = back("arrs", "arrBy", arrs)
+            if (out == 0L && land == 0L) return null
+        }
+        return JSONObject().put("minutes", minutes).put("dep", departMs).put("deps", JSONArray(deps)).put("arrs", JSONArray(arrs)).put("depBy", out).put("arrBy", land)
+    }
+
+    /** `minutes` in all, `more` than what is shown now */
+    fun set(context: Context, flightCode: String, departMs: Long?, minutes: Int, more: Int, onGround: Boolean) {
         @Suppress("NAME_SHADOWING") val minutes = minutes.coerceIn(0, 180) // at most 3 hours in all (Oliver 19 Dec)
         val now = System.currentTimeMillis()
         val m = all(context)
         // forget delays for flights more than a day old
         m.keys().asSequence().toList().forEach { k -> if ((m.optJSONObject(k)?.optLong("dep", 0L) ?: 0L) in 1 until now - 86_400_000L) m.remove(k) }
-        if (minutes > 0) m.put(key(flightCode), JSONObject().put("minutes", minutes).put("dep", departMs ?: 0L)) else m.remove(key(flightCode))
+        val phone = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PHONE_KEY, null) ?: SnapshotStore.raw(context)
+        val kept = phone?.let { try { entry(JSONObject(it), m.optJSONObject(key(flightCode)), flightCode, departMs ?: 0L, minutes, more, onGround) } catch (_: Throwable) { null } }
+        if (kept != null) m.put(key(flightCode), kept) else m.remove(key(flightCode))
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().putString(DELAYS_KEY, m.toString()).apply()
-        val base = prefs.getString(PHONE_KEY, null) ?: SnapshotStore.raw(context)
-        if (base != null) SnapshotStore.save(context, withDelays(context, base))
+        prefs.edit().putString(DELAYS_KEY, m.toString()).apply { if (phone != null) putString(PHONE_KEY, phone) }.apply()
+        if (phone != null) SnapshotStore.save(context, withDelays(context, phone))
         refreshSurfaces(context)
         // to the phone (kept by the Data Layer until the phone is in reach)
         try {
             val msg = JSONObject().put("stayodds_action", "delay").put("minutes", minutes).put("flightCode", flightCode)
                 .put("departureEpochMs", departMs ?: 0L).put("at", now / 1000.0)
+                .put("onGround", onGround).put("landAtMs", kept?.let { k -> k.longs("arrs").firstOrNull()?.plus(k.optLong("arrBy")) } ?: JSONObject.NULL)
             val req = PutDataMapRequest.create(DELAY_PATH).apply {
                 dataMap.putString("json", msg.toString())
                 dataMap.putLong("at", now)
@@ -75,54 +114,30 @@ object ManualDelay {
     fun withDelays(context: Context, raw: String): String {
         val m = all(context)
         if (m.length() == 0) return raw
-        return try {
-            val root = JSONObject(raw)
-            for (arrKey in listOf("legs", "flights")) {
-                val arr = root.optJSONArray(arrKey) ?: continue
-                for (i in 0 until arr.length()) {
-                    val o = arr.optJSONObject(i) ?: continue
-                    val want = m.optJSONObject(key(o.optString("flightCode")))?.optInt("minutes", 0) ?: 0
-                    // a delay you set only holds until 45 min after the delayed departure, then the flight data takes
-                    // over, so it never holds a flight that's gone (Oliver 19 Dec: Next leg stuck on LO 492)
-                    val extra = want - o.optInt("delayMinutes", 0)
-                    if (extra <= 0) continue
-                    val nowMs = System.currentTimeMillis()
-                    // already in the air: only the landing moves, so the plane stays put on the line (20 Dec); holds until the new landing
-                    if (o.has("departureEpochMs") && !o.isNull("departureEpochMs") && nowMs >= o.optDouble("departureEpochMs")) {
-                        if (o.has("arrivalEpochMs") && !o.isNull("arrivalEpochMs")) {
-                            if (nowMs > o.optDouble("arrivalEpochMs") + extra * 60_000.0) continue
-                            o.put("arrivalEpochMs", o.optDouble("arrivalEpochMs") + extra * 60_000.0)
-                        }
-                        for (k in listOf("arriveLocal", "arriveHome", "arriveHomeHHMM")) if (o.has(k)) o.put(k, if (k == "arriveHomeHHMM") shiftClock(o.opt(k), extra) else shiftDay(o.opt(k), extra))
-                        o.put("delayMinutes", want)
-                        continue
-                    }
-                    for (k in listOf("departureEpochMs", "arrivalEpochMs")) if (o.has(k) && !o.isNull(k)) o.put(k, o.optDouble(k) + extra * 60_000.0)
-                    for (k in listOf("departTime", "arriveLocal", "arriveHome", "arriveHomeHHMM")) if (o.has(k)) o.put(k, if (k == "arriveLocal" || k == "arriveHome") shiftDay(o.opt(k), extra) else shiftClock(o.opt(k), extra))
-                    o.put("delayMinutes", want)
-                }
+        return try { JSONObject(raw).also { apply(it, m, System.currentTimeMillis()) }.toString() } catch (_: Throwable) { raw }
+    }
+
+    /** moves the flights the person has set a delay for, unless the phone knows better by now (LateRule) */
+    fun apply(root: JSONObject, delays: JSONObject, now: Long) {
+        fun move(o: JSONObject, dep: String, arr: String, clocksOut: List<String>, clocksIn: List<String>, board: Boolean) {
+            val e = delays.optJSONObject(key(o.optString("flightCode"))) ?: return
+            val d = o.ms(dep) ?: return
+            if (!e.has("deps") || Math.abs(d - e.optLong("dep")) > 12 * FlightFacts.HOUR || o.ms("landedAt") != null) return
+            // heard to have left: when it left is known, only the landing can still be yours
+            val up = o.ms("leftAt")?.let { it <= now } == true || (o.optJSONObject("plane")?.ms("at") ?: 0L) >= d - 15 * FlightFacts.MIN
+            val out = if (up) 0L else LateRule.leaving(d, e.longs("deps"), e.optLong("depBy"))
+            val lands = o.ms(arr); val land = lands?.let { LateRule.shift(it, e.longs("arrs"), e.optLong("arrBy")) } ?: 0L
+            if (out == 0L && land == 0L) return
+            fun clocks(l: List<String>, by: Long) { for (k in l) if (o.has(k) && !o.isNull(k)) o.put(k, if (k == "arriveLocal" || k == "arriveHome") shiftDay(o.opt(k), (by / FlightFacts.MIN).toInt()) else shiftClock(o.opt(k), (by / FlightFacts.MIN).toInt())) }
+            if (board) {
+                if (land != 0L && o.str("arriveWas") == null) o.put("arriveWas", o.opt("arriveTime"))
+                if (out != 0L && o.str("departWas") == null) o.put("departWas", o.opt("departTime"))
             }
-            root.optJSONObject("flightBoard")?.let { b ->
-                val want = m.optJSONObject(key(b.optString("flightCode")))?.optInt("minutes", 0) ?: 0
-                val extra = want - b.optInt("delayMinutes", 0)
-                val nowMs = System.currentTimeMillis()
-                val dep = if (b.has("departEpochMs") && !b.isNull("departEpochMs")) b.optDouble("departEpochMs") else 0.0
-                val arr = if (b.has("arriveEpochMs") && !b.isNull("arriveEpochMs")) b.optDouble("arriveEpochMs") else 0.0
-                val airborne = dep > 0 && nowMs >= dep
-                val gone = if (airborne) nowMs > arr + maxOf(extra, 0) * 60_000.0 else dep > 0 && nowMs > dep + (want + 45) * 60_000.0
-                if (extra > 0 && !gone) {
-                    if (b.isNull("arriveWas") || !b.has("arriveWas")) b.put("arriveWas", b.opt("arriveTime"))
-                    if (!airborne) {
-                        if (b.isNull("departWas") || !b.has("departWas")) b.put("departWas", b.opt("departTime"))
-                        if (dep > 0) b.put("departEpochMs", dep + extra * 60_000.0)
-                        if (b.has("departTime")) b.put("departTime", shiftClock(b.opt("departTime"), extra))
-                    }
-                    if (arr > 0) b.put("arriveEpochMs", arr + extra * 60_000.0)
-                    if (b.has("arriveTime")) b.put("arriveTime", shiftClock(b.opt("arriveTime"), extra))
-                    b.put("delayMinutes", want)
-                }
-            }
-            root.toString()
-        } catch (_: Throwable) { raw }
+            if (out != 0L) { o.put(dep, d + out); clocks(clocksOut, out) }
+            if (lands != null && land != 0L) { o.put(arr, lands + land); clocks(clocksIn, land) }
+            o.put("delayMinutes", e.optInt("minutes"))
+        }
+        for (k in listOf("legs", "flights")) root.optJSONArray(k)?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { move(it, "departureEpochMs", "arrivalEpochMs", listOf("departTime"), listOf("arriveLocal", "arriveHome", "arriveHomeHHMM"), false) } }
+        root.optJSONObject("flightBoard")?.let { move(it, "departEpochMs", "arriveEpochMs", listOf("departTime"), listOf("arriveTime"), true) }
     }
 }

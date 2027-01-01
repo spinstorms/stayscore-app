@@ -110,7 +110,7 @@
     <string name="st_scheduled">Programado</string>
     <string name="st_landed">Ha aterrizado</string>
     <string name="st_landed_belt">Aterrizado · Cinta %1$s</string>
-    <string name="st_delayed">Retraso de %1$s</string>
+    <string name="st_delayed">%1$s de retraso</string>
     <string name="departs_x">Sale %1$s</string>
     <string name="arrives_x">Llega %1$s</string>
     <string name="lands_x">Llega %1$s</string>
@@ -376,4 +376,18 @@
     <string name="desc_tile_my">Un widget creado por ti</string>
     <string name="my_make">Crea un widget</string>
     <string name="my_make_sub">En StayOdds, en tu teléfono</string>
+    <string name="st_waiting">Esperando para despegar</string>
+    <string name="st_landing_now">Aterrizando ahora</string>
+    <string name="due_to_land">Aterrizaje previsto</string>
+    <string name="due_to_land_x">Aterrizaje previsto %1$s</string>
+    <string name="st_diverted">Desviado</string>
+    <string name="diverted_to_x">Desviado a %1$s</string>
+    <string name="c_waiting">Espera</string>
+    <string name="c_due">PREV.</string>
+    <string name="c_diverted">DESVÍO</string>
+    <string name="heard_at_x">a las %1$s</string>
+    <string name="now_to_x">Ahora a %1$s</string>
+    <string name="no_news">Aún sin noticias</string>
+    <string name="check_airline">Mira la app de la aerolínea</string>
+    <string name="over_x">Sobre: %1$s</string>
 </resources>

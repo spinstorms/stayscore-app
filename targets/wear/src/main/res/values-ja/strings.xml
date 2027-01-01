@@ -344,4 +344,18 @@
     <string name="desc_tile_my">自分で作ったウィジェット</string>
     <string name="my_make">ウィジェットを作る</string>
     <string name="my_make_sub">スマホのStayOddsで</string>
+    <string name="st_waiting">離陸待ち</string>
+    <string name="st_landing_now">まもなく着陸</string>
+    <string name="due_to_land">着陸予定</string>
+    <string name="due_to_land_x">着陸予定 %1$s</string>
+    <string name="st_diverted">ダイバート</string>
+    <string name="diverted_to_x">%1$sへダイバート</string>
+    <string name="c_waiting">離陸待ち</string>
+    <string name="c_due">予定</string>
+    <string name="c_diverted">行先変更</string>
+    <string name="heard_at_x">%1$s時点</string>
+    <string name="now_to_x">%1$sへ変更</string>
+    <string name="no_news">まだ情報なし</string>
+    <string name="check_airline">航空会社アプリを確認</string>
+    <string name="over_x">上空：%1$s</string>
 </resources>

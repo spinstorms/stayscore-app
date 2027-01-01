@@ -110,7 +110,7 @@
     <string name="st_scheduled">Terjadwal</string>
     <string name="st_landed">Telah mendarat</string>
     <string name="st_landed_belt">Mendarat · Bagasi %1$s</string>
-    <string name="st_delayed">Terlambat %1$s</string>
+    <string name="st_delayed">terlambat %1$s</string>
     <string name="departs_x">Berangkat %1$s</string>
     <string name="arrives_x">Tiba %1$s</string>
     <string name="lands_x">Tiba %1$s</string>
@@ -344,4 +344,18 @@
     <string name="desc_tile_my">Widget buatanmu</string>
     <string name="my_make">Buat widget</string>
     <string name="my_make_sub">Di StayOdds di ponselmu</string>
+    <string name="st_waiting">Menunggu lepas landas</string>
+    <string name="st_landing_now">Sedang mendarat</string>
+    <string name="due_to_land">Jadwal mendarat</string>
+    <string name="due_to_land_x">Jadwal mendarat %1$s</string>
+    <string name="st_diverted">Dialihkan</string>
+    <string name="diverted_to_x">Dialihkan ke %1$s</string>
+    <string name="c_waiting">Tunggu</string>
+    <string name="c_due">JADWAL</string>
+    <string name="c_diverted">ALIHAN</string>
+    <string name="heard_at_x">pukul %1$s</string>
+    <string name="now_to_x">Kini ke %1$s</string>
+    <string name="no_news">Belum ada kabar</string>
+    <string name="check_airline">Cek aplikasi maskapai</string>
+    <string name="over_x">Di atas: %1$s</string>
 </resources>

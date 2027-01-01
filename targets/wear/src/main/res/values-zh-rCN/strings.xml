@@ -110,7 +110,7 @@
     <string name="st_scheduled">计划中</string>
     <string name="st_landed">已落地</string>
     <string name="st_landed_belt">已落地 · 转盘 %1$s</string>
-    <string name="st_delayed">延误%1$s</string>
+    <string name="st_delayed">晚点 %1$s</string>
     <string name="departs_x">出发 %1$s</string>
     <string name="arrives_x">到达 %1$s</string>
     <string name="lands_x">到达 %1$s</string>
@@ -344,4 +344,18 @@
     <string name="desc_tile_my">你制作的小组件</string>
     <string name="my_make">制作小组件</string>
     <string name="my_make_sub">在手机上的 StayOdds 中</string>
+    <string name="st_waiting">等待起飞</string>
+    <string name="st_landing_now">正在降落</string>
+    <string name="due_to_land">预计降落</string>
+    <string name="due_to_land_x">预计 %1$s 降落</string>
+    <string name="st_diverted">已备降</string>
+    <string name="diverted_to_x">已备降 %1$s</string>
+    <string name="c_waiting">等待</string>
+    <string name="c_due">预计</string>
+    <string name="c_diverted">备降</string>
+    <string name="heard_at_x">%1$s 时</string>
+    <string name="now_to_x">改飞 %1$s</string>
+    <string name="no_news">暂无消息</string>
+    <string name="check_airline">请查看航司应用</string>
+    <string name="over_x">上空：%1$s</string>
 </resources>

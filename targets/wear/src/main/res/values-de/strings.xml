@@ -110,7 +110,7 @@
     <string name="st_scheduled">Planmäßig</string>
     <string name="st_landed">Gelandet</string>
     <string name="st_landed_belt">Gelandet · Band %1$s</string>
-    <string name="st_delayed">%1$s Verspätung</string>
+    <string name="st_delayed">%1$s verspätet</string>
     <string name="departs_x">Abflug %1$s</string>
     <string name="arrives_x">Ankunft %1$s</string>
     <string name="lands_x">Landung %1$s</string>
@@ -360,4 +360,18 @@
     <string name="desc_tile_my">Ein Widget von dir</string>
     <string name="my_make">Widget erstellen</string>
     <string name="my_make_sub">In StayOdds auf dem Handy</string>
+    <string name="st_waiting">Wartet auf den Start</string>
+    <string name="st_landing_now">Landet jetzt</string>
+    <string name="due_to_land">Landung geplant</string>
+    <string name="due_to_land_x">Landung geplant %1$s</string>
+    <string name="st_diverted">Umgeleitet</string>
+    <string name="diverted_to_x">Umgeleitet nach %1$s</string>
+    <string name="c_waiting">Wartet</string>
+    <string name="c_due">GEPLANT</string>
+    <string name="c_diverted">UMWEG</string>
+    <string name="heard_at_x">um %1$s</string>
+    <string name="now_to_x">Jetzt nach %1$s</string>
+    <string name="no_news">Noch keine Nachricht</string>
+    <string name="check_airline">Siehe App der Airline</string>
+    <string name="over_x">Über: %1$s</string>
 </resources>

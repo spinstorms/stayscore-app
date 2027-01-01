@@ -110,7 +110,7 @@
     <string name="st_scheduled">Programmato</string>
     <string name="st_landed">Atterrato</string>
     <string name="st_landed_belt">Atterrato · Nastro %1$s</string>
-    <string name="st_delayed">Ritardo di %1$s</string>
+    <string name="st_delayed">%1$s di ritardo</string>
     <string name="departs_x">Parte %1$s</string>
     <string name="arrives_x">Arriva %1$s</string>
     <string name="lands_x">Atterra %1$s</string>
@@ -376,4 +376,18 @@
     <string name="desc_tile_my">Un widget creato da te</string>
     <string name="my_make">Crea un widget</string>
     <string name="my_make_sub">In StayOdds sul telefono</string>
+    <string name="st_waiting">In attesa del decollo</string>
+    <string name="st_landing_now">Sta atterrando</string>
+    <string name="due_to_land">Atterraggio previsto</string>
+    <string name="due_to_land_x">Atterraggio previsto %1$s</string>
+    <string name="st_diverted">Dirottato</string>
+    <string name="diverted_to_x">Dirottato a %1$s</string>
+    <string name="c_waiting">Attesa</string>
+    <string name="c_due">PREV.</string>
+    <string name="c_diverted">DEVIATO</string>
+    <string name="heard_at_x">alle %1$s</string>
+    <string name="now_to_x">Ora verso %1$s</string>
+    <string name="no_news">Ancora nessuna notizia</string>
+    <string name="check_airline">Controlla l’app del vettore</string>
+    <string name="over_x">Sopra: %1$s</string>
 </resources>

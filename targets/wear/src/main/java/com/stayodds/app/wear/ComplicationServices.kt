@@ -18,7 +18,8 @@ class CountdownComplicationService : StayComplication() {
     override fun page(snap: Snapshot?, now: Long) = snap?.upcomingTrip?.let { "trips" } ?: "trips"
     override fun sample(now: Long) = spec(Samples.snapshot(now), now)
     override fun moments(snap: Snapshot?, now: Long) = listOfNotNull(snap?.upcomingTrip?.startMs(), nextMidnight(now))
-    override fun spec(snap: Snapshot?, now: Long): Spec {
+    override fun spec(snap: Snapshot?, now: Long): Spec = of(snap, now)
+    companion object { fun of(snap: Snapshot?, now: Long): Spec {
         val trip = snap?.upcomingTrip
         if (trip == null) return Spec(plain(t(R.string.c_trip_word)), plain(t(R.string.c_plan)), plain(if (snap == null) NOT_SYNCED else t(R.string.c_plan_a_trip)), plain(t(R.string.c_stayodds_trip)),
             t(R.string.no_trip_planned), R.drawable.ic_suitcase)
@@ -39,7 +40,7 @@ class CountdownComplicationService : StayComplication() {
                 ring = Ring((trip.tripScore ?: 0).toFloat(), 0f, 100f), ringText = plain(pct(trip.tripScore)),
             )
         }
-    }
+    } }
 }
 
 /** 2. Hotel score: your next trip's hotel, swapping every half hour with the best hotel near you */
@@ -61,50 +62,25 @@ class HotelScoreComplicationService : StayComplication() {
     }
 }
 
-/** the two moments a flight's photo and sign change (N354) */
-private fun turns(dep: Long?, arr: Long?): List<Long> = if (dep == null || arr == null || arr <= dep) emptyList() else FlightPart.climb(dep, arr).let { listOf(dep + it, arr - it) }
-
 /** 3. Next leg: count down to the next flight, seaplane, boat, train or drive; in the air a ring that fills by itself; then the hotel */
 class NextLegComplicationService : StayComplication() {
     override fun page(snap: Snapshot?, now: Long) = "flights"
     override fun sample(now: Long) = spec(Samples.snapshot(now), now)
-    override fun moments(snap: Snapshot?, now: Long) = snap?.nextLeg(now)?.let { l -> listOfNotNull(l.departMs, l.arriveMs, l.arriveMs?.plus(45 * 60_000L)) + turns(l.departMs, l.arriveMs) }.orEmpty()
+    override fun moments(snap: Snapshot?, now: Long) = snap?.let { s -> s.flightTurns(now) + listOfNotNull(s.nextLeg(now)?.let(s::boardFor)?.let(::hotelTurn)) }.orEmpty()
+    /** 45 minutes after it landed the hotel takes over from the belt (Oliver 20 Dec, as the Apple Watch's Next leg) */
+    private fun hotelTurn(b: Board) = (b.said.landedAt ?: b.arriveMs) + 45 * 60_000L
     override fun spec(snap: Snapshot?, now: Long): Spec {
         val leg = snap?.nextLeg(now)
-        val dep = leg?.departMs; val arr = leg?.arriveMs
-        val icon = modeIcon(leg?.mode)
-        val pic = snap?.upcomingTrip?.cover
-        if (leg != null && dep != null && arr != null && arr > dep && now >= dep && now < arr) {
-            val lands = leg.arriveLocal?.substringBefore(" ") ?: ""
-            // both landing times: the destination's and the home clock's (Oliver 19 Dec)
-            val home = homeLanding(leg, lands)
-            // the status colour for the ring: the board's delay when it's this flight (Oliver 19 Dec)
-            val sameBoard = snap?.board?.takeIf { it.flightCode.replace(" ", "") == leg.flightCode.replace(" ", "") }
-            val tint = flightTint(sameBoard?.delayMinutes, sameBoard?.cancelled == true)
-            return Spec(
-                short = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
-                long = countdown(arr, airLine(leg.toCode, lands, home)), longTitle = homeNowTitle(leg.flightCode.ifBlank { t(R.string.st_in_air) }, leg),
-                description = "${leg.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, lands), icon = (if (leg.isFlight) FlightPart.at(now, dep, arr).icon.takeIf { it != R.drawable.ic_plane } else modeIcon(leg.mode)) ?: R.drawable.ic_takeoff,
-                pic = if (leg.isFlight) FlightPart.at(now, dep, arr).pic(leg.fromRegionKey, leg.regionKey) else pic,
-                ring = Ring((now - dep) / 60_000f, 0f, (arr - dep) / 60_000f, intArrayOf(tint.toInt()), dep, arr), ringText = countdown(arr, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
-            )
+        val b = leg?.let(snap::boardFor)
+        if (b != null) {
+            val stage = b.stage(now)
+            if (stage == Stage.LANDED && now >= hotelTurn(b)) snap.hotelAt(b.arriveMs)?.let { return hotelSpec(it, b.toCity ?: b.toCode, t(R.string.st_landed) + ". ") }
+            // the same as Flight board from the day's own board on: the gate, the drive, in the air, the belt (Oliver 19 and 20 Dec)
+            if (stage != Stage.BEFORE || snap.boardNow(now)?.id == b.id) return boardSpec(b, snap, now)
         }
-        // the same as Flight board before take-off and for 45 min after landing (gate, drive, then the bags belt), then the
-        // hotel (Oliver 20 Dec, as the Apple Watch's Next leg)
-        val board = snap?.boardNow(now)?.takeIf { leg != null && it.flightCode.replace(" ", "") == leg.flightCode.replace(" ", "") }
-        if (board != null && leg != null && (dep == null || now < dep || (arr != null && now >= arr && now < arr + 45 * 60_000L))) return boardSpec(snap, now)
-        // N353: the hotel you check into the day it lands, or the next morning; none on the way home
-        val stop = arr?.let { a -> val d = localDay(a); snap?.upcomingTrip?.stops?.firstOrNull { it.checkIn() == d || it.checkIn() == d.plusDays(1) } }
-        if (leg != null && arr != null && now >= arr && stop != null) {
-            val place = leg.arrivePlace ?: leg.toCode
-            return Spec(
-                short = plain(pct(stop.stayOdds)), shortTitle = plain(t(R.string.c_hotel)),
-                long = plain(FitWords.named(stop.name, stop.stayOdds?.let { "$it%" }, FitWords.LINE)), longTitle = plain(place?.let { p -> t(R.string.welcome_to, p).takeIf { it.length <= FitWords.TITLE } ?: FitWords.within(p, FitWords.TITLE) } ?: t(R.string.your_hotel)),
-                description = t(R.string.st_landed) + ". " + t(R.string.your_hotel) + ": ${stop.name}", icon = R.drawable.ic_bed, pic = stop.pic,
-                ring = Ring((stop.stayOdds ?: 0).toFloat(), 0f, 100f), ringText = plain(pct(stop.stayOdds)),
-            )
-        }
-        if (leg == null) return Spec(plain("-"), plain(t(R.string.c_next)), plain(if (snap == null) NOT_SYNCED else t(R.string.add_travel)), plain(t(R.string.next_leg)), t(R.string.no_travel), R.drawable.ic_takeoff)
+        if (leg == null) return (if (snap?.flown(now) == true) afterSpec(snap, now) else null)
+            ?: Spec(plain("-"), plain(t(R.string.c_next)), plain(if (snap == null) NOT_SYNCED else t(R.string.add_travel)), plain(t(R.string.next_leg)), t(R.string.no_travel), R.drawable.ic_takeoff)
+        val dep = leg.departMs; val icon = modeIcon(leg.mode); val pic = snap.upcomingTrip?.cover
         val detail = listOfNotNull(leg.dateLabel, leg.departTime, leg.seat?.let { t(R.string.seat_x, it) }).joinToString(" · ")
         val code = leg.flightCode.ifBlank { leg.modeLabel }
         return if (dep != null && dep > now) Spec(
@@ -115,6 +91,17 @@ class NextLegComplicationService : StayComplication() {
         ) else Spec(plain(FitWords.code(code, t(R.string.c_next))), null, plain(FitWords.within(leg.route, FitWords.LINE) ?: leg.route), plain(FitWords.facts(detail.ifBlank { code }.split(" · "), FitWords.TITLE)), "$code ${leg.route}", icon, pic)
     }
 }
+
+/** the hotel after a flight: its name and score, and where you are */
+private fun hotelSpec(stop: Stop, place: String?, before: String = "") = Spec(
+    short = plain(pct(stop.stayOdds)), shortTitle = plain(t(R.string.c_hotel)),
+    long = plain(FitWords.named(stop.name, stop.stayOdds?.let { "$it%" }, FitWords.LINE)), longTitle = plain(place?.let { p -> t(R.string.welcome_to, p).takeIf { it.length <= FitWords.TITLE } ?: FitWords.within(p, FitWords.TITLE) } ?: t(R.string.your_hotel)),
+    description = before + t(R.string.your_hotel) + ": ${stop.name}", icon = R.drawable.ic_bed, pic = stop.pic,
+    ring = Ring((stop.stayOdds ?: 0).toFloat(), 0f, 100f), ringText = plain(pct(stop.stayOdds)),
+)
+
+/** the last flight is over: the hotel you are at, else the trip */
+private fun afterSpec(snap: Snapshot, now: Long): Spec? = snap.hotelNow(now)?.let { hotelSpec(it, null) } ?: snap.upcomingTrip?.let { CountdownComplicationService.of(snap, now) }
 
 /** 4. Best near you: the highest-scoring hotel near you */
 class NearYouComplicationService : StayComplication() {
@@ -187,54 +174,97 @@ class TopPickComplicationService : StayComplication() {
 class FlightBoardComplicationService : StayComplication() {
     override fun page(snap: Snapshot?, now: Long) = "flights"
     override fun sample(now: Long) = spec(Samples.snapshot(now), now)
-    override fun moments(snap: Snapshot?, now: Long) = snap?.boardNow(now)?.let { listOf(it.boardingMs, it.departMs, it.arriveMs, it.expiresMs) + turns(it.departMs, it.arriveMs) }.orEmpty()
-    override fun spec(snap: Snapshot?, now: Long): Spec = boardSpec(snap, now)
+    override fun moments(snap: Snapshot?, now: Long) = snap?.flightTurns(now).orEmpty()
+    override fun spec(snap: Snapshot?, now: Long): Spec = snap?.boardNow(now)?.let { boardSpec(it, snap, now) } ?: (if (snap?.flown(now) == true) afterSpec(snap, now) else null)
+        ?: Spec(plain("-"), plain(t(R.string.c_flight)), plain(if (snap == null) NOT_SYNCED else t(R.string.add_a_flight)), plain(t(R.string.no_flights_today)), t(R.string.no_flights_today), R.drawable.ic_takeoff)
 }
 
-/** Flight board: shared with Next leg, so both say the same before take-off and at the belt (Oliver 20 Dec) */
-fun boardSpec(snap: Snapshot?, now: Long): Spec {
-    val b = snap?.boardNow(now)
-        ?: return Spec(plain("-"), plain(t(R.string.c_flight)), plain(if (snap == null) NOT_SYNCED else t(R.string.add_a_flight)), plain(t(R.string.no_flights_today)), t(R.string.no_flights_today), R.drawable.ic_takeoff)
+/** Flight board: shared with Next leg, so both say the same at every stage (Oliver 19 and 20 Dec) */
+fun boardSpec(b: Board, snap: Snapshot, now: Long): Spec {
     val st = boardStatus(b, now)
     val stage = b.stage(now)
-    val route = "${b.fromCode} ${b.departTime ?: ""} → ${b.toCode} ${b.arriveTime ?: ""}".replace("  ", " ")
-    val pic = b.pic
+    val code = FitWords.code(b.flightCode, t(R.string.c_flight)); val way = "${b.fromCode} → ${b.toCode}"
+    val leg = snap.legFor(b)
+    val lands = clock24(b.arriveTime)?.substringBefore(" ")?.takeIf { it.isNotBlank() && !b.arriveUnknown }
+    val home = lands?.let { homeLanding(leg, it) }
+    val pic = if (b.isFlight && stage in UP_THERE) snap.airPic(b, now) else b.pic
+    fun title(vararg x: String?) = plain(FitWords.facts(x.toList(), FitWords.TITLE))
+    fun full(color: Long) = Ring(1f, 0f, 1f, intArrayOf(color.toInt()))
+    /** the flown part of the way, filling by itself */
+    fun flown(color: Long) = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(color.toInt()), b.departMs, b.arriveMs)
+    fun left() = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT)
     return when (stage) {
+        Stage.CANCELLED -> Spec(
+            short = plain("✕"), shortTitle = plain(code), long = plain(t(R.string.check_airline).takeIf { it.length <= FitWords.LINE } ?: FitWords.within(way, FitWords.LINE) ?: b.toCode), longTitle = title(st.words, b.flightCode),
+            description = "${b.flightCode} ${st.words}", icon = st.icon, pic = pic, ring = full(RED), ringText = plain("✕"),
+        )
+        Stage.DIVERTED -> Spec(
+            short = plain(b.said.divertedTo?.takeIf { it.length <= FitWords.TINY } ?: t(R.string.c_diverted)), shortTitle = plain(if (b.said.divertedTo != null) t(R.string.c_diverted) else code),
+            long = plain(t(R.string.check_airline).takeIf { it.length <= FitWords.LINE } ?: FitWords.facts(listOf(b.flightCode, way), FitWords.LINE)),
+            longTitle = plain(listOfNotNull(b.said.divertedCity, b.said.divertedTo).let { to -> to.map { t(R.string.st_diverted) + " · " + t(R.string.now_to_x, it) } + to.map { t(R.string.diverted_to_x, it) } }.firstOrNull { it.length <= FitWords.TITLE } ?: t(R.string.st_diverted)),
+            description = "${b.flightCode} ${st.words}", icon = R.drawable.ic_landing, pic = pic, ring = full(AMBER),
+        )
         // in the air exactly what Next leg shows (Oliver 19 Dec: both the same when flying, a little plane and the
         // time left), so nobody wonders which one is right; mirrors the Apple Watch's InAirComplication
-        Stage.AIR -> if (b.isFlight) {
-          val same = snap?.legs?.firstOrNull { it.flightCode.replace(" ", "") == b.flightCode.replace(" ", "") && it.fromCode == b.fromCode }
-          val home = homeLanding(same ?: snap?.nextLeg(now), b.arriveTime ?: "")
-          Spec(
-            short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_lands)),
-            long = countdown(b.arriveMs, airLine(b.toCode, b.arriveTime ?: "", home)), longTitle = homeNowTitle(b.flightCode.ifBlank { t(R.string.st_in_air) }, same ?: snap?.nextLeg(now)),
-            description = "${b.flightCode}, " + t(R.string.st_in_air) + ", " + t(R.string.lands_x, b.arriveTime ?: ""), icon = b.part(now)?.icon?.takeIf { it != R.drawable.ic_plane } ?: R.drawable.ic_takeoff, pic = snap?.airPic(b, now) ?: pic,
-            ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(flightTint(b.delayMinutes, b.cancelled).toInt()), b.departMs, b.arriveMs),
-            ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
-          )
+        Stage.WAITING -> Spec(
+            short = plain(t(R.string.c_waiting)), shortTitle = plain(code), long = plain(FitWords.facts(listOf(way, b.gate?.let { t(R.string.gate_x, it) }), FitWords.LINE)), longTitle = title(st.words, b.flightCode),
+            description = "${b.flightCode}, ${st.words}", icon = st.icon, pic = pic, ring = Ring(0f, 0f, 1f, intArrayOf(st.color.toInt())),
+        )
+        Stage.LANDING -> Spec(
+            short = plain(t(R.string.short_now)), shortTitle = plain(t(R.string.c_lands)), long = plain(FitWords.facts(listOf(listOfNotNull(b.toCode, lands).joinToString(" "), home), FitWords.LINE)), longTitle = title(st.words, b.flightCode),
+            description = "${b.flightCode}, ${st.words}", icon = st.icon, pic = pic, ring = full(st.color),
+        )
+        Stage.DUE -> {
+            // nobody has heard it: the time it is due, and how long that is; at that time it is "Landed"
+            val ahead = !b.arriveUnknown
+            // the time it left is never shown as if it were due then
+            val time = lands
+            Spec(
+                short = plain(time ?: code), shortTitle = plain(if (time != null) t(R.string.c_due) else t(R.string.c_flight)),
+                long = if (ahead) countdown(b.arriveMs, airLine(b.toCode, lands ?: "", home)) else plain(FitWords.facts(listOf(way), FitWords.LINE)),
+                longTitle = title(st.words, b.flightCode),
+                description = "${b.flightCode}, ${st.words}", icon = R.drawable.ic_landing, pic = pic,
+                ring = if (ahead) flown(airTint(b, now)) else full(airTint(b, now)),
+            )
+        }
+        Stage.AIR -> if (b.isFlight && !b.arriveUnknown) {
+            // where it is, how high and how fast, as on the Apple Watch's face (Oliver, 1 Jan 2027); both landing times and the time left above
+            val line = b.plane(now)?.lines(now)?.firstOrNull { it.length <= FitWords.LINE }
+            Spec(
+                short = left(), shortTitle = plain(t(R.string.c_lands)),
+                long = if (line != null) plain(line) else countdown(b.arriveMs, airLine(b.toCode, lands ?: "", home)),
+                longTitle = if (line != null) countdown(b.arriveMs, airTitle(b.toCode, lands, home)) else homeNowTitle(b.flightCode.ifBlank { t(R.string.st_in_air) }, leg),
+                description = listOfNotNull(b.flightCode, t(R.string.st_in_air), lands?.let { t(R.string.lands_x, it) }, line).joinToString(", "), icon = b.part(now)?.icon?.takeIf { it != R.drawable.ic_plane } ?: R.drawable.ic_takeoff, pic = pic,
+                ring = flown(flightTint(b.delayMinutes, b.cancelled)), ringText = left(),
+            )
         } else if (b.arriveUnknown) Spec(
             short = plain(t(R.string.short_now)), shortTitle = plain(FitWords.code(b.flightCode, t(R.string.c_next))),
-            long = plain(FitWords.within("${b.fromCode} → ${b.toCode}", FitWords.LINE) ?: b.toCode), longTitle = plain(FitWords.facts(listOf(b.flightCode, st.words), FitWords.TITLE)),
+            long = plain(b.plane(now)?.lines(now)?.firstOrNull { it.length <= FitWords.LINE } ?: FitWords.within(way, FitWords.LINE) ?: b.toCode), longTitle = title(b.flightCode, st.words),
             description = "${b.flightCode} ${st.words}", icon = st.icon, pic = pic,
             ring = Ring(0.5f, 0f, 1f, intArrayOf(GREEN.toInt())), ringText = plain(t(R.string.short_now)),
         ) else Spec(
-            short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_arrives)),
-            long = countdown(b.arriveMs, FitWords.facts(listOf("${b.fromCode} → ${b.toCode}"), FitWords.LINE, t(R.string.c_t_left))), longTitle = plain(FitWords.facts(listOf(b.flightCode, st.words), FitWords.TITLE)),
+            short = left(), shortTitle = plain(t(R.string.c_arrives)),
+            long = countdown(b.arriveMs, FitWords.facts(listOf(way), FitWords.LINE, t(R.string.c_t_left))), longTitle = title(b.flightCode, st.words),
             description = "${b.flightCode} ${st.words}, " + t(R.string.lands_x, b.arriveTime ?: ""), icon = st.icon, pic = pic,
-            ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(GREEN.toInt()), b.departMs, b.arriveMs),
-            ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
+            ring = flown(GREEN), ringText = left(),
         )
-        Stage.LANDED -> Spec(
-            short = plain(b.baggage ?: t(R.string.c_landed)), shortTitle = plain(if (b.baggage != null) t(R.string.c_belt) else FitWords.code(b.flightCode, t(R.string.c_flight))),
-            long = plain(FitWords.facts(listOf(b.arriveTerminal?.let { terminalShort(it) }, b.hotelName?.let { FitWords.within(it, 22) }), FitWords.LINE).ifBlank { route }), longTitle = plain(FitWords.facts(listOf(b.flightCode, st.words), FitWords.TITLE)),
-            description = "${b.flightCode} ${st.words}", icon = st.icon, pic = pic,
-            ring = Ring(1f, 0f, 1f, intArrayOf(GREEN.toInt())), ringText = plain(b.baggage ?: "✓"),
-        )
+        Stage.LANDED, Stage.OVER -> {
+            val belt = b.belt(now); val at = b.landedTime(now); val assumed = b.facts.assumed(now)
+            val homeAt = home?.takeIf { at != null }?.let { h -> Regex("^(\\d{1,2}):(\\d{2})(.*)$").find(h)?.destructured?.let { (x, y, z) -> Math.floorMod(x.toInt() * 60 + y.toInt() + b.landedEarly, 1440).let { v -> String.format(java.util.Locale.UK, "%02d:%02d", v / 60, v % 60) + z } } }
+            Spec(
+                short = plain(belt ?: t(R.string.c_landed).takeIf { it.length <= 6 } ?: "✓"), shortTitle = plain(if (belt != null) t(R.string.c_belt) else code),
+                long = plain(FitWords.facts(listOf(b.arriveTerminal?.let { terminalShort(it) }, b.hotelName?.let { FitWords.within(it, 22) }), FitWords.LINE).ifBlank { FitWords.within(way, FitWords.LINE) ?: b.toCode }),
+                longTitle = if (assumed) homeNowTitle(st.words, leg, FitWords.TITLE) ?: title(b.flightCode, st.words) else if (belt != null) title("${t(R.string.fl_belt)} $belt", b.flightCode) else if (at == null || !b.isFlight) title(b.flightCode, st.words) else title(t(R.string.fl_landed_x, at), homeAt ?: b.flightCode),
+                description = "${b.flightCode} ${st.words}", icon = st.icon, pic = pic,
+                ring = full(GREEN), ringText = plain(belt ?: "✓"),
+            )
+        }
         else -> {
             val gate = b.gate?.let { t(R.string.gate_x, it) }
             // the drive to the airport while you're on your way (Oliver 20 Dec), from the matching leg
-val drive = snap?.legs?.firstOrNull { it.flightCode.replace(" ", "") == b.flightCode.replace(" ", "") }?.driveMinutes?.takeIf { it > 0 && b.departMs > now }
-val detail = listOfNotNull(gate, drive?.let { t(R.string.drive_min_x, it) }, b.terminal?.let { terminalShort(it) }, if (drive == null) b.seat?.let { t(R.string.seat_x, it) } else null).joinToString(" · ")
+            val drive = leg?.driveMinutes?.takeIf { it > 0 && b.departMs > now }
+            val late = b.delayMinutes?.takeIf { it >= 5 && b.stage(now) == Stage.BOARDING }?.let { t(R.string.st_delayed, gap(it * 60_000L, now)) }
+            val detail = listOfNotNull(gate, late, drive?.let { t(R.string.drive_min_x, it) }, b.terminal?.let { terminalShort(it) }, if (drive == null) b.seat?.let { t(R.string.seat_x, it) } else null).joinToString(" · ")
             Spec(
                 short = b.gate?.let { plain(it) } ?: countdown(b.departMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
                 shortTitle = plain(if (b.gate != null) t(R.string.c_gate) else FitWords.code(b.flightCode, t(R.string.c_flight))),
@@ -350,6 +380,13 @@ class PackingComplicationService : StayComplication() {
     }
 }
 
+private val UP_THERE = setOf(Stage.WAITING, Stage.AIR, Stage.DUE, Stage.LANDING)
+
+/** over the plane's own line: "5h 12m · 15:00 · 09:00 UK". Figures are narrow, so it may be a little longer than a name */
+private fun airTitle(to: String?, lands: String?, home: String?): String =
+    listOf(listOfNotNull("^1", lands?.let { if (home == null) listOfNotNull(to?.takeIf { it.length <= 4 }, it).joinToString(" ") else it }, home), listOfNotNull("^1", lands)).map { it.joinToString(" · ") }
+        .first { it.length + 5 <= FitWords.TITLE + 3 || !it.contains(" · ") || home == null }
+
 /** in the air: both landing times and the time left, "BKK 15:00 · 09:00 UK · 5h left"; the home one goes first if there is no room */
 private fun airLine(to: String?, lands: String, home: String?): String {
     val here = listOfNotNull(to?.takeIf { it.isNotBlank() }, lands).joinToString(" ")
@@ -369,6 +406,10 @@ fun homeLanding(leg: Leg?, local: String): String? {
     val name = leg.homeName?.takeIf { it.isNotBlank() } ?: return null
     return if (h == local) null else "$h $name"
 }
+
+/** the same only where it fits whole; null with no other clock to show */
+private fun homeNowTitle(title: String, leg: Leg?, most: Int): ComplicationText? =
+    leg?.takeIf { it.homeZoneIfAway != null }?.homeName?.takeIf { it.isNotBlank() && "$title · ${t(R.string.home_now_x, it)} 00:00".length <= most }?.let { homeNowTitle(title, leg) }
 
 /** "BA 9 · UK now 02:06": the flight's title line with home's clock ticking live, while away (Oliver 20 Dec: "the whole
  *  point was for me to know what time it is at home when crossing time zones") */

@@ -60,6 +60,9 @@ dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2"
     implementation "com.google.guava:guava:33.4.8-android"
     implementation "androidx.concurrent:concurrent-futures-ktx:1.2.0"
+    // FlightFacts on the Mac: cd android && ./gradlew :wear:testDebugUnitTest
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20180813"
 }
 
 // Signing: in an EAS build (`eas build --local --profile wear`) EAS writes its signing script for the phone app; the

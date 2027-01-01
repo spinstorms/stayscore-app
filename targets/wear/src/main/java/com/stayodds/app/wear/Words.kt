@@ -112,7 +112,7 @@ fun countdownText(leftMs: Long): String {
     if (leftMs >= 86_400_000L) return daysHours(leftMs / 3_600_000L)
     val h = (leftMs / 3_600_000L).toInt()
     val m = ((leftMs % 3_600_000L) / 60_000L).toInt()
-    return if (h > 0) t(R.string.hr_min, h, m) else t(R.string.min_n, m)
+    return if (h > 0) t(R.string.hr_min, h, m) else t(R.string.min_n, maxOf(1, m)) // never "0 min"
 }
 
 /** "£7,349"; "£12k" when `short` and it's 10,000 or more */
@@ -204,27 +204,46 @@ fun flightTint(delay: Int?, cancelled: Boolean = false): Long = when {
     else -> GREEN
 }
 
-/** the board's own colour: the rule above, and plain while only the timetable is known (N254) */
-fun boardTint(b: Board, now: Long): Long =
-    if (b.isFlight && !b.cancelled && !b.liveKnown && (b.delayMinutes ?: 0) < 5 && b.stage(now) == Stage.BEFORE) PLAIN else flightTint(b.delayMinutes, b.cancelled)
+/** in the air, or should be: the rule above, and plain while nobody has heard it (N254, N367) */
+fun airTint(b: Board, now: Long): Long = if (b.stage(now) == Stage.DUE && (!b.liveKnown || b.arriveUnknown) && (b.delayMinutes ?: 0) < 15) PLAIN else flightTint(b.delayMinutes, b.cancelled)
+
+/** "Due to land 20:40", true whoever has or has not been heard; with no landing time known, "No news yet", as on the Apple Watch */
+fun dueWords(b: Board): String = clock24(b.arriveTime)?.substringBefore(" ")?.ifBlank { null }?.takeIf { !b.arriveUnknown }?.let { t(R.string.due_to_land_x, it) } ?: t(R.string.no_news)
+
+/** the last two words stay together, so a short one is never left alone on a row ("Waiting to / take off") */
+fun String.tied(): String = lastIndexOf(' ').let { if (it < 0 || count { c -> c == ' ' } < 2) this else replaceRange(it, it + 1, "\u00A0") }
+
+/** "1 hour, 8 minutes" in the watch's own language, for where it fits; null from a day on (Oliver, 1 Jan 2027: time left in words) */
+fun gapWords(ms: Long): String? {
+    val m = maxOf(1L, (ms + 59_999) / 60_000).toInt()
+    if (m >= 1440) return null
+    val l = ArrayList<android.icu.util.Measure>()
+    if (m >= 60) l += android.icu.util.Measure(m / 60, android.icu.util.MeasureUnit.HOUR)
+    if (m % 60 > 0) l += android.icu.util.Measure(m % 60, android.icu.util.MeasureUnit.MINUTE)
+    return android.icu.text.MeasureFormat.getInstance(java.util.Locale.getDefault(), android.icu.text.MeasureFormat.FormatWidth.WIDE).formatMeasures(*l.toTypedArray())
+}
 
 fun boardStatus(b: Board, now: Long): BoardStatus {
     if (b.cancelled) return BoardStatus(t(R.string.st_cancelled), RED, R.drawable.ic_close)
     val stage = b.stage(now)
+    if (stage == Stage.DIVERTED) return BoardStatus(t(R.string.st_diverted), AMBER, modeIcon(b.mode))
     if (!b.isFlight) return when (stage) {
-        Stage.LANDED -> BoardStatus(t(R.string.st_arrived), GREEN, R.drawable.ic_check)
+        Stage.LANDED, Stage.OVER -> BoardStatus(t(R.string.st_arrived), GREEN, R.drawable.ic_check)
         Stage.AIR -> BoardStatus(t(if (b.mode == "boat") R.string.st_at_sea else if (b.mode == "seaplane") R.string.st_in_air else R.string.st_on_way), GREEN, modeIcon(b.mode))
         Stage.BOARDING -> BoardStatus(t(if (b.mode == "train") R.string.st_leaving_soon else R.string.st_boarding), APRICOT, modeIcon(b.mode))
-        Stage.BEFORE -> BoardStatus(t(R.string.st_on_time), GREEN, modeIcon(b.mode))
+        else -> BoardStatus(t(R.string.st_on_time), GREEN, modeIcon(b.mode))
     }
     return when (stage) {
-        Stage.LANDED -> BoardStatus(b.baggage?.let { t(R.string.st_landed_belt, it) } ?: t(R.string.st_landed), GREEN, R.drawable.ic_landing)
+        Stage.LANDED, Stage.OVER -> BoardStatus(b.belt(now)?.let { t(R.string.st_landed_belt, it) } ?: t(R.string.st_landed), GREEN, R.drawable.ic_landing)
+        Stage.WAITING -> BoardStatus(t(R.string.st_waiting), flightTint(b.delayMinutes), R.drawable.ic_takeoff)
+        Stage.LANDING -> BoardStatus(t(R.string.st_landing_now), flightTint(b.delayMinutes), R.drawable.ic_landing)
+        Stage.DUE -> BoardStatus(dueWords(b), airTint(b, now), R.drawable.ic_plane)
         // in the flight colour: amber once the landing is 15+ min late (Oliver 19 Dec, same as the Apple Watch)
         Stage.AIR -> BoardStatus(t(R.string.st_in_air), flightTint(b.delayMinutes, b.cancelled), R.drawable.ic_plane)
         Stage.BOARDING -> BoardStatus(t(R.string.st_boarding), APRICOT, R.drawable.ic_walk)
-        Stage.BEFORE -> {
+        else -> {
             val d = b.delayMinutes
-            if (d != null && d >= 5) BoardStatus(t(R.string.st_delayed, if (d >= 60) t(R.string.dur_hm, d / 60, d % 60) else t(R.string.dur_m, d)), flightTint(d), R.drawable.ic_clock)
+            if (d != null && d >= 5) BoardStatus(t(R.string.st_delayed, if (d >= 60) t(R.string.dur_hm, d / 60, d % 60) else t(R.string.min_n, d)), flightTint(d), R.drawable.ic_clock)
             // only the timetable so far: no guess, no flight colour (N254)
             else if (!b.liveKnown) BoardStatus(t(R.string.st_scheduled), PLAIN, R.drawable.ic_takeoff)
             else BoardStatus(t(R.string.st_on_time), GREEN, R.drawable.ic_takeoff)

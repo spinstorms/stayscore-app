@@ -424,4 +424,18 @@
     <string name="desc_tile_my">أداة صنعتها بنفسك</string>
     <string name="my_make">أنشئ أداة</string>
     <string name="my_make_sub">في StayOdds على هاتفك</string>
+    <string name="st_waiting">بانتظار الإقلاع</string>
+    <string name="st_landing_now">تهبط الآن</string>
+    <string name="due_to_land">الهبوط المقرر</string>
+    <string name="due_to_land_x">الهبوط المقرر %1$s</string>
+    <string name="st_diverted">محوّلة</string>
+    <string name="diverted_to_x">محوّلة إلى %1$s</string>
+    <string name="c_waiting">انتظار</string>
+    <string name="c_due">المقرر</string>
+    <string name="c_diverted">محوّلة</string>
+    <string name="heard_at_x">الساعة %1$s</string>
+    <string name="now_to_x">الآن إلى %1$s</string>
+    <string name="no_news">لا أخبار بعد</string>
+    <string name="check_airline">راجع تطبيق شركة الطيران</string>
+    <string name="over_x">فوق: %1$s</string>
 </resources>
