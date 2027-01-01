@@ -235,6 +235,20 @@ async function main() {
     if (!v) throw new Error(`no version ${cfg.pullFrom || cfg.version}`);
     const subs = (await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=20`)).data;
     for (const s of subs) console.log('submission', s.id, s.attributes.state, s.attributes.submittedDate || '');
+    const ready = async () => {
+      // wait up to 2 hours for Apple (30 Dec 2026: 1.8.10 took over an hour) to finish processing a build uploaded just before this run
+      let b;
+      for (let i = 0; i < 240 && !b; i++) {
+        const builds = (await api('GET', `/v1/builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${cfg.version}&sort=-uploadedDate&limit=10`)).data;
+        console.log('builds', builds.map((x) => `${x.attributes.version}:${x.attributes.processingState}`).join(', '));
+        b = builds.find((x) => x.attributes.version === String(cfg.build) && x.attributes.processingState === 'VALID');
+        if (!b) await new Promise((r) => setTimeout(r, 30000));
+      }
+      if (!b) throw new Error(`build ${cfg.build} not VALID yet`);
+      return b;
+    };
+    // the new build must be ready before the old version leaves the queue (1 Jan 2027: never be left with nothing in review)
+    if (cfg.build && cfg.cancel) await ready();
     for (const id of cfg.cancelIds || []) {  // other submissions to pull back, e.g. a header/search-art one blocking the version
       const s = subs.find((x) => x.id === id);
       if (!s || !['WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES', 'READY_FOR_REVIEW'].includes(s.attributes.state)) { console.log('skip', id, s?.attributes.state); continue; }
@@ -272,15 +286,7 @@ async function main() {
     }
     if (cfg.reviewNotes) await writeReview(v, cfg.reviewNotes);
     if (cfg.build) {
-      // wait up to 2 hours for Apple (30 Dec 2026: 1.8.10 took over an hour) to finish processing a build uploaded just before this run
-      let b;
-      for (let i = 0; i < 240 && !b; i++) {
-        const builds = (await api('GET', `/v1/builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${cfg.version}&sort=-uploadedDate&limit=10`)).data;
-        console.log('builds', builds.map((x) => `${x.attributes.version}:${x.attributes.processingState}`).join(', '));
-        b = builds.find((x) => x.attributes.version === String(cfg.build) && x.attributes.processingState === 'VALID');
-        if (!b) await new Promise((r) => setTimeout(r, 30000));
-      }
-      if (!b) throw new Error(`build ${cfg.build} not VALID yet`);
+      const b = await ready();
       await api('PATCH', `/v1/appStoreVersions/${v.id}/relationships/build`, { data: { type: 'builds', id: b.id } });
       console.log('build attached', b.attributes.version);
     }

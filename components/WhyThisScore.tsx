@@ -272,7 +272,8 @@ export function WhyThisScore({ hotel, odds, c, start = false }: { hotel: Hotel; 
             </View>
           ) : (
             <View style={s.blocks}>
-            {(res?.lines || why.lines).map((line, i) => (
+            {/* nothing is higher than 100% */}
+            {(res?.lines || why.lines).map((line, i) => i === 1 && (o.greatStayOdds ?? 0) >= 100 ? null : (
               <View key={i} style={[s.block, { backgroundColor: rows[i].bg }]}>
                 <View style={s.row}>
                   <Ionicons name={rows[i].icon} size={20} color={rows[i].ink} />

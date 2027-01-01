@@ -1,3 +1,5 @@
+**1 Jan 2027, 17:25: APPLE: iPhone 1.9.2 (127) replaces 1.8.19 in App Store review, with the three tips, on Oliver's words ("Swap in 1.9.2 as soon as its ready and we will test it to reduce delays"). Text in `store/i18n-1.9.2/`. Google unchanged: 1.9.0 phone (124) and watch (900109001) in review. Android watch waits for Google.**
+
 **1 Jan 2027 11:40 (Mac Claude): GOOGLE APPROVED PHONE 1.8.10 (113) AND WATCH 1.8.7 (900108071); PHONE 1.9.0 (124) AND WATCH 1.9.0 (900109001) SENT FOR REVIEW**
 
 - Google put both live on 1 Jan 09:19. Sent the same morning on Oliver's standing yes: both 1.9.0 releases (full rollout, all countries, notes in 14 languages) and the short and full descriptions of `store/google-play-1818` in 14 languages: 30 changes. Titles and pictures not touched. "AI asset declaration" left unanswered, as in December; Google let it save.

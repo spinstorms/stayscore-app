@@ -1,6 +1,10 @@
 StayOdds needs no account or sign-in. Everything works straight away.
 
-New in 1.8.19
+New in 1.9.2
+- Apple Watch: while a flight is in the air, the watch shows where the plane is, its height and speed. The watch asks our server for it, sending only the flight number, the two airports and the times.
+- Tap a hotel's score to see what it is built from.
+
+New since 1.8.11, the version in the App Store
 - Tips (three consumable in-app purchases, sent with this version): Settings, "Support StayOdds". They are a thank-you only. Nothing is unlocked and nothing is held back: every feature works without one.
 - Airport boards: Flights, then Boards. Public timetables from the airports themselves. Only the airport's code is sent.
 - Airport maps: drawn by us from OpenStreetMap data for 16 airports, opened from a flight.
