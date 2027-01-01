@@ -911,7 +911,8 @@ func liveParts(_ payload: [String: Any]) -> (StayOddsTripAttributes, StayOddsTri
 /// N140: when the card counts as out of date. In the air that is 15 minutes after this update (the plane only moves with
 /// updates, so a stale card swaps it for Apple's moving timer bar); never later than landing, which flips it to "landed".
 func liveStaleDate(depart: Date?, arrive: Date?, target: Date) -> Date {
-  let land = arrive ?? target.addingTimeInterval(3600)
+  // N366: a minute before the landing, when the card turns to "Landing now"
+  let land = arrive?.addingTimeInterval(-60) ?? target.addingTimeInterval(3600)
   let soon = max(Date(), depart ?? Date()).addingTimeInterval(15 * 60)
   return min(land, soon)
 }

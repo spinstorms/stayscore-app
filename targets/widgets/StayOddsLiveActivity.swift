@@ -318,6 +318,14 @@ private struct LiveModel {
   /** N140: an update (push or the app) came in the last 15 minutes, so the plane's place on the bar is right now */
   var fresh: Bool { !context.isStale }
 
+  /// N366: the last minute, or the landing time come with nothing newer heard ("0 minutes", Oliver's watch, AZ 109, 1 Jan 2027). Apple may
+  /// draw the stale card ahead of time, so the clock alone cannot tell: it goes stale a quarter of an hour after the last word, or to land
+  var landingNow: Bool {
+    guard phase == "air", let land = arrive else { return false }
+    let now = Date()
+    return land.timeIntervalSince(now) <= 60 || (context.isStale && land.timeIntervalSince(s.pushedAt ?? now) <= 15 * 60 + 30)
+  }
+
   // MARK: N84 journey helpers
   var flightNo: String { a.flightCode?.components(separatedBy: " · ").first ?? "" }
   var delay: Int { s.delayMinutes ?? 0 }
@@ -1549,7 +1557,8 @@ private struct FlightJourneyLockScreen: View {
   @ViewBuilder private var tiles: some View {
     HStack(alignment: .top, spacing: 12) {
       if m.phase == "air" {
-        JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110, tint: m.statusColor) }
+        if m.landingNow { JTile("Landing") { JText("Now") } }
+        else { JTile("Lands in") { JTimer(goal: m.arrive ?? m.s.targetDate, width: 110, tint: m.statusColor) } }
         if m.hasWx { JTile(m.a.toCity ?? "Weather", align: island ? .center : .leading) { m.wxValue } }
         else if let t = m.landTerminal { JTile("Arrival", align: island ? .center : .leading) { JText("T\(t)") } }
         else if let seat = m.a.seat { JTile("Seat", align: island ? .center : .leading) { JText(seat) } }
@@ -1850,6 +1859,7 @@ private func islandValue(_ m: LiveModel) -> (label: String?, text: String?, goal
   }
   if m.phase == "boarding", let gate = m.s.gate, !gate.isEmpty { return ("Gate", gate, nil) }
   if m.hasRoute, m.beforeDeparture { return (nil, nil, m.depart ?? m.s.targetDate) }
+  if m.landingNow { return ("Landing", "Now", nil) }
   return (nil, nil, m.s.targetDate)
 }
 
@@ -2514,11 +2524,11 @@ private struct WatchSmallCard: View {
     let at = [lands, m.hasRoute ? m.a.toCode : nil].compactMap { $0 }.joined(separator: " ")
     let both = [at, atHome].compactMap { $0 }.joined(separator: " · ")
     ViewThatFits(in: .horizontal) { // the landing on the home clock never goes
-      HStack(spacing: 4) { Text("Lands in"); Spacer(minLength: 4); Text(both) }
+      if !m.landingNow { HStack(spacing: 4) { Text("Lands in"); Spacer(minLength: 4); Text(both) } }
       Text("Lands \(both)")
       Text("Lands \([lands, atHome].compactMap { $0 }.joined(separator: " · "))").minimumScaleFactor(0.75)
     }.font(.system(size: side, weight: .bold)).lineLimit(1)
-    Group { if goal.timeIntervalSinceNow <= 24 * 3600 { WristDownLeft(goal: goal) } else { FlightCountdown(goal: goal) } }
+    Group { if m.landingNow { Text("Landing now") } else if goal.timeIntervalSinceNow <= 24 * 3600 { WristDownLeft(goal: goal) } else { FlightCountdown(goal: goal) } }
       .font(.system(size: [23, 21, 20, 19][tight], weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(m.statusColor)
       .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .leading).padding(.top, -1)
     bar.padding(.vertical, 1)

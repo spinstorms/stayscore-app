@@ -187,6 +187,8 @@ func inAirSteps(_ depart: Date, _ arrive: Date, now: Date, snap: StayOddsWidgetS
     if let k = out.indices.min(by: { abs(out[$0].date.timeIntervalSince(d)) < abs(out[$1].date.timeIntervalSince(d)) }) { out.remove(at: k) }
     out.append(WatchComplicationEntry(date: d, snapshot: snap, slot: slot + out.count))
   }
+  let last = arrive.addingTimeInterval(-60)
+  if last > now { out.append(WatchComplicationEntry(date: last, snapshot: snap, slot: slot + out.count)) }
   return out
 }
 
@@ -556,6 +558,8 @@ private struct AirFace<Mid: View>: View {
   var home = "Home"
   var waits = false
   @ViewBuilder let mid: () -> Mid
+  /// N366: never "0 minutes". inAirSteps draws a picture for the last minute
+  private var soon: Bool { !waits && to.timeIntervalSince(from) <= 61 }
   var body: some View {
     let facts = plane?.current(from)?.faceLines(from) ?? []
     // home's clock only when the watch itself shows another time: "15:49 UK now" stood right under 15:49
@@ -567,11 +571,11 @@ private struct AirFace<Mid: View>: View {
       // the landing on the home clock never goes: "Lands in" gives up its room first
       let both = landsHome.map { "\(lands) · \($0)" } ?? lands
       ViewThatFits(in: .horizontal) {
-        HStack(spacing: 4) { Text(waits ? "On the ground" : "Lands in"); Spacer(minLength: 4); Text(both) }
+        if !soon { HStack(spacing: 4) { Text(waits ? "On the ground" : "Lands in"); Spacer(minLength: 4); Text(both) } }
         Text("Lands \(both)")
         Text(both).minimumScaleFactor(0.75)
       }.font(.system(size: t, weight: .bold)).lineLimit(1)
-      Group { if waits { Text("Waiting to take off") } else { WordsLeft(from: from, to: to) } }.font(.system(size: b, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
+      Group { if waits { Text("Waiting to take off") } else if soon { Text("Landing now") } else { WordsLeft(from: from, to: to) } }.font(.system(size: b, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
         .lineLimit(1).minimumScaleFactor(0.7).widgetAccentable().padding(.top, -1)
       mid()
       if facts.isEmpty {
