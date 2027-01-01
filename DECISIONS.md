@@ -33,8 +33,9 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 
 | Decided | Oliver's words | iPhone, Duo, iPad | Apple Watch | Android phone, fold | Android watch |
 |---|---|---|---|---|---|
-| 1 Jan, 22:12. The first start asks: flights, hotels or both. Flights opens the app on Flights, with no hotel on the opening screen | "Ask them what they want and make that change too" | yes | - | code | - |
-| 1 Jan, 22:12. A button that deletes your copy from our server, in Settings, Sync my devices | "Good idea... make that change too" | yes (server copy checked empty) | - | code | - |
+| 1 Jan, 22:12. The first start asks: flights, hotels or both. Flights opens the app on Flights, with no hotel on the opening screen | "Ask them what they want and make that change too" | yes | - | yes (emulator) | - |
+| 1 Jan, 22:12. A button that deletes your copy from our server, in Settings, Sync my devices | "Good idea... make that change too" | yes (server copy checked empty) | - | yes (emulator) | - |
+| 1 Jan, 23:05. Add a flight: number, then the day, and the search is for that day. Today's plane is not shown before the day is picked | "need to be able to use the flight number and select a date and for the search to be on that date" | yes (simulator) | - | code | - |
 
 ## Every widget change
 
@@ -49,7 +50,8 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 |---|---|
 | 1 Jan, 21:45 | Photos and signs on the iPhone and Android phone widgets |
 | 1 Jan, 19:38 | Award logos on hotel photos |
-| 1 Jan, 21:16 | Store banner: D chosen, with a real photo and hotel logos. New version to come, then a yes before it goes to a store |
+| 1 Jan, 23:10 | Store banner D with a real cloudy sky ("I want to see the sky, not just a plain blank blue background"): sent, a yes before it goes to a store |
+| 1 Jan, 23:04 | Loved it / Liked it / Let down bar on hotel pages, from a Reddit question: picture sent |
 
 ## Asked for, not finished
 
