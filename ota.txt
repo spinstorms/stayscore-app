@@ -1172,3 +1172,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 1 Jan 19:05 Trip tools, my trips, nights and prices ask one thing at a time; phones fetch the corrected month prices
 1 Jan 19:08 Android no longer restarts itself into an update either, until 1.9.3
 1 Jan 22:55 Opening the map no longer closes the app; the first start asks flights, hotels or both; a button deletes your copy from our server; Add a flight opens from a cold start
+1 Jan 23:14 Add a flight: after the number only the route shows, and the button says to pick the day you fly

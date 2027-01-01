@@ -1786,7 +1786,7 @@ export function AddFamilySheet({ visible, shared, start, onClose, onAdded }: { v
           <>
             <TextInput value={flight} onChangeText={(x) => { setFlight(x); setErr(null); }} onSubmitEditing={next} accessibilityLabel={t('Flight number')} placeholder="BA 117" placeholderTextColor={p.SUB} autoCapitalize="characters" autoCorrect={false} returnKeyType="next" style={[...input, { fontSize: 22, fontWeight: '800' }]} />
             {/* two flights under one number are asked about on the next page */}
-            {number.info?.parts || lost ? null : <NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onOther={() => { setOtherWay(typed); go('flight'); }} />}
+            {number.info?.parts || lost ? null : <NumberFound info={number.info && { ...number.info, now: undefined }} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onOther={() => { setOtherWay(typed); go('flight'); }} />}
           </>
         ) : step === 'flight' ? (
           lost ? <WhereItFlies key={typed} onRoute={(x) => { setOtherWay(null); setPicked({ flight: typed ?? '', ...x }); go('day'); }} /> : (
@@ -2602,7 +2602,8 @@ export function AddMyFlightSheet({
               <QuietLink label={t('Not your route? Change it')} onPress={() => setOtherWay(typed)} />
             </>
           ) : (
-            <View style={{ marginTop: -14 }}><NumberFound info={number.info} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: typed ?? '', ...x })} onOther={() => setOtherWay(typed)} /></View>
+            // only the route here: today's plane with its landing time read as if the search was for today (a reader on Reddit, 1 Jan 2027)
+            <View style={{ marginTop: -14 }}><NumberFound info={number.info && { ...number.info, now: undefined }} looking={number.looking} ink={p.INK} sub={p.SUB} tile={p.TILE} line={p.LINE} onPart={(x) => setPicked({ flight: typed ?? '', ...x })} onOther={() => setOtherWay(typed)} /></View>
           )
         ) : step === 'day' ? (
           <DayAnswers around={old && changing === 'day' ? old.date : null} first={tripDay ? { day: tripDay, sub: old ? t('The same day') : forTrip?.label ?? null } : null} upSince={upSince} chosen={date} busy={busy} cal={calOpen} onCal={() => setCalOpen(true)} onDay={chooseDay} />
@@ -2626,7 +2627,7 @@ export function AddMyFlightSheet({
       </StepBody>
       {/* outside the scrolling part, so it is always there */}
       {step === 'which' && !(from || to) && flight.trim() ? <StepButton label={t('Next')} off={!typed} onPress={() => go('flight')} /> : null}
-      {step === 'flight' && mode === 'number' && !lost && !parts ? <StepButton label={number.info ? t('Yes, this is it') : t('Next')} off={!number.info && number.looking} onPress={() => go('day')} /> : null}
+      {step === 'flight' && mode === 'number' && !lost && !parts ? <StepButton label={t('Pick the day you fly')} off={!number.info && number.looking} onPress={() => go('day')} /> : null}
       {step === 'times' ? <StepButton label={old ? t('Save') : onPickLeg ? t('Add to my trip') : t('Add this flight')} busy={busy} onPress={() => void submitNumber()} /> : null}
       {/* no times yet: the long page keeps it without them, with the day and number picked here */}
       {step === 'times' && old && onMore && !keys ? <QuietLink label={t("I don't know the times")} onPress={() => more({ carrier: flight.trim(), date: iso || old.date, fromCode: part?.from, toCode: part?.to })} /> : null}
