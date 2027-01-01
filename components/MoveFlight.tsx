@@ -74,6 +74,7 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved }: { leg: Transp
     if (!ok || !target) return onClose();
     // a trip that was only ever this flight has nothing left in it
     if (alone) deleteTripCollection(tripId);
+    else if (solo) makeTripOf(tripId);
     setDone(target.name);
     setTimeout(() => onMoved(target.id), 1100);
   };

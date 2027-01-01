@@ -1143,3 +1143,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2027-01-01 02:25 a flight goes in on its own, with no question about trips; its page has Make a trip and Add to a trip; the day sits right under the flight number; New trip is first in the plus menu; no more freeze after moving a flight, and a window the phone dropped opens by itself; trips no longer vanish after a restart; a flight in the air comes before one that has landed on Home, widgets and the watch; iPhone and Android
 
 2027-01-01 02:45 no check-in or airport reminders for a flight the airline has cancelled
+2027-01-01 02:55 two people or two devices that each change a trip both keep their changes; a flight shared with a friend shows as a trip for both; a saved hotel taken off stays off; flights from the calendar use the airport time; all-day hotel events no longer add a night; Compare says how far ahead of second place

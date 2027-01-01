@@ -48,17 +48,19 @@ export function buildCompareInsights(hotels: Hotel[], data: Extra = {}): Compare
     const sorted = [...rated].sort((a, b) => (guest(b) ?? 0) - (guest(a) ?? 0) || reviews(b) - reviews(a));
     const top = sorted[0];
     const gap = (guest(top) ?? 0) - (guest(sorted[sorted.length - 1]) ?? 0);
+    // how far ahead of the next one it is, not of the worst; within a point is a tie
+    const lead = (guest(top) ?? 0) - (guest(sorted[1]) ?? 0);
     out.push({
       icon: '👥',
       title:
         gap <= 1
           ? 'Guests rate them almost the same'
-          : guest(sorted[1]) === guest(top)
-            ? `Guests rate ${list(sorted.filter((h) => guest(h) === guest(top)).map(short))} highest`
+          : lead <= 1
+            ? `Guests rate ${list(sorted.filter((h) => (guest(top) ?? 0) - (guest(h) ?? 0) <= 1).map(short))} highest`
             : `Guests prefer ${short(top)}`,
       text:
         sorted.map((h) => `${short(h)} ${guest(h)}/100 from ${n(reviews(h))} reviews`).join(' · ') +
-        (gap <= 1 ? '. A gap this small is within normal variation, so decide on location, rooms or price.' : `. That's ${gap} points clear.`),
+        (gap <= 1 ? '. A gap this small is within normal variation, so decide on location, rooms or price.' : lead > 1 ? `. That's ${lead} points clear.` : '.'),
     });
     const thin = rated.filter((h) => reviews(h) > 0 && reviews(h) < 150);
     if (thin.length) {

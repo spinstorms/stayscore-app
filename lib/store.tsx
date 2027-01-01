@@ -423,7 +423,7 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       const name = rawName.trim();
       if (!name) return;
       setTripCollections((prev) => {
-        const next = prev.map((c) => (c.id === collectionId ? { ...c, name } : c));
+        const next = prev.map((c) => (c.id === collectionId ? { ...c, name, flightOnly: undefined } : c));
         persistCollections(next);
         return next;
       });

@@ -50,7 +50,7 @@ export function askDelete(title: string, body: string, yes: string, onYes: () =>
 
 /** the one way a flight is deleted: the swipe, the button on its card and the one under Edit all ask the same thing */
 export function useDeleteFlight() {
-  const { allCollections: tripCollections, deleteTripCollection } = useStayOdds();
+  const { allCollections: tripCollections, deleteTripCollection, makeTripOf } = useStayOdds();
   return async (f: DeletableFlight, done: () => void) => {
     const no = (f.leg.carrier || t('This flight')).toUpperCase();
     const ask = (why: string, go: () => void) => askDelete(t('Delete {flight}?', { flight: no }), why, t('Delete'), go);
@@ -63,6 +63,8 @@ export function useDeleteFlight() {
     ask(trip?.flightOnly ? t('It comes off Home and your flights.') : alone ? t('The trip {trip} goes too, as nothing else is in it.', { trip: f.tripName }) : t('It comes off {trip} too.', { trip: f.tripName }), () => {
       void removeFlightFromTrips(f.key).then(() => {
         if (alone) deleteTripCollection(trip.id);
+        // a flight on its own with plans beside it: the plans stay, where they can be seen
+        else if (trip?.flightOnly) makeTripOf(trip.id);
         done();
       });
     });

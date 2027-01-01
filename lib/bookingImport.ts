@@ -814,6 +814,12 @@ export function parseBooking(text: string, hotels: Hotel[], source = 'Pasted tex
   return [...flights, ...other, ...stays];
 }
 
+/** a moment as the clock on the wall in that place shows it */
+function zoneStamp(ms: number, timeZone: string): { date: string; time: string } {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+
 /** Calendar events from the native calendar reader. */
 export interface CalendarEventLite {
   title: string;
@@ -828,18 +834,29 @@ export function parseCalendarEvents(events: CalendarEventLite[], hotels: Hotel[]
   for (const e of events) {
     // Android keeps an all-day event from midnight to midnight by the world's clock: in America it came in a day early
     const allDay = e.end != null && e.end > e.start && e.start % 86400000 === 0 && e.end % 86400000 === 0;
+    // an all-day event ends at the midnight AFTER its last day there, and on the last day itself on an iPhone
+    const last = (ms: number) => (allDay ? ms - 1 : ms);
     const local = (ms: number) => (allDay ? new Date(ms + new Date(ms).getTimezoneOffset() * 60000) : new Date(ms));
     const start = local(e.start);
     const date = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`;
     const time = `${pad(start.getHours())}:${pad(start.getMinutes())}`;
     const text = [e.title, e.location, e.notes].filter(Boolean).join('\n');
     const found = parseBooking(`${text}\n${date} ${time}`, hotels, `Calendar: ${e.title}`, now);
+    // what the event itself says: a time only the calendar gave is a moment on this phone's clock, so a flight gets it on the
+    // airport's own clock (Bangkok at 17:55 came in as 10:55 on a phone in London, 1 Jan 2027)
+    const said = parseBooking(text, hotels, `Calendar: ${e.title}`, now).filter((x): x is ImportedLeg => x.kind === 'transport');
     for (const f of found) {
       if (f.kind === 'transport') {
+        const own = said.find((x) => (x.code || x.carrier) === (f.code || f.carrier)) ?? (said.length === 1 ? said[0] : undefined);
+        const zone = f.fromCode ? airportTimeZone(f.fromCode) : null;
+        if (!own?.departTime) {
+          const at = !allDay && zone ? zoneStamp(e.start, zone) : { date, time };
+          if (!own?.date) f.date = at.date;
+          f.departTime = allDay ? undefined : at.time;
+        }
         f.date = f.date || date;
-        f.departTime = f.departTime || time;
       } else if (f.kind === 'stay' && e.end) {
-        const end = local(e.end);
+        const end = local(last(e.end));
         f.checkIn = f.checkIn || date;
         f.checkOut = f.checkOut || `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}`;
       }
@@ -849,7 +866,7 @@ export function parseCalendarEvents(events: CalendarEventLite[], hotels: Hotel[]
     if (!found.length) {
       const h = matchHotel(text, hotels);
       if (h && e.end) {
-        const end = local(e.end);
+        const end = local(last(e.end));
         out.push({
           kind: 'stay',
           hotelName: h.name,

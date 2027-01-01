@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-ignore node's test runner needs the .ts extension
-import { contentKey, makeBase, mergeSides, takeTheirs } from '../tripMerge.ts';
+import { asTrip, contentKey, makeBase, mergeLists, mergePlans, mergeSides, mergeTripCopies, takeTheirs } from '../tripMerge.ts';
 
 const T = (id: string, name: string, hotelIds: string[]) => ({ id, name, hotelIds, createdAt: 1 }) as never;
 const one = (name: string, hotels: string[], plan: unknown = null) => ({ trips: [T('a', name, hotels)], meta: plan ? { a: plan } : {} }) as never;
@@ -26,4 +26,30 @@ test('a trip only this phone has is never dropped for the other copy', () => {
   assert.deepEqual(r.trips.map((t) => t.name).sort(), ['London to Singapore', 'Theirs']);
   assert.equal(r.kept, true);
   assert.equal(takeTheirs([T('hnd', 'Mine', [])], [T('hnd', 'Theirs', [])]).kept, false);
+});
+
+const was = { nightsByHotel: { x: 2 }, legsByPair: { 'x>y': { carrier: 'PG 1', seat: '1A' } }, arrivalLeg: { carrier: 'BA 9' } };
+test('two people each add something: both stay', () => {
+  const r = mergePlans(was, { ...was, departureLeg: { carrier: 'TG 910' } }, { ...was, nightsByHotel: { x: 2, y: 3 } }) as never as { nightsByHotel: unknown; departureLeg: unknown };
+  assert.deepEqual([r.nightsByHotel, r.departureLeg], [{ x: 2, y: 3 }, { carrier: 'TG 910' }]);
+});
+test('a flight one of them deleted stays deleted while the other adds one', () => {
+  const r = mergePlans(was, { ...was, arrivalLeg: undefined }, { ...was, departureLeg: { carrier: 'TG 910' } }) as never as { arrivalLeg?: unknown; departureLeg: unknown };
+  assert.deepEqual([r.arrivalLeg, r.departureLeg], [undefined, { carrier: 'TG 910' }]);
+});
+test('two changes to the same flight are never mixed into one', () => {
+  const r = mergePlans(was, { ...was, legsByPair: { 'x>y': { carrier: 'PG 1', seat: '2B' } } }, { ...was, legsByPair: { 'x>y': { carrier: 'TG 5' } } }) as never as { legsByPair: unknown };
+  assert.deepEqual(r.legsByPair, { 'x>y': { carrier: 'PG 1', seat: '2B' } });
+});
+test('with nothing known about before, nothing is dropped', () => assert.deepEqual(mergePlans(undefined, { arrivalLeg: 1 }, { departureLeg: 2 }), { arrivalLeg: 1, departureLeg: 2 }));
+test('a saved hotel taken off stays off', () => {
+  assert.deepEqual(mergeLists(['h1', 'h9'], ['h1'], ['h1', 'h9', 'h2']), ['h1', 'h2']);
+  assert.deepEqual(mergeLists(undefined, ['h1'], ['h9']), ['h1', 'h9']);
+});
+test('a flight somebody made into a trip stays a trip', () => {
+  const f = { ...(T('a', 'F', []) as object), flightOnly: true } as never, t = T('a', 'F', []);
+  assert.equal(mergeTripCopies(undefined, f, t).flightOnly, undefined);
+  assert.equal(mergeTripCopies(f, t, f).flightOnly, undefined);
+  assert.equal(mergeTripCopies(f, f, f).flightOnly, true);
+  assert.equal(asTrip(f).flightOnly, undefined);
 });
