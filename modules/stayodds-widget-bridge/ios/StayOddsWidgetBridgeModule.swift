@@ -14,6 +14,32 @@ import Vision
 
 #endif
 
+/// Every widget on the Home Screen, Lock Screen and in StandBy is drawn again by one request, and opening the app sent several within
+/// seconds (trips, then flights, then photos): after an update to 1.9.2 they took minutes to come back (Oliver, 1 Jan 2027). The
+/// first request goes at once; the others within two seconds of it become one, which always carries the newest data.
+@available(iOS 14.0, *)
+enum WidgetRedraw {
+  private static let queue = DispatchQueue(label: "com.stayodds.widget-redraw")
+  private static var last = Date.distantPast
+  private static var waiting = false
+  static let gap: TimeInterval = 2
+
+  static func ask() {
+    queue.async {
+      if waiting { return }
+      let since = Date().timeIntervalSince(last)
+      if since >= gap || since < 0 { now(); return }
+      waiting = true
+      queue.asyncAfter(deadline: .now() + (gap - since)) { waiting = false; now() }
+    }
+  }
+
+  private static func now() {
+    last = Date()
+    WidgetCenter.shared.reloadAllTimelines()
+  }
+}
+
 /// JS numbers reach Swift as Double (or NSNumber), so `as? Int` dropped the score, nights and night index from
 /// every Live Activity (Oliver 4 Dec: no StayOdds % on the hotel card). Accepts Int, Double and NSNumber.
 func liveInt(_ v: Any?) -> Int? {
@@ -489,7 +515,7 @@ public class StayOddsWidgetBridgeModule: Module {
       // the Watch gets small copies too (trip cards and photo complications)
       StayOddsWatchLink.shared.sendPhotos(keys: jobs.map { WidgetImageCache.safeKey($0.key) }, appGroup: appGroup)
       if n > 0, #available(iOS 14.0, *) {
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetRedraw.ask()
       }
       return n
     }
@@ -523,7 +549,7 @@ public class StayOddsWidgetBridgeModule: Module {
 
       // 3. Trigger immediate WidgetKit timeline reload
       if #available(iOS 14.0, *) {
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetRedraw.ask()
       }
     }
 
