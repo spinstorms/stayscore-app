@@ -35,6 +35,8 @@ simulators, with the watch and the widgets).
   the JavaScript side and refuses to run with an older native part, so phones on older versions could not open updates: do not
   simply raise the version.
 - UNTIL THEN (update): an iPhone below 1.9.3 no longer restarts by itself on coming back (UpdateReadyBanner).
+- ANDROID runs the same library. Tested the same way on build 124 (1.9.0), two emulators, 1 Jan 2027: 246 restarts counted, this crash never
+  came. Four closes, all out of memory after about 85 restarts in one go. So no new Android build for it; the self-restart is off there too.
 
 ## 31 Dec 2026, 22:43: Oliver's iPhone Duo, 1.8.16 (119), while restarting into an update. FIXED by update
 
