@@ -35,7 +35,7 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 |---|---|---|---|---|---|
 | 1 Jan, 22:12. The first start asks: flights, hotels or both. Flights opens the app on Flights, with no hotel on the opening screen | "Ask them what they want and make that change too" | yes | - | yes (emulator) | - |
 | 1 Jan, 22:12. A button that deletes your copy from our server, in Settings, Sync my devices | "Good idea... make that change too" | yes (server copy checked empty) | - | yes (emulator) | - |
-| 1 Jan, 23:05. Add a flight: number, then the day, and the search is for that day. Today's plane is not shown before the day is picked | "need to be able to use the flight number and select a date and for the search to be on that date" | yes (simulator) | - | code | - |
+| 1 Jan, 23:33. Add a flight: the number shows what the flight is AND where the plane is now, then the button "Pick the day you fly", and the search is for that day | "it says what the flight is, where it is, what's going on with it, is that the right one, what day. I like that" | yes (simulator; SQ 317 on 21 Jan) | - | code | - |
 
 ## Every widget change
 
