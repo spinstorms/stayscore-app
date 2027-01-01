@@ -155,9 +155,9 @@ function briefAward(a: OfficialAward): string {
 /** the number one thing on the page (Oliver, 28 Dec 2026: "surely it should say 97% ... that should be the number 1 at the top") */
 function ScoreFace({ s, awards, wide, open, c }: { s: WallScore; /** named beside the score: with "Why?" open their own boxes are off the screen (Oliver, 1 Jan 2027) */ awards: OfficialAward[]; wide: boolean; open: boolean; c: SectionColors }) {
   const size = wide ? 104 : 84;
-  // a long line of awards goes under both halves: beside the bars it squeezed "Critics" down to nothing (iPad, 1 Jan 2027)
-  const under = wide && awards.length > 2;
-  const named = awards.length ? (
+  // only where the reasons push the awards' own boxes off a small screen: on a big one they stand right underneath, and the same
+  // logos twice made it busy (Oliver, 1 Jan 2027: "make sure you don't miss anything, not overload it")
+  const named = !wide && open && awards.length ? (
           <View style={{ flexDirection: awards.length > 2 ? 'row' : 'column', flexWrap: 'wrap', columnGap: 14, rowGap: 8, marginTop: 12 }}>
             {awards.map((a, i) => {
               // one or two are named in full; with more, the logo says whose it is and only the place stands beside it
@@ -172,14 +172,13 @@ function ScoreFace({ s, awards, wide, open, c }: { s: WallScore; /** named besid
           </View>
         ) : null;
   return (
-    <View>
     <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', gap: wide ? 34 : 14 }}>
-      <View style={wide ? { maxWidth: '56%' } : undefined}>
+      <View>
         <OurMark size={wide ? 42 : 38} color={c.ink} tier={s.tier} />
         <Text style={{ color: c.isDark ? '#FF7A3D' : ORANGE, fontSize: size, lineHeight: size * 1.06, fontWeight: HEAVY, letterSpacing: -4 }} numberOfLines={1} maxFontSizeMultiplier={1.1}>{`${s.value}%`}</Text>
         <Text style={{ color: c.ink, fontSize: 19, lineHeight: 24, fontWeight: STRONG }} maxFontSizeMultiplier={1.2}>{t('likely to love your stay')}</Text>
         {s.tier !== 'plain' ? <Text style={{ color: c.sub, fontSize: 15, lineHeight: 20, fontWeight: STRONG, marginTop: 3 }} maxFontSizeMultiplier={1.2}>{t(TIER_NAME[s.tier])}</Text> : null}
-        {under ? null : named}
+        {named}
       </View>
       <View style={{ flex: wide ? 1 : undefined, gap: 11 }}>
         {s.parts.map((p) => (
@@ -207,8 +206,6 @@ function ScoreFace({ s, awards, wide, open, c }: { s: WallScore; /** named besid
           </View>
         ) : null}
       </View>
-    </View>
-    {under ? named : null}
     </View>
   );
 }
