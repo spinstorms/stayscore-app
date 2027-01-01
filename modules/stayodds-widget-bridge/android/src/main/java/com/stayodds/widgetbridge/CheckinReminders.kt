@@ -34,7 +34,10 @@ object CheckinReminders {
       alarms.cancel(pending(context, id, null))
     }
     prefs.edit().putString(KEY, json).apply()
-    return arm(context)
+    val count = arm(context)
+    // N352: the app may not know yet what a push said while it was closed, and its list would bring a cancelled flight's reminders back
+    LiveFlightTicker.followed(context)?.takeIf { System.currentTimeMillis() - it.optLong("pushedAt") < 3 * 3_600_000L }?.let { try { follow(context, it) } catch (_: Throwable) {} }
+    return count
   }
 
   /** Sets an alarm for every reminder still in the future (also used after the phone restarts). */

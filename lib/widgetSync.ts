@@ -271,6 +271,8 @@ export interface WidgetFilmSnapshot {
 }
 
 export interface WidgetFlightSnapshot {
+  /** the airline has cancelled it: no reminders to check in or head to the airport */
+  cancelled?: boolean;
   id: string;
   /** minutes to drive from where the phone is to the departure airport (1.5.4: watches show it before take-off) */
   driveMinutes?: number;
@@ -411,11 +413,13 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
   // a known delay moves the widget's take-off and landing too: the in-air widget started its "lands in" timer at the
   // timetable time while BA803 sat at the gate 28 min late (Oliver 13 Dec). Saved answer only, no network here.
   let lt = planned;
+  let cancelled = false;
   if (planned && (leg.mode === 'flight' || !leg.mode) && leg.carrier) {
     try {
       const fs = require('./flightStatus') as typeof import('./flightStatus');
       const live = fs.cachedLiveFlight(leg.carrier, leg.date, fs.legEnds(leg));
       if (live) lt = fs.applyLiveTimes(planned, live);
+      cancelled = live?.flightStatus === 'cancelled';
     } catch {
       // keep the timetable
     }
@@ -425,6 +429,7 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
   return {
     id,
     mode: leg.mode || 'flight',
+    cancelled: cancelled || undefined,
     flightCode: leg.carrier || label,
     route: leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : fallbackRoute,
     fromCode: leg.fromCode || undefined,
@@ -1132,7 +1137,7 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: Wi
   // head to the airport. Ids start with "ci" so the native side replaces them along with the hotel ones.
   for (const f of flights) {
     if (f.mode && f.mode !== 'flight') continue;
-    if (!f.departureEpochMs || !f.departTime) continue;
+    if (!f.departureEpochMs || !f.departTime || f.cancelled) continue;
     const route = f.route || '';
     const code = f.flightCode || t('Your flight');
     const url = 'stayodds://trips';
