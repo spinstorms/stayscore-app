@@ -14,14 +14,14 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 | Decided | Oliver's words | iPhone, Duo, iPad | Apple Watch | Android phone, fold | Android watch |
 |---|---|---|---|---|---|
 | 1 Jan 2027, 15:52. Time left in words, no seconds, never a clock to 0 | "Having a countdown which goes to 0 looks bad if we haven't actually taken off" | NOT YET (N370) | code (1.9.4; last minute before landing said "0 minutes", fixed, retest) | NOT YET (flight board, Next leg; the live card has it) | code |
-| 1 Jan, 02:56. Photo of where you leave, the sky, where you land | "Okay, I like version 3... and then sky when you're flying... and it's got the icons" | ask (mock-up sent 21:45) | yes (1.9.0) | ask | code |
-| 1 Jan, 02:56. Take-off, plane and landing sign on a straight line | the same | ask | yes (1.9.0) | ask | code |
+| 1 Jan, 02:56. Photo of where you leave, the sky, where you land | "Okay, I like version 3... and then sky when you're flying... and it's got the icons" | ask (mock-up sent 21:45) | yes (1.9.0) | ask | code (tile, app and photo box; the wide text box on a face takes no photo: a Wear OS limit) |
+| 1 Jan, 02:56. Take-off, plane and landing sign on a straight line | the same | ask | yes (1.9.0) | ask | code (tile and app; the wide text box shows a small icon, not the line: a Wear OS limit) |
 | 1 Jan, 15:17. The widget says Boarding too, not only the card | "it seems like they shouldn't say different things" | yes (1.9.4) | yes (1.9.4) | code | code |
-| 1 Jan, 15:54. Where the plane is, how high and how fast | "So it says where it is and the height and the speed if it fits" | yes | yes (1.9.2) | yes | NOT YET (prove it on the face) |
+| 1 Jan, 15:54. Where the plane is, how high and how fast | "So it says where it is and the height and the speed if it fits" | yes | yes (1.9.2) | yes | yes (1.9.4, on the face, emulator) |
 | 1 Jan, 16:20. 13 and 21 hours fit | "it's still going to fit on the screen" | code | code (12 hours 59 minutes fits) | code | code |
 | 1 Jan, 19:14. "Landing now", never "0 minutes" | the watch picture | yes | yes | code | code |
 | 1 Jan, 19:31. The belt only when it is known | "What if there's no belt information?" | yes | yes | code | code |
-| 1 Jan, 20:14. No internet: "Landed" at the last known time, then it goes | "if it says it's in the air, that's bad. It'd be better that the card cleared than stayed" | code (widgets yes; Apple does not let the live card remove itself offline) | code (Landed yes; going away in test) | code | code |
+| 1 Jan, 20:14. No internet: "Landed" at the last known time, then it goes | "if it says it's in the air, that's bad. It'd be better that the card cleared than stayed" | code (widgets yes; Apple does not let the live card remove itself offline) | code (Landed yes; going away in test) | code | yes (1.9.4, untouched watch: Landed, then gone 30 minutes later) |
 | 1 Jan, 20:14. Scan, paste, plus and minus work with no internet | "There should be an answer for every one of those questions" | code | code | code | code |
 | 1 Jan, 20:25. Nothing changes when you are not on a flight | "if you're not on a flight, it does work" | yes (550 pictures) | yes | code (train, car and boat being put back) | NOT YET |
 | 1 Jan, 01:20. No night photos | "We weren't going to use any night shots" | yes | yes | yes | code |
