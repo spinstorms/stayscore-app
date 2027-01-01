@@ -29,6 +29,7 @@ import { useFoldablePosture, useRailInsets } from '../lib/layout';
 import { RailShortcuts } from './RailShortcuts';
 import { useLaptop } from '../lib/laptop';
 import { LaptopTop } from './LaptopTop';
+import { whenSplash } from '../lib/splashState';
 import { shareImageFile } from '../lib/shareImage';
 import { useThemeColors } from '../lib/theme';
 import { aircraftName } from '../lib/aircraft';
@@ -2655,6 +2656,9 @@ const FLIGHT_TABS: readonly PageTab<FlightsTab | 'boards'>[] = [
   { k: 'passport', n: 'Passport' },
 ];
 
+/** the page has come in and the splash has faded */
+const SPLASH_GONE_MS = 700;
+
 export default function FlightsScreen({ openAdd, openNumber, openHotels, openCarrier, openDate, openTap, openTab, openList, openHistory, openShared }: { /** "See all 3 flights" on Quick view: every flight as one line, no big card above them */ openList?: boolean; /** a new one for each tap on a flight's card, notification or widget */ openTap?: string; /** a flight number to have ready in that sheet (the website's "open in the app") */ openNumber?: string; /** from the simple page: the Add a flight sheet first */ openAdd?: boolean; /** the hotel passport's own button was tapped */ openHotels?: boolean; /** a flight someone shared (stayodds.com/flight/) */ openShared?: { f?: string; a?: string; b?: string; t?: string; u?: string }; /** a flight history file opened with StayOdds */ openHistory?: string; openCarrier?: string; openDate?: string; /** from the Passport widget / complication: stayodds://flights?tab=passport */ openTab?: 'map' | 'family' | 'passport' } = {}) {
   const { hotels: allHotels, allCollections: tripCollections } = useStayOdds();
   const deleteThisFlight = useDeleteFlight();
@@ -2687,7 +2691,14 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const [sharedFlight, setSharedFlight] = useState<FlightLink | null>(null);
   /** typed in Add a flight, then "add to family member" was tapped */
   const [familyStart, setFamilyStart] = useState<{ flight: string; date: string } | null>(null);
-  const [addingMine, setAddingMine] = useState(!!openAdd);
+  // opened cold straight to this window (a link or a widget): iOS drops one asked for under the splash, and the plus then did nothing
+  const [addingMine, setAddingMine] = useState(false);
+  useEffect(() => {
+    if (!openAdd) return undefined;
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const off = whenSplash('leaving', () => { wait = setTimeout(() => setAddingMine(true), SPLASH_GONE_MS); });
+    return () => { off(); clearTimeout(wait); };
+  }, [openAdd]);
   const [now, setNow] = useState(Date.now());
   const [pick, setPick] = useState<string | null>(null);
   // the page's parts as tabs (Oliver, 27 Dec 2026, from the drawing): your flights, the globe, family's flights, the Passport
