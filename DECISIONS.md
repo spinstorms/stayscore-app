@@ -13,7 +13,7 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 
 | Decided | Oliver's words | iPhone, Duo, iPad | Apple Watch | Android phone, fold | Android watch |
 |---|---|---|---|---|---|
-| 1 Jan 2027, 15:52. Time left in words, no seconds, never a clock to 0 | "Having a countdown which goes to 0 looks bad if we haven't actually taken off" | code (1.9.4, N370) | yes (1.9.4; stays "1 minute", then "Landed") | NOT YET (flight board, Next leg; the live card has it) | code |
+| 1 Jan 2027, 15:52. Time left in words, no seconds, never a clock to 0 | "Having a countdown which goes to 0 looks bad if we haven't actually taken off" | yes (1.9.4, build 130, iPhone and open Duo) | yes (1.9.4; stays "1 minute", then "Landed") | NOT YET (flight board, Next leg; the live card has it) | code |
 | 1 Jan, 02:56. Photo of where you leave, the sky, where you land | "Okay, I like version 3... and then sky when you're flying... and it's got the icons" | ask (mock-up sent 21:45) | yes (1.9.0) | ask | code (tile, app and photo box; the wide text box on a face takes no photo: a Wear OS limit) |
 | 1 Jan, 02:56. Take-off, plane and landing sign on a straight line | the same | ask | yes (1.9.0) | ask | code (tile and app; the wide text box shows a small icon, not the line: a Wear OS limit) |
 | 1 Jan, 15:17. The widget says Boarding too, not only the card | "it seems like they shouldn't say different things" | yes (1.9.4) | yes (1.9.4) | code | code |
