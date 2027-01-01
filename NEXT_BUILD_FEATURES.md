@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 01 Jan 2027, 01:26 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 01 Jan 2027, 02:28 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**329 of 329 ready**
+**331 of 331 ready**
 
-## For the next build (196)
+## For the next build (198)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -205,6 +205,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N348** ✓ code written · Android: Android with three buttons (back, home, recent): on every sheet and pop-up they follow StayOdds' own day or night look, not the phone's dark mode, so they are never white on a cream sheet (Oliver's Pixel, 31 Dec 2026)
 - **N349** ✓ code written · iPhone / Watch: Make your own widget on the Apple Watch and the Android watch: the trip's hotel shows under the big one, with its score, in the order it was picked; a widget you make or change on the iPhone wakes the watch face straight away (Oliver, 31 Dec 2026)
 - **N350** ✓ code written · iPhone / Watch: Apple Watch flight boxes appear much sooner in the air: about a third of the pictures to draw (85 for a London to Singapore flight left Next leg blank), and the same news from the iPhone no longer starts the face drawing again (Oliver, 1 Jan 2027)
+- **N351** ✓ code written · iPhone / Watch: Apple Watch takes in a new flight while its own app is closed, as the iPhone sends it (Oliver's Watch, 1 Jan 2027)
+- **N352** ✓ code written · Android: Android: a flight's reminders (online check-in, time to head to the airport, landing) move with a delay and stop when it is cancelled, with the app closed; "Boarding soon" comes only once (1 Jan 2027)
 
 ## Every item, with what is already built
 
@@ -539,6 +541,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N348 | Android with three buttons (back, home, recent): on every sheet and pop-up they follow StayOdds' own day or night look, not the phone's dark mode, so they are never white on a cream sheet (Oliver's Pixel, 31 Dec 2026) | Android | ✓ | **new for Android** |
 | N349 | Make your own widget on the Apple Watch and the Android watch: the trip's hotel shows under the big one, with its score, in the order it was picked; a widget you make or change on the iPhone wakes the watch face straight away (Oliver, 31 Dec 2026) | iPhone / Watch | ✓ | **new** |
 | N350 | Apple Watch flight boxes appear much sooner in the air: about a third of the pictures to draw (85 for a London to Singapore flight left Next leg blank), and the same news from the iPhone no longer starts the face drawing again (Oliver, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
+| N351 | Apple Watch takes in a new flight while its own app is closed, as the iPhone sends it (Oliver's Watch, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
+| N352 | Android: a flight's reminders (online check-in, time to head to the airport, landing) move with a delay and stop when it is cancelled, with the app closed; "Boarding soon" comes only once (1 Jan 2027) | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
