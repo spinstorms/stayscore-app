@@ -1691,7 +1691,9 @@ struct FlightBoardComplicationView: View {
         }
       } else if let g = b.gate {
         // the gate first and biggest, then the seat; the drive to the airport leads the small line (Oliver 20 Dec)
-        FlightFace(line: b.oldGate.map { ["New gate", "was \($0)", seat] } ?? ["Gate", late, term, seat],
+        // N357: it says "Boarding" too, as the card in the Smart Stack does (Oliver, 1 Jan 2027: "they shouldn't say different things")
+        let now = stage == .boarding ? status.words : nil
+        FlightFace(line: b.oldGate.map { ["New gate", "was \($0)", now ?? seat] } ?? ["Gate", now, late, term, seat],
                    more: [b.oldGate == nil ? nil : late, drive, b.oldGate == nil ? nil : term, route, times, b.flightCode]) { big(g, $0 + 4) } side: { size in
           Text("Leaves in")
           if soon {
@@ -1709,7 +1711,9 @@ struct FlightBoardComplicationView: View {
         } mid: { EmptyView() }
       }
     case .accessoryInline:
-      FitChoiceInline(["\(b.flightCode) · \(gate ?? status.words)", gate ?? status.words, b.flightCode], symbol: status.symbol)
+      // N357: "Boarding · Gate D22" in the last 45 minutes
+      let says = gate.map { stage == .boarding ? "\(status.words) · \($0)" : $0 } ?? status.words
+      FitChoiceInline(["\(b.flightCode) · \(says)", says, gate ?? status.words, b.flightCode], symbol: status.symbol)
     default:
       if stage == .air {
         ProgressView(timerInterval: b.departDate...b.arriveDate, countsDown: false) {
@@ -2259,7 +2263,9 @@ struct MyFace {
           must = [at == nil ? name : to.isEmpty ? ["Lands"] : ["Lands in \(to)", "Lands"]]; extra = [name]
         } else if let g = board?.gate, !g.isEmpty {
           big = "Gate \(g)"; short = g; unit = "gate"
-          must = [name]; extra = [l.departTime.map { ["Leaves \($0)"] }].compactMap { $0 }
+          // N357: and that it is boarding, as the other flight widgets say
+          must = board?.stage(at: now) == .boarding && board?.isFlight == true ? [["Boarding"], name] : [name]
+          extra = [l.departTime.map { ["Leaves \($0)"] }].compactMap { $0 }
         } else {
           big = l.departTime ?? l.flightCode; short = big; unit = l.toCode ?? "flight"
           // a time alone reads as tonight: more than a day away it says the day
