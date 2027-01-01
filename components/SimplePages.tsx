@@ -375,6 +375,7 @@ export function SimpleTrips() {
   // from the middle of the month, people look at the next one
   const [first] = useState(() => new Date(Date.now() + 14 * 24 * 3600000).getMonth());
   const [month, setMonth] = useState(first);
+  const [nowMonth] = useState(() => new Date().getMonth());
   const mine = useMemo(() => {
     const start = (c: TripCollection) => tripLeaves(meta[c.id]);
     return ahead
@@ -476,7 +477,8 @@ export function SimpleTrips() {
   };
   const stop = next.hotelIds.map((id) => byId.get(id) ?? byId.get(id.split('#')[0])).find(Boolean);
   const start = tripStart(meta[next.id]);
-  const m = start ? Number(start.slice(5, 7)) - 1 : -1;
+  // under way, the month it is now: a trip from 29 December said "Mexico City in December" on 1 January
+  const m = !start ? -1 : (calendarDaysUntil(start) ?? 0) < 0 ? nowMonth : Number(start.slice(5, 7)) - 1;
   const w0 = stop && m >= 0 ? hotelClimate(climate, stop.id) : null;
   const leg = flight && !flight.demo && flight.tripId === next.id ? flight.leg : null;
   const others = mine.slice(1, 2);

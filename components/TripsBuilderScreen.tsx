@@ -106,6 +106,7 @@ import { MapSizeButton } from './map/FullMap';
 import { TripRouteMap } from './TripRouteMap';
 import { TripShareCardModal } from './TripShareCardModal';
 import { SharePlayTripBar } from './SharePlayTripBar';
+import { tripSpan } from '../lib/tripSpan';
 import { buildRecap, TripRecapButton, TripRecapModal } from './TripRecap';
 import { tripCardColors } from './trips/tripCardColors';
 import { journeyWeatherStops, weatherInputs, townOf } from './trips/TripWeatherCard';
@@ -2211,7 +2212,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const { openLoyalty, loyaltySheets } = useLoyaltySheets();
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
-  const recapData = useMemo(() => buildRecap(schedule, activeMeta), [schedule, activeMeta]);
+  const recapData = useMemo(() => buildRecap(schedule, activeMeta, ownStays), [schedule, activeMeta, ownStays]);
   useEffect(() => {
     setOpenStop(null);
     setOpenLeg(null);
@@ -2262,10 +2263,13 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     openEndLegEditor('arrival');
   };
 
+  // with the hotels StayOdds does not have: one booked to 3 January stood under "29 Dec to 1 Jan · 1 hotel · 3 nights"
+  const span = tripSpan(schedule, schedule.length ? ownStays : []);
+  const hotelCount = orderedStopHotels.length + (orderedStopHotels.length ? ownStays.length : 0);
   const tripMetaLine = [
-    schedule.length ? `${stayRange(schedule[0].checkIn, schedule[schedule.length - 1].checkOut)} ${schedule[schedule.length - 1].checkOut.slice(0, 4)}` : formatFullDateIso(startDateIso),
-    !orderedStopHotels.length ? null : orderedStopHotels.length === 1 ? t('1 hotel') : t('{0} hotels', { 0: orderedStopHotels.length }),
-    metaReady && schedule.length ? nightsLabel(totalNights) : null,
+    schedule.length ? `${stayRange(span.start, span.end)} ${span.end.slice(0, 4)}` : formatFullDateIso(startDateIso),
+    !hotelCount ? null : hotelCount === 1 ? t('1 hotel') : t('{0} hotels', { 0: hotelCount }),
+    metaReady && schedule.length ? nightsLabel(span.nights) : null,
   ].filter(Boolean).join(' · ');
   const totalLine =
     estimatedTotalLocal != null

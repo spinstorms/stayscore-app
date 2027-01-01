@@ -11,6 +11,9 @@ import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
 import { airportByCode } from '../lib/airports';
 import { resolveHotelPhotoSource } from '../lib/bundledMedia';
+import { tripCover, useTripCovers } from '../lib/tripCover';
+import { tripSpan } from '../lib/tripSpan';
+import { useOwnStays, type OwnStay } from '../lib/ownStays';
 import { lightImpact } from '../lib/haptics';
 import { getLanguage, t } from '../lib/i18n';
 import { usesMiles } from '../lib/units';
@@ -114,9 +117,11 @@ export interface RecapData {
   kmFlown: number;
   countries: { name: string; flag?: string }[];
   avgOdds: number | null;
+  /** hotels StayOdds does not have, that the person added from a booking */
+  own: OwnStay[];
 }
 
-export function buildRecap(schedule: ScheduledStop[], meta: TripPlanMeta): RecapData | null {
+export function buildRecap(schedule: ScheduledStop[], meta: TripPlanMeta, own: OwnStay[] = []): RecapData | null {
   if (!schedule.length) return null;
   const between = schedule.slice(0, -1).map((s, i) => meta.legsByPair?.[legPairKey(s.hotel.id, schedule[i + 1].hotel.id)]);
   const legs = [...legFlights(meta.arrivalLeg), ...between.flatMap((l) => legFlights(l)), ...legFlights(meta.departureLeg)].filter((l): l is TransportLeg => Boolean(l && (l.mode === 'flight' || l.mode === 'seaplane')));
@@ -143,9 +148,9 @@ export function buildRecap(schedule: ScheduledStop[], meta: TripPlanMeta): Recap
   const odds = schedule.map((s) => computeStayOdds(s.hotel).greatStayOdds).filter((x): x is number => typeof x === 'number');
   return {
     stops: schedule,
-    start: schedule[0].checkIn,
-    end: schedule[schedule.length - 1].checkOut,
-    nights: schedule.reduce((a, s) => a + s.nights, 0),
+    // a hotel of the person's own counts too: with one booked to 3 January, the recap came up on the 1st (1 Jan 2027)
+    ...tripSpan(schedule, own),
+    own,
     flights,
     kmFlown: flights.reduce((a, f) => a + (f.km || 0), 0),
     countries,
@@ -299,9 +304,12 @@ function Stars({ value, size, onRate, showEmpty, color = GOLD, empty }: { value:
 function Stat({ value, label, u, pal, accent }: { value: string; label: string; u: number; pal: Palette; accent?: string }) {
   return (
     <View style={{ flex: 1, backgroundColor: pal.card, borderRadius: 18 * u, borderWidth: 1, borderColor: pal.line, paddingVertical: 12 * u, paddingHorizontal: 8 * u, alignItems: 'center' }}>
+      {/* one height for every number: "5,533" shrinks to fit, and its label stood higher than the others */}
+      <View style={{ height: 37 * u, justifyContent: 'center' }}>
       <Text style={{ color: accent || pal.ink, fontSize: 30 * u, fontWeight: '900', letterSpacing: -0.8 * u }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {value}
       </Text>
+      </View>
       <Text style={{ color: pal.sub, fontSize: 10.5 * u, fontWeight: '900', letterSpacing: 0.8 * u, marginTop: 2 * u }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {label}
       </Text>
@@ -311,6 +319,13 @@ function Stat({ value, label, u, pal, accent }: { value: string; label: string; 
 
 function SectionTitle({ text, u, pal }: { text: string; u: number; pal: Palette }) {
   return <Text style={{ color: pal.sub, fontSize: 12 * u, fontWeight: '900', letterSpacing: 1.4 * u, marginTop: 22 * u, marginBottom: 10 * u }}>{text}</Text>;
+}
+
+/** The very cover the trip has on its own page. It was the best stay's photo: Mexico City's recap opened on a hotel at night, and
+ *  the same photo came again further down (1 Jan 2027) */
+function useRecapCover(trip: TripCollection | null, data: RecapData | null) {
+  const covers = useTripCovers();
+  return trip && data ? tripCover(covers[trip.id], data.stops.map((s) => ({ ...s.hotel, id: baseHotelId(s.hotel.id) }))) : null;
 }
 
 function RecapCanvas({
@@ -352,22 +367,24 @@ function RecapCanvas({
   const best = data.stops[bestIdx];
   const bestOdds = computeStayOdds(best.hotel).greatStayOdds;
   const heroPhoto = resolveHotelPhotoSource(baseHotelId(best.hotel.id), best.hotel.thumbnail);
+  const cover = useRecapCover(trip, data);
+  const hotels = data.stops.length + data.own.length;
   const hasGeo = data.stops.some((s) => Number.isFinite(s.hotel.lat) && Number.isFinite(s.hotel.lng));
   const stats = [
     { value: String(data.nights), label: data.nights === 1 ? t('NIGHT') : t('NIGHTS') },
-    { value: String(data.stops.length), label: data.stops.length === 1 ? t('HOTEL') : t('HOTELS') },
+    { value: String(hotels), label: hotels === 1 ? t('HOTEL') : t('HOTELS') },
     data.countries.length ? { value: String(data.countries.length), label: data.countries.length === 1 ? t('COUNTRY') : t('COUNTRIES') } : null,
     data.kmFlown > 0 ? { value: fmtKm(data.kmFlown), label: usesMiles() ? t('MI FLOWN') : t('KM FLOWN') } : data.avgOdds != null ? { value: `${data.avgOdds}%`, label: 'STAYODDS', accent: CORAL } : null,
   ].filter((x): x is { value: string; label: string; accent?: string } => Boolean(x));
 
   return (
     <View style={{ width, backgroundColor: pal.bg }}>
-      {/* hero: the best stay's photo, the trip name big, the dates and the flags */}
+      {/* hero: the trip's own cover, the trip name big, the dates and the flags */}
       {/* overflow hidden: the photo spilled ~50 pt past the shade, under the number tiles (QA 12 Dec 2026, iPad) */}
       <View style={{ width, height: 330 * u, backgroundColor: '#1D1916', overflow: 'hidden' }}>
         {/* expo-image: React Native's Image drew this bundled photo at full width pinned to the top on iOS (a black
             band under it here, only sky in the banner below) instead of filling the frame (QA 12 Dec 2026) */}
-        {heroPhoto ? <Photo source={heroPhoto as never} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={focusFor(baseHotelId(best.hotel.id)) as never} transition={0} /> : null}
+        {cover ? <Photo source={cover.source as never} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={focusFor(cover.k.replace(/^hotel:/, '')) as never} transition={0} /> : null}
         {/* one smooth fade (GPU-stretched gradient images), dark at the top for the pills and at the foot for the name;
             the stacked see-through bands showed as steps across the photo (Oliver 11 Dec) */}
         <SmoothShade stops={[[0, 0.55], [0.28, 0.2], [0.42, 0.2], [1, 0.95]]} />
@@ -457,12 +474,12 @@ function RecapCanvas({
         <SectionTitle
           text={
             data.end <= todayIso()
-              ? data.stops.length === 1
+              ? hotels === 1
                 ? t('WHERE YOU STAYED')
-                : t('WHERE YOU STAYED · {n} HOTELS', { n: data.stops.length })
-              : data.stops.length === 1
+                : t('WHERE YOU STAYED · {n} HOTELS', { n: hotels })
+              : hotels === 1
                 ? t("WHERE YOU'LL STAY")
-                : t("WHERE YOU'LL STAY · {n} HOTELS", { n: data.stops.length })
+                : t("WHERE YOU'LL STAY · {n} HOTELS", { n: hotels })
           }
           u={u}
           pal={pal}
@@ -514,6 +531,17 @@ function RecapCanvas({
               </View>
             );
           })}
+          {data.own.map((s) => (
+            <View key={`${s.hotelName}-${s.checkIn}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 * u, padding: 12 * u, backgroundColor: pal.card, borderRadius: 20 * u, borderWidth: 1, borderColor: pal.line }}>
+              <View style={{ width: 44 * u, height: 44 * u, borderRadius: 14 * u, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="bed" size={22 * u} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1, gap: 2 * u }}>
+                <Text style={{ color: pal.ink, fontSize: 16.5 * u, fontWeight: '900', lineHeight: 20 * u }} numberOfLines={2}>{s.hotelName}</Text>
+                {s.checkIn && s.checkOut ? <Text style={{ color: pal.sub, fontSize: 12.5 * u, fontWeight: '700' }} numberOfLines={1}>{`${fmtDay(s.checkIn, { day: 'numeric', month: 'short' })} · ${fmtDay(s.checkOut, { day: 'numeric', month: 'short' })}`}</Text> : null}
+              </View>
+            </View>
+          ))}
         </View>
 
         {/* flights */}
@@ -622,7 +650,7 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
   const [busy, setBusy] = useState(false);
   const shot = useRef<React.ComponentRef<typeof ViewShot>>(null);
 
-  const shareText = `${trip.name}: ${data.nights === 1 ? t('1 night') : t('{n} nights', { n: data.nights })}, ${data.stops.length === 1 ? t('1 hotel') : t('{n} hotels', { n: data.stops.length })}${data.countries.length ? ` ${data.countries.map((c) => c.flag || '').join('')}` : ''}. ${t('Made with StayOdds')} https://stayodds.com`;
+  const shareText = `${trip.name}: ${data.nights === 1 ? t('1 night') : t('{n} nights', { n: data.nights })}, ${data.stops.length + data.own.length === 1 ? t('1 hotel') : t('{n} hotels', { n: data.stops.length + data.own.length })}${data.countries.length ? ` ${data.countries.map((c) => c.flag || '').join('')}` : ''}. ${t('Made with StayOdds')} https://stayodds.com`;
 
   const onShare = async () => {
     if (busy) return;
@@ -699,7 +727,8 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
 export function TripRecapButton({ trip, meta, schedule, part = 'auto' }: { trip: TripCollection | null; meta: TripPlanMeta; schedule: ScheduledStop[]; part?: 'auto' | 'pill' | 'card' }) {
   const { isDark } = useThemeColors();
   const pal = isDark ? DARK : LIGHT;
-  const data = useMemo(() => buildRecap(schedule, meta), [schedule, meta]);
+  const own = useOwnStays(trip?.id);
+  const data = useMemo(() => buildRecap(schedule, meta, own), [schedule, meta, own]);
   const [open, setOpen] = useState(false);
   const today = todayIso();
   const homeZone = useHomeTimeZone();
