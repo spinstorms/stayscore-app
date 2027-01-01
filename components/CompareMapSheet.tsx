@@ -344,7 +344,10 @@ function useDistances({ hotels, pins, pick = null, names, heads = true, lead = f
   const [picked, setPicked] = useState<string | null>(pick);
   const solo = hotels.length === 1;
   // far apart: the hotel the map has flown to
-  const [near, setNear] = useState<number | null>(null);
+  const [nearAt, setNear] = useState<{ i: number | null; of: string }>({ i: null, of: '' });
+  // only while the same hotels are compared: with the third one gone its map had nothing to show and the page crashed (1 Jan 2027)
+  const these = pins.map((h) => h.id).join('|');
+  const near = nearAt.of === these && nearAt.i != null && nearAt.i < pins.length ? nearAt.i : null;
   const row = rows.find((r) => r.id === picked) ?? null;
   // the Compare page opens on the distances (Oliver, 28 Dec 2026: "that's a cool feature and it's kind of hidden")
   const led = lead && together && !solo ? (row ?? rows.find((r) => r.place && r.kind !== 'flight') ?? null) : null;
@@ -404,7 +407,7 @@ function useDistances({ hotels, pins, pick = null, names, heads = true, lead = f
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [row, led, near, picked, rowIds, pins, together, names, isDark]);
-  const goTo = (i: number | null, id: string | null) => { selectionTick(); setNear(i); setPicked(id); };
+  const goTo = (i: number | null, id: string | null) => { selectionTick(); setNear({ i, of: these }); setPicked(id); };
 
   const ink = colors.inkPrimary;
   const sub = colors.inkSecondary;

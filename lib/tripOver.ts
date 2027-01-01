@@ -11,4 +11,4 @@ export function farFlight(l: { fromCode?: string; toCode?: string }): boolean {
 }
 
 /** Is this trip over? A trip whose last flight is still on its way is not. */
-export const isPastTrip = (trip: { hotelIds: string[] }, m: TripPlanMeta | null | undefined, today?: string) => past(trip, m, today, farFlight);
+export const isPastTrip = (trip: { hotelIds: string[]; id?: string }, m: TripPlanMeta | null | undefined, today?: string) => past(trip, m, today, farFlight);

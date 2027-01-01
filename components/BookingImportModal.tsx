@@ -16,6 +16,7 @@ import {
   rideLinkOnly,
   parseCalendarEvents,
   type ImportedItem,
+  isCancelled,
 } from '../lib/bookingImport';
 import { canReadCalendar, canReadScreenshots, canScanConfirmation, pickScreenshotText, readCalendar, scanConfirmation } from '../lib/bookingImportNative';
 import { lightImpact } from '../lib/haptics';
@@ -122,6 +123,8 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
       setNote(list.length ? null : emptyNote);
       if (list.length) setWays(false);
     };
+    // a cancelled booking has nothing to add, and the phone's own AI must not find it again
+    if (raw !== undefined ? isCancelled(raw) : false) emptyNote = t('This booking was cancelled, so there is nothing to add.');
     const all = dedupe(found);
     show(all);
     void (async () => {
@@ -130,7 +133,7 @@ export function BookingImportModal({ visible, onClose, hotels, trips, openTripId
       if (list.some((x) => x.kind === 'transport' && x.mode === 'flight' && !(x.fromCode && x.toCode))) show((list = await withRoutes(list)));
       // still nothing sure: the phone's own AI reads it in context; whatever it says must be written in the email
       const vague = !list.length || list.some((x) => x.kind === 'transport' && x.mode === 'flight' && !(x.fromCode && x.toCode));
-      if (!raw || !vague) return;
+      if (!raw || !vague || isCancelled(raw)) return;
       try {
         if (!(await aiStatus()).available) return;
         const flights = await aiReadBookingFlights(raw, source || t('Shared booking'));

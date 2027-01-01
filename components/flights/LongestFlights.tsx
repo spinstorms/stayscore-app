@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { flightYear } from '../../lib/flightYear';
 import { fmtNum } from '../../lib/format';
 import { Animated, Easing, Image as RNImage, Platform, Pressable, ScrollView, Text as RawText, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -138,7 +139,7 @@ export function LongestFlights({ list, year, onOpen }: { list: FlightItem[]; yea
   const [open, setOpen] = useState(false);
   const [width, setWidth] = useState(0);
   const legs = useMemo(
-    () => list.filter((f) => !f.who && (year === 'all' || new Date(f.dep).getFullYear() === year)).map((f) => ({ key: f.key, from: (f.leg.fromCode || '').toUpperCase(), to: (f.leg.toCode || '').toUpperCase(), dep: f.dep, arr: f.arr })),
+    () => list.filter((f) => !f.who && (year === 'all' || flightYear(f) === year)).map((f) => ({ key: f.key, from: (f.leg.fromCode || '').toUpperCase(), to: (f.leg.toCode || '').toUpperCase(), dep: f.dep, arr: f.arr })),
     [list, year],
   );
   const long = useMemo(() => flightLengths(legs), [legs]);

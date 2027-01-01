@@ -7,7 +7,7 @@ import { autoLiveEnabled } from './liveSettings';
 import { AppState, Platform } from 'react-native';
 import { getHomeTimeZone, legTimes } from './homeTime';
 import { legFlights, type TransportLeg } from './tripExport';
-import { cacheWidgetPhoto, hotelBrief, liveActivityRunningNow, startTripLiveActivity } from './widgetSync';
+import { cacheWidgetPhoto, hotelBrief, liveActivityRunningNow, runningRoute, startTripLiveActivity } from './widgetSync';
 import type { AndroidFlightCard, LiveActivityPayload } from './widgetSync';
 import { airportByCode } from './airports';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
@@ -25,7 +25,8 @@ export function startNextFlightLive(opts: { auto?: boolean } = {}): Promise<bool
   if (!opts.auto) return nextFlightLive(opts);
   // one at a time: opening the app and a trip being saved can ask at the same moment, and two askings put up two cards
   const run = autoQueue.then(() => nextFlightLive(opts));
-  autoQueue = run.catch(() => false);
+  // the next one never waits for ever behind one that got stuck (a photo that would not load)
+  autoQueue = Promise.race([run.catch(() => false), new Promise((r) => setTimeout(r, 12000))]);
   return run;
 }
 let autoQueue: Promise<unknown> = Promise.resolve();
@@ -47,7 +48,8 @@ async function nextFlightLive(opts: { auto?: boolean }): Promise<boolean> {
     }
     const home = await getHomeTimeZone();
     const now = Date.now();
-    let best: { leg: TransportLeg; tripId: string; dep: number; arr?: number; hotelId?: string } | null = null;
+    type Coming = { leg: TransportLeg; tripId: string; dep: number; arr?: number; hotelId?: string };
+    const coming: Coming[] = [];
     /** every flight in the trips, to tell a card whose flight has been taken out of them */
     const planned = new Set<string>();
     for (const [tripId, m] of Object.entries(meta)) {
@@ -71,8 +73,15 @@ async function nextFlightLive(opts: { auto?: boolean }): Promise<boolean> {
         const arrRaw = lt.arrive && !lt.estimated ? lt.arrive.getTime() : undefined;
         const arr = arrRaw != null && arrRaw > dep ? arrRaw : undefined;
         if ((arr ?? dep + 3 * 3600000) < now) continue;
-        if (!best || dep < best.dep) best = { leg, tripId, dep, arr, hotelId };
+        coming.push({ leg, tripId, dep, arr, hotelId });
       }
+    }
+    coming.sort((a, b) => a.dep - b.dep);
+    const best = coming[0] as Coming | undefined;
+    const put = async (c: Coming) => startTripLiveActivity(await flightLivePayload(c.leg, names[c.tripId] || 'Your trip', c.hotelId, c.dep, c.arr, home));
+    if (opts.auto && Platform.OS === 'ios' && raw) {
+      const added = await justAdded(coming, planned);
+      if (added) return await put(added).then(async (ok) => { if (ok) await noteStarted(added.leg); return ok; });
     }
     if (opts.auto && Platform.OS === 'ios' && liveActivityRunningNow() === true) {
       // the flight was changed or taken out of the trip before it left: its card stayed up, and kept the card of the
@@ -109,7 +118,9 @@ async function nextFlightLive(opts: { auto?: boolean }): Promise<boolean> {
       // the Trips screen with that trip picked. Now any app open within 12 hours of a real flight starts it, once per
       // flight (only marked done once it really started), and never on top of one already showing.
       if (best.dep - now > 12 * 3600000) return false;
-      if (liveActivityRunningNow() === true) {
+      // a hotel's card that is up (since 31 Dec 2026 it comes up by itself) used to keep every flight's card away: the flight goes
+      // first now, unless the person put the hotel's up by hand or it is the sample from Settings
+      if (liveActivityRunningNow() === true && !(await hotelCardGivesWay(best.dep, now))) {
         // replace a card that's out of date for this flight: started before its flight number was added, or stuck on
         // "Landed" before take-off (Oliver 13 Dec: Lock Screen said "Landed 10:40" while BA803 was still at the gate)
         const cur = JSON.parse((await AsyncStorage.getItem('stayodds_live_payload_v1').catch(() => null)) || 'null') as
@@ -174,10 +185,51 @@ async function nextFlightLive(opts: { auto?: boolean }): Promise<boolean> {
       if (ok && updated) await AsyncStorage.setItem('stayodds_card_app_version', (require('./nativeVersion') as typeof import('./nativeVersion')).nativeVersion()).catch(() => undefined);
       return ok;
     }
-    return await startTripLiveActivity(await flightLivePayload(best.leg, names[best.tripId] || 'Your trip', best.hotelId, best.dep, best.arr, home));
+    return await put(best);
   } catch {
     return false;
   }
+}
+
+const cardKey = (l: TransportLeg) => `liveFlightAuto:${l.carrier || ''}:${l.date || ''}:${l.fromCode || ''}`;
+const noteStarted = (l: TransportLeg) => AsyncStorage.setItem(cardKey(l), String(Date.now())).catch(() => undefined);
+const SEEN_KEY = 'stayodds_flights_seen_v1';
+
+/**
+ * A flight put in a trip since the last look, leaving within a day (or up there now): its card comes up at once, as the button's
+ * does (Oliver, 1 Jan 2027: "only until I pressed the lock screen did it come"). Only the card of a flight that lands before this one
+ * leaves stays. Flights already there the first time are left to the usual rules.
+ */
+async function justAdded<T extends { leg: TransportLeg; dep: number }>(coming: T[], planned: Set<string>): Promise<T | null> {
+  const id = (l: TransportLeg) => `${(l.carrier || '').replace(/\s/g, '').toUpperCase()}|${l.fromCode || ''}|${l.date || ''}`;
+  const keys = await AsyncStorage.getAllKeys().catch(() => [] as readonly string[]);
+  // taken out of its trip: put back later it is a new flight, not one whose card was put away
+  const gone = keys.filter((k) => k.startsWith('liveFlightAuto:') && !planned.has(`${k.split(':')[3]}|${k.split(':')[2]}`));
+  if (gone.length) await AsyncStorage.multiRemove(gone).catch(() => undefined);
+  const had = JSON.parse((await AsyncStorage.getItem(SEEN_KEY).catch(() => null)) || 'null') as string[] | null;
+  const now = Date.now();
+  const fresh = had ? coming.filter((c) => !had.includes(id(c.leg)) && c.dep - now < 24 * 3600000) : [];
+  await AsyncStorage.setItem(SEEN_KEY, JSON.stringify(coming.map((c) => id(c.leg)))).catch(() => undefined);
+  const one = fresh[0];
+  if (!one) return null;
+  if (liveActivityRunningNow() === true) {
+    const cur = JSON.parse((await AsyncStorage.getItem('stayodds_live_payload_v1').catch(() => null)) || 'null') as LiveActivityPayload | null;
+    if (cur?.mode === 'flight') {
+      if (cur.fromCode === one.leg.fromCode && cur.flightDate === one.leg.date) return null; // its card is up already, by the button
+      const lands = cur.arriveAtMs ?? (cur.departAtMs ?? 0) + 3 * 3600000;
+      if (lands > now && lands <= one.dep) return null;
+    } else if (!(await hotelCardGivesWay(one.dep, now))) return null;
+  }
+  return one;
+}
+
+/** the card that is up is a hotel's, and a flight may take its place */
+async function hotelCardGivesWay(dep: number, now: number): Promise<boolean> {
+  const cur = JSON.parse((await AsyncStorage.getItem('stayodds_live_payload_v1').catch(() => null)) || 'null') as (LiveActivityPayload & { byHand?: boolean }) | null;
+  if (/· demo$/.test(cur?.tripName || '')) return false;
+  const route = runningRoute();
+  const hotel = route ? !route.fromCode : cur?.mode === 'checkin';
+  return hotel && (!cur?.byHand || dep - now < 4 * 3600000);
 }
 
 /** the small line on Android's card: the trip's name, or the city it leaves when the name only repeats the flight

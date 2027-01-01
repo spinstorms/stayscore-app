@@ -41,6 +41,12 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
   const now = Date.now();
   const byId = new Map(hotels.map((h) => [h.id, h]));
   const fences: Record<string, unknown>[] = [];
+  // flying on from an airport is not arriving there: taking off from Dubai for Bangkok said "Welcome to Dubai", and the Friday
+  // flight out of London said "Welcome to London" for Sunday's landing (1 Jan 2027)
+  const offs = Object.values(meta || {}).flatMap((m) => allTripLegs(m)).flatMap((l: TransportLeg) => {
+    const at = l.mode === 'flight' && l.date && l.departTime && !isDemoLeg(l) ? legTimes(l, homeZone).depart?.getTime() : undefined;
+    return at && l.fromCode ? [{ code: l.fromCode, at }] : [];
+  });
   for (const [tripId, m] of Object.entries(meta || {})) {
     const legs = allTripLegs(m);
     for (const leg of legs) {
@@ -61,7 +67,8 @@ export async function syncTripFences(hotels: Hotel[], trips: { id: string; hotel
       }
       if (bd > 9) stay = null;
       const place = lt.arrivePlace || leg.toCode || '';
-      fences.push({
+      const fliesOn = offs.some((o) => o.code === leg.toCode && (o.at < arr ? o.at > now : o.at < arr + 24 * 3600000));
+      if (!fliesOn) fences.push({
         id: `air_${leg.toCode}_${leg.date}`,
         kind: 'leaveAirport',
         lat: ap.lat,

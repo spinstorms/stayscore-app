@@ -79,24 +79,36 @@ function guessYear(m: number, d: number, now = new Date()): number {
   return candidate < yesterday ? y + 1 : y;
 }
 
+const WEEKDAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+/** "Wed 30 Dec": the weekday in front says which year. Read on 1 January it became next December, a year after its own check-out (1 Jan 2027) */
+function yearOf(text: string, index: number, m: number, d: number, now: Date): number {
+  const y = guessYear(m, d, now);
+  const w = WEEKDAY.indexOf(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?,?\s*(?:the\s+)?$/i.exec(text.slice(Math.max(0, index - 16), index))?.[1].toLowerCase() ?? '');
+  return w < 0 ? y : [y, y - 1, y + 1].find((n) => new Date(Date.UTC(n, m - 1, d)).getUTCDay() === w) ?? y;
+}
+
 /** Every date written in the text, in order, with the position it was found at. */
 export function findDates(text: string, now = new Date()): { iso: string; index: number }[] {
   const out: { iso: string; index: number }[] = [];
-  const push = (iso: string | undefined, index: number) => {
-    if (iso && !out.some((o) => o.index === index)) out.push({ iso, index });
+  /** dates written without a year */
+  const guessed = new Set<number>();
+  const push = (iso: string | undefined, index: number, guess = false) => {
+    if (!iso || out.some((o) => o.index === index)) return;
+    out.push({ iso, index });
+    if (guess) guessed.add(index);
   };
   let m: RegExpExecArray | null;
   // 2027-10-10
   const reIso = /\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/g;
   while ((m = reIso.exec(text))) push(isoDate(+m[1], +m[2], +m[3]), m.index);
   // 10 Oct 2027, 10 October, Sat 10 Oct 2027, 10OCT27, 10-Oct-2027
-  const reDmy = /\b(\d{1,2})(?:st|nd|rd|th)?[\s\-\/.]?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[a-z]*\.?,?[\s\-\/.]?(\d{4}|\d{2})?(?![\d:])/gi;
+  const reDmy = /\b(\d{1,2})(?:st|nd|rd|th)?[\s\-\/.]?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[a-z]*\.?,?[\s\-\/.]?(\d{4}|\d{2}(?![:.h]\d{2}))?(?![\d:])/gi;
   while ((m = reDmy.exec(text))) {
     const d = +m[1];
     const mo = MONTHS[m[2].toLowerCase().slice(0, m[2].toLowerCase().startsWith('sept') ? 4 : 3)] ?? MONTHS[m[2].toLowerCase()];
-    let y = m[3] ? +m[3] : guessYear(mo, d, now);
+    let y = m[3] ? +m[3] : yearOf(text, m.index, mo, d, now);
     if (y < 100) y += 2000;
-    push(isoDate(y, mo, d), m.index);
+    push(isoDate(y, mo, d), m.index, !m[3]);
   }
   // October 10, 2027 / Oct 10
   const reMdy = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?(?![\d:])/gi;
@@ -104,8 +116,8 @@ export function findDates(text: string, now = new Date()): { iso: string; index:
     const key = m[1].toLowerCase();
     const mo = MONTHS[key] ?? MONTHS[key.slice(0, 3)];
     const d = +m[2];
-    const y = m[3] ? +m[3] : guessYear(mo, d, now);
-    push(isoDate(y, mo, d), m.index);
+    const y = m[3] ? +m[3] : yearOf(text, m.index, mo, d, now);
+    push(isoDate(y, mo, d), m.index, !m[3]);
   }
   // 10/10/2027 (day first, as in the UK and most of the world, unless the first number can't be a day)
   const reNum = /\b(\d{1,2})[\/.](\d{1,2})[\/.](20\d{2})\b/g;
@@ -115,7 +127,13 @@ export function findDates(text: string, now = new Date()): { iso: string; index:
     if (mo > 12 && d <= 12) [d, mo] = [mo, d];
     push(isoDate(+m[3], mo, d), m.index);
   }
-  return out.sort((a, b) => a.index - b.index);
+  out.sort((a, b) => a.index - b.index);
+  // "30 Dec to 3 Jan" read on 1 January: the first is the December just gone, not the one a year after the second
+  for (let i = out.length - 2; i >= 0; i--) {
+    const a = out[i], b = out[i + 1];
+    if (guessed.has(a.index) && b.index - a.index < 200 && Date.parse(a.iso) - Date.parse(b.iso) > 300 * 86400000) a.iso = `${+a.iso.slice(0, 4) - 1}${a.iso.slice(4)}`;
+  }
+  return out;
 }
 
 /** Times like 14:30, 2:30 pm, 1430h. */
@@ -676,14 +694,22 @@ function parseStays(text: string, source: string, now: Date, hotels: Hotel[]): I
     const fallbackHotel = matchHotel(text, hotels);
     const refs = allBookingRefs(text);
     const parts: ImportedStay[] = [];
+    // include a little text above each check-in (hotel name / reference usually sit just above it)
+    const starts = marks.map((at, i) => (i === 0 ? 0 : Math.max(marks[i - 1] + 40, at - 160)));
+    // the hotel named above a check-in is that stay's: the next hotel's name stands at the foot of this part, and
+    // Capella Bangkok then Capella Singapore came in as Singapore twice (1 Jan 2027)
+    const above = marks.map((at, i) => matchHotel(text.slice(starts[i], at), hotels));
     marks.forEach((at, i) => {
-      // include a little text above each check-in (hotel name / reference usually sit just above it)
-      const from = i === 0 ? 0 : Math.max(marks[i - 1] + 40, at - 160);
+      const from = starts[i];
       const seg = text.slice(from, marks[i + 1] ?? text.length);
       const one = parseOneStay(seg, source, now, hotels, fallbackHotel)[0];
       if (!one?.checkIn) return;
+      const mine = above[i];
+      const written = mine ? undefined : writtenHotelName(`${text.slice(from, at)}\nCheck-in`);
+      if (mine) Object.assign(one, { hotelName: mine.name, hotelId: mine.id });
+      else if (written && one.hotelId && one.hotelId === above[i + 1]?.id) Object.assign(one, { hotelName: written, hotelId: undefined });
       if (refs.length === marks.length) one.bookingRef = refs[i];
-      if (!parts.some((p) => p.checkIn === one.checkIn && p.hotelId === one.hotelId)) parts.push(one);
+      if (!parts.some((p) => p.checkIn === one.checkIn && p.hotelId === one.hotelId && (one.hotelId || p.hotelName === one.hotelName))) parts.push(one);
     });
     if (parts.length >= 2) return parts;
   }
@@ -730,6 +756,11 @@ function parseOneStay(text: string, source: string, now: Date, hotels: Hotel[], 
   const dOut = coM ? findDates(coM[0], now)[0]?.iso : undefined;
   let checkIn = dIn;
   let checkOut = dOut;
+  // each date was read on its own: the two of one stay belong together
+  if (checkIn && checkOut && Date.parse(checkIn) - Date.parse(checkOut) > 300 * 86400000) {
+    const before = `${+checkIn.slice(0, 4) - 1}${checkIn.slice(4)}`;
+    if (before < checkOut && !new RegExp(`\\b${checkIn.slice(0, 4)}\\b`).test(ciM?.[0] ?? '')) checkIn = before;
+  }
   if (!checkIn || !checkOut) {
     const all = findDates(text, now).map((d) => d.iso);
     if (!checkIn) checkIn = all[0];
@@ -761,10 +792,22 @@ function parseOneStay(text: string, source: string, now: Date, hotels: Hotel[], 
   ];
 }
 
+/** An email that says the booking is off. Ordinary confirmations talk about cancelling too ("free cancellation", "if it has been cancelled"), so only plain words count. */
+export function isCancelled(text: string): boolean {
+  const s = (text || '').slice(0, 60000);
+  if (/\b(?:re-?book(?:ed|ing)|new (?:flight|booking|reservation|itinerary)|replacement)\b/i.test(s)) return false;
+  if (/^Status Cancelled$/m.test(s)) return true;
+  for (const m of s.matchAll(/\b(?:booking|reservation|stay|order|trip|flight)\b[^.!?\n]{0,60}?\b(?:has|have) (?:now )?been (?:successfully )?cancell?ed\b|\bcancell?ation (?:is |has been )?confirmed\b|\b(?:you have|you've|we have|we've) (?:successfully )?cancell?ed your\b|^(?:subject: *)?(?:booking|reservation) cancell?ed\b/gim)) {
+    const before = s.slice(Math.max(0, m.index - 60), m.index + m[0].length).split(/[.!?\n]/).pop() ?? '';
+    if (!/\b(?:if|once|when|unless|after|until|should)\b/i.test(before)) return true;
+  }
+  return false;
+}
+
 /** Reads one booking (an email, PDF text, screenshot text or calendar event) and returns what it found. */
 export function parseBooking(text: string, hotels: Hotel[], source = 'Pasted text', now = new Date()): ImportedItem[] {
   const clean = (text || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').slice(0, 60000);
-  if (clean.trim().length < 8) return [];
+  if (clean.trim().length < 8 || isCancelled(clean)) return [];
   const flights = parseFlights(clean, source, now);
   const other = parseOtherTransport(clean, source, now, flights.length);
   const stays = flights.length && !/check[\s-]?in date|check[\s-]?out|nights?\b/i.test(clean) ? [] : parseStays(clean, source, now, hotels);
@@ -783,7 +826,10 @@ export interface CalendarEventLite {
 export function parseCalendarEvents(events: CalendarEventLite[], hotels: Hotel[], now = new Date()): ImportedItem[] {
   const out: ImportedItem[] = [];
   for (const e of events) {
-    const start = new Date(e.start);
+    // Android keeps an all-day event from midnight to midnight by the world's clock: in America it came in a day early
+    const allDay = e.end != null && e.end > e.start && e.start % 86400000 === 0 && e.end % 86400000 === 0;
+    const local = (ms: number) => (allDay ? new Date(ms + new Date(ms).getTimezoneOffset() * 60000) : new Date(ms));
+    const start = local(e.start);
     const date = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`;
     const time = `${pad(start.getHours())}:${pad(start.getMinutes())}`;
     const text = [e.title, e.location, e.notes].filter(Boolean).join('\n');
@@ -793,7 +839,7 @@ export function parseCalendarEvents(events: CalendarEventLite[], hotels: Hotel[]
         f.date = f.date || date;
         f.departTime = f.departTime || time;
       } else if (f.kind === 'stay' && e.end) {
-        const end = new Date(e.end);
+        const end = local(e.end);
         f.checkIn = f.checkIn || date;
         f.checkOut = f.checkOut || `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}`;
       }
@@ -803,7 +849,7 @@ export function parseCalendarEvents(events: CalendarEventLite[], hotels: Hotel[]
     if (!found.length) {
       const h = matchHotel(text, hotels);
       if (h && e.end) {
-        const end = new Date(e.end);
+        const end = local(e.end);
         out.push({
           kind: 'stay',
           hotelName: h.name,

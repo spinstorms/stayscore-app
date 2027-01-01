@@ -2,7 +2,7 @@
  * One country in your Passport (Oliver 25 Dec: "click on the countries ... interesting analytics, just like with the hotel
  * brands"): how often you've been, for how long, through which airports and with which airlines. From your own flights only.
  */
-export interface StatLeg { from: string; to: string; dep: number; arr: number; airline: string; miles: number; lateMin?: number }
+export interface StatLeg { from: string; to: string; dep: number; arr: number; airline: string; miles: number; lateMin?: number; /** lib/flightYear */ year?: number }
 export interface Bar { key: string; n: number }
 export interface CountryStats {
   iso: string;

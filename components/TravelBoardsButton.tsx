@@ -1,4 +1,5 @@
 import { Ionicons } from '../lib/SystemIcon';
+import { plannedStart } from '../lib/pastTrips';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
@@ -27,8 +28,8 @@ export function useTripUnderWay(tripId?: string | null): boolean {
     AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
       .then((raw) => {
         const m = readTripMeta(raw)[tripId];
-        const days = calendarDaysUntil(m?.startDate);
-        const nights = Object.values(m?.nightsByHotel ?? {}).reduce((a: number, b) => a + (Number(b) || 0), 0);
+        const days = calendarDaysUntil(plannedStart(m) || undefined);
+        const nights = Object.values(m?.nightsByHotel ?? {}).reduce((a: number, b) => a + (Number(b) || 0), 0) + Object.values(m?.gapBefore ?? {}).reduce((a: number, b) => a + (Number(b) || 0), 0);
         if (live) setOn(days != null && days <= 1 && days >= -Math.max(1, nights));
       })
       .catch(() => undefined);

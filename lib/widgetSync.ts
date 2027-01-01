@@ -12,7 +12,7 @@ import { flagForCountry, flagForRegion } from './regionFlags';
 import { autoLiveEnabled, onAutoLiveChange } from './liveSettings';
 import { hotelMoment, stayCardTimes } from './stayCards';
 import { baseHotelId, legFlights, orderedStopIds, type TransportLeg } from './tripExport';
-import { t } from './i18n';
+import { getLanguage, t } from './i18n';
 import { openFlightLink } from './openFlightLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
@@ -22,7 +22,8 @@ import { FAINT_BRAND_LOGO_TINT, FAINT_HOTEL_LOGO_TINT } from './faintLogos';
 import { flightLogoKeys } from './aircraft';
 import { airportTown } from './legSlots';
 import { countryName } from './regionFlags';
-import { nextTripFirst, tripLeaves } from './pastTrips';
+import { nextTripFirst, tripLeaves, localDay, plannedStart } from './pastTrips';
+import { gapDays, tripDays } from './tripGaps';
 import { farFlight, isPastTrip } from './tripOver';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { regionalKeyForPlace, regionalKeyNear } from './regionalPhotos';
@@ -1108,20 +1109,21 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: Wi
   if (!bridge?.scheduleReminders) return;
   const now = Date.now();
   const list: { id: string; title: string; body: string; fireAtMs: number; url: string }[] = [];
-  for (const t of trips) {
-    for (const st of t.stops) {
+  for (const trip of trips) {
+    for (const st of trip.stops) {
       if (!st.checkInISO) continue;
       const [y, mo, d] = st.checkInISO.split('-').map(Number);
       const at = (days: number, hour: number) => new Date(y, mo - 1, d - days, hour, 0).getTime();
       const score = typeof st.stayOdds === 'number' ? ` (${st.stayOdds}% StayOdds)` : '';
       const url = st.deepLink || 'stayodds://trips';
+      const day = new Intl.DateTimeFormat(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${st.checkInISO}T12:00:00Z`));
       const a = at(3, 10);
-      if (a > now) list.push({ id: `ci3-${t.id}-${st.id}`, title: `3 days to ${st.name}`, body: `Check-in ${st.checkInLabel || ''}${score}. Tap for directions, times and your plan.`, fireAtMs: a, url });
+      if (a > now) list.push({ id: `ci3-${trip.id}-${st.id}`, title: t('3 days to {name}', { name: st.name }), body: `${t('Check-in {date}', { date: day })}${score}. ${t('Tap for directions, times and your plan.')}`, fireAtMs: a, url });
       const b = at(2, 15);
-      if (b > now) list.push({ id: `ci2-${t.id}-${st.id}`, title: `48 hours to ${st.name}`, body: `Check-in ${st.checkInLabel || ''} · ${st.location}. Time to check your transfer.`, fireAtMs: b, url });
+      if (b > now) list.push({ id: `ci2-${trip.id}-${st.id}`, title: t('48 hours to {name}', { name: st.name }), body: `${t('Check-in {date}', { date: day })} · ${st.location}. ${t('Time to check your transfer.')}`, fireAtMs: b, url });
       // check-in day, 08:30 (the phone's own clock, so it's morning wherever you wake up)
       const d0 = at(0, 8) + 30 * 60000;
-      if (d0 > now) list.push({ id: `ci0-${t.id}-${st.id}`, title: `Check-in day: ${st.name}`, body: `Today's the day${score}. Tap for directions and your plan.`, fireAtMs: d0, url });
+      if (d0 > now) list.push({ id: `ci0-${trip.id}-${st.id}`, title: t('Check-in day: {name}', { name: st.name }), body: `${t("Today's the day")}${score}. ${t('Tap for directions and your plan.')}`, fireAtMs: d0, url });
     }
   }
   // flights with a real departure time entered: online check-in (most airlines open it about 24h before) and time to
@@ -1130,25 +1132,26 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: Wi
     if (f.mode && f.mode !== 'flight') continue;
     if (!f.departureEpochMs || !f.departTime) continue;
     const route = f.route || '';
-    const code = f.flightCode || 'Your flight';
+    const code = f.flightCode || t('Your flight');
     const url = 'stayodds://trips';
     const c = f.departureEpochMs - 24 * 3600000;
-    if (c > now) list.push({ id: `ciF24-${f.id}`, title: `${code}: online check-in should be open`, body: `${route} departs ${f.departTime} tomorrow. Most airlines open check-in 24 hours before, so check yours and pick your seat.`, fireAtMs: c, url });
+    if (c > now) list.push({ id: `ciF24-${f.id}`, title: t('{flight}: online check-in should be open', { flight: code }), body: t('{route} departs {time} tomorrow. Most airlines open check-in 24 hours before, so check yours and pick your seat.', { route, time: f.departTime }), fireAtMs: c, url });
     // landing: the local time and the time back home, the moment you touch down
     if (f.arrivalEpochMs && f.arrivalEpochMs > now) {
       const local = (f.arriveLocal || '').replace(/\s*[+-]\d+d$/, '');
       const place = f.arrivePlace || (f.route || '').split('→').pop()?.trim() || '';
-      const home = f.arriveHomeHHMM && f.homeName ? `It's ${f.arriveHomeHHMM} back home (${f.homeName}).` : '';
+      const home = f.arriveHomeHHMM && f.homeName ? t("It's {time} back home ({place}).", { time: f.arriveHomeHHMM, place: f.homeName }) : '';
       list.push({
         id: `ciFL-${f.id}`,
-        title: `Landed${place ? ` in ${place}` : ''}${local ? ` · ${local} local time` : ''}`,
-        body: `${code} has landed. ${home} Have a great trip!`.replace(/\s+/g, ' ').trim(),
+        // set hours ahead by the planned time: a late plane is still in the air, so it never says "landed" (1 Jan 2027)
+        title: [place || code, local && t('{time} local time', { time: local })].filter(Boolean).join(' · '),
+        body: `${t('{flight} was due to land now.', { flight: code })} ${home} ${t('Have a great trip!')}`.replace(/\s+/g, ' ').trim(),
         fireAtMs: f.arrivalEpochMs,
         url,
       });
     }
     const g = f.departureEpochMs - 4 * 3600000;
-    if (g > now) list.push({ id: `ciF4-${f.id}`, title: `${code} leaves in 4 hours`, body: `${route} at ${f.departTime}${f.terminal ? ` · Terminal ${f.terminal}` : ''}. Time to head to the airport.`, fireAtMs: g, url });
+    if (g > now) list.push({ id: `ciF4-${f.id}`, title: t('{flight} leaves in 4 hours', { flight: code }), body: `${route} · ${f.departTime}${f.terminal ? ` · ${t('Terminal {n}', { n: f.terminal })}` : ''}. ${t('Time to head to the airport.')}`, fireAtMs: g, url });
   }
   list.sort((x, y) => x.fireAtMs - y.fireAtMs);
   const json = JSON.stringify(list.slice(0, 40)); // iOS keeps at most 64 pending
@@ -1328,8 +1331,9 @@ async function applyTripPlan(trip: WidgetTripSnapshot | null, tripId?: string): 
     }
     const nights: Record<string, number> = meta.nightsByHotel || {};
     for (const st of trip.stops) st.nights = Math.max(1, nights[st.id] ?? 3);
-    if (typeof meta.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(meta.startDate)) {
-      const [y, mo, d] = meta.startDate.split('-').map(Number);
+    const first = plannedStart(meta);
+    if (first) {
+      const [y, mo, d] = first.split('-').map(Number);
       const start = new Date(y, mo - 1, d);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -1344,14 +1348,15 @@ async function applyTripPlan(trip: WidgetTripSnapshot | null, tripId?: string): 
       } else {
         // started already: "now" while it lasts, no countdown once it's over (20 Dec watch sim: a trip under way showed
         // "In 346 days", the month guess rolled on to next December)
-        const total = trip.stops.reduce((n, st) => n + (st.nights || 0), 0);
+        const total = tripDays(meta, trip.stops.map((st) => st.id));
         trip.daysUntil = -days <= Math.max(1, total) ? 0 : null;
         trip.isUrgent = trip.daysUntil === 0;
       }
       const [sy, sm, sd] = tripLeaves(meta).split('-').map(Number);
       trip.startLabel = `${sd} ${MONTH_SHORT[sm - 1]} ${sy}`;
       let cursor = start;
-      for (const st of trip.stops) {
+      for (const [i, st] of trip.stops.entries()) {
+        if (i) cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + gapDays(meta, st.id));
         st.checkInLabel = `${cursor.getDate()} ${MONTH_SHORT[cursor.getMonth()]}`;
         st.checkInISO = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
         cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + st.nights);
@@ -1367,6 +1372,80 @@ async function applyTripPlan(trip: WidgetTripSnapshot | null, tripId?: string): 
   }
 }
 
+/** flights of trips with no hotel yet, among the next trip's own legs (the Watch's list and Next leg) */
+async function addLooseFlights(snapshot: StayOddsWidgetSnapshot, ordered: TripCollection[]): Promise<void> {
+  try {
+    const metaAll = (await readAllTripMeta().catch(() => ({}))) as Record<string, { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg; legsByPair?: Record<string, TransportLeg> } | undefined>;
+    const home = await getHomeTimeZone().catch(() => undefined);
+    const extra: WidgetFlightSnapshot[] = [];
+    const same = (x: WidgetFlightSnapshot, l: WidgetFlightSnapshot) => x.flightCode === l.flightCode && x.departureEpochMs === l.departureEpochMs;
+    for (const c of ordered) {
+      if (c.hotelIds.length || c.id === snapshot.upcomingTrip?.id || c.id === 'trip_showcase_asia_maldives') continue;
+      const m = metaAll[c.id];
+      const saved = [m?.arrivalLeg, ...Object.values(m?.legsByPair ?? {}), m?.departureLeg].flatMap((x) => legFlights(x));
+      for (const [n, f] of saved.entries()) {
+        // its own id: every trip calls its first flight "arrival"
+        const l = toLegSnapshot(`${c.id}:${n}`, f, c.name, home);
+        const over = l.arrivalEpochMs ?? (l.departureEpochMs != null ? l.departureEpochMs + 20 * 3600_000 : 0);
+        if (over > Date.now() && ![...(snapshot.legs ?? []), ...extra].some((x) => same(x, l))) extra.push(l);
+      }
+      if (extra.length >= 6) break;
+    }
+    if (extra.length) {
+      const at = (l: WidgetFlightSnapshot) => l.departureEpochMs ?? Number.MAX_SAFE_INTEGER;
+      extra.sort((x, y) => at(x) - at(y));
+      // before the first leg that leaves later, so a trip's own order stays as it is
+      const legs = [...(snapshot.legs ?? [])];
+      for (const l of extra.slice(0, 6)) {
+        const i = legs.findIndex((x) => at(x) > at(l));
+        legs.splice(i < 0 ? legs.length : i, 0, l);
+      }
+      snapshot.legs = legs;
+      snapshot.flights = legs.filter((l) => l.mode === 'flight').slice(0, 6);
+    }
+  } catch {
+    // the trip's own flights stand
+  }
+}
+
+/** what the widgets and the watch were last given */
+let lastSent: StayOddsWidgetSnapshot | null = null;
+const LAST_SENT_KEY = 'stayodds_widget_last_v1';
+/** a question to the internet that takes too long keeps the answer from before */
+const within = <T,>(ms: number, ask: Promise<T>, before: T): Promise<T> => Promise.race([ask.catch(() => before), new Promise<T>((r) => setTimeout(() => r(before), ms))]);
+
+/**
+ * The next trip, its legs and the next flight at once, before the weather, prices and drive times are asked for: those took 13
+ * seconds, and a phone locked before that kept the flight before on its widgets and watch (Oliver, 1 Jan 2027).
+ */
+async function sendPlanFirst(snapshot: StayOddsWidgetSnapshot, ordered: TripCollection[], run: number): Promise<void> {
+  const bridge = getNativeBridge();
+  if (!bridge?.syncSnapshot) return;
+  lastSent ??= JSON.parse((await AsyncStorage.getItem(LAST_SENT_KEY).catch(() => null)) || 'null');
+  const old = lastSent;
+  if (!old) return;
+  const { buildFlightBoard } = require('./flightBoardWidget') as typeof import('./flightBoardWidget');
+  const plan = { ...snapshot, legs: [...(snapshot.legs ?? [])], flights: [...(snapshot.flights ?? [])] };
+  await addLooseFlights(plan, ordered);
+  const board = await buildFlightBoard(hotelBrief, () => undefined, undefined, true).catch(() => null);
+  const gist = (s: StayOddsWidgetSnapshot, b: WidgetFlightBoard | null | undefined) =>
+    JSON.stringify([s.upcomingTrip?.id, s.upcomingTrip?.startLabel, (s.upcomingTrip?.stops ?? []).map((x) => [x.id, x.checkInISO, x.nights]), (s.legs ?? []).map((l) => [l.flightCode, l.route, l.departureEpochMs]), b?.id]);
+  const named = withWidgetNames(plan);
+  if (gist(named, board) === gist(old, old.flightBoard) || run < syncWritten) return;
+  const same = old.upcomingTrip?.id === named.upcomingTrip?.id, id = named.upcomingTrip?.id;
+  const next = withWidgetNames({
+    ...old,
+    ...Object.fromEntries(Object.entries(named).filter(([, v]) => v !== undefined)),
+    flightBoard: board?.id === old.flightBoard?.id ? old.flightBoard : board,
+    tripWeather: same ? old.tripWeather : (id ? old.tripWeatherByTrip?.[id] : null) ?? null,
+    packing: same ? old.packing : (id ? old.packingByTrip?.[id] : null) ?? null,
+    legsByTrip: id && old.legsByTrip ? { ...old.legsByTrip, [id]: named.legs ?? [] } : old.legsByTrip,
+    flightBoardByTrip: id && old.flightBoardByTrip && board ? { ...old.flightBoardByTrip, [id]: board } : old.flightBoardByTrip,
+  } as StayOddsWidgetSnapshot);
+  lastPayloadHash = '';
+  await bridge.syncSnapshot(JSON.stringify(next), APP_GROUP_ID);
+}
+
 export async function syncWidgetsAndWatch(args: {
   hotels: Hotel[];
   shortlist: string[];
@@ -1375,6 +1454,8 @@ export async function syncWidgetsAndWatch(args: {
   compareIds?: string[];
 }): Promise<void> {
   if (Platform.OS === 'web') return;
+  // the hotels are still loading: a trip without its stays and flights would stand on the widgets for a moment
+  if (!args.hotels.length) return;
   const run = ++syncRuns;
   try {
     lastArgs = args;
@@ -1386,7 +1467,7 @@ export async function syncWidgetsAndWatch(args: {
     try {
       const raw = await AsyncStorage.getItem(TRIP_META_STORAGE_KEY);
       const metaAll = raw ? JSON.parse(raw) : {};
-      ordered = nextTripFirst(args.tripCollections, metaAll, new Date().toISOString().slice(0, 10), farFlight);
+      ordered = nextTripFirst(args.tripCollections, metaAll, localDay(), farFlight);
       for (const c of args.tripCollections) {
         const at = c.hotelIds.length || isPastTrip(c, metaAll[c.id]) ? undefined : landingOf(metaAll[c.id]);
         if (at) landings[c.id] = at;
@@ -1408,21 +1489,28 @@ export async function syncWidgetsAndWatch(args: {
       snapshot.flights = snapshot.legs.filter((l) => l.mode === 'flight').slice(0, 6);
     }
     for (const t of snapshot.trips ?? []) await applyTripPlan(t, t.id);
+    await sendPlanFirst(snapshot, ordered, run).catch(() => undefined);
     void scheduleCheckinReminders(snapshot.trips ?? [], snapshot.legs ?? []);
     // best odds near the last place StayOdds saw the user (Watch, Near Me widget fallback)
     const here = await getLastLocation();
     if (here) {
       snapshot.nearby = findNearby(args.hotels, here, 5).map((n) => hotelSnapshot(n.hotel));
     }
-    // 1.3.5 Flight board widget: the next or current flight with live times, gate, belt and the hotel it goes to
-    snapshot.flightBoard = await flightBoardFor(snapshot);
-    // 1.4.2 Trip weather widget: each stop of the next trip with its days' weather
-    snapshot.tripWeather = await tripWeatherFor(snapshot.upcomingTrip).catch(() => null);
-    // 1.4.2 Passport, Price watch and Packing widgets
-    snapshot.passport = await passportFor(await getHomeTimeZone()).catch(() => null);
-    snapshot.windowSeat = await windowSeatFor(await getHomeTimeZone()).catch(() => null);
-    snapshot.priceWatch = await priceWatchFor(args.tripCollections, args.hotels).catch(() => null);
-    snapshot.packing = await packingFor(args.tripCollections, args.hotels).catch(() => null);
+    // all asked at once, none for longer than 6 seconds; what does not answer keeps what it said before (1 Jan 2027)
+    const homeZone = await getHomeTimeZone();
+    const was = lastSent?.upcomingTrip?.id === snapshot.upcomingTrip?.id ? lastSent : null;
+    const quickBoard = (require('./flightBoardWidget') as typeof import('./flightBoardWidget')).buildFlightBoard(hotelBrief, () => undefined, undefined, true).catch(() => null);
+    [snapshot.flightBoard, snapshot.tripWeather, snapshot.passport, snapshot.windowSeat, snapshot.priceWatch, snapshot.packing] = await Promise.all([
+      // 1.3.5 Flight board widget: the next or current flight with live times, gate, belt and the hotel it goes to
+      Promise.race([flightBoardFor(snapshot), new Promise((r) => setTimeout(r, 6000)).then(() => quickBoard)]),
+      // 1.4.2 Trip weather widget: each stop of the next trip with its days' weather
+      within(6000, tripWeatherFor(snapshot.upcomingTrip), was?.tripWeather ?? null),
+      // 1.4.2 Passport, Price watch and Packing widgets
+      within(6000, passportFor(homeZone), lastSent?.passport ?? null),
+      within(6000, windowSeatFor(homeZone), lastSent?.windowSeat ?? null),
+      within(6000, priceWatchFor(args.tripCollections, args.hotels), lastSent?.priceWatch ?? null),
+      within(6000, packingFor(args.tripCollections, args.hotels), was?.packing ?? null),
+    ]);
     // N149: every trip's journeys, flight board, weather and packing, for widgets set to one trip (only on 1.4.3+,
     // where Edit Widget and the Android pencil can choose a trip; a few small lists, the weather from the free forecast)
     if (widgetsTakeChoices()) {
@@ -1433,17 +1521,15 @@ export async function syncWidgetsAndWatch(args: {
         const boardByTrip: Record<string, WidgetFlightBoard | null> = {};
         const weatherByTrip: Record<string, WidgetTripWeather | null> = {};
         const packingByTrip: Record<string, WidgetPacking | null> = {};
-        for (const t of (snapshot.trips ?? []).slice(0, 8)) {
+        await Promise.all((snapshot.trips ?? []).slice(0, 8).map(async (t) => {
           const trip = args.tripCollections.find((c) => c.id === t.id);
-          if (!trip) continue;
+          if (!trip) return;
           legsByTrip[t.id] = t.id === snapshot.upcomingTrip?.id && snapshot.legs ? snapshot.legs : await readTripLegs(trip.id, trip.hotelIds, byId);
           const withPhoto = new Set<string>([...t.stops.map((s) => s.id), ...snapshot.shortlist.map((h) => h.id)]);
-          boardByTrip[t.id] = await fb
-            .buildFlightBoard(hotelBrief, (id) => (id && withPhoto.has(id) ? widgetImageKey(id) : undefined), t.id)
-            .catch(() => null);
-          weatherByTrip[t.id] = t.id === snapshot.upcomingTrip?.id ? (snapshot.tripWeather ?? null) : await tripWeatherFor(t).catch(() => null);
-          packingByTrip[t.id] = await packingFor(args.tripCollections, args.hotels, t.id).catch(() => null);
-        }
+          boardByTrip[t.id] = await within<WidgetFlightBoard | null>(6000, fb.buildFlightBoard(hotelBrief, (id) => (id && withPhoto.has(id) ? widgetImageKey(id) : undefined), t.id), lastSent?.flightBoardByTrip?.[t.id] ?? null);
+          weatherByTrip[t.id] = t.id === snapshot.upcomingTrip?.id ? (snapshot.tripWeather ?? null) : await within(6000, tripWeatherFor(t), lastSent?.tripWeatherByTrip?.[t.id] ?? null);
+          packingByTrip[t.id] = await within(6000, packingFor(args.tripCollections, args.hotels, t.id), lastSent?.packingByTrip?.[t.id] ?? null);
+        }));
         snapshot.legsByTrip = legsByTrip;
         snapshot.flightBoardByTrip = boardByTrip;
         snapshot.tripWeatherByTrip = weatherByTrip;
@@ -1477,7 +1563,7 @@ export async function syncWidgetsAndWatch(args: {
         };
         // real drive times to the airports of flights in the next 3 days: Apple Maps on iPhone (traffic included),
         // the free OSRM route on Android; the widget falls back to its distance estimate without them
-        lastResolveData.driveMin = await airportDriveMinutes(lastResolveData.legsByTrip, lastResolveData.here).catch(() => ({}));
+        lastResolveData.driveMin = await within(5000, airportDriveMinutes(lastResolveData.legsByTrip, lastResolveData.here), {});
         // the same drive times on the flight itself, so both watches show "35 min drive" before take-off (Oliver 20 Dec)
         const dm = (lastResolveData.driveMin ?? {}) as Record<string, number>;
         for (const l of [...(snapshot.legs ?? []), ...(snapshot.flights ?? [])]) if (l.fromCode && typeof dm[l.fromCode] === 'number') l.driveMinutes = dm[l.fromCode];
@@ -1489,7 +1575,7 @@ export async function syncWidgetsAndWatch(args: {
     }
     // the Watch's taxi card and bedside clock: tonight's hotel in the local script, its time zone and tomorrow's weather
     try {
-      const watchExtras = await buildWatchExtras(snapshot.upcomingTrip);
+      const watchExtras = await within(5000, buildWatchExtras(snapshot.upcomingTrip), null);
       if (watchExtras) (snapshot as StayOddsWidgetSnapshot & { watchExtras?: unknown }).watchExtras = watchExtras;
     } catch {
       // the Watch fetches what it lacks itself
@@ -1499,38 +1585,7 @@ export async function syncWidgetsAndWatch(args: {
     addWatchPhotoUrls(snapshot, args.hotels);
     // a trip that is only a flight, with no hotel yet: its flights join the Watch's list (29 Dec 2026: it never got there while
     // another trip had a hotel). Only the Watch reads this list; a widget has its own flight board, which looks at every trip
-    try {
-      const metaAll = (await readAllTripMeta().catch(() => ({}))) as Record<string, { arrivalLeg?: TransportLeg; departureLeg?: TransportLeg; legsByPair?: Record<string, TransportLeg> } | undefined>;
-      const home = await getHomeTimeZone().catch(() => undefined);
-      const extra: WidgetFlightSnapshot[] = [];
-      const same = (x: WidgetFlightSnapshot, l: WidgetFlightSnapshot) => x.flightCode === l.flightCode && x.departureEpochMs === l.departureEpochMs;
-      for (const c of ordered) {
-        if (c.hotelIds.length || c.id === snapshot.upcomingTrip?.id || c.id === 'trip_showcase_asia_maldives') continue;
-        const m = metaAll[c.id];
-        const saved = [m?.arrivalLeg, ...Object.values(m?.legsByPair ?? {}), m?.departureLeg].flatMap((x) => legFlights(x));
-        for (const [n, f] of saved.entries()) {
-          // its own id: every trip calls its first flight "arrival"
-          const l = toLegSnapshot(`${c.id}:${n}`, f, c.name, home);
-          const over = l.arrivalEpochMs ?? (l.departureEpochMs != null ? l.departureEpochMs + 20 * 3600_000 : 0);
-          if (over > Date.now() && ![...(snapshot.legs ?? []), ...extra].some((x) => same(x, l))) extra.push(l);
-        }
-        if (extra.length >= 6) break;
-      }
-      if (extra.length) {
-        const at = (l: WidgetFlightSnapshot) => l.departureEpochMs ?? Number.MAX_SAFE_INTEGER;
-        extra.sort((x, y) => at(x) - at(y));
-        // before the first leg that leaves later, so a trip's own order stays as it is
-        const legs = [...(snapshot.legs ?? [])];
-        for (const l of extra.slice(0, 6)) {
-          const i = legs.findIndex((x) => at(x) > at(l));
-          legs.splice(i < 0 ? legs.length : i, 0, l);
-        }
-        snapshot.legs = legs;
-        snapshot.flights = legs.filter((l) => l.mode === 'flight').slice(0, 6);
-      }
-    } catch {
-      // the trip's own flights stand
-    }
+    await addLooseFlights(snapshot, ordered);
     // every name in its widget form, so nothing on a widget or a watch is ever cut off
     const named = withWidgetNames(snapshot);
     // several syncs can run at once and a slow older one can finish last: it put the trip before back on the widgets
@@ -1543,6 +1598,8 @@ export async function syncWidgetsAndWatch(args: {
 
     if (hash !== lastPayloadHash) {
       lastPayloadHash = hash;
+      lastSent = named;
+      void AsyncStorage.setItem(LAST_SENT_KEY, json).catch(() => undefined);
       if (bridge?.syncSnapshot) {
         await bridge.syncSnapshot(json, APP_GROUP_ID);
       }
@@ -2230,6 +2287,16 @@ export async function adoptRunningFlightLive(payload: LiveActivityPayload): Prom
     return true;
   } catch {
     return false;
+  }
+}
+
+/** the route of the card that is up: no airports on a hotel's card, null when none is up or the build can't tell */
+export function runningRoute(): { fromCode?: string; toCode?: string } | null {
+  try {
+    const raw = (getNativeBridge() as { liveActivityState?: () => string | null } | null)?.liveActivityState?.();
+    return raw ? (JSON.parse(raw) as { fromCode?: string; toCode?: string }) : null;
+  } catch {
+    return null;
   }
 }
 

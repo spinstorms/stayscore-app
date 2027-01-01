@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { BRAND } from './brand';
 import type { ImportedStay } from './bookingImport';
+import { ownEnds } from './pastTrips';
 
 export type OwnStay = Pick<ImportedStay, 'hotelName' | 'checkIn' | 'checkOut' | 'nights' | 'bookingRef' | 'guests' | 'price' | 'hotelPhone' | 'hotelAddress'> & {
   /** the person asked us to add this hotel */
@@ -32,12 +33,23 @@ async function readAll(): Promise<Record<string, OwnStay[]>> {
   }
 }
 
+/** the trips that hold one last until its check-out */
+function noteEnds(all: Record<string, OwnStay[]>): void {
+  for (const k of Object.keys(ownEnds)) delete ownEnds[k];
+  for (const [id, list] of Object.entries(all)) {
+    const last = (Array.isArray(list) ? list : []).map((s) => s.checkOut || s.checkIn || '').sort().pop();
+    if (last) ownEnds[id] = last;
+  }
+}
+void readAll().then(noteEnds);
+
 function change(tripId: string, make: (now: OwnStay[]) => OwnStay[]): Promise<void> {
   const next = line.then(async () => {
     const all = await readAll();
     const list = make(all[tripId] || []);
     if (list.length) all[tripId] = list;
     else delete all[tripId];
+    noteEnds(all);
     await AsyncStorage.setItem(KEY, JSON.stringify(all));
     heard.forEach((f) => f());
   });

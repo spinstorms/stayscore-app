@@ -1,4 +1,5 @@
 import { PICKED } from '../../lib/palette';
+import { flightYear } from '../../lib/flightYear';
 import { Image as ExpoImage } from 'expo-image';
 import { photoBox } from '../../lib/floatBox';
 import React from 'react';
@@ -124,7 +125,7 @@ export function FlightLine({ f, now, past, selected, onPress }: { f: FlightItem;
   const cut = days < 2 ? null : /^(\d+)\s*(\D+)$/.exec(far);
   const live = past ? cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg)) : null;
   const logo = AIRLINE_LOGO_ASSETS[airlineCode(f.leg.carrier)];
-  const oldYear = past && new Date(f.dep).getFullYear() !== new Date(now).getFullYear();
+  const oldYear = past && flightYear(f) !== new Date(now).getFullYear();
   const sub = [
     (f.leg.carrier || '').toUpperCase() || t('Flight'),
     dayOf(f, oldYear ? { year: 'numeric' } : {}),

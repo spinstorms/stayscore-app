@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
+import './ownStays'; // a trip with a hotel we do not have lasts until its check-out
 import { isPastTrip } from './tripOver';
 import type { TripCollection } from './store';
 import type { TripPlanMeta } from './tripExport';

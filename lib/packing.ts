@@ -6,6 +6,8 @@ import { t } from './i18n';
 import { flagForCountry } from './regionFlags';
 import type { TripCollection } from './store';
 import { addDaysIso, baseHotelId, orderedStopIds, type TripPlanMeta } from './tripExport';
+import { plannedStart } from './pastTrips';
+import { gapDays } from './tripGaps';
 import type { Hotel } from './types';
 
 /**
@@ -48,7 +50,7 @@ export interface StopDates {
 export function tripStartDate(meta?: Partial<TripPlanMeta> | null): string {
   if (!meta) return '';
   const ok = (d?: string) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '');
-  if (ok(meta.startDate)) return meta.startDate!;
+  if (ok(meta.startDate)) return plannedStart(meta);
   if (ok(meta.arrivalLeg?.date)) return meta.arrivalLeg!.date!;
   return Object.values(meta.bookedCheckIn || {}).filter((d) => ok(d)).sort()[0] || '';
 }
@@ -58,11 +60,13 @@ export function tripStopDates(trip: TripCollection, meta: Partial<TripPlanMeta> 
   if (!start) return [];
   const byId = new Map(hotels.map((h) => [h.id, h]));
   let cursor = start;
+  let first = true;
   const out: StopDates[] = [];
   for (const stopId of orderedStopIds(trip.hotelIds, meta?.order)) {
     const nights = Math.max(1, meta?.nightsByHotel?.[stopId] ?? 3);
-    const checkIn = cursor;
-    const checkOut = addDaysIso(cursor, nights);
+    const checkIn = first ? cursor : addDaysIso(cursor, gapDays(meta, stopId));
+    first = false;
+    const checkOut = addDaysIso(checkIn, nights);
     cursor = checkOut;
     const hotel = byId.get(baseHotelId(stopId));
     if (hotel) out.push({ stopId, hotel, checkIn, checkOut });

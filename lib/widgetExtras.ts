@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { flightYear } from './flightYear';
 import { atLeastVersion } from './nativeVersion';
 import Constants from 'expo-constants';
 import type { PriceWatch } from './priceWatch';
@@ -80,7 +81,7 @@ export async function passportFor(homeZone: string): Promise<WidgetPassport | nu
   if (!own.length) return null;
   const now = Date.now();
   const year = new Date().getFullYear();
-  const sel = own.filter((f) => new Date(f.dep).getFullYear() === year).sort((a, b) => a.dep - b.dep);
+  const sel = own.filter((f) => flightYear(f) === year).sort((a, b) => a.dep - b.dep);
   if (!sel.length) return null;
   const miles = sel.reduce((s, f) => s + (fs.flightMiles(f.leg) ?? 0), 0);
   const ms = sel.reduce((s, f) => s + Math.max(0, f.arr - f.dep), 0);

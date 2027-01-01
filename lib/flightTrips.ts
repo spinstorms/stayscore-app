@@ -5,6 +5,7 @@
  * widgets and Watch, and mark the change for iCloud/partner sync. Times come from that date's own timetable, from what the
  * person types, or, far off, from the same weekday now, marked as usual times and checked again nearer the day (usualDays).
  */
+import { gapDays } from './tripGaps';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readTripMeta, SHOWCASE_ID } from './demoTrip';
 import { parseFlightDate } from './familyFlights';
@@ -218,7 +219,10 @@ export function matchTrip(
     const stops = orderedStopIds(t.hotelIds, m?.order);
     let cursor = start;
     const outs: string[] = [];
+    const ins: string[] = [];
     for (const id of stops) {
+      if (ins.length) cursor = addDaysIso(cursor, gapDays(m, id));
+      ins.push(cursor);
       cursor = addDaysIso(cursor, Math.max(1, m?.nightsByHotel?.[id] ?? 3));
       outs.push(cursor);
     }
@@ -244,7 +248,8 @@ export function matchTrip(
       let bi = -1;
       let bd = 99;
       for (let i = 0; i < stops.length - 1; i++) {
-        const d = Math.abs((Date.parse(outs[i]) - Date.parse(date)) / 86400000);
+        // any day between the two hotels is the move itself
+        const d = date > outs[i] && date < ins[i + 1] ? 0 : Math.min(...[outs[i], ins[i + 1]].map((x) => Math.abs((Date.parse(x) - Date.parse(date)) / 86400000)));
         if (d < bd) {
           bd = d;
           bi = i;

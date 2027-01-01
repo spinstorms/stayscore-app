@@ -1,4 +1,5 @@
 import { calendarDaysUntil, inTime, upper } from '../lib/countdown';
+import { plannedStart } from '../lib/pastTrips';
 import { ScorePlate } from './GapChip';
 import { tripLeaves } from '../lib/pastTrips';
 import { isPastTrip } from '../lib/tripOver';
@@ -324,7 +325,7 @@ function useNextHotel(hotels: Hotel[], trips: TripCollection[], pickId?: string)
     AsyncStorage.getItem('stayodds_trip_plan_meta_v2')
       .then((raw) => {
         const m = readTripMeta(raw)[tripId];
-        setMeta({ start: m?.startDate, nights: hotelId ? m?.nightsByHotel?.[hotelId] : undefined });
+        setMeta({ start: plannedStart(m) || undefined, nights: hotelId ? m?.nightsByHotel?.[hotelId] : undefined });
       })
       .catch(() => undefined);
   }, [tripId, hotelId]);

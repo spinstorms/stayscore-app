@@ -1,4 +1,6 @@
 import { GoogleMapView } from './map/GoogleMap';
+import { plannedStart } from '../lib/pastTrips';
+import { gapDays, tripDays } from '../lib/tripGaps';
 import { followView, gpsOnBoard } from '../lib/planeMath';
 import { placeName, planeOver } from '../lib/planeOver';
 import { countryName, flagEmoji } from '../lib/regionFlags';
@@ -682,17 +684,21 @@ function useOwnTripNow(trips: { id: string; hotelIds: string[] }[]): { tripId: s
         for (const tr of trips) {
           if (tr.id === SHOWCASE_ID || !tr.hotelIds.length) continue;
           const m = meta[tr.id];
-          const start = m?.startDate;
+          const start = plannedStart(m);
           if (!start) continue;
           const order = m.order?.length ? m.order : tr.hotelIds;
           const nights = order.map((h) => m.nightsByHotel?.[h] ?? 3);
-          const total = nights.reduce((a, b) => a + b, 0) || 3;
+          const total = tripDays(m, order) || 3;
           const day = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / dayMs);
           if (day > total) continue; // over (the day you fly home still counts)
           let hotelId: string | null = order[0] ?? null;
           if (day >= 0) {
             let n = 0;
             for (let i = 0; i < order.length; i++) {
+              if (i) {
+                n += gapDays(m, order[i]);
+                if (day < n) break; // between two hotels: the one just left
+              }
               n += nights[i];
               hotelId = order[i];
               if (day < n) break;

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-// @ts-ignore node's test runner needs the .ts extension
-import { isPastTrip, nextTripFirst, tripEnd, tripLeaves } from '../pastTrips.ts';
+// @ts-ignore loads the app's own files as the phone does
+import { load } from './helpers/appModules.mjs';
+
+const { isPastTrip, nextTripFirst, tripEnd, tripLeaves, ownEnds, localDay, plannedStart, tripStart } = load('pastTrips') as typeof import('../pastTrips');
 
 const trip = { hotelIds: ['a', 'b'] };
 const m = (x: object) => x as never;
@@ -47,4 +49,42 @@ test('a flight that lands the next morning keeps its trip open until then', () =
   assert.equal(isPastTrip(trip, back, '2026-12-18'), true);
   const list = [{ id: 'later', ...only }, { id: 'air', ...only }];
   assert.deepEqual(nextTripFirst(list, { air: fly('22:30', '04:30'), later: m({ startDate: '2027-02-01', order: [] }) }, '2026-12-31').map((t) => t.id), ['air', 'later']);
+});
+
+test('hotels with days between: open until the last check-out', () => {
+  const plan = m({ startDate: '2027-01-02', nightsByHotel: { a: 3, b: 4 }, gapBefore: { b: 5 } });
+  assert.equal(tripEnd(trip, plan), '2027-01-14');
+  assert.equal(isPastTrip(trip, plan, '2027-01-10'), false);
+  assert.equal(nextTripFirst([{ id: 'x', hotelIds: ['a', 'b'] }], { x: plan }, '2027-01-12')[0].id, 'x');
+});
+test('a hotel we do not have keeps its trip open until its check-out', () => {
+  ownEnds.t = '2027-01-09';
+  assert.equal(isPastTrip({ id: 't', hotelIds: [] }, m({ startDate: '2027-01-01' }), '2027-01-05'), false);
+  assert.equal(isPastTrip({ id: 't', hotelIds: [] }, m({ startDate: '2027-01-01' }), '2027-01-10'), true);
+});
+test('a hotel taken out of the trip no longer counts', () => assert.equal(tripEnd({ hotelIds: ['a'] }, m({ startDate: '2027-01-01', order: ['a', 'gone'], nightsByHotel: { a: 2, gone: 9 } })), '2027-01-03'));
+test('today is the phone\'s own day', () => assert.equal(localDay(new Date(2027, 0, 4, 23, 30)), '2027-01-04'));
+
+test('tonight\'s flight comes before a trip in two weeks (1 Jan 2027)', () => {
+  const fly = (date: string) => ({ mode: 'flight', date });
+  const all = { thai: m({ startDate: '2027-01-14', arrivalLeg: fly('2027-01-14') }), sing: m({ startDate: '2027-08-10', arrivalLeg: fly('2027-01-01') }), real: m({ startDate: '2027-02-12', departureLeg: fly('2027-01-02') }) };
+  assert.deepEqual(nextTripFirst([{ id: 'thai', hotelIds: ['a'] }, { id: 'real', hotelIds: ['c'] }, { id: 'sing', hotelIds: ['b'] }], all, '2027-01-01').map((x: { id: string }) => x.id), ['sing', 'real', 'thai']);
+  assert.equal(tripStart(all.sing), '2027-01-01');
+});
+test('only a stand-in start gives way to the flight', () => {
+  const p = (startDate: string, date: string, more = {}) => plannedStart(m({ startDate, arrivalLeg: { mode: 'flight', date }, ...more }));
+  assert.equal(p('2027-08-10', '2027-08-09'), '2027-08-10');
+  assert.equal(p('2027-08-12', '2027-01-01'), '2027-08-12');
+  assert.equal(p('2027-08-10', '2027-01-01', { bookedCheckIn: { a: '2027-08-10' } }), '2027-08-10');
+  assert.equal(p('2027-08-10', ''), '2027-08-10');
+});
+
+test('a flight that left last night and is still up comes first', () => {
+  const all = { thai: m({ startDate: '2027-01-14' }), sing: m({ startDate: '2027-08-07', departureLeg: { mode: 'flight', date: '2026-12-31', departTime: '22:55', arriveTime: '05:05' } }) };
+  assert.equal(nextTripFirst([{ id: 'thai', hotelIds: ['a'] }, { id: 'sing', hotelIds: ['b'] }], all, '2027-01-01')[0].id, 'sing');
+});
+
+test('a flight in the air comes before a stay under way in another trip', () => {
+  const all = { lon: m({ startDate: '2026-12-30', nightsByHotel: { a: 4 } }), sing: m({ startDate: '2027-08-10', arrivalLeg: { mode: 'flight', date: '2026-12-31', departTime: '20:30', arriveTime: '17:25' } }) };
+  assert.equal(nextTripFirst([{ id: 'lon', hotelIds: ['a'] }, { id: 'sing', hotelIds: ['b'] }], all, '2027-01-01')[0].id, 'sing');
 });

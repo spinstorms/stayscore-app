@@ -13,7 +13,7 @@ import { gateWasBefore } from './gateSeen';
 import { AIRLINE_LOGO_ASSETS } from './airlineLogoAssets';
 import { airportByCode, airportTimeZone, formatInZone } from './airports';
 import { demoFlightState, demoPlane, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META } from './demoTrip';
-import { applyLiveTimes, fetchLiveFlight, legEnds } from './flightStatus';
+import { applyLiveTimes, cachedLiveFlight, fetchLiveFlight, legEnds } from './flightStatus';
 import { getHomeTimeZone, legTimes, placeLegTimes } from './homeTime';
 import { heardForWidgets } from './planePosition';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
@@ -125,7 +125,9 @@ export async function buildFlightBoard(
   hotel: (id?: string) => HotelBrief,
   photoKey: (id?: string) => string | undefined,
   /** N149: only this trip's journeys (a widget set to one trip with Edit Widget) */
-  onlyTrip?: string
+  onlyTrip?: string,
+  /** nothing asked from the internet: the flight and its timetable, for the widgets' first answer */
+  quick = false
 ): Promise<WidgetFlightBoard | null> {
   const demo = await demoFlightState().catch(() => null);
   if (demo && (!onlyTrip || onlyTrip === 'trip_showcase_asia_maldives')) {
@@ -229,7 +231,7 @@ export async function buildFlightBoard(
   const planned = placeLegTimes(leg, home, hotel(best.fromId?.split('~r')[0])?.zone, hotel(best.hotelId?.split('~r')[0])?.zone);
   // the same cached, windowed lookup the tent board and the Home card use: no extra calls (never for the example trip,
   // never for a boat or train)
-  const live = isDemo || !flight ? null : await fetchLiveFlight(leg.carrier, leg.date, planned.depart, planned.estimated ? undefined : planned.arrive, false, legEnds(leg)).catch(() => null);
+  const live = isDemo || !flight ? null : quick ? cachedLiveFlight(leg.carrier, leg.date, legEnds(leg)) : await fetchLiveFlight(leg.carrier, leg.date, planned.depart, planned.estimated ? undefined : planned.arrive, false, legEnds(leg)).catch(() => null);
   const lt = applyLiveTimes(planned, live);
   const dep = lt.depart?.getTime() ?? best.dep;
   const unknown = !lt.arrive && !flight;
@@ -274,7 +276,7 @@ export async function buildFlightBoard(
     hotelName: best.who ? `${best.who}'s flight` : h?.name,
     hotelLogoKey: h?.logoKey,
     stayOdds: h?.stayOdds ?? undefined,
-    imageKey: photoKey(hid) ?? (await newPlacePhoto(region(leg.toCode))),
+    imageKey: photoKey(hid) ?? (quick ? undefined : await newPlacePhoto(region(leg.toCode))),
     regionKey: region(leg.toCode),
     demo: isDemo || undefined,
     plane: flight && !isDemo && dep < now && arr > now ? heardForWidgets(leg.carrier, now) : undefined,

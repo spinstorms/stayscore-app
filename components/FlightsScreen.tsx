@@ -92,6 +92,7 @@ import { usesMiles } from '../lib/units';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
 import { journeyWeatherStops, weatherInputs } from './trips/TripWeatherCard';
 import { tripStartDate, tripStopDates } from '../lib/packing';
+import { flightYear } from '../lib/flightYear';
 import { askDelete, useDeleteFlight } from './FlightHold';
 import { MoveFlightSheet } from './MoveFlight';
 import { archivedFlights, archiveFlight, onHomeFlights } from '../lib/homeArchive';
@@ -689,7 +690,7 @@ function HeroCard({ onLive, f, live, still, width, mapH, now, noActions, noMap, 
       <FlightHeader
         photo={photo} width={photoW ?? width} wide={width > 560} gapEnd={photoW ? photoW - width : 0} carrier={f.leg.carrier}
         title={t('{from} to {to}', { from: placeName(lt.departPlace, from?.name, f.leg.fromCode), to: placeName(lt.arrivePlace, to?.name, f.leg.toCode) })}
-        sub={[f.who, flightNo || t('Flight'), `${day}${stage === 'past' && new Date(dep).getFullYear() !== new Date(now).getFullYear() ? ` ${new Date(dep).getFullYear()}` : ''}`, planeName].filter(Boolean).join(' · ')}
+        sub={[f.who, flightNo || t('Flight'), `${day}${stage === 'past' && flightYear({ dep, leg: f.leg }) !== new Date(now).getFullYear() ? ` ${flightYear({ dep, leg: f.leg })}` : ''}`, planeName].filter(Boolean).join(' · ')}
         onShare={onShare ? <ShareFlightButton small onPress={onShare} /> : null}
         onEdit={change && !noActions ? change : undefined} onClose={onClose} onAddPlane={!planeName && editLeg && !f.who ? editLeg : undefined}
       />
@@ -1214,7 +1215,7 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
             {/* Android shrinks to a speck with large text on (it ignores the smallest size), so there it takes a second line */}
             <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={IOS ? 1 : 3} adjustsFontSizeToFit={IOS} minimumFontScale={0.75} maxFontSizeMultiplier={IOS ? undefined : 1.15}>
               {/* no weekday on a past flight there: next to a wide airline logo the month was cut ("WED 23 SE…") */}
-              {[(f.leg.carrier || 'Flight').toUpperCase(), `${!IOS && stage === 'past' ? '' : `${d.wk.slice(0, 3)} `}${d.day}${!IOS && stage === 'past' ? '\u00A0' : ' '}${d.mon}${stage === 'past' && new Date(f.dep).getFullYear() !== new Date(now).getFullYear() ? ` ${new Date(f.dep).getFullYear()}` : ''}`].join(' · ')}
+              {[(f.leg.carrier || 'Flight').toUpperCase(), `${!IOS && stage === 'past' ? '' : `${d.wk.slice(0, 3)} `}${d.day}${!IOS && stage === 'past' ? '\u00A0' : ' '}${d.mon}${stage === 'past' && flightYear(f) !== new Date(now).getFullYear() ? ` ${flightYear(f)}` : ''}`].join(' · ')}
             </Text>
           </View>
           <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: 8 }]} numberOfLines={1}>
@@ -1368,7 +1369,7 @@ function hm(ms: number): string {
 /** your year in the air: flown and booked flights, distance, time aloft, airports and airlines */
 /** the same totals as the log card, for the Wallet card */
 function walletPassport(list: FlightItem[], year: number | 'all', extra: string[]): WalletPassport {
-  const sel = list.filter((f) => year === 'all' || new Date(f.dep).getFullYear() === year);
+  const sel = list.filter((f) => year === 'all' || flightYear(f) === year);
   const isos = [...new Set([...sel.flatMap((f) => [airportCountry(f.leg.fromCode), airportCountry(f.leg.toCode)]).filter((c): c is string => !!c), ...extra])];
   const miles = sel.reduce((n, f) => n + (flightMiles(f.leg) ?? 0), 0);
   return {
@@ -1402,7 +1403,7 @@ function AddPastTrips({ open, onPress }: { open: boolean; onPress: () => void })
 
 function LogCard({ list, year, now, onCountry }: { list: FlightItem[]; year: number | 'all'; now: number; onCountry?: (iso: string) => void }) {
   const { s, p } = useFS();
-  const sel = list.filter((f) => year === 'all' || new Date(f.dep).getFullYear() === year);
+  const sel = list.filter((f) => year === 'all' || flightYear(f) === year);
   const flown = sel.filter((f) => f.dep <= now).length;
   const miles = sel.reduce((s, f) => s + (flightMiles(f.leg) ?? 0), 0);
   const time = sel.reduce((s, f) => s + (f.arr - f.dep), 0);
@@ -1633,7 +1634,7 @@ export function AddFamilySheet({ visible, shared, start, onClose, onAdded }: { v
   // the plane is up there now: the day it left is filled in (it may have been yesterday), and can still be changed
   useEffect(() => {
     if (!found0.info) return;
-    const d = leftOn(found0.info) ?? '';
+    const d = leftOn(found0.info) ?? isoOf(new Date());
     // a day filled in for the number typed before goes with it; one you chose stays
     setDate((had) => (!had || had === filled.current ? d : had));
     filled.current = d;
@@ -2292,11 +2293,12 @@ export function AddMyFlightSheet({
     // the slot's own date, past ones too (the flight there for a trip that has started)
     const d = forTrip?.date && /^\d{4}-\d{2}-\d{2}$/.test(forTrip.date) ? forTrip.date : '';
     setMode(!old && (a || b) ? 'route' : 'number'); setFrom(a); setTo(b); setFound(null); setEditing(a ? (b ? null : 'to') : 'from');
-    setFlight(startNumber && flightFromText(startNumber) ? flightFromText(startNumber)!.replace(/^(..)/, '$1 ') : ''); setDate(d); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false); setPass(null);
-    setCalOpen(!!a && !!b && !d);
+    setFlight(startNumber && flightFromText(startNumber) ? flightFromText(startNumber)!.replace(/^(..)/, '$1 ') : ''); setDate(d || today); setLeaves(''); setLands(''); setNeedTimes(false); setErr(null); setBusy(false); setChoose(null); setAsNewTrip(false); setPass(null);
+    setCalOpen(false);
     setOtherWay(null);
     setPicked(null);
-    filledDay.current = '';
+    // today to begin with; the day a plane already in the air left takes its place (below)
+    filledDay.current = d ? '' : today;
     if (old) {
       const n = flightFromText(old.carrier || '');
       setEditing(null);
@@ -2319,7 +2321,7 @@ export function AddMyFlightSheet({
   const filledDay = useRef('');
   useEffect(() => {
     if (!found0.info) return;
-    const d = leftOn(found0.info) ?? '';
+    const d = leftOn(found0.info) ?? isoOf(new Date());
     setDate((had) => (!had || had === filledDay.current ? d : had));
     filledDay.current = d;
   }, [found0.info]);
@@ -3101,7 +3103,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const past = list.filter((f) => !live.includes(f)).reverse();
   const hero = list.find((f) => f.key === pick) ?? live[0] ?? past[0] ?? null;
   const thisYear = new Date().getFullYear();
-  const flownYears = new Set(list.map((f) => new Date(f.dep).getFullYear()));
+  const flownYears = new Set(list.map((f) => flightYear(f)));
   // this year is always there, flights or not (Oliver 13 Dec: someone using the app now expects 2026)
   const years = [...new Set([...flownYears, thisYear])].sort((a, b) => b - a);
   // the next flight is the big card, the rest are lines; on the web the chosen one is the card
@@ -3123,7 +3125,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // one flight is looked up at a time: the one whose card is open or on the map, else the next one
   const watched = tab === 'passport' ? null : WEB || cardOpen || tab === 'map' ? hero : big ?? hero;
   const liveOf = (f: FlightItem) => (look?.key === f.key && look.live) || cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg));
-  const year = yearPick ?? (flownYears.has(thisYear) || !hero ? thisYear : new Date(hero.dep).getFullYear());
+  const year = yearPick ?? (flownYears.has(thisYear) || !hero ? thisYear : flightYear(hero));
 
   // the big card is at the top of the list: bring it into view
   useEffect(() => { if (beside && pick) pageScroll.current?.scrollTo({ y: 0, animated: true }); }, [beside, pick]);
@@ -3272,7 +3274,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     );
   };
 
-  const yearList = year === 'all' ? list : list.filter((f) => new Date(f.dep).getFullYear() === year);
+  const yearList = year === 'all' ? list : list.filter((f) => flightYear(f) === year);
   // phones: the year's routes on a globe in the Passport itself; a tap opens it whole on the Map tab, where it can be turned
   const passportGlobe = WEB || wide || lap.on || tab !== 'passport' ? null : (
     <PressableBounce
@@ -3436,7 +3438,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         {mapH < h || off < 0 ? <StarField w={w} h={h} /> : null}
         <View style={{ position: 'absolute', left: behind ? -x : 0, top: off, width: behind ? winW : w, height: mapH }}>
           {everyRoute ? (
-            <PassportGlobe flights={tab === 'passport' ? yearList : tab === 'map' && mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear) : mine} dark={p.dark} edge beside={behind ? x : 0} onNear={setGlobeNear} onTap={onTap} />
+            <PassportGlobe flights={tab === 'passport' ? yearList : tab === 'map' && mapYear ? mine.filter((f) => flightYear(f) === mapYear) : mine} dark={p.dark} edge beside={behind ? x : 0} onNear={setGlobeNear} onTap={onTap} />
           ) : heroA && heroB ? (
             <FlightCardMap flagNames={!low} /* on a narrow screen the panel of facts lies low: the globe turns so the route sits higher, clear of it */ north={full && !page && heroStage === 'air' && w < 600 ? -16 : 0} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={w} height={mapH} progress={heroProgress} plane={heroPlane && full && !page ? { ...heroPlane, name: '' } : heroPlane /* the panel says where it is */} color={heroColor} onTap={onTap} onSpots={full && !page && heroStage === 'air' ? (x) => spotsSaid(!off ? x : { ...x, plane: x.plane && { x: x.plane.x, y: x.plane.y + off }, path: x.path.map((q) => ({ x: q.x, y: q.y + off })) }) : undefined} box={full ? (mapH < h ? { x: 40, y: 40, w: w - 80, h: mapH - 80 } : { x: 40, y: 110, w: w - 80, h: Math.max(140, h - 200) }) : { x: beside ? (w > 420 ? 64 : 40) : 24, y: Math.max(16, 64 - off), w: w - (beside ? (w > 420 ? 128 : 80) + rail.right : 48), h: Math.max(low ? 90 : 140, (up0 ? cardRest : h - 40) - Math.max(low ? 180 : 80, off + 32)) }} onNear={full && !whole ? setRouteNear : undefined} bleed={full && !whole && routeNear ? { x: 0, y: off, always: true } : undefined} open={full ? whole : beside && !IOS ? true : (beside && up0) || span < 40} />
           ) : null}
@@ -3632,7 +3634,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     <View style={{ gap: 14 }}>
       {tab === 'map' && mine.length ? (
         <Group>
-          <LineRow icon="globe-outline" title={mapYear ? String(mapYear) : t('All flights')} sub={((n) => (n === 1 ? t('1 flight') : t('{n} flights', { n })))(mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear).length : mine.length)} selected={everyRoute} chevron={false} end={everyRoute ? <Ionicons name="checkmark-circle" size={22} color="#E8501A" /> : undefined} onPress={() => { if (cardOpen) showCard(false); setAllRoutes(true); }} />
+          <LineRow icon="globe-outline" title={mapYear ? String(mapYear) : t('All flights')} sub={((n) => (n === 1 ? t('1 flight') : t('{n} flights', { n })))(mapYear ? mine.filter((f) => flightYear(f) === mapYear).length : mine.length)} selected={everyRoute} chevron={false} end={everyRoute ? <Ionicons name="checkmark-circle" size={22} color="#E8501A" /> : undefined} onPress={() => { if (cardOpen) showCard(false); setAllRoutes(true); }} />
         </Group>
       ) : null}
       {tab === 'map' ? addBar : empty}
@@ -3683,7 +3685,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
                     now={now}
                     value={everyRoute ? null : hero?.key ?? null}
                     year={mapYear ?? undefined}
-                    count={mapYear ? mine.filter((f) => new Date(f.dep).getFullYear() === mapYear).length : mine.length}
+                    count={mapYear ? mine.filter((f) => flightYear(f) === mapYear).length : mine.length}
                     onAll={() => setAllRoutes(true)}
                     onPick={pickFlight}
                     edge={12}

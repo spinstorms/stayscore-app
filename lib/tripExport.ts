@@ -1,4 +1,5 @@
 import { fmtNum } from './format';
+import { gapDays } from './tripGaps';
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -160,7 +161,8 @@ export function swapFlight(old: TransportLeg, leg: TransportLeg): TransportLeg {
 export function chainLegs(legs: TransportLeg[]): TransportLeg {
   const seen = new Set<string>();
   const flat = legs.flatMap((l) => legFlights(l)).filter((l) => {
-    const k = flightLegKey(l);
+    // a seaplane and a speedboat on the same day, neither with a number or airports, are two (1 Jan 2027)
+    const k = l.carrier || l.fromCode || l.toCode ? flightLegKey(l) : `${l.mode}|${l.date}|${l.departTime || ''}`;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
@@ -175,6 +177,8 @@ export interface TripPlanMeta {
   /** the flight (flightLegKey) that gave the trip its start date, when nobody chose one: moved away, the date goes with it */
   startFrom?: string;
   nightsByHotel: Record<string, number>;
+  /** days between the hotel before and this one, by stop id (lib/tripGaps.ts); none = straight after it */
+  gapBefore?: Record<string, number>;
   rateByHotel: Record<string, number>;
   order: string[];
   legsByPair: Record<string, TransportLeg>;
@@ -471,13 +475,14 @@ export function computeTripSchedule(
   rateByHotel: Record<string, number>,
   liveRatesByKey?: Record<string, LiveStopRate | null>,
   currency: TripCurrencyCode = 'GBP',
-  fxRates: Record<TripCurrencyCode, number> = DEFAULT_USD_RATES
+  fxRates: Record<TripCurrencyCode, number> = DEFAULT_USD_RATES,
+  gapBefore?: Record<string, number>
 ): ScheduledStop[] {
   let cursor = startDateIso;
   return stops.map((hotel, idx) => {
     const nights = Math.max(1, nightsByHotel[hotel.id] ?? 3);
-    const checkIn = cursor;
-    const checkOut = addDaysIso(cursor, nights);
+    const checkIn = idx ? addDaysIso(cursor, gapDays({ gapBefore }, hotel.id)) : cursor;
+    const checkOut = addDaysIso(checkIn, nights);
     cursor = checkOut;
     const customRate = rateByHotel[hotel.id];
     const hasCustom = typeof customRate === 'number' && customRate > 0;

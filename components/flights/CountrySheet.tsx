@@ -10,6 +10,7 @@ import { airportByCode, airportCountry, airportTimeZone } from '../../lib/airpor
 import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { countryPhoto, countryPhotoOnline } from '../../lib/countryPhotos';
 import { countryStats, homeCountry, type CountryStats, type StatLeg } from '../../lib/countryStats';
+import { flightYear } from '../../lib/flightYear';
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -57,13 +58,13 @@ export function PassportCountries({ open, setOpen, list, year, now, homeZone, on
   const [all, setAll] = useState(false);
   const places = usePastPlaces();
   const legs = useMemo<StatLeg[]>(
-    () => list.filter((f) => !f.who && f.leg.fromCode && f.leg.toCode).map((f) => ({ from: f.leg.fromCode!.toUpperCase(), to: f.leg.toCode!.toUpperCase(), dep: f.dep, arr: f.arr, airline: airlineCode(f), miles: flightMiles(f.leg) ?? 0, lateMin: f.lateMin })),
+    () => list.filter((f) => !f.who && f.leg.fromCode && f.leg.toCode).map((f) => ({ from: f.leg.fromCode!.toUpperCase(), to: f.leg.toCode!.toUpperCase(), dep: f.dep, year: flightYear(f), arr: f.arr, airline: airlineCode(f), miles: flightMiles(f.leg) ?? 0, lateMin: f.lateMin })),
     [list],
   );
   const { rows, home } = useMemo(() => {
     const homeAp = legs.flatMap((l) => [l.from, l.to]).find((c) => airportTimeZone(c) === homeZone);
     const home = (homeAp ? airportCountry(homeAp) : null) ?? homeCountry(legs, airportCountry);
-    const inYear = year === 'all' ? legs : legs.filter((l) => new Date(l.dep).getFullYear() === year);
+    const inYear = year === 'all' ? legs : legs.filter((l) => (l.year ?? new Date(l.dep).getFullYear()) === year);
     const isos = [...new Set([...inYear.flatMap((l) => [airportCountry(l.from), airportCountry(l.to)]).filter((c): c is string => !!c), ...placeCountries(places, year)])];
     const rows = isos.map((iso) => countryStats(iso, inYear, now, airportCountry, home)).sort((a, b) => Number(a.home) - Number(b.home) || b.visits - a.visits || b.days - a.days || b.flights - a.flights || a.iso.localeCompare(b.iso));
     return { rows, home };

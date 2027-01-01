@@ -2,7 +2,8 @@ import { useLocalPriceRange } from '../lib/localPriceRange';
 import { routes } from '../lib/nav';
 import { openFlightLink } from '../lib/openFlightLink';
 import { isTripShared, noteLocalChange, onSyncedMeta } from '../lib/sync';
-import { tripEnd, tripLeaves, tripStart } from '../lib/pastTrips';
+import { tripEnd, tripLeaves, tripStart, localDay, plannedStart } from '../lib/pastTrips';
+import { gapDays, gapsForNights, gapsFromDates } from '../lib/tripGaps';
 import { isPastTrip } from '../lib/tripOver';
 import { countryFilter } from '../lib/countrySearch';
 import { SyncShareModal } from './SyncShareModal';
@@ -534,7 +535,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   // Trips in date order: the next one coming up first, then trips with no dates, then past trips (most recent first);
   // the example trip always last
   const sortedTrips = useMemo(() => {
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = localDay();
     const startOf = (c: TripCollection) => tripStart(metaMap[c.id]);
     const rank = (c: TripCollection) => {
       if (c.id === SHOWCASE_TRIP_ID) return 3;
@@ -604,15 +605,18 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     };
     const tidy = tidyAllLegSlots(metaMap, ptsOf);
     if (tidy !== metaMap) persistMeta((prev) => tidyAllLegSlots(prev, ptsOf));
+    // a stand-in start (the 10th of a month) gives way to the flight there, for good
+    const wrong = Object.keys(metaMap).filter((id) => id !== SHOWCASE_TRIP_ID && metaMap[id]?.startDate && plannedStart(metaMap[id]) !== metaMap[id].startDate);
+    if (wrong.length) persistMeta((prev) => ({ ...prev, ...Object.fromEntries(wrong.filter((id) => prev[id]).map((id) => [id, { ...prev[id], startDate: plannedStart(prev[id]) }])) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [metaReady, metaMap, hotelById, tripCollections]);
 
   const startDateIso = useMemo(
     () =>
-      activeMeta.startDate ||
+      plannedStart(activeMeta) ||
       (activeMeta.arrivalLeg?.date && /^\d{4}-\d{2}-\d{2}$/.test(activeMeta.arrivalLeg.date) ? activeMeta.arrivalLeg.date : '') ||
       defaultStartDateForMonth(activeTrip?.targetMonth),
-    [activeMeta.startDate, activeMeta.arrivalLeg?.date, activeTrip?.targetMonth]
+    [activeMeta, activeTrip?.targetMonth]
   );
 
   const orderedStopHotels: Hotel[] = useMemo(() => {
@@ -922,9 +926,10 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         activeMeta.rateByHotel,
         liveRates,
         currency,
-        fxRates
+        fxRates,
+        activeMeta.gapBefore
       ),
-    [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.rateByHotel, liveRates, currency, fxRates]
+    [startDateIso, orderedStopHotels, activeMeta.nightsByHotel, activeMeta.gapBefore, activeMeta.rateByHotel, liveRates, currency, fxRates]
   );
   // the cover comes up by itself for a trip just added, and for one tapped in Quick view (Oliver, 31 Dec 2026: "It seems hidden")
   const coverFull = !!activeTrip && (schedule.length > 0 || !activeTrip.hotelIds.length); // its hotels are in, or it has none
@@ -1302,8 +1307,9 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const setNights = (tripId: string, hotelId: string, delta: number) => {
     lightImpact();
     updateActiveMeta(tripId, (cur) => {
-      const n = Math.max(1, Math.min(90, (cur.nightsByHotel[hotelId] ?? 3) + delta));
-      return { ...cur, nightsByHotel: { ...cur.nightsByHotel, [hotelId]: n } };
+      const was = cur.nightsByHotel[hotelId] ?? 3;
+      const n = Math.max(1, Math.min(90, was + delta));
+      return { ...cur, gapBefore: gapsForNights(cur, orderedStopHotels.map((h) => h.id), hotelId, n - was), nightsByHotel: { ...cur.nightsByHotel, [hotelId]: n } };
     });
   };
 
@@ -1321,6 +1327,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       startDate: next.startDate,
       order: next.order,
       nightsByHotel: { ...cur.nightsByHotel, ...next.nights },
+      gapBefore: next.gaps,
       ...(cur.bookedCheckIn?.[hotelId] ? { bookedCheckIn: { ...cur.bookedCheckIn, [hotelId]: checkIn } } : null),
     }));
     const beside = next.before ? schedule.find((s) => s.hotel.id === next.before?.id)?.hotel.name : null;
@@ -1340,7 +1347,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     const copy = [...ids];
     const [item] = copy.splice(idx, 1);
     copy.splice(target, 0, item);
-    updateActiveMeta(tripId, (cur) => ({ ...cur, order: copy }));
+    // the two that change places stand one after the other
+    updateActiveMeta(tripId, (cur) => ({ ...cur, order: copy, gapBefore: { ...cur.gapBefore, [item]: 0, [ids[target]]: 0 } }));
   };
 
   /** Add the same hotel again as a later stop (e.g. back to Bangkok after Samui). */
@@ -1373,6 +1381,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     }
     updateActiveMeta(tripId, (cur) => {
       const nights = { ...cur.nightsByHotel };
+      const gaps = { ...cur.gapBefore };
       const rates = { ...cur.rateByHotel };
       let order = ids.filter((id) => id !== stopId);
       if (!isRepeatStay(stopId)) {
@@ -1382,13 +1391,17 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         else delete nights[base];
         if (rates[promote] != null) rates[base] = rates[promote];
         else delete rates[base];
+        if (gaps[promote] != null) gaps[base] = gaps[promote];
+        else delete gaps[base];
+        delete gaps[promote];
         delete nights[promote];
         delete rates[promote];
       } else {
         delete nights[stopId];
+        delete gaps[stopId];
         delete rates[stopId];
       }
-      return { ...cur, order, nightsByHotel: nights, rateByHotel: rates };
+      return { ...cur, order, nightsByHotel: nights, gapBefore: gaps, rateByHotel: rates };
     });
   };
 
@@ -1457,7 +1470,9 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     // Oliver 19 Dec (Tromsø, flying home via Warsaw): never guess the far end (home); only the airport by the hotel
     const fromCode = slot === 'arrival' ? '' : airportNear(from);
     const toCode = slot === 'departure' ? '' : airportNear(to);
-    const date = slot === 'arrival' ? stopDates(to.id)?.checkIn : stopDates(from.id)?.checkOut;
+    // a trip nobody has dated yet has only a stand-in (the 10th of some month): the flight starts on today (Oliver, 1 Jan 2027)
+    const standIn = !Object.values(activeMeta.bookedCheckIn || {}).some(Boolean) && !legFlights(activeMeta.arrivalLeg).some((l) => l.date) && (!activeMeta.startDate || activeMeta.startDate === defaultStartDateForMonth(Number(activeMeta.startDate.slice(5, 7)))) && activeTrip?.id !== SHOWCASE_TRIP_ID;
+    const date = standIn ? undefined : slot === 'arrival' ? stopDates(to.id)?.checkIn : stopDates(from.id)?.checkOut;
     // a flight already there: the same page, filled in with it
     if (change) {
       setFlightSheet({ slot, from, to, target: { label: [name, where].filter(Boolean).join(' · '), fromCode: change.fromCode, toCode: change.toCode, date: change.date, change, alone: onlyFlight(change) } });
@@ -1720,10 +1735,12 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       const next: TripPlanMeta = { ...cur, nightsByHotel: { ...cur.nightsByHotel }, legsByPair: { ...cur.legsByPair } };
       const all = [...currentOrder, ...[...ids].filter((id) => !currentOrder.includes(id))];
       const checkIns: Record<string, string> = {};
+      // a trip with no dates of its own takes the booking's: its other hotels follow
+      const dates = Boolean(cur.startDate || tripStart(cur));
       let cursor = cur.startDate || firstDay;
-      for (const id of currentOrder) {
-        checkIns[id] = cursor;
-        cursor = addDaysIso(cursor, cur.nightsByHotel[id] ?? 3);
+      for (const [i, id] of (dates ? currentOrder : []).entries()) {
+        checkIns[id] = i ? addDaysIso(cursor, gapDays(cur, id)) : cursor;
+        cursor = addDaysIso(checkIns[id], cur.nightsByHotel[id] ?? 3);
       }
       let datedImport = false;
       // two bookings at the same hotel on different dates (e.g. Bangkok before and after Samui) become two stops,
@@ -1755,14 +1772,17 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       next.bookedCheckIn = booked;
       const dated = all.filter((id) => checkIns[id]).sort((a, b) => checkIns[a].localeCompare(checkIns[b]));
       next.order = [...dated, ...all.filter((id) => !checkIns[id])];
+      // a hotel booked for later keeps its own day, with the days between left free (1 Jan 2027)
+      next.gapBefore = gapsFromDates(dated, checkIns, next);
       if (datedImport && dated.length) next.startDate = checkIns[dated[0]];
       // an empty trip starts with it; one with a flight already keeps its own first day
       else if (!all.length && !legs.length && !allTripLegs(cur).length) next.startDate = own.map((st) => st.checkIn).filter(Boolean).sort()[0] || next.startDate;
       // where each stop sits once the import is in
       const sched: { id: string; checkIn: string; checkOut: string }[] = [];
       let c2 = next.startDate || firstDay;
-      for (const id of next.order) {
+      for (const [i, id] of next.order.entries()) {
         const n = next.nightsByHotel[id] ?? 3;
+        if (i) c2 = addDaysIso(c2, gapDays(next, id));
         sched.push({ id, checkIn: c2, checkOut: addDaysIso(c2, n) });
         c2 = addDaysIso(c2, n);
       }
@@ -1810,7 +1830,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           let best = 0;
           let bestD = Infinity;
           for (let i = 0; i < sched.length - 1; i++) {
-            const d = Math.abs(Date.parse(sched[i].checkOut) - Date.parse(lg.date));
+            const out = sched[i].checkOut, back = sched[i + 1].checkIn;
+            const d = lg.date >= out && lg.date <= back ? 0 : Math.min(Math.abs(Date.parse(out) - Date.parse(lg.date)), Math.abs(Date.parse(back) - Date.parse(lg.date)));
             if (d < bestD) {
               bestD = d;
               best = i;
