@@ -27,6 +27,7 @@ import { goesTo, hotelsNearPlace } from '../lib/tripPlace';
 import { usePastTrips } from '../lib/usePastTrips';
 import { useSplashVisible } from '../lib/splashState';
 import { setSimpleHome, visitFullHome } from '../lib/simpleHome';
+import { useMainUse } from '../lib/mainUse';
 import { useStayOdds, type TripCollection } from '../lib/store';
 import { flightLegKey } from '../lib/tripExport';
 import { Ionicons } from '../lib/SystemIcon';
@@ -312,19 +313,23 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
       onPress={toTrips}
     />
   ) : <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} dim tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={toTrips} />);
-  const flightsCard = spot('flights', next ? <NextFlightChoice key="f" f={next} /> : <Choice key="f" title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.navigate(routes.flights() as never)} />);
+  const flightsCard = (big?: boolean) => spot('flights', next ? <NextFlightChoice key="f" f={next} big={big} /> : <Choice key="f" big={big} title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.navigate(routes.flights() as never)} />);
   // find a place by its weather, a card of its own (Oliver, 29 Dec 2026: "should be a tile and not hidden away. It's
   // useful"). No Matterhorn when the flight or the trip beside it is going there too
   const alps = flightLand === 'CH' || nextTrip?.hotelIds.some((id) => hotels.find((h) => h.id === id.split('#')[0])?.country === 'Switzerland');
   const weatherFace = useWeatherFace(alps ? 'argentina' : undefined);
   const weatherCard = <Choice key="w" title={t('Weather')} {...weatherFace} dim onPress={() => router.push('/by-weather' as never)} />;
-  return { soon, flightTrip, hotelsCard, flightsCard, tripsCard, weatherCard };
+  // somebody who came for the flights sees them first, in the big place (lib/mainUse.ts)
+  const flightsFirst = useMainUse() === 'flights';
+  const first = flightsFirst ? flightsCard : hotelsCard;
+  const second = flightsFirst ? hotelsCard : flightsCard;
+  return { soon, flightTrip, hotelsCard, first, second, tripsCard, weatherCard };
 }
 
 /** Quick view's top half while the phone is folded like a laptop: today's flight, or one big photo */
 export function SimpleHomeTop({ hotels, trips }: { hotels: Hotel[]; trips: TripCollection[] }) {
-  const { soon, flightTrip, hotelsCard } = useHomeCards(hotels, trips);
-  if (!soon || !flightTrip) return <>{hotelsCard(true)}</>;
+  const { soon, flightTrip, first } = useHomeCards(hotels, trips);
+  if (!soon || !flightTrip) return <>{first(true)}</>;
   return <View ref={walkRef('flights')} collapsable={false} style={{ flex: 1 }}><FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => toFlight(soon.leg)} fill hideRing marginBottom={0} /></View>;
 }
 
@@ -334,7 +339,7 @@ export function SimpleHomeTop({ hotels, trips }: { hotels: Hotel[]; trips: TripC
  * two beside or under it on an open foldable or an iPad. lib/simpleHome.ts remembers who has switched it off.
  */
 export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hotel[]; trips: TripCollection[]; width: number; /** room for the page, down to the bar */ height: number; dark: boolean; /** half folded like a laptop: the first card stands in the top half (SimpleHomeTop) */ lap?: boolean }) {
-  const { soon, flightTrip, hotelsCard, flightsCard, tripsCard, weatherCard } = useHomeCards(hotels, trips);
+  const { soon, flightTrip, hotelsCard, first, second, tripsCard, weatherCard } = useHomeCards(hotels, trips);
   // side by side in one place of the column, so the other cards keep their size
   const pair = <View key="pair" style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{tripsCard}{weatherCard}</View>;
 
@@ -352,13 +357,13 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
   // the box below them (28 Dec 2026)
   let cards: React.ReactNode;
   if (lap) {
-    cards = <View key="lap" style={{ flexDirection: 'row', gap: GAP, height: Math.max(152, height - 106) }}>{soon ? hotelsCard() : flightsCard}{tripsCard}{weatherCard}</View>;
+    cards = <View key="lap" style={{ flexDirection: 'row', gap: GAP, height: Math.max(152, height - 106) }}>{soon ? hotelsCard() : second()}{tripsCard}{weatherCard}</View>;
   } else if (beside) {
     cards = (
       <View key="beside" style={{ flexDirection: 'row', gap: GAP, height: room }}>
-        <View style={{ flex: 1.35 }}>{today ?? hotelsCard(true)}</View>
+        <View style={{ flex: 1.35 }}>{today ?? first(true)}</View>
         <View style={{ flex: 1, gap: GAP }}>
-          {today ? hotelsCard() : flightsCard}
+          {today ? hotelsCard() : second()}
           {pair}
         </View>
       </View>
@@ -366,9 +371,9 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
   } else if (wide) {
     cards = (
       <View key="wide" style={{ gap: GAP, height: room }}>
-        {today ?? <View style={{ flex: 1.3 }}>{hotelsCard(true)}</View>}
+        {today ?? <View style={{ flex: 1.3 }}>{first(true)}</View>}
         <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
-          {today ? hotelsCard() : flightsCard}
+          {today ? hotelsCard() : second()}
           {tripsCard}
           {weatherCard}
         </View>
@@ -387,8 +392,8 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
   } else {
     cards = (
       <View key="three" style={{ gap: GAP, height: room }}>
-        {hotelsCard()}
-        {flightsCard}
+        {first()}
+        {second()}
         {pair}
       </View>
     );

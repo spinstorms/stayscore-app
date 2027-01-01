@@ -34,14 +34,16 @@ import { phoneUsesFahrenheit, setTempChoice, getTempChoice, useTempUnit, type Te
 import { TRIP_CURRENCIES, type TripCurrencyCode } from '../lib/tripExport';
 import { Text } from '../lib/TText';
 import { SupportSheet } from '../components/SupportSheet';
+import { SyncShareModal } from '../components/SyncShareModal';
 import { useTips } from '../lib/support';
 import { useThemeColors } from '../lib/theme';
+import { setMainUse, useMainUse, type MainUse } from '../lib/mainUse';
 import { setSimplePages, SIMPLE_PAGES, useSimpleViews, type SimplePageKey } from '../lib/simpleHome';
 
 const IOS = Platform.OS === 'ios';
 const IPAD = IOS && (Platform as { isPad?: boolean }).isPad === true;
 type Icon = React.ComponentProps<typeof LineRow>['icon'];
-type OpenKey = 'pages' | 'look' | 'temp' | 'lang' | 'cur' | 'zone';
+type OpenKey = 'use' | 'pages' | 'look' | 'temp' | 'lang' | 'cur' | 'zone';
 /** one setting: its line, and the words the search finds it by */
 type Leaf = { id: string; words: string; row: React.ReactNode };
 
@@ -73,6 +75,7 @@ export default function SettingsScreen() {
   const homeZone = useHomeTimeZone();
   const fold = usePrivacyFold();
   const views = useSimpleViews();
+  const mainUse = useMainUse() ?? 'both';
   // Settings itself is not one of the pages its own switch changes
   const PAGES = SIMPLE_PAGES.filter((k) => k !== 'settings');
   const simpleOn = PAGES.filter((k) => views?.[k] !== 'full');
@@ -128,6 +131,21 @@ export default function SettingsScreen() {
   const foldable = Boolean(fold.hinge);
   const exp = (k: OpenKey) => (open === k ? 'collapse' : 'expand') as 'collapse' | 'expand';
 
+  const USES: { k: MainUse; label: string }[] = [
+    { k: 'flights', label: t('Flights') },
+    { k: 'hotels', label: t('Hotels') },
+    { k: 'both', label: t('Both') },
+  ];
+  const useRows = (
+    <>
+          <SettingsItem ion="heart-outline" md="favorite-border" title={t('What you use most')} value={USES.find((o) => o.k === mainUse)?.label} onPress={() => toggle('use')} chevron={exp('use')} />
+          {open === 'use' ? USES.map((o) => <SettingsItem key={o.k} option title={o.label} checked={o.k === mainUse} onPress={() => pick<MainUse>(setMainUse)(o.k)} />) : null}
+    </>
+  );
+  // where the trips are kept, and the button that deletes them from our server (1 Jan 2027)
+  const [syncing, setSyncing] = useState(false);
+  const syncSheet = <SyncShareModal visible={syncing} onClose={() => setSyncing(false)} trip={null} />;
+  const openSync = () => { lightImpact(); setSyncing(true); };
   const simpleRow = (
     <>
           <SettingsItem
@@ -227,9 +245,11 @@ export default function SettingsScreen() {
         {look === 'system' ? <Text style={{ fontSize: 15, lineHeight: 20, color: c.secondary }} maxFontSizeMultiplier={1.4}>{t('Changes with your phone, light by day and dark at night.')}</Text> : null}
       </View>
       <SettingsGroup title={t('General')}>
+        {useRows}
         {simpleRow}
         {motionRow}
         <SettingsItem ion="cellular-outline" md="data-saver-on" title={t('Data saving')} sub={(IOS ? t('Use less data and storage') : t('Use less data'))} value={savingOn ? t('On') : undefined} onPress={more('data')} chevron="right" />
+        <SettingsItem ion="sync-outline" md="sync" title={t('Sync my devices')} sub={t('Your copy on our server')} onPress={openSync} chevron="right" />
         {langRows}
         {tempRows}
         {curRows}
@@ -262,6 +282,7 @@ export default function SettingsScreen() {
   const line = (id: string, icon: Icon, title: string, onPress: () => void, sub?: string): Leaf => ({ id, words: `${title} ${sub ?? ''}`, row: <LineRow icon={icon} title={title} sub={sub} onPress={onPress} /> });
 
   const LEAF = {
+    use: { id: 'use', words: `${t('What you use most')} ${USES.map((o) => o.label).join(' ')}`, row: choices('use', 'heart-outline', t('What you use most'), t('With Flights, the app opens on your flights'), USES.find((o) => o.k === mainUse)?.label, USES, mainUse, setMainUse) },
     quick: {
       id: 'quick',
       words: t('Quick view on every page'),
@@ -309,6 +330,7 @@ export default function SettingsScreen() {
       ),
     },
     data: line('data', 'cellular-outline', t('Data saving'), more('data'), (IOS ? t('Use less data and storage') : t('Use less data'))),
+    sync: line('sync', 'sync-outline', t('Sync my devices'), openSync, t('Your copy on our server')),
     lock: line('lock', 'phone-portrait-outline', IOS ? t('Lock Screen and Dynamic Island') : t('Trip countdown'), more('trips'), t('Flight and check-in countdowns')),
     hotelLoyalty: { id: 'hotelLoyalty', words: loyaltyWords('hotel'), row: <LoyaltyRow kind="hotel" onOpen={openLoyalty} /> },
     airLoyalty: { id: 'airLoyalty', words: loyaltyWords('air'), row: <LoyaltyRow kind="air" onOpen={openLoyalty} /> },
@@ -369,13 +391,14 @@ export default function SettingsScreen() {
   const sideBySide = Math.min(room, 1000) >= 720;
   const first = (
     <>
-      <Group>{leaf('quick')}{leaf('pages')}</Group>
+      <Group>{leaf('use')}{leaf('quick')}{leaf('pages')}</Group>
       <Group>
         {leaf('look')}
         {leaf('lang')}
         {holder('units', 'thermometer-outline', t('Units'), ['temp', 'cur', 'zone'], units)}
         {LEAF.icon ? holder('app', 'color-palette-outline', t('App icon and animations'), ['icon', 'motion']) : leaf('motion')}
         {leaf('data')}
+        {leaf('sync')}
         {leaf('colours')}
       </Group>
     </>
@@ -420,6 +443,7 @@ export default function SettingsScreen() {
       <LaptopTop lap={lap}><LaptopPlace k="switzerland" /></LaptopTop>
       {loyaltySheets}
       {tipSheet}
+      {syncSheet}
       </>
     );
   }
@@ -454,6 +478,7 @@ export default function SettingsScreen() {
       </ScrollView>
       <LaptopTop lap={lap}><LaptopPlace k="switzerland" /></LaptopTop>
       {tipSheet}
+      {syncSheet}
     </>
   );
 }

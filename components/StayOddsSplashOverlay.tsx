@@ -39,6 +39,7 @@ import { t } from '../lib/i18n';
 import { dkTone } from '../lib/appearance';
 import { ScoreRing } from './ScoreRing';
 import { Image as ExpoImage } from 'expo-image';
+import { readMainUse, useMainUse } from '../lib/mainUse';
 import { rememberSplashHotels, splashPhoto, takeSplashHotel, type SplashHotel } from '../lib/splashPick';
 
 // the fade scales with the photo's height (e = where the photo ends, as a share of the screen; 0.7 on tall phones)
@@ -55,6 +56,8 @@ const subtitlesFor = (count: number) => [
   'Weather, dining and guest reviews in one place',
 ];
 
+const FLIGHT_LINES = ['Follow any flight live', 'Gate, delays and landing time'];
+
 /**
  * Editorial ShareCardV2 launch overlay displayed on cold app start while hotel
  * data hydrates. Uses bundled local photography + smooth spring/fade exit so
@@ -62,7 +65,9 @@ const subtitlesFor = (count: number) => [
  */
 export function StayOddsSplashOverlay() {
   const { hotels } = useStayOdds();
-  const SUBTITLES = subtitlesFor(hotels.length);
+  // somebody who came for flights gets no hotel at every opening (Oliver, 1 Jan 2027; lib/mainUse.ts)
+  const flightsOnly = useMainUse() === 'flights';
+  const SUBTITLES = flightsOnly ? FLIGHT_LINES : subtitlesFor(hotels.length);
   const { isDark } = useThemeColors();
   const [mounted, setMounted] = useState(true);
   const [minBeatDone, setMinBeatDone] = useState(false);
@@ -82,7 +87,7 @@ export function StayOddsSplashOverlay() {
   const splashPhotoH = Math.min(winH, splashTop + Math.round(winH * 0.1));
   useEffect(() => {
     let on = true;
-    void takeSplashHotel().then((p) => on && setPick(p));
+    void readMainUse().then((use) => (use === 'flights' ? null : takeSplashHotel())).then((p) => on && setPick(p));
     const id = setTimeout(() => on && setPick((cur) => (cur === undefined ? null : cur)), 400);
     return () => {
       on = false;

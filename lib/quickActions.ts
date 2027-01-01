@@ -37,6 +37,9 @@ type NativeQuickActions = {
 };
 
 let cached: NativeQuickActions | null | undefined;
+let byAction = false;
+/** the app was opened from the icon's menu */
+export const startedByAction = () => byAction;
 
 function mod(): NativeQuickActions | null {
   if (cached !== undefined) return cached;
@@ -83,7 +86,10 @@ export function useQuickActions(): void {
     try {
       const first = m.takeInitialAction?.();
       // on a cold start let the tabs mount before moving
-      if (first) setTimeout(() => go(first), 350);
+      if (first) {
+        byAction = true;
+        setTimeout(() => go(first), 350);
+      }
     } catch {
       // ignore
     }

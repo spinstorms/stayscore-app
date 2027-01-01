@@ -35,6 +35,8 @@ interface SyncState {
   dirty: boolean;
   lastSyncedAt?: number;
   enabled: boolean;
+  /** switched on here by hand: the next run may fill a copy that was deleted */
+  refill?: boolean;
 }
 
 interface SharedEntry extends SyncSpace {
@@ -211,7 +213,7 @@ async function readStateNow(): Promise<SyncState> {
   try {
     const raw = await AsyncStorage.getItem(STATE_KEY);
     const v = raw ? (JSON.parse(raw) as Partial<SyncState>) : {};
-    return { version: v.version ?? null, dirty: v.dirty ?? true, lastSyncedAt: v.lastSyncedAt, enabled: v.enabled !== false };
+    return { version: v.version ?? null, dirty: v.dirty ?? true, lastSyncedAt: v.lastSyncedAt, enabled: v.enabled !== false, refill: v.refill === true };
   } catch {
     return { version: null, dirty: true, enabled: true };
   }
@@ -363,7 +365,7 @@ export async function linkToSpace(space: SyncSpace): Promise<boolean> {
   await AsyncStorage.setItem(LOCAL_SPACE_KEY, JSON.stringify(space)).catch(() => undefined);
   const bridge = keyBridge();
   if (bridge?.setSyncKey) await bridge.setSyncKey(JSON.stringify(space)).catch(() => false);
-  await patchState({ version: null, dirty: true, enabled: true });
+  await patchState({ version: null, dirty: true, enabled: true, refill: true });
   await syncNow();
   return true;
 }
@@ -380,7 +382,7 @@ export function spaceLink(space: SyncSpace, kind: 'link' | 'join', tripName?: st
 export const syncEnabled = async (): Promise<boolean> => (await readState()).enabled;
 
 export async function setSyncEnabled(enabled: boolean) {
-  await patchState({ enabled });
+  await patchState({ enabled, refill: enabled });
   setStatus({ enabled });
   if (enabled) {
     void syncNow();
@@ -391,11 +393,41 @@ export async function setSyncEnabled(enabled: boolean) {
   }
 }
 
+/**
+ * "Delete my copy" (1 Jan 2027, after somebody asked on Reddit where their flight had come back from): the person's trips,
+ * flights and saved hotels are emptied on the server and sync goes off on all their devices. What is on the phone stays, and a
+ * trip shared with somebody stays with them. False when there was no internet: then nothing has changed.
+ */
+export async function deleteServerCopy(): Promise<boolean> {
+  const { enabled } = await readState();
+  if (pushTimer) clearTimeout(pushTimer);
+  // off first, so nothing can go up again behind it
+  await patchState({ enabled: false, refill: false });
+  setStatus({ enabled: false, error: undefined });
+  try {
+    if (running) await running;
+    const space = await getPersonalSpace();
+    if (await getSpace(space)) await putSpace(space, 'personal', GONE, null);
+    await patchState({ version: null, dirty: true, lastSyncedAt: undefined });
+    setStatus({ enabled: false, lastSyncedAt: undefined });
+    return true;
+  } catch {
+    await patchState({ enabled });
+    setStatus({ enabled });
+    return false;
+  }
+}
+
 // ---- merging ----
 
 function isPersonalDoc(v: unknown): v is PersonalDoc {
   return Boolean(v && typeof v === 'object' && Array.isArray((v as PersonalDoc).trips));
 }
+
+/** what is left on the server after "Delete my copy": nothing of the person's, only the note that it is gone, so their other
+ *  devices stop too instead of sending it all back */
+const GONE = { v: 1, gone: true } as const;
+const isGone = (v: unknown) => Boolean(v && typeof v === 'object' && (v as { gone?: unknown }).gone === true);
 
 function isTripDoc(v: unknown): v is TripDoc {
   const t = (v as TripDoc | null)?.trip;
@@ -413,6 +445,13 @@ async function syncPersonal(shared: SharedMap, tries = 0): Promise<void> {
   const remoteVersion = remote?.version ?? null;
   // read after the download, so a change made while it ran counts
   const st = await readState();
+  if (!st.enabled) return;
+  if (isGone(remote?.data) && !st.refill) {
+    // deleted from another device, or before the app was installed again: nothing goes up until it is switched on by hand
+    await patchState({ enabled: false, version: null, dirty: true, lastSyncedAt: undefined });
+    setStatus({ enabled: false, lastSyncedAt: undefined });
+    return;
+  }
 
   // deletions first, both ways
   const theirDeletes = readDeletes(remoteDoc?.deleted);
@@ -474,7 +513,7 @@ async function syncPersonal(shared: SharedMap, tries = 0): Promise<void> {
     return;
   }
   await writeBase(trips, metaOut, doc.shortlist);
-  await patchState({ version: put.version, lastSyncedAt: Date.now(), ...(edits === seen ? { dirty: false } : {}) });
+  await patchState({ version: put.version, lastSyncedAt: Date.now(), refill: false, ...(edits === seen ? { dirty: false } : {}) });
 }
 
 /** the same copy: saved marks from before 1 Jan 2027 were made by field order */

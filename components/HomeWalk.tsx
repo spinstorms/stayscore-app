@@ -11,8 +11,10 @@ import { useSafeAreaInsets } from '../lib/safeArea';
 import { useSplashVisible } from '../lib/splashState';
 import { Ionicons } from '../lib/SystemIcon';
 import { useFootInPopUp } from '../lib/navButtons';
+import { readMainUse } from '../lib/mainUse';
 import { useThemeColors } from '../lib/theme';
 import { Text } from '../lib/TText';
+import { FirstQuestion } from './FirstQuestion';
 import { PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 
@@ -131,8 +133,17 @@ export function startFullWalk() {
   setTimeout(openFullWalk, 1100);
 }
 
-/** Lives on Home. Opens by itself once on the simple Home, and from the Guide. */
-export const HomeWalk = ({ ready }: { /** the simple Home is on screen with nothing over it */ ready: boolean }) => <Walk ready={ready} steps={STEPS} seen={walkSeen} done={walkDone} onOpen={onOpenWalk} />;
+/** Lives on Home. Opens by itself once on the simple Home, and from the Guide. Somebody new is asked first what brings them here. */
+export function HomeWalk({ ready }: { /** the simple Home is on screen with nothing over it */ ready: boolean }) {
+  const [ask, setAsk] = useState<boolean | null>(null);
+  useEffect(() => {
+    let on = true;
+    void Promise.all([walkSeen(), readMainUse()]).then(([was, use]) => { if (on) setAsk(!was && use == null && Platform.OS !== 'web'); });
+    return () => { on = false; };
+  }, []);
+  if (ask == null) return null;
+  return ask ? <FirstQuestion ready={ready} onDone={() => setAsk(false)} /> : <Walk ready={ready} steps={STEPS} seen={walkSeen} done={walkDone} onOpen={onOpenWalk} />;
+}
 /** Lives on every full page (FullTop). Opens by itself once, on the first one somebody sees. */
 export const FullWalk = ({ ready }: { ready: boolean }) => <Walk ready={ready} steps={FULL_STEPS} seen={fullWalkSeen} done={fullWalkDone} onOpen={onOpenFullWalk} />;
 

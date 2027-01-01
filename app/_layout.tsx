@@ -14,6 +14,7 @@ import { enableFreeze } from 'react-native-screens';
 import { BRAND } from '../lib/brand';
 import { startShareWatcher } from '../lib/bookingImportNative';
 import { useQuickActions } from '../lib/quickActions';
+import { useOpenOnFlights } from '../lib/openOnFlights';
 import { watchPendingShares } from '../lib/pendingShare';
 import { tidyDemoLive } from '../lib/demoTrip';
 import { GoogleMapsStarter } from '../components/map/GoogleMap';
@@ -105,6 +106,7 @@ function RootStack() {
   const animationsOff = useAnimationsOff();
   // Home Screen quick actions (press and hold the icon): My trip, Around me, Search hotels, Rate Scout
   useQuickActions();
+  useOpenOnFlights();
   // 1.3.6: banners while the app is open and tapped reminders opening their page (does nothing on older builds)
   useEffect(() => {
     installNotificationRouting();

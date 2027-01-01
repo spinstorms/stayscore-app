@@ -1,7 +1,7 @@
 import { Ionicons } from '../lib/SystemIcon';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Modal } from './SheetModal';
 import { Switch } from './Switch';
 import { Text, TextInput } from '../lib/TText';
@@ -11,6 +11,7 @@ import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import type { TripCollection } from '../lib/store';
 import {
+  deleteServerCopy,
   getPersonalSpace,
   getSyncStatus,
   isTripShared,
@@ -47,6 +48,8 @@ export function SyncShareModal({
   const [showQr, setShowQr] = useState(false);
   const [linkText, setLinkText] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  // just deleted: said in the card until the window closes or sync goes on again
+  const [deleted, setDeleted] = useState(false);
 
   useEffect(() => onSyncStatus(setStatus), []);
   useEffect(() => {
@@ -85,6 +88,27 @@ export function SyncShareModal({
     setBusy(false);
     setMessage(ok ? t('Linked. Your trips will sync between both devices.') : t("Couldn't link. Check the link and try again."));
     if (ok) setLinkText('');
+  };
+
+  const deleteCopy = () => {
+    lightImpact();
+    Alert.alert(t('Delete your copy?'), t('Your trips, flights and saved hotels are deleted from our server, and sync stops on all your devices. They stay on this phone. This cannot be undone.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      {
+        text: t('Delete'),
+        style: 'destructive',
+        onPress: () => {
+          setBusy(true);
+          setMessage(null);
+          void deleteServerCopy().then((ok) => {
+            setBusy(false);
+            setShowQr(false);
+            setDeleted(ok);
+            if (!ok) setMessage(t("Couldn't delete it. Check your connection and try again."));
+          });
+        },
+      },
+    ]);
   };
 
   const card = { backgroundColor: isDark ? dkTone('#221E1B') : '#FFFFFF', borderColor: isDark ? dkTone('#383029') : '#E6D6C5' };
@@ -153,14 +177,15 @@ export function SyncShareModal({
                 />
               </View>
               <Text style={[styles.body, { color: colors.inkSecondary }]}>
-                {Platform.OS === 'ios'
-                  ? t('Your trips and saved hotels follow you. Your iPad and other iPhones join automatically through iCloud Keychain.')
-                  : t('Your trips and saved hotels follow you to your other phones and tablets.')}
+                {status.enabled ? t('Your trips, flights and saved hotels are kept on our server, so they are on your other devices and there if you install the app again. No account needed.') : t('Turn this on to have your trips, flights and saved hotels on your other devices. They are then kept on our server. No account needed.')}
                 {passportUsesCloud() ? ` ${t('Your past flights and photo trips sync through your own iCloud, not our server.')}` : ''}
-                {` ${t('To take your Passport between iPhone and Android, use Copy your Passport in Flights.')}`}
               </Text>
               <Text style={[styles.small, { color: colors.inkSecondary }]}>
-                {status.busy
+                {deleted && !status.enabled
+                  ? t('Deleted from our server. Sync is off.')
+                  : !status.enabled
+                  ? t('Sync is off. Nothing new is sent to our server.')
+                  : status.busy
                   ? t('Syncing…')
                   : status.error
                     ? t("Couldn't sync just now. It will try again.")
@@ -168,7 +193,7 @@ export function SyncShareModal({
                       ? `${t('Last synced')} ${last.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
                       : t('Not synced yet')}
               </Text>
-              <View style={styles.rowWrap}>
+              {status.enabled ? <View style={styles.rowWrap}>
                 <Pressable style={[styles.secondary, { borderColor: '#E8501A' }]} onPress={() => void syncNow()} accessibilityRole="button">
                   <Text style={styles.secondaryText}>{t('Sync now')}</Text>
                 </Pressable>
@@ -179,7 +204,7 @@ export function SyncShareModal({
                 >
                   <Text style={styles.secondaryText}>{showQr ? t('Hide QR code') : t('Link another device')}</Text>
                 </Pressable>
-              </View>
+              </View> : null}
               {showQr && deviceLink ? (
                 <View style={{ alignItems: 'center', gap: 8, marginTop: 6 }}>
                   <QrMatrixBox value={deviceLink} size={240} />
@@ -216,6 +241,11 @@ export function SyncShareModal({
                   <Text style={styles.primaryText}>{t('Link this device')}</Text>
                 </Pressable>
               ) : null}
+              {deleted ? null : (
+                <Pressable onPress={deleteCopy} disabled={busy} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-start', marginTop: 6, minHeight: 32, justifyContent: 'center' }}>
+                  {busy ? <ActivityIndicator color="#B3261E" /> : <Text style={{ fontSize: 15, fontWeight: '800', color: isDark ? '#FF9A8A' : '#B3261E' }}>{t('Delete my copy from the server')}</Text>}
+                </Pressable>
+              )}
             </View>
 
             {message ? <Text style={[styles.body, { color: colors.inkPrimary, textAlign: 'center' }]}>{message}</Text> : null}
