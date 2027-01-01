@@ -20,9 +20,10 @@ import { t } from '../lib/i18n';
 const CHECK_EVERY_MS = 2 * 60 * 1000;
 /** away at least this long: an update that has finished downloading is switched to straight away on return */
 const AWAY_RELOAD_MS = 30 * 1000;
-/** iPhone up to 1.9.2 can close while it restarts inside itself (1 Jan 2027, CRASH_LOG.md): there the new version waits for the next
+/** the app up to 1.9.2 can close while it restarts inside itself (1 Jan 2027, CRASH_LOG.md; seen on iPhone, and Android runs the same
+    code): there the new version waits for the next
     opening, or for somebody pressing Restart. 1.9.3 has the fix in its native part */
-const SAFE_RESTART = Platform.OS !== 'ios' || Number((nativeApplicationVersion ?? '0').split('.').reduce((n, x) => n * 100 + Number(x), 0)) >= 10903;
+const SAFE_RESTART = Number((nativeApplicationVersion ?? '0').split('.').reduce((n, x) => n * 100 + Number(x), 0)) >= 10903;
 
 /**
  * StayOdds downloads design and data updates in the background. Until now they only showed after the app was

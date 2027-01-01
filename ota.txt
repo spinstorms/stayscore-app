@@ -1170,3 +1170,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 1 Jan 18:47 New trip asks two short questions, one at a time
 1 Jan 18:58 One question at a time: saving a hotel, filters, changing a flight, following a flight, adding bookings; the App Store rating box never lands on top of a question
 1 Jan 19:05 Trip tools, my trips, nights and prices ask one thing at a time; phones fetch the corrected month prices
+1 Jan 19:08 Android no longer restarts itself into an update either, until 1.9.3
