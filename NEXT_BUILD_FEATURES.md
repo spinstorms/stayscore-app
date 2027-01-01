@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 01 Jan 2027, 17:03 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 01 Jan 2027, 18:35 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**342 of 342 ready**
+**343 of 343 ready**
 
-## For the next build (209)
+## For the next build (210)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -218,6 +218,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N361** ✓ code written · iPhone / Watch: Apple Watch face: past its time but not gone yet, the flight says Waiting to take off and no countdown; the take-off and landing signs and photos follow the plane's own height when it is heard (Oliver, 1 Jan 2027)
 - **N362** ✓ code written · iPhone / Watch: Apple Watch card (Smart Stack): the time left in words with no seconds, the sky behind it while the plane is up, the home time always there; the watch app rounds its minutes as the face does (Oliver, 1 Jan 2027)
 - **N363** ✓ code written · iPhone / Watch: Apple Watch: face and app ask for the plane's place, height and speed by themselves, free, with the iPhone's app closed; the app shows what the face has heard; a plane heard on the runway has landed (Oliver's watch said North Sea at 16:25 with the plane at Heathrow, 1 Jan 2027)
+- **N364** ✓ code written · Both: Restart crash fix, second part: every copy of the app engine has its own number, so an old one is never taken for the new one
 
 ## Every item, with what is already built
 
@@ -565,6 +566,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N361 | Apple Watch face: past its time but not gone yet, the flight says Waiting to take off and no countdown; the take-off and landing signs and photos follow the plane's own height when it is heard (Oliver, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
 | N362 | Apple Watch card (Smart Stack): the time left in words with no seconds, the sky behind it while the plane is up, the home time always there; the watch app rounds its minutes as the face does (Oliver, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
 | N363 | Apple Watch: face and app ask for the plane's place, height and speed by themselves, free, with the iPhone's app closed; the app shows what the face has heard; a plane heard on the runway has landed (Oliver's watch said North Sea at 16:25 with the plane at Heathrow, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
+| N364 | Restart crash fix, second part: every copy of the app engine has its own number, so an old one is never taken for the new one | Both | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

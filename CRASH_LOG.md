@@ -25,6 +25,17 @@ simulators, with the watch and the widgets).
   code (b5e0b321) was checked at 14:15 with the keyboard up and a booking typed in: memory level at 16 MB for 30 seconds.
 - **1.8.12 (115):** opened on an Android phone and an open fold from the finished store file: no crash.
 
+## 1 Jan 2027, 18:09: Oliver's iPhone, 1.9.2 (127), restarting into an update. Fix written for 1.9.3, avoided by update until then
+
+- EXC_BAD_ACCESS in `jsi::Value::~Value`, from `worklets::cleanupRuntimeAware` (Serializable.h:47) on Hermes' background thread, while
+  the old JavaScript engine was being taken apart. Names read with the dSYM of build 127.
+- CAUSE (from reading the code): the animation library (react-native-worklets 0.13.0) remembered which engines are alive by ADDRESS only. The
+  new engine can land on the old one's address, so a leftover of the old one was called alive and destroyed on the new one.
+- FIX: `patches/react-native-worklets+0.13.0.patch` gives every engine its own number. The makers' own fix is 0.13.4, which also changes
+  the JavaScript side and refuses to run with an older native part, so phones on older versions could not open updates: do not
+  simply raise the version.
+- UNTIL THEN (update): an iPhone below 1.9.3 no longer restarts by itself on coming back (UpdateReadyBanner).
+
 ## 31 Dec 2026, 22:43: Oliver's iPhone Duo, 1.8.16 (119), while restarting into an update. FIXED by update
 
 - EXC_BAD_ACCESS in `Scheduler::uiManagerDidFinishTransaction` (React Native 0.88.1). On a restart iOS frees the drawing part on the

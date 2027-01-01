@@ -14,9 +14,9 @@ import { loadAllFx } from './perksRates';
 import { extremes, hotelYear, roundPrice, type HotelYear, type PriceYearFile } from './priceYearMath';
 
 const KEY = 'stayodds_price_year_v1';
-const FRESH = 24 * 60 * 60 * 1000; // new prices come once a day
-// a copy saved before the last big fill (28 Dec 2026, 246 more hotels) is fetched again once, whatever its age
-const BIG_FILL = Date.parse('2026-12-28T11:00:00Z');
+const FRESH = 12 * 60 * 60 * 1000; // new prices come every day, more often while gaps are being filled
+// a copy saved before the last big fill (1 Jan 2027, hotels with only some weeks too) is fetched again once, whatever its age
+const BIG_FILL = Date.parse('2027-01-01T18:30:00Z');
 let file: PriceYearFile | null = null;
 let started: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -43,7 +43,7 @@ function load(): Promise<void> {
     } catch {}
     if (savedAt >= BIG_FILL && Date.now() - savedAt < FRESH) return;
     try {
-      const r = await fetch(`${LIVE_BASE_URL}/data/price-year.json?d=${fmtDate(new Date())}`, { headers: { Accept: 'application/json' } });
+      const r = await fetch(`${LIVE_BASE_URL}/data/price-year.json?d=${fmtDate(new Date())}-${Math.floor(new Date().getHours() / 6)}`, { headers: { Accept: 'application/json' } });
       const j = r.ok ? await r.json() : null;
       if (!ok(j)) throw new Error('no file');
       put(j);

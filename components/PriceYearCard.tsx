@@ -4,6 +4,7 @@
  * live lookup is spent here; the live price for the dates stays in the box above.
  */
 import { shade } from '../lib/palette';
+import { PriceMonths } from './PriceMonths';
 import { Ionicons } from '../lib/SystemIcon';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -25,7 +26,9 @@ type Dates = { checkin: string; checkout: string } | null;
 export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside }: { part: 'chart' | 'dates'; /** next to the box the dates are picked in, not under it */ beside?: boolean; hotel: Hotel; c: SectionColors; dates: Dates; onPickDates: (checkin: string, checkout: string) => void }) {
   // white in the light theme, so the sand bars show
   const c = useMemo(() => (base.isDark ? base : { ...base, card: '#FFFFFF' }), [base]);
-  const y = useHotelYear(hotel.id, SHORT_YEAR);
+  const any = useHotelYear(hotel.id, 1);
+  // enough weeks for a chart; fewer show as months (PriceMonths)
+  const y = any && any.weeks.filter((x) => x.gbp != null).length >= SHORT_YEAR ? any : null;
   const money = useGuideMoney();
   const { fontScale } = useWindowDimensions();
   const [at, setAt] = useState<number | null>(null);
@@ -41,6 +44,7 @@ export function PriceYearCard({ part, hotel, c: base, dates, onPickDates, beside
   const { file } = usePriceYearFile();
   const perks = useMemo(() => perksYear(file, hotel.id, todayIso()), [file, hotel.id]);
   const names = useMemo(() => chartNames(named, hols), [named, hols]);
+  if (!y && any && money && part === 'chart') return <PriceMonths year={any} today={todayIso()} c={c} money={money} onPickDates={onPickDates} />;
   if (!y || !money) return null;
 
   if (part === 'dates') {

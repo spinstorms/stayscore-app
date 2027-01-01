@@ -25,7 +25,7 @@ function fileFor(code: string): Promise<File | null> {
 
 const SOME = 8;
 
-export function RouteNumbers({ from, to, onPick, ink, sub, tile, line, label, note = true }: { from: string; to: string; onPick: (flight: string, via: string | null) => void; ink: string; sub: string; tile: string; line: string; label: object; note?: boolean }) {
+export function RouteNumbers({ from, to, onPick, ink, sub, tile, line, label, note = true, onNone }: { /** nothing known between these two */ onNone?: () => void; from: string; to: string; onPick: (flight: string, via: string | null) => void; ink: string; sub: string; tile: string; line: string; label: object; note?: boolean }) {
   const key = `${from}|${to}`;
   const [got, setGot] = useState<{ key: string; list: [string, RouteNumber[]][] } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -34,6 +34,8 @@ export function RouteNumbers({ from, to, onPick, ink, sub, tile, line, label, no
     void fileFor(from).then((f) => on && setGot({ key, list: groupNumbers(f?.[from]?.[to]) }));
     return () => { on = false; };
   }, [from, to, key]);
+  const none = got?.key === key && !got.list.length;
+  useEffect(() => { if (none) onNone?.(); }, [none]); // eslint-disable-line react-hooks/exhaustive-deps
   // nothing known, or no internet: the page stays as it was, with Find flights
   if (got?.key !== key || !got.list.length) return null;
   return (

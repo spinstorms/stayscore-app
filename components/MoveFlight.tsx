@@ -45,6 +45,8 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved, ask }: { /** st
   const covers = useTripCovers();
   const [done, setDone] = useState('');
   const [busy, setBusy] = useState(false);
+  /** straight after adding: new trip, one you have, or neither. The list of trips is the step after (Oliver, 1 Jan 2027: "1 step at a time") */
+  const [choosing, setChoosing] = useState(!ask);
   useEffect(() => { void AsyncStorage.getItem('stayodds_trip_plan_meta_v2').catch(() => null).then((raw) => setMeta(readTripMeta(raw))); }, []);
   const day = leg.date ?? '';
   const trips = useMemo(() => {
@@ -99,7 +101,7 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved, ask }: { /** st
           <View style={[st.sheet, { backgroundColor: colors.sand, maxHeight: Math.round((height - insets.top) * 0.86), paddingBottom: Math.max(16, Math.min(insets.bottom, 60) + 4) }]}>
             <View {...pull.handlers} style={{ paddingTop: 22, paddingLeft: padL + 4, paddingRight: padR, paddingBottom: 14 }}>
               <View style={[st.handle, { backgroundColor: isDark ? '#5A524A' : '#D8CBB9' }]} />
-              <Text style={{ color: colors.inkPrimary, fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.4 }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{done ? (solo ? t('Added') : t('Moved')) : ask ? t('Add it to a trip?') : solo ? t('Add to a trip') : t('Move to which trip?')}</Text>
+              <Text style={{ color: colors.inkPrimary, fontSize: 25, lineHeight: 30, fontWeight: '900', letterSpacing: -0.4 }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{done ? (solo ? t('Added') : t('Moved')) : ask ? (choosing ? t('Which trip?') : t('Add it to a trip?')) : solo ? t('Add to a trip') : t('Move to which trip?')}</Text>
               <Text style={{ color: colors.inkSecondary, fontSize: 16, lineHeight: 21, marginTop: 2 }} maxFontSizeMultiplier={1.3}>{done || [leg.carrier, t('{from} to {to}', { from: airportTown(leg.fromCode), to: airportTown(leg.toCode) })].filter(Boolean).join(' · ')}</Text>
             </View>
             {done ? (
@@ -107,15 +109,16 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved, ask }: { /** st
             ) : (
               <>
               <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingLeft: padL, paddingRight: padR }}>
-                {trips.map((x) => row(x.id, x.name, x.start ? stayRange(x.start, x.end ?? x.start) : '', photos.get(x.id) ?? null, false, () => void move(x)))}
+                {(choosing ? trips : []).map((x) => row(x.id, x.name, x.start ? stayRange(x.start, x.end ?? x.start) : '', photos.get(x.id) ?? null, false, () => void move(x)))}
               </ScrollView>
               {/* always in view, however many trips there are; not for a flight that is already a trip of its own (1 Jan 2027) */}
-              {ownTrip && trips.length ? null : <View style={{ paddingLeft: padL, paddingRight: padR, paddingTop: trips.length ? 10 : 0 }}>
+              {(ownTrip && trips.length) || (ask && choosing) ? null : <View style={{ paddingLeft: padL, paddingRight: padR, gap: 10, paddingTop: trips.length && choosing ? 10 : 0 }}>
                 {row('new', t('Make a new trip'), `${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`, land && !trips.length ? countryPhoto(land) : null, true, () => void move(null))}
+                {ask && trips.length ? row('have', t('Add to a trip I have'), trips.length === 1 ? trips[0].name : '', photos.get(trips[0].id) ?? null, false, () => (trips.length === 1 ? void move(trips[0]) : setChoosing(true))) : null}
               </View>}
               {ask ? (
-                <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); onClose(); }} accessibilityRole="button" accessibilityLabel={t('Keep it on its own')} style={{ minHeight: 52, marginTop: 10, marginLeft: padL, marginRight: padR, borderRadius: 26, borderWidth: 1.5, borderColor: isDark ? '#FF8B5E' : '#C2410C', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
-                  <Text style={{ color: isDark ? '#FF8B5E' : '#C2410C', fontSize: 17, lineHeight: 22, fontWeight: '800', textAlign: 'center' }} maxFontSizeMultiplier={1.3}>{t('Keep it on its own')}</Text>
+                <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); onClose(); }} accessibilityRole="button" accessibilityLabel={t('Keep it on its own')} style={{ minHeight: 58, marginTop: 10, marginLeft: padL, marginRight: padR, borderRadius: 22, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 18.5, lineHeight: 24, fontWeight: '900', textAlign: 'center' }} maxFontSizeMultiplier={1.3}>{t('Keep it on its own')}</Text>
                 </PressableBounce>
               ) : null}
               </>

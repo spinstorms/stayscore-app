@@ -1,14 +1,67 @@
+diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.cpp b/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.cpp
+index d9a031b..e06a77d 100644
+--- a/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.cpp
++++ b/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.cpp
+@@ -1,10 +1,12 @@
+ #include <worklets/Registries/WorkletRuntimeRegistry.h>
+ 
+-#include <set>
++#include <cstdint>
++#include <map>
+ 
+ namespace worklets {
+ 
+-std::set<jsi::Runtime *> WorkletRuntimeRegistry::registry_{};
++std::map<jsi::Runtime *, std::uint64_t> WorkletRuntimeRegistry::registry_{};
++std::uint64_t WorkletRuntimeRegistry::lastGeneration_{0};
+ std::shared_mutex WorkletRuntimeRegistry::mutex_{};
+ 
+ } // namespace worklets
 diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.h b/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.h
-index b7a5e2a..dbe84d1 100644
+index b7a5e2a..10bc867 100644
 --- a/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.h
 +++ b/node_modules/react-native-worklets/Common/cpp/worklets/Registries/WorkletRuntimeRegistry.h
-@@ -24,13 +24,32 @@ class WorkletRuntimeRegistry {
+@@ -3,7 +3,8 @@
+ #include <jsi/jsi.h>
+ #include <react/debug/react_native_assert.h>
+ 
+-#include <set>
++#include <cstdint>
++#include <map>
+ #include <shared_mutex>
+ #include <utility>
+ 
+@@ -13,29 +14,66 @@ namespace worklets {
+ 
+ class WorkletRuntimeRegistry {
+  private:
+-  static std::set<jsi::Runtime *> registry_;
++  // StayOdds, 1 Jan 2027: every runtime gets a number of its own. A runtime made right after another was torn down can land on
++  // the same address, and looking the address up alone then called the dead one alive: a cached `jsi::Value` of the old
++  // runtime was destroyed on the new one (crash in `jsi::Value::~Value` after a restart into an update).
++  static std::map<jsi::Runtime *, std::uint64_t> registry_;
++  static std::uint64_t lastGeneration_;
+   static std::shared_mutex mutex_;
+ 
+   WorkletRuntimeRegistry() {}
+ 
+-  static void registerRuntime(jsi::Runtime &runtime) {
++  static std::uint64_t registerRuntime(jsi::Runtime &runtime) {
+     std::lock_guard<std::shared_mutex> lock(mutex_);
+-    registry_.insert(&runtime);
++    registry_[&runtime] = ++lastGeneration_;
++    return lastGeneration_;
    }
  
-   static void unregisterRuntime(jsi::Runtime &runtime) {
--    std::lock_guard<std::shared_mutex> lock(mutex_);
+-  static void unregisterRuntime(jsi::Runtime &runtime) {
++  /** a collector finalized late must not sign off the newer runtime that took its runtime's address */
++  static void unregisterRuntime(jsi::Runtime &runtime, std::uint64_t generation) {
+     std::lock_guard<std::shared_mutex> lock(mutex_);
 -    registry_.erase(&runtime);
-+    markRuntimeDead(&runtime);
++    const auto it = registry_.find(&runtime);
++    if (it != registry_.end() && it->second == generation) {
++      registry_.erase(it);
++    }
    }
  
    friend class WorkletRuntimeCollector;
@@ -34,9 +87,202 @@ index b7a5e2a..dbe84d1 100644
 +    registry_.erase(runtime);
 +  }
 +
++  /** which runtime lives at this address now; 0 when none does */
++  static std::uint64_t generationOf(jsi::Runtime *runtime) {
++    std::shared_lock<std::shared_mutex> lock(mutex_);
++    const auto it = registry_.find(runtime);
++    return it == registry_.end() ? 0 : it->second;
++  }
++
    template <typename TFn>
-   static void runWhileLocked(jsi::Runtime *runtime, TFn &&fn) {
+-  static void runWhileLocked(jsi::Runtime *runtime, TFn &&fn) {
++  static void runWhileLocked(jsi::Runtime *runtime, std::uint64_t generation, TFn &&fn) {
      react_native_assert(runtime != nullptr && "runtime is nullptr");
+     std::shared_lock<std::shared_mutex> lock(mutex_);
+-    const bool isAlive = registry_.find(runtime) != registry_.end();
++    const auto it = registry_.find(runtime);
++    const bool isAlive = it != registry_.end() && it->second == generation;
+     std::forward<TFn>(fn)(isAlive);
+   }
+ };
+diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/RetainingSerializable.h b/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/RetainingSerializable.h
+index 3b096a6..8a34f71 100644
+--- a/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/RetainingSerializable.h
++++ b/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/RetainingSerializable.h
+@@ -11,6 +11,7 @@
+ #include <array>
+ #include <atomic>
+ #include <cstddef>
++#include <cstdint>
+ #include <memory>
+ #include <type_traits>
+ #include <utility>
+@@ -25,6 +26,8 @@ class RetainingSerializableStore {
+ 
+   struct Slot {
+     std::atomic<facebook::jsi::Runtime *> runtime{nullptr};
++    /** set after the value, so a slot still being filled never matches */
++    std::atomic<std::uint64_t> generation{UINT64_MAX};
+     facebook::jsi::Value value{facebook::jsi::Value::undefined()};
+   };
+ 
+@@ -33,19 +36,20 @@ class RetainingSerializableStore {
+   std::atomic<RetainingSerializableStore *> nextChunk_{nullptr};
+   std::unique_ptr<RetainingSerializableStore> nextChunkOwner_{};
+ 
+-  const facebook::jsi::Value *find(facebook::jsi::Runtime *rt) {
++  const facebook::jsi::Value *find(facebook::jsi::Runtime *rt, std::uint64_t generation) {
+     for (auto &slot : slots_) {
+-      if (slot.runtime.load(std::memory_order_acquire) == rt) {
++      if (slot.runtime.load(std::memory_order_acquire) == rt &&
++          slot.generation.load(std::memory_order_acquire) == generation) {
+         return &slot.value;
+       }
+     }
+     if (auto *next = nextChunk_.load(std::memory_order_acquire)) {
+-      return next->find(rt);
++      return next->find(rt, generation);
+     }
+     return nullptr;
+   }
+ 
+-  void store(facebook::jsi::Runtime *rt, facebook::jsi::Value value) {
++  void store(facebook::jsi::Runtime *rt, std::uint64_t generation, facebook::jsi::Value value) {
+     for (auto &slot : slots_) {
+       if (slot.runtime.load(std::memory_order_relaxed) != nullptr) {
+         continue;
+@@ -53,6 +57,7 @@ class RetainingSerializableStore {
+       facebook::jsi::Runtime *expected = nullptr;
+       if (slot.runtime.compare_exchange_strong(expected, rt, std::memory_order_acq_rel)) {
+         slot.value = std::move(value);
++        slot.generation.store(generation, std::memory_order_release);
+         return;
+       }
+     }
+@@ -66,7 +71,7 @@ class RetainingSerializableStore {
+         next = freshChunk;
+       }
+     }
+-    next->store(rt, std::move(value));
++    next->store(rt, generation, std::move(value));
+   }
+ 
+  public:
+@@ -74,17 +79,19 @@ class RetainingSerializableStore {
+ 
+   ~RetainingSerializableStore() {
+     for (auto &slot : slots_) {
+-      cleanupRuntimeAware(slot.runtime.load(std::memory_order_relaxed), slot.value);
++      cleanupRuntimeAware(
++          slot.runtime.load(std::memory_order_relaxed), slot.generation.load(std::memory_order_acquire), slot.value);
+     }
+   }
+ 
+   facebook::jsi::Value getOrStore(facebook::jsi::Runtime &rt, TSerializable &serializable) {
+-    if (const auto *cachedValue = find(&rt)) {
++    const auto generation = WorkletRuntimeRegistry::generationOf(&rt);
++    if (const auto *cachedValue = find(&rt, generation)) {
+       return facebook::jsi::Value(rt, *cachedValue);
+     }
+ 
+     auto jsValue = serializable.TSerializable::toJSValue(rt);
+-    store(&rt, facebook::jsi::Value(rt, jsValue));
++    store(&rt, generation, facebook::jsi::Value(rt, jsValue));
+ 
+     return jsValue;
+   }
+diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/Serializable.h b/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/Serializable.h
+index 5bd7a51..a0c327e 100644
+--- a/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/Serializable.h
++++ b/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/Serializable.h
+@@ -4,6 +4,7 @@
+ #include <worklets/Compat/StableApi.h>
+ #include <worklets/Registries/WorkletRuntimeRegistry.h>
+ 
++#include <cstdint>
+ #include <memory>
+ #include <new>
+ #include <stdexcept>
+@@ -23,11 +24,14 @@ inline void freeWithoutCallingDestructor(std::unique_ptr<facebook::jsi::Value> &
+   ::operator delete(value.release());
+ }
+ 
+-inline void cleanupRuntimeAware(facebook::jsi::Runtime *rt, std::unique_ptr<facebook::jsi::Value> &value) {
++inline void cleanupRuntimeAware(
++    facebook::jsi::Runtime *rt,
++    std::uint64_t generation,
++    std::unique_ptr<facebook::jsi::Value> &value) {
+   if (value == nullptr || rt == nullptr) {
+     return;
+   }
+-  WorkletRuntimeRegistry::runWhileLocked(rt, [&value](bool isAlive) {
++  WorkletRuntimeRegistry::runWhileLocked(rt, generation, [&value](bool isAlive) {
+     if (isAlive) {
+       value.reset();
+     } else {
+@@ -36,11 +40,11 @@ inline void cleanupRuntimeAware(facebook::jsi::Runtime *rt, std::unique_ptr<face
+   });
+ }
+ 
+-inline void cleanupRuntimeAware(facebook::jsi::Runtime *rt, facebook::jsi::Value &value) {
++inline void cleanupRuntimeAware(facebook::jsi::Runtime *rt, std::uint64_t generation, facebook::jsi::Value &value) {
+   if (rt == nullptr || value.isUndefined()) {
+     return;
+   }
+-  WorkletRuntimeRegistry::runWhileLocked(rt, [&value](bool isAlive) {
++  WorkletRuntimeRegistry::runWhileLocked(rt, generation, [&value](bool isAlive) {
+     if (isAlive) {
+       value.~Value();
+     }
+diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/SerializableRemoteFunction.cpp b/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/SerializableRemoteFunction.cpp
+index fe5307a..aac42a8 100644
+--- a/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/SerializableRemoteFunction.cpp
++++ b/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/SerializableRemoteFunction.cpp
+@@ -31,7 +31,7 @@ SerializableRemoteFunction::~SerializableRemoteFunction() {
+       }
+     });
+   } else {
+-    cleanupRuntimeAware(hostRuntime_, function_);
++    cleanupRuntimeAware(hostRuntime_, hostGeneration_, function_);
+   }
+ }
+ 
+diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/SerializableRemoteFunction.h b/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/SerializableRemoteFunction.h
+index 0abed8c..f790871 100644
+--- a/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/SerializableRemoteFunction.h
++++ b/node_modules/react-native-worklets/Common/cpp/worklets/SharedItems/Serializable/SerializableRemoteFunction.h
+@@ -6,6 +6,7 @@
+ #include <worklets/Tools/RNRuntimeStatus.h>
+ #include <worklets/WorkletRuntime/RuntimeData.h>
+ 
++#include <cstdint>
+ #include <memory>
+ #include <string>
+ 
+@@ -25,6 +26,7 @@ class SerializableRemoteFunction : public Serializable,
+       const std::shared_ptr<RNRuntimeStatus> &rnRuntimeStatus)
+       : Serializable(ValueType::RemoteFunctionType),
+         hostRuntime_(&rnRuntime),
++        hostGeneration_(WorkletRuntimeRegistry::generationOf(&rnRuntime)),
+         hostRuntimeId_(RuntimeData::rnRuntimeId),
+         function_(std::make_unique<facebook::jsi::Value>(rnRuntime, std::move(function))),
+         name_(name),
+@@ -39,6 +41,7 @@ class SerializableRemoteFunction : public Serializable,
+       RuntimeData::RuntimeId hostRuntimeId)
+       : Serializable(ValueType::RemoteFunctionType),
+         hostRuntime_(&workletRuntime),
++        hostGeneration_(WorkletRuntimeRegistry::generationOf(&workletRuntime)),
+         hostRuntimeId_(hostRuntimeId),
+         function_(std::make_unique<facebook::jsi::Value>(workletRuntime, std::move(function))),
+         name_(name),
+@@ -66,6 +69,7 @@ class SerializableRemoteFunction : public Serializable,
+ 
+  private:
+   facebook::jsi::Runtime *hostRuntime_;
++  const std::uint64_t hostGeneration_;
+   const RuntimeData::RuntimeId hostRuntimeId_;
+   std::unique_ptr<facebook::jsi::Value> function_;
+   const std::string name_;
 diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntime.cpp b/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntime.cpp
 index 9dab8c7..1668f51 100644
 --- a/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntime.cpp
@@ -58,10 +304,18 @@ index 9dab8c7..1668f51 100644
  
  void WorkletRuntime::init(const std::shared_ptr<JSIWorkletsModuleProxy> &jsiWorkletsModuleProxy) {
 diff --git a/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntimeCollector.h b/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntimeCollector.h
-index 47d3b40..eca6755 100644
+index 47d3b40..15319d5 100644
 --- a/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntimeCollector.h
 +++ b/node_modules/react-native-worklets/Common/cpp/worklets/WorkletRuntime/WorkletRuntimeCollector.h
-@@ -13,6 +13,8 @@ class WorkletRuntimeCollector : public jsi::HostObject {
+@@ -4,6 +4,7 @@
+ 
+ #include <jsi/jsi.h>
+ 
++#include <cstdint>
+ #include <memory>
+ 
+ namespace worklets {
+@@ -13,14 +14,15 @@ class WorkletRuntimeCollector : public jsi::HostObject {
    // `jsi::HostObject` into the global object. When worklet runtime is
    // terminated, the object is garbage-collected, which runs the C++ destructor.
    // In the destructor, we unregister the worklet runtime from the registry.
@@ -69,7 +323,25 @@ index 47d3b40..eca6755 100644
 +  // `WorkletRuntimeRegistry::markRuntimeDead`), so this is a fallback.
  
   public:
-   explicit WorkletRuntimeCollector(jsi::Runtime &runtime) : runtime_(runtime) {
+-  explicit WorkletRuntimeCollector(jsi::Runtime &runtime) : runtime_(runtime) {
+-    WorkletRuntimeRegistry::registerRuntime(runtime_);
++  explicit WorkletRuntimeCollector(jsi::Runtime &runtime) : runtime_(runtime), generation_(WorkletRuntimeRegistry::registerRuntime(runtime)) {
+   }
+ 
+   ~WorkletRuntimeCollector() override {
+-    WorkletRuntimeRegistry::unregisterRuntime(runtime_);
++    WorkletRuntimeRegistry::unregisterRuntime(runtime_, generation_);
+   }
+ 
+   static void install(jsi::Runtime &rt) {
+@@ -31,6 +33,7 @@ class WorkletRuntimeCollector : public jsi::HostObject {
+ 
+  private:
+   jsi::Runtime &runtime_;
++  const std::uint64_t generation_;
+ };
+ 
+ } // namespace worklets
 diff --git a/node_modules/react-native-worklets/android/src/main/cpp/worklets/android/WorkletsModule.cpp b/node_modules/react-native-worklets/android/src/main/cpp/worklets/android/WorkletsModule.cpp
 index 76c9059..b9bd46e 100644
 --- a/node_modules/react-native-worklets/android/src/main/cpp/worklets/android/WorkletsModule.cpp
