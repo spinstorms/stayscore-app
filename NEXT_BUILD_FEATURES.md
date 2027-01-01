@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 01 Jan 2027, 16:25 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 01 Jan 2027, 16:33 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**339 of 339 ready**
+**340 of 341 ready** · items marked ✗ still need code
 
-## For the next build (206)
+## For the next build (208)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -164,7 +164,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N288** ✓ code written · Android: Android: no crash when a folding phone makes the screen anew (Pixel Fold, 29 Dec 2026, 11:35: Pausing an activity that is not the current activity)
 - **N289** ✓ code written · iPhone: iPhone Lock Screen flight card and open Dynamic Island: every airline logo in one box of the same size, the airline name where there is no readable logo, and the airport never cut off (Oliver 29 Dec 2026: MEX cut on a folded Duo; JAPAN AIRLINES pushed the card off the screen)
 - **N290** ✓ code written · iPhone: iPhone postcard: Image Playground draws a new landscape picture of the place, never asking for a person (Oliver, 29 Dec 2026)
-- **N291** ✓ code written · iPhone: Apple Watch live card in the Smart Stack: countdown and flight length always, gate, terminal and seat at the airport (gate big in the last 45 minutes), a delay with the new time, where the plane is while it is up, the belt after landing; whole on every watch size (Oliver, 29 Dec 2026)
+- **N291** ✗ code still to write · iPhone: Apple Watch live card in the Smart Stack: countdown and flight length always, gate, terminal and seat at the airport (gate big in the last 45 minutes), a delay with the new time, where the plane is while it is up, the belt after landing; whole on every watch size (Oliver, 29 Dec 2026)
 - **N292** ✓ code written · Android: Android saved hotels widget says "Hotels to compare": it can hold a trip's hotels or our top ones, which nobody saved (it said "Top Saved Resorts")
 - **N293** ✓ code written · Android: Android live flight card never says the city twice: "Lands 03:20" when the trip is already named "London to Mexico City" (Oliver's Pixel, 29 Dec 2026)
 - **N294** ✓ code written · iPhone: iPhone Compare map widget: a hotel name on two lines gets a taller plate, so the words never touch the edge (Oliver's CarPlay, 29 Dec 2026)
@@ -215,6 +215,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N358** ✓ code written · iPhone / Watch: Apple Watch with the wrist down: "8 minutes" instead of "8:--", and "Leaves at 15:45" beside a gate when it is over an hour; the seconds tick as before with the wrist up. The flight card and the flight widgets (Oliver, 1 Jan 2027)
 - **N359** ✓ code written · iPhone: Apple Watch and widgets: the written landing time always moves with the countdown (the face counted to 17:08 and said 17:04, KL 1013, 1 Jan 2027)
 - **N360** ✓ code written · iPhone / Watch: Apple Watch face in the air: the time left in words with the wrist up or down ("48 minutes", "21 hours, 47 minutes"), and where the plane is, how high and how fast (Oliver's yes, 1 Jan 2027)
+- **N361** ✓ code written · iPhone / Watch: Apple Watch face: past its time but not gone yet, the flight says Waiting to take off and no countdown; the take-off and landing signs and photos follow the plane's own height when it is heard (Oliver, 1 Jan 2027)
+- **N362** ✓ code written · iPhone / Watch: Apple Watch card (Smart Stack): the time left in words with no seconds, the sky behind it while the plane is up, the home time always there; the watch app rounds its minutes as the face does (Oliver, 1 Jan 2027)
 
 ## Every item, with what is already built
 
@@ -508,7 +510,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N288 | Android: no crash when a folding phone makes the screen anew (Pixel Fold, 29 Dec 2026, 11:35: Pausing an activity that is not the current activity) | Android | ✓ | **new for Android** |
 | N289 | iPhone Lock Screen flight card and open Dynamic Island: every airline logo in one box of the same size, the airline name where there is no readable logo, and the airport never cut off (Oliver 29 Dec 2026: MEX cut on a folded Duo; JAPAN AIRLINES pushed the card off the screen) | iPhone | ✓ | **new** |
 | N290 | iPhone postcard: Image Playground draws a new landscape picture of the place, never asking for a person (Oliver, 29 Dec 2026) | iPhone | ✓ | **new** |
-| N291 | Apple Watch live card in the Smart Stack: countdown and flight length always, gate, terminal and seat at the airport (gate big in the last 45 minutes), a delay with the new time, where the plane is while it is up, the belt after landing; whole on every watch size (Oliver, 29 Dec 2026) | iPhone | ✓ | **new** |
+| N291 | Apple Watch live card in the Smart Stack: countdown and flight length always, gate, terminal and seat at the airport (gate big in the last 45 minutes), a delay with the new time, where the plane is while it is up, the belt after landing; whole on every watch size (Oliver, 29 Dec 2026) | iPhone | ✗ | **new** |
 | N292 | Android saved hotels widget says "Hotels to compare": it can hold a trip's hotels or our top ones, which nobody saved (it said "Top Saved Resorts") | Android | ✓ | **new for Android** |
 | N293 | Android live flight card never says the city twice: "Lands 03:20" when the trip is already named "London to Mexico City" (Oliver's Pixel, 29 Dec 2026) | Android | ✓ | **new for Android** |
 | N294 | iPhone Compare map widget: a hotel name on two lines gets a taller plate, so the words never touch the edge (Oliver's CarPlay, 29 Dec 2026) | iPhone | ✓ | **new** |
@@ -559,6 +561,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N358 | Apple Watch with the wrist down: "8 minutes" instead of "8:--", and "Leaves at 15:45" beside a gate when it is over an hour; the seconds tick as before with the wrist up. The flight card and the flight widgets (Oliver, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
 | N359 | Apple Watch and widgets: the written landing time always moves with the countdown (the face counted to 17:08 and said 17:04, KL 1013, 1 Jan 2027) | iPhone | ✓ | **new** |
 | N360 | Apple Watch face in the air: the time left in words with the wrist up or down ("48 minutes", "21 hours, 47 minutes"), and where the plane is, how high and how fast (Oliver's yes, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
+| N361 | Apple Watch face: past its time but not gone yet, the flight says Waiting to take off and no countdown; the take-off and landing signs and photos follow the plane's own height when it is heard (Oliver, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
+| N362 | Apple Watch card (Smart Stack): the time left in words with no seconds, the sky behind it while the plane is up, the home time always there; the watch app rounds its minutes as the face does (Oliver, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
