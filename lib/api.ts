@@ -146,8 +146,8 @@ let lastVersionCheck = 0;
  * Bandwidth-light freshness: a few-byte file on the website says when the hotel data really changed
  * (new pins, photos, scores). Only then is the full directory downloaded again; otherwise the saved copy stays.
  */
-async function refreshIfDataChanged(current?: StayOddsPayload): Promise<void> {
-  if (Date.now() - lastVersionCheck < 30 * 60 * 1000) return;
+async function refreshIfDataChanged(current?: StayOddsPayload, every = 30 * 60 * 1000): Promise<void> {
+  if (Date.now() - lastVersionCheck < every) return;
   lastVersionCheck = Date.now();
   try {
     const v = await siteVersion();
@@ -179,6 +179,10 @@ async function refreshIfDataChanged(current?: StayOddsPayload): Promise<void> {
  */
 export function checkForNewerData(): void {
   void refreshIfDataChanged();
+}
+/** A hotel this phone doesn't know: it may have been added since, so look now, not at the next half hour (94 new ones, 1 Jan 2027). */
+export function lookForNewHotels(): void {
+  void refreshIfDataChanged(undefined, 60 * 1000);
 }
 /** Called when a quiet background refresh brings newer data (so open screens update without a restart). */
 export function onBackgroundRefresh(l: (d: StayOddsPayload) => void): () => void {

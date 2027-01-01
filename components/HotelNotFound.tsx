@@ -2,6 +2,7 @@ import { router, Stack } from 'expo-router';
 import React from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { lookForNewHotels } from '../lib/api';
 import { t } from '../lib/i18n';
 import { closestHotels } from '../lib/closestHotels';
 import { useSideInsetStyle } from '../lib/layout';
@@ -22,6 +23,8 @@ export function HotelNotFound({ asked, hotels }: { asked: string; hotels: Hotel[
   const { isDark, colors } = useThemeColors();
   const { bottom } = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  // the page turns into the hotel by itself when the newer list has it
+  React.useEffect(() => lookForNewHotels(), [asked]);
   const near = React.useMemo(() => closestHotels(asked, hotels, (h) => computeStayOdds(h).greatStayOdds ?? 0), [asked, hotels]);
   // side by side on a wide iPad, else one under another (never tall slices); either way they fill the screen
   const wide = width >= 1000 && width > height;

@@ -1162,3 +1162,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2027-01-01 16:10 A flight waiting to take off says so in its small line too, not Boarding
 2027-01-01 16:13 Widgets and the watch hear where the plane is the moment the app does; no label under the airport tags on short routes
 2027-01-01 16:33 The watch is told when a flight past its time is still on the ground
+2027-01-01 16:37 A hotel added since the phone last looked opens at once, not We can't find that hotel
