@@ -1158,3 +1158,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2027-01-01 14:47 Tap a hotel's score to see why; the page shows what held it back; a search that finds nothing offers Suggest a hotel with the name filled in; missing critics are never given as the reason for a score
 2027-01-01 15:36 Every award stands beside the score (Keys, 50 Best, Travel + Leisure, Forbes, La Liste), so they are in sight with Why? open; the reasons give the same guest figures as the boxes under them and never an empty sentence
 2027-01-01 15:45 Awards are in the score box only on a small screen with Why? open; on a big screen their own boxes stand right underneath, never both
+2027-01-01 16:01 The plane is found when it flies under another name (KL 1013 is KLM77C), drawn in the right place on short routes, and not called In the air before it takes off

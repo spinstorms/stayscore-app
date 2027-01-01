@@ -221,7 +221,9 @@ export function smoothFlightPath(from: LL, to: LL): LL[] {
   const dense: LL[] = [hops[0]];
   for (let i = 1; i < hops.length; i++) {
     // a bent route is cut into longer pieces, so the rounding below makes wide turns rather than a kink
-    const n = Math.max(1, Math.ceil(distKm(hops[i - 1], hops[i]) / (hops.length > 2 ? 700 : 250)));
+    // (a straight route has 60 pieces at least: the plane stands on one of these points, and Amsterdam to London had only the middle
+    // one, so it was drawn halfway five minutes after leaving; Oliver, 1 Jan 2027)
+    const n = Math.max(hops.length > 2 ? 1 : 60, Math.ceil(distKm(hops[i - 1], hops[i]) / (hops.length > 2 ? 700 : 250)));
     for (let k = 1; k <= n; k++) dense.push(alongGC(hops[i - 1], hops[i], k / n));
   }
   if (hops.length <= 2) {

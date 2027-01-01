@@ -90,8 +90,25 @@ async function tellCard(flight: string, p: PlaneSeen): Promise<void> {
   if (said) await w.updateLiveActivityState({ plane: JSON.stringify({ ...said, flight, lat: p.lat, lng: p.lng, track: p.track ?? undefined }) });
 }
 
+/** the flight's own times, for our server to find a plane that flies under another name (KL 1013 is KLM77C on the radio, 1 Jan 2027) */
+export type FlightTimes = { dep: number; arr: number };
+const withTimes = (t?: FlightTimes) => (t && t.arr > t.dep && t.dep > 1e12 ? `&dep=${Math.round(t.dep)}&arr=${Math.round(t.arr)}` : '');
+/** what the plane itself says past its departure time: still on the ground where it leaves from, or up. Null when nobody has heard it */
+export function planeSays(carrier: string | undefined, dep: number, now = Date.now()): 'ground' | 'up' | null {
+  const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
+  if (!flight) return null;
+  for (const [k, v] of Object.entries(seen)) {
+    const p = v.p;
+    if (!p || !k.startsWith(`${flight}|`) || p.at < dep - 20 * 60_000) continue;
+    if (!p.ground) return 'up';
+    const [lat, lng] = k.split('|')[1].split(',').map(Number);
+    if (now - p.at < 8 * 60_000 && kmBetween(p, { lat, lng }) < 15) return 'ground';
+  }
+  return null;
+}
+
 /** the app opened with a flight's card up: ask where the plane is for the card, on whatever page (free; at most every 5 minutes) */
-export async function hearForCard(carrier: string | undefined, fromCode: string | undefined, toCode: string | undefined): Promise<void> {
+export async function hearForCard(carrier: string | undefined, fromCode: string | undefined, toCode: string | undefined, times?: FlightTimes): Promise<void> {
   const { airportByCode } = require('./airports') as typeof import('./airports');
   const flight = (carrier || '').toUpperCase().replace(/\s+/g, ''), from = airportByCode(fromCode), to = airportByCode(toCode);
   if (!from || !to || !/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(flight)) return;
@@ -102,7 +119,7 @@ export async function hearForCard(carrier: string | undefined, fromCode: string 
   }
   seen[id] = { asked: Date.now(), p: had?.p ?? null };
   try {
-    const r = await fetch(`${URL}?flight=${flight}&ax=${from.lat}&ay=${from.lng}&bx=${to.lat}&by=${to.lng}`, { headers: { apikey: BRAND.supabasePublishableKey } });
+    const r = await fetch(`${URL}?flight=${flight}&ax=${from.lat}&ay=${from.lng}&bx=${to.lat}&by=${to.lng}${withTimes(times)}`, { headers: { apikey: BRAND.supabasePublishableKey } });
     const got = r.ok ? await r.json() : null, p = got?.status === 'live' ? { ...got, ...thisFlightOnly(got, from) } : got;
     if (p?.status !== 'live') {
       // nobody hears it: the flight's own page may still ask OpenSky straight away
@@ -162,12 +179,13 @@ export function useLivePlane(carrier: string | undefined, from: P | null | undef
   }, [id]);
 }
 
-export function usePlanePosition(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined, inAir: boolean, now: number, /** how far along it should be by its times, 0 to 1 */ part?: number) {
+export function usePlanePosition(carrier: string | undefined, from: P | null | undefined, to: P | null | undefined, inAir: boolean, now: number, /** how far along it should be by its times, 0 to 1 */ part?: number, times?: FlightTimes) {
   const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');
   const id = inAir && from && to && /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test(flight) ? `${flight}|${from.lat},${from.lng}|${to.lat},${to.lng}` : '';
   const [, redraw] = useState(0);
-  const due = useRef(part ?? 0.5);
+  const due = useRef(part ?? 0.5), when = useRef(times);
   useEffect(() => { due.current = part ?? 0.5; }, [part]);
+  useEffect(() => { when.current = times; });
   useEffect(() => {
     if (!id || !from || !to) return;
     const told = () => redraw((n) => n + 1);
@@ -180,9 +198,9 @@ export function usePlanePosition(carrier: string | undefined, from: P | null | u
         watchers.forEach((tell) => tell());
       }
       const had = seen[id];
-      if (AppState.currentState !== 'active' || (had && Date.now() - had.asked < (had.p && !had.p.ground && (kmBetween(had.p, to) < NEAR_KM || /* the way it flew has not come yet */ !had.p.profile?.length) ? NEAR_EVERY : EVERY))) return;
+      if (AppState.currentState !== 'active' || (had && Date.now() - had.asked < (had.p && (had.p.ground || kmBetween(had.p, to) < NEAR_KM || /* the way it flew has not come yet */ !had.p.profile?.length) ? NEAR_EVERY : !had.p && when.current && Date.now() - when.current.dep < 45 * 60_000 ? 2 * NEAR_EVERY : EVERY))) return;
       seen[id] = { asked: Date.now(), p: had?.p ?? null };
-      const q = `flight=${flight}&ax=${from.lat}&ay=${from.lng}&bx=${to.lat}&by=${to.lng}`;
+      const q = `flight=${flight}&ax=${from.lat}&ay=${from.lng}&bx=${to.lat}&by=${to.lng}${withTimes(when.current)}`;
       fetch(`${URL}?${q}`, { headers: { apikey: BRAND.supabasePublishableKey } })
         .then((r) => (r.ok ? r.json() : null))
         .then(async (p) => {

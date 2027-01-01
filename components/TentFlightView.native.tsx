@@ -1068,7 +1068,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     return { at: { lat: gps.lat, lng: gps.lng }, progress: Math.max(0, Math.min(1, bestAt / Math.max(1, total))) };
   }, [gps, lookMs, path, now, from, dep, progress]);
   // then where it was really heard (lib/planePosition.ts), as on the Flights page; looking back or ahead in time goes by the timetable
-  const heard = usePlanePosition(leg.carrier, from, to, stage === 'air' && !active.demo && !active.preview && lookMs === 0, now, progress);
+  const heard = usePlanePosition(leg.carrier, from, to, stage === 'air' && !active.demo && !active.preview && lookMs === 0, now, progress, { dep, arr });
   useLivePlane(leg.carrier, from, to, !!heard);
   // its speed and height as it last said them, under the time left: the code on the right already says where it is going (Oliver, 30 Dec 2026)
   const said = stage === 'air' && !active.demo && !active.preview && lookMs === 0 ? planeLastHeard(leg.carrier, from, to) : null;

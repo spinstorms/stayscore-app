@@ -86,7 +86,7 @@ import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { placeName as placeUnder, planeOver } from '../lib/planeOver';
 import PlaneFacts from './flights/PlaneFacts';
-import { planeLastHeard, useLivePlane, usePlanePosition } from '../lib/planePosition';
+import { planeSays, planeLastHeard, useLivePlane, usePlanePosition } from '../lib/planePosition';
 import type { PlaneNow } from '../lib/planeMath';
 import { usesMiles } from '../lib/units';
 import { openTripWeather, type WxStopInput } from '../lib/weatherDetail';
@@ -270,7 +270,11 @@ export function stageOf(item: FlightItem, now: number, live: LiveFlight | null):
   const f = withLive(item, live);
   if (live?.flightStatus === 'landed' || now >= f.arr) return now - f.arr > 6 * 60 * MIN ? 'past' : 'landed';
   // past the departure time but the flight data hasn't seen a take-off: still on the ground (BA612 18 Dec, runway closed)
-  if (now >= f.dep) return heldOnGroundByData(live, f.dep, now) && now < f.dep + 3 * 60 * MIN ? 'boarding' : 'air';
+  if (now >= f.dep) {
+    // what the plane itself says comes before both the data and the timetable
+    const said = f.demo ? null : planeSays(f.leg.carrier, f.dep, now);
+    return said === 'up' ? 'air' : (said === 'ground' || heldOnGroundByData(live, f.dep, now)) && now < f.dep + 3 * 60 * MIN ? 'boarding' : 'air';
+  }
   if (f.dep - now < 45 * MIN) return 'boarding';
   return 'upcoming';
 }
@@ -622,7 +626,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
   const from = airportByCode(f.leg.fromCode);
   const to = airportByCode(f.leg.toCode);
   // where the plane really is, when the free network hears it; else its place goes by the times
-  const pos = usePlanePosition(f.leg.carrier, from, to, stage === 'air' && !f.demo && !still, now, (now - dep) / Math.max(1, arr - dep));
+  const pos = usePlanePosition(f.leg.carrier, from, to, (stage === 'air' || (stage === 'boarding' && now >= dep)) && !f.demo && !still, now, (now - dep) / Math.max(1, arr - dep), { dep, arr });
   // followed live while this page is the one in front
   const inFront = useIsFocused();
   const liveAt = useRef<React.ComponentRef<typeof View>>(null);
@@ -861,7 +865,7 @@ export function FlightPeek({ text, width, scroll, under }: { /** the bar over th
   const upTo = item ? withLive(item, said) : null, stage = upTo ? stageOf(upTo, now, said) : null;
   const byTimes = upTo ? (now - upTo.dep) / Math.max(1, upTo.arr - upTo.dep) : 0;
   const a = airportByCode(from), b = airportByCode(to);
-  const pos = usePlanePosition(flight ?? undefined, a, b, stage === 'air', now, byTimes);
+  const pos = usePlanePosition(flight ?? undefined, a, b, stage === 'air' || (stage === 'boarding' && byTimes >= 0), now, byTimes, upTo ? { dep: upTo.dep, arr: upTo.arr } : undefined);
   const progress = stage === 'air' ? pos?.part ?? Math.min(1, byTimes) : stage === 'landed' || stage === 'past' ? 1 : null;
   // the flight and its map side by side where there is room, so no half is left empty
   const wide = width >= 640, cardW = wide ? Math.round((width - 14) * 0.5) : width, mapW = wide ? width - 14 - cardW : width;
@@ -3290,7 +3294,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const spotsSaid = useCallback((x: MapSpots) => { spots.current.last = x; spots.current.tell?.(x); }, []);
   const spotsListen = useCallback((tell: (x: MapSpots) => void) => { spots.current = { last: null, tell }; return () => { spots.current = { last: null, tell: null }; }; }, []);
   const heroNow = hero ? withLive(hero, heroLive) : null;
-  const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, heroStage === 'air' && !hero?.demo, now, heroNow ? (now - heroNow.dep) / Math.max(1, heroNow.arr - heroNow.dep) : undefined);
+  const heroPos = usePlanePosition(hero?.leg.carrier, heroA, heroB, (heroStage === 'air' || (heroStage === 'boarding' && !!heroNow && now >= heroNow.dep)) && !hero?.demo, now, heroNow ? (now - heroNow.dep) / Math.max(1, heroNow.arr - heroNow.dep) : undefined, heroNow ? { dep: heroNow.dep, arr: heroNow.arr } : undefined);
   const heroIsLive = !!heroPos && isLive(heroPos.at, now);
   // the full screen map and the Map page follow it too, with no flight page open behind them (Oliver, 30 Dec 2026)
   useLivePlane(hero?.leg.carrier, heroA, heroB, !!heroPos && pageFocused && (mapFull || tab === 'map'));
