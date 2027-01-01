@@ -78492,5 +78492,31 @@
   "fa": "با پیوند یا روی دستگاه‌های خودتان",
   "zh-Hans": "通过链接，或在你自己的设备上",
   "ko": "링크로, 또는 내 기기에서"
+ },
+ "New hotels": {
+  "es": "Hoteles nuevos",
+  "pt-BR": "Hotéis novos",
+  "fr": "Nouveaux hôtels",
+  "de": "Neue Hotels",
+  "it": "Nuovi hotel",
+  "ar": "فنادق جديدة",
+  "ja": "新着ホテル",
+  "id": "Hotel baru",
+  "fa": "هتل‌های جدید",
+  "zh-Hans": "新增酒店",
+  "ko": "새 호텔"
+ },
+ "Just added to StayOdds, newest first.": {
+  "es": "Recién añadidos a StayOdds, los más nuevos primero.",
+  "pt-BR": "Recém-adicionados ao StayOdds, os mais novos primeiro.",
+  "fr": "Tout juste ajoutés à StayOdds, les plus récents d’abord.",
+  "de": "Gerade bei StayOdds dazugekommen, die neuesten zuerst.",
+  "it": "Appena aggiunti a StayOdds, dal più recente.",
+  "ar": "أُضيفت حديثًا إلى StayOdds، الأحدث أولًا.",
+  "ja": "StayOddsに追加されたばかり、新しい順。",
+  "id": "Baru ditambahkan ke StayOdds, yang terbaru lebih dulu.",
+  "fa": "تازه به StayOdds اضافه شده‌اند، جدیدترین‌ها اول.",
+  "zh-Hans": "刚加入 StayOdds，最新的排在最前。",
+  "ko": "StayOdds에 막 추가된 호텔, 최신순."
  }
 }

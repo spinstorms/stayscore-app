@@ -23,6 +23,8 @@ import { logoTier } from '../lib/scoreLogo';
 /** stayodds.com/collections/ in the app: overwater villas, safari lodges, ski hotels... best StayOdds score first. */
 /** lists the website ranks by what guests say (scripts/build_top_lists.py), not by the StayOdds score */
 const GUEST_RANKED = new Set(['top-10', 'guest-favourites']);
+/** hotels added in the last 60 days, in order of date, so no numbers on the cards (scripts/build_collections.py, `new_hotels`) */
+const NEWEST = 'new-hotels';
 
 export default function CollectionsScreen() {
   const router = useRouter();
@@ -50,6 +52,7 @@ export default function CollectionsScreen() {
   // Top 10 and Guest favourites are ranked by what guests say, but showed the StayOdds %, so #1 read 98% next to #2 at
   // 99% (QA 12 Dec 2026): those lists show the guest score and are ordered by it (the site's order breaks ties)
   const guestRanked = GUEST_RANKED.has(def?.slug ?? '');
+  const newest = def?.slug === NEWEST;
   const rows = useMemo(() => {
     const list = (def?.ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Hotel[];
     if (!guestRanked) return list;
@@ -74,13 +77,15 @@ export default function CollectionsScreen() {
         style={[styles.card, { width: cardW, height: Math.round(cardW * (cols === 1 ? 0.7 : 0.75)) }]}
         onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: item.id } })}
         accessibilityRole="button"
-        accessibilityLabel={`${index + 1 + skip}. ${item.name}, ${pct ?? ''}% ${guestRanked ? 'guest score' : 'StayOdds'}`}
+        accessibilityLabel={`${newest ? '' : `${index + 1 + skip}. `}${item.name}, ${pct ?? ''}% ${guestRanked ? 'guest score' : 'StayOdds'}`}
       >
         {src ? <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
         <BottomShade />
-        <View style={styles.rank}>
-          <Text style={styles.rankText}>{index + 1 + skip}</Text>
-        </View>
+        {newest ? null : (
+          <View style={styles.rank}>
+            <Text style={styles.rankText}>{index + 1 + skip}</Text>
+          </View>
+        )}
         {pct != null && !guestRanked ? (
           <View style={{ position: 'absolute', top: 12, right: 12 }}><ScorePlate value={pct} size={24} logoFor={item} /></View>
         ) : pct != null ? (
@@ -107,10 +112,10 @@ export default function CollectionsScreen() {
 
   const header = (
     <View style={styles.head}>
-      <Text style={[styles.h1, th.h1]}>{def?.title ?? 'Collections'}</Text>
+      <Text style={[styles.h1, th.h1]}>{t(def?.title ?? 'Collections')}</Text>
       {def ? (
         <Text style={[styles.sub, th.sub]}>
-          {t(def.sub)} {t('{0} hotels', { 0: rows.length })}.
+          {t(def.sub)} {rows.length === 1 ? t('1 hotel') : t('{0} hotels', { 0: rows.length })}.
         </Text>
       ) : null}
       <ChipRow style={{ marginVertical: 12 }} value={active} onPick={setActive} items={collections.map((c) => ({ k: c.slug, name: c.short }))} />
@@ -136,16 +141,16 @@ export default function CollectionsScreen() {
       ListFooterComponent={
         <View style={{ gap: 14 }}>
         <LogoGuide isDark={isDark} />
-        <Text style={[styles.foot, th.foot]}>
+        {newest ? null : <Text style={[styles.foot, th.foot]}>
           {guestRanked
             ? 'Ranked by guest score: verified reviews on Google, Tripadvisor, Booking.com and Expedia. The number on each photo is that guest score.'
             : 'Ranked by StayOdds score: verified guests, published critics and our own filmed stays. A hotel is listed when its own description or location places it in this collection.'}
-        </Text>
+        </Text>}
         </View>
       }
       initialNumToRender={8}
     />
-    <LaptopTop lap={lap}>{best ? <LaptopHotel h={best} line={[`${t('No.')} 1`, best.location, best.country].filter(Boolean).join(' · ')} score={bestG != null ? <GuestPill value={`${bestG}%`} /> : undefined} /> : null}</LaptopTop>
+    <LaptopTop lap={lap}>{best ? <LaptopHotel h={best} line={[newest ? '' : `${t('No.')} 1`, best.location, best.country].filter(Boolean).join(' · ')} score={bestG != null ? <GuestPill value={`${bestG}%`} /> : undefined} /> : null}</LaptopTop>
     </>
   );
 }
