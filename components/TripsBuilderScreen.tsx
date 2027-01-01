@@ -1,4 +1,5 @@
 import { useLocalPriceRange } from '../lib/localPriceRange';
+import { BigAnswer, StepBody, StepButton, StepHead } from './Steps';
 import { SuggestMissing } from './SuggestMissing';
 import { routes } from '../lib/nav';
 import { openFlightLink } from '../lib/openFlightLink';
@@ -24,7 +25,7 @@ import { visitFullPage } from '../lib/simpleHome';
 import { FullPageBar } from './SimplePageBar';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, FlatList, PermissionsAndroid, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Alert, BackHandler, FlatList, PermissionsAndroid, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { distanceKm, getCurrentLocation, getLocationStatus } from '../lib/nearby';
 import { directionsToHotel } from '../lib/directionsSheet';
 import { Modal } from './FadeModal';
@@ -2216,6 +2217,13 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   /** the plus menu's "Add to Thailand" is open: hotel, flight, bookings */
   const [addInto, setAddInto] = useState(false);
+  /** New trip, second question */
+  const [naming, setNaming] = useState(false);
+  useEffect(() => {
+    if (createOpen) return;
+    const again = setTimeout(() => setNaming(false), 300);
+    return () => clearTimeout(again);
+  }, [createOpen]);
   const [recapOpen, setRecapOpen] = useState(false);
   const recapData = useMemo(() => buildRecap(schedule, activeMeta, ownStays), [schedule, activeMeta, ownStays]);
   useEffect(() => {
@@ -3335,50 +3343,33 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         transparent
         animationType="fade"
         statusBarTranslucent
-        onRequestClose={() => setCreateOpen(false)}
+        onRequestClose={() => (naming ? setNaming(false) : setCreateOpen(false))}
       >
         <View style={[styles.modalBackdrop, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12, paddingLeft: 20 + besideL, paddingRight: 20 + besideR }]}>
           <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeUnlessTyping(() => setCreateOpen(false))} />
-          <View style={[styles.modalCard, { backgroundColor: sc.pageBg, borderColor: sc.cardBorder }, { maxHeight: '100%' }]}>
-            <View style={styles.modalHead}>
-              <Text style={[styles.modalTitle, { color: sc.ink }]}>New Trip</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('Close')} onPress={() => setCreateOpen(false)} hitSlop={10}>
-                <Ionicons name="close" size={22} color={sc.ink} />
-              </Pressable>
-            </View>
-
-            <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
-            <TextInput
-              value={newTripName}
-              onChangeText={setNewTripName}
-              placeholder="e.g. Thailand Island Hopping"
-              placeholderTextColor={sc.muted}
-              returnKeyType="done"
-              onSubmitEditing={handleCreateTrip}
-              style={[styles.input, { backgroundColor: sc.pillBg, borderColor: sc.cardBorder, color: sc.ink }]}
-            />
-
-            <Pressable accessibilityRole="button"
-              onPress={handleCreateTrip}
-              disabled={!newTripName.trim()}
-              style={[
-                styles.primaryCta,
-                { backgroundColor: sc.orange, opacity: newTripName.trim() ? 1 : 0.45, marginTop: 4, minHeight: 50, borderRadius: 25 },
-              ]}
-            >
-              <Text style={styles.primaryCtaText}>Create & Pick Hotels →</Text>
-            </Pressable>
-
-            {/* one button for everything already booked: the ways in are on the next page (Oliver, 31 Dec 2026: "too complicated") */}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => { lightImpact(); setCreateOpen(false); setImportInitial(null); setImportFresh(true); setTimeout(() => setImportOpen(true), 350); }}
-              style={({ pressed }) => [styles.primaryCta, { gap: 9, minHeight: 50, borderRadius: 25, backgroundColor: sc.cardBg, borderWidth: 1.5, borderColor: isDark ? '#FF8B5E' : '#C2410C', opacity: pressed ? 0.7 : 1 }]}
-            >
-              <Ionicons name="mail" size={20} color={isDark ? '#FF8B5E' : '#C2410C'} />
-              <Text style={[styles.primaryCtaText, { color: isDark ? '#FF8B5E' : '#C2410C' }]}>{t('I have a trip booked')}</Text>
-            </Pressable>
-            </ScrollView>
+          {/* one question, then the next (Oliver, 1 Jan 2027: "1 step at a time on the menus, please") */}
+          <View style={[styles.modalCard, { backgroundColor: isDark ? '#26211D' : '#FFFFFF', borderColor: sc.cardBorder, gap: 0, padding: 20, borderRadius: 26 }, { maxHeight: '100%' }]}>
+            <StepHead title={naming ? t('What shall we call it?') : t('Is it booked already?')} icon="briefcase" onBack={naming ? () => { Keyboard.dismiss(); setNaming(false); } : null} onClose={() => setCreateOpen(false)} />
+            <StepBody step={naming ? 'name' : 'booked'}>
+              {naming ? (
+                <TextInput
+                  value={newTripName}
+                  onChangeText={setNewTripName}
+                  placeholder={t('Thailand, or summer with Mum')}
+                  placeholderTextColor={sc.muted}
+                  returnKeyType="done"
+                  onSubmitEditing={handleCreateTrip}
+                  style={[styles.input, { backgroundColor: isDark ? '#3A332D' : '#F7F0E3', borderColor: sc.cardBorder, color: sc.ink, fontSize: 18, minHeight: 54 }]}
+                />
+              ) : (
+                <>
+                  <BigAnswer label={t("No, I'm planning it")} sub={t('Pick hotels, see the cost')} icon="map-outline" onPress={() => setNaming(true)} />
+                  {/* everything already booked: the ways in are on the next page (Oliver, 31 Dec 2026: "too complicated") */}
+                  <BigAnswer label={t('Yes, I have a booking')} sub={t('Email, screenshot or calendar')} icon="mail-outline" onPress={() => { setCreateOpen(false); setImportInitial(null); setImportFresh(true); setTimeout(() => setImportOpen(true), 350); }} />
+                </>
+              )}
+            </StepBody>
+            {naming ? <StepButton label={t('Next')} off={!newTripName.trim()} onPress={handleCreateTrip} /> : null}
           </View>
         </View>
       </Modal>

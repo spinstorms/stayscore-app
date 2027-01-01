@@ -77179,5 +77179,83 @@
   "fa": "یک شب برای دو نفر. برای قیمت لحظه‌ای روی یک ماه بزنید.",
   "zh-Hans": "双人每晚价格。点按月份查看实时价格。",
   "ko": "2인 1박 요금. 월을 탭하면 실시간 가격을 볼 수 있어요."
+ },
+ "What shall we call it?": {
+  "es": "¿Cómo lo llamamos?",
+  "pt-BR": "Que nome vamos dar?",
+  "fr": "Comment l'appeler ?",
+  "de": "Wie soll sie heißen?",
+  "it": "Come la chiamiamo?",
+  "ar": "ماذا نسميها؟",
+  "ja": "名前は何にしますか？",
+  "id": "Mau diberi nama apa?",
+  "fa": "اسمش را چه بگذاریم؟",
+  "zh-Hans": "叫什么名字？",
+  "ko": "이름을 뭐라고 할까요?"
+ },
+ "Is it booked already?": {
+  "es": "¿Ya está reservado?",
+  "pt-BR": "Já está reservada?",
+  "fr": "C'est déjà réservé ?",
+  "de": "Ist sie schon gebucht?",
+  "it": "È già prenotato?",
+  "ar": "هل تم الحجز بالفعل؟",
+  "ja": "もう予約しましたか？",
+  "id": "Sudah dipesan?",
+  "fa": "قبلاً رزرو شده؟",
+  "zh-Hans": "已经预订了吗？",
+  "ko": "이미 예약하셨나요?"
+ },
+ "No, I'm planning it": {
+  "es": "No, lo estoy planeando",
+  "pt-BR": "Não, estou a planear",
+  "fr": "Non, je le prépare",
+  "de": "Nein, ich plane noch",
+  "it": "No, la sto organizzando",
+  "ar": "لا، ما زلت أخطط",
+  "ja": "いいえ、計画中です",
+  "id": "Belum, masih merencanakan",
+  "fa": "نه، دارم برنامه‌ریزی می‌کنم",
+  "zh-Hans": "没有，正在计划",
+  "ko": "아니요, 계획 중이에요"
+ },
+ "Yes, I have a booking": {
+  "es": "Sí, tengo una reserva",
+  "pt-BR": "Sim, tenho uma reserva",
+  "fr": "Oui, j'ai une réservation",
+  "de": "Ja, ich habe eine Buchung",
+  "it": "Sì, ho una prenotazione",
+  "ar": "نعم، لدي حجز",
+  "ja": "はい、予約があります",
+  "id": "Ya, saya punya pemesanan",
+  "fa": "بله، رزرو دارم",
+  "zh-Hans": "是的，我有预订",
+  "ko": "네, 예약이 있어요"
+ },
+ "Thailand, or summer with Mum": {
+  "es": "Tailandia, o verano con mamá",
+  "pt-BR": "Tailândia, ou verão com a mãe",
+  "fr": "Thaïlande, ou l'été avec maman",
+  "de": "Thailand oder Sommer mit Mama",
+  "it": "Thailandia, o l'estate con mamma",
+  "ar": "تايلاند، أو الصيف مع أمي",
+  "ja": "タイ、または母との夏旅行",
+  "id": "Thailand, atau liburan bersama Ibu",
+  "fa": "تایلند، یا تابستان با مامان",
+  "zh-Hans": "泰国，或和妈妈的夏天",
+  "ko": "태국, 또는 엄마와 여름 여행"
+ },
+ "Pick hotels, see the cost": {
+  "es": "Elige hoteles y mira el precio",
+  "pt-BR": "Escolha hotéis, veja o preço",
+  "fr": "Choisir des hôtels, voir le prix",
+  "de": "Hotels wählen, Preis sehen",
+  "it": "Scegli gli hotel, vedi il costo",
+  "ar": "اختر الفنادق وشاهد التكلفة",
+  "ja": "ホテルを選んで費用を確認",
+  "id": "Pilih hotel, lihat biayanya",
+  "fa": "انتخاب هتل و دیدن هزینه",
+  "zh-Hans": "选酒店，看费用",
+  "ko": "호텔을 고르고 비용 보기"
  }
 }
