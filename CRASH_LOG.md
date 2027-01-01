@@ -25,6 +25,16 @@ simulators, with the watch and the widgets).
   code (b5e0b321) was checked at 14:15 with the keyboard up and a booking typed in: memory level at 16 MB for 30 seconds.
 - **1.8.12 (115):** opened on an Android phone and an open fold from the finished store file: no crash.
 
+## 1 Jan 2027, 22:45: opening the map closed the app (the 31 Dec 04:53 crash, now understood)
+
+- **Proven on our simulator** (17 Pro Max, iOS 27.3, slow animations on): 4 of 4 on 1.8.9, 3 of 3 on 1.8.11, 4 of 4 on today's code. At normal speed
+  it reached 17 of the 50 redraws and stayed open. `MapKitSafeProbe` was a SafeAreaProvider, which tells the page its safe edges on every frame while
+  iOS animates it in, differing by thousandths of a point; each one redrew the map page until React gave up. Same error and line as the 31 Dec report.
+- **Likely, not proven:** the US report of 1 Jan 20:07 (17 Pro, 1.8.11, no reason in it) and a person on Reddit ("on a map") are the same; Pro screens
+  send about twice as many frames.
+- **Fix:** the probe waits until the page rests and tells once, in whole points (`lib/settle.ts`). Update of 1 Jan, and built into 1.9.4: a new
+  person's first opening runs the code inside the store app. NEVER put a second SafeAreaProvider on a page.
+
 ## 1 Jan 2027, 18:09: Oliver's iPhone, 1.9.2 (127), restarting into an update. Fix written for 1.9.3, avoided by update until then
 
 - EXC_BAD_ACCESS in `jsi::Value::~Value`, from `worklets::cleanupRuntimeAware` (Serializable.h:47) on Hermes' background thread, while

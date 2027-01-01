@@ -31,6 +31,8 @@ export function FirstQuestion({ ready, onDone }: { /** Home is on screen with no
     const timer = setTimeout(() => setUp(true), 500);
     return () => clearTimeout(timer);
   }, [ready, splash, up]);
+  // a link opened another page meanwhile: step aside, and ask when Home is back
+  if (up && !ready) setUp(false);
   useEffect(() => {
     if (!up) return undefined;
     setGuideUp(true);
@@ -59,7 +61,7 @@ export function FirstQuestion({ ready, onDone }: { /** Home is on screen with no
   const hotels = <Choice title={t('Hotels')} sub={t('{count} hotels scored').replace('{count}', count)} photo={HOME_HOTEL_PHOTOS[HOTEL]} tiny={HOME_TINY[HOTEL]} onPress={() => pick('hotels')} />;
   return (
     <Modal visible={up} transparent={false} animationType="fade" statusBarTranslucent navigationBarTranslucent supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']} onRequestClose={() => pick('both')}>
-      <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: colors.sand, paddingTop: insets.top + 18, paddingBottom: Math.max(Math.min(insets.bottom, 34), 14) + 8, paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }}>
+      <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: colors.sand, paddingTop: insets.top + 18, paddingBottom: Math.max(Platform.OS === 'ios' ? Math.min(insets.bottom, 34) : insets.bottom, 14) + 8, paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }}>
         <View style={{ flex: 1, width: '100%', maxWidth: 1100, alignSelf: 'center', gap: 16 }}>
           <Text style={{ color: colors.inkPrimary, fontSize: 30, lineHeight: 36, fontWeight: '900' }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3} accessibilityRole="header">{t('What brings you here?')}</Text>
           <View style={{ flex: 1, flexDirection: low ? 'row' : 'column', gap: 12 }}>
