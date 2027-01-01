@@ -639,7 +639,10 @@ private func bigTimer(_ from: Date, _ to: Date, _ size: CGFloat) -> some View { 
 /// said in words then, "8 minutes", which still counts down by itself. The seconds tick when the wrist is up.
 private func timeLeft(_ from: Date, _ to: Date, dim: Bool) -> Text {
   let end = max(from.addingTimeInterval(1), to)
-  return dim ? Text(.currentDate, format: .timer(countingDownIn: from..<end, showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60))) : Text(timerInterval: from...end, countsDown: true)
+  if #available(watchOS 11.0, *), dim {
+    return Text(.currentDate, format: .timer(countingDownIn: from..<end, showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60)))
+  }
+  return Text(timerInterval: from...end, countsDown: true)
 }
 private struct BigTimer: View {
   let from: Date, to: Date, size: CGFloat
@@ -650,6 +653,46 @@ private struct BigTimer: View {
     timeLeft(from, to, dim: dim).font(.system(size: two ? max(13, size * 0.5) : dim ? size * 0.72 : size, weight: .black, design: .rounded)).monospacedDigit()
       .multilineTextAlignment(.leading).lineLimit(two ? 2 : 1).minimumScaleFactor(0.5).widgetAccentable()
   }
+}
+/// A flight in the air on the watch face (Oliver, 1 Jan 2027): the time left in words with the wrist up or down, as nobody knows a
+/// landing to the second; where the plane is, how high and how fast, when it has been heard; else the route and home's clock.
+private struct AirFace<Mid: View>: View {
+  let from: Date, to: Date, tint: Color, lands: String, landsHome: String?, route: String, plane: PlaneHeard?
+  var tz: TimeZone? = nil
+  var home = "Home"
+  @ViewBuilder let mid: () -> Mid
+  var body: some View {
+    let facts = plane?.current(from)?.faceLines(from) ?? []
+    // home's clock only when the watch itself shows another time: "15:49 UK now" stood right under 15:49
+    let clock = tz.flatMap { $0.secondsFromGMT(for: from) == TimeZone.current.secondsFromGMT(for: from) ? nil : $0 }
+    ViewThatFits(in: .vertical) { card(21, 12, facts, clock); card(19, 11.5, facts, clock); card(17, 11, facts, clock); card(15, 10.5, facts, nil) }
+  }
+  private func card(_ b: CGFloat, _ t: CGFloat, _ facts: [String], _ clock: TimeZone?) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(spacing: 4) {
+        Text("Lands in"); Spacer(minLength: 4)
+        ViewThatFits(in: .horizontal) { if let landsHome { Text("\(lands) · \(landsHome)") }; Text(lands) }
+      }.font(.system(size: t, weight: .bold)).lineLimit(1)
+      WordsLeft(from: from, to: to).font(.system(size: b, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
+        .lineLimit(1).minimumScaleFactor(0.7).widgetAccentable().padding(.top, -1)
+      mid()
+      if facts.isEmpty {
+        HStack(spacing: 0) { Text(route).font(.system(size: t, weight: .bold)).lineLimit(1); Spacer(minLength: 5); if let clock { HomeClockNow(tz: clock, name: "\(home) now", size: 12.5) } }
+      } else {
+        ViewThatFits(in: .horizontal) {
+          // the whole line a little smaller before a fact goes
+          ForEach([CGFloat(1), 0.95, 0.9, 0.85], id: \.self) { k in Text(facts[0]).font(.system(size: max(10, t * k), weight: .bold)).lineLimit(1).fixedSize() }
+          ForEach(facts.dropFirst(), id: \.self) { Text($0).font(.system(size: t, weight: .bold)).lineLimit(1).fixedSize() }
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+/// "1 hour, 7 minutes", counting down by itself; a clock on watches before 11
+private struct WordsLeft: View {
+  let from: Date, to: Date
+  var body: some View { timeLeft(from, to, dim: true) }
 }
 /// "Leaves in" over the time left, beside a gate; with the wrist down and over an hour to go, "Leaves at 15:45"
 private struct LeavesSide: View {
@@ -1044,25 +1087,17 @@ struct InAirComplication: View {
   var symbol: String? = nil
   /// the time this entry is drawn for: the plane sits where the flight is then (timelines add one every few minutes)
   var at: Date = Date()
+  var plane: PlaneHeard? = nil
   /// both landing times, never one alone (Oliver 19 Dec: "it should show both arrival times... also the UK time")
   private var landsLine: String { home.map { "\(lands) · \($0)" } ?? "lands \(lands)" }
   var body: some View {
     let tint = flightStatusTint(delay: delay)
     switch family {
     case .accessoryRectangular:
-      // both landing times beside the counter, the plane where the flight is now, and the time at home right now
-      FlightFace(line: [fromCode.isEmpty ? (code.isEmpty ? "In the air" : code) : "\(fromCode) to \(toCode)"], more: [], tz: homeTz, home: homeName) { size in
-        // the words over the counter, or 19:54 reads as a time of day (Oliver, 31 Dec 2026)
-        VStack(alignment: .leading, spacing: -1) {
-          Text("Lands in").font(.system(size: 11, weight: .bold)).lineLimit(1).fixedSize()
-          bigTimer(at, arrive, arrive.timeIntervalSince(at) >= 3600 ? size * 0.62 : size).foregroundStyle(tint)
-        }
-      } side: { size in
-        Group {
-          if !lands.isEmpty { Text(toCode.count == 3 ? "\(lands) \(toCode)" : lands) }
-          if let h = home?.split(separator: " ").first { Text("\(String(h)) at home") }
-        }.font(.system(size: size - 0.5, weight: .bold))
-      } mid: { PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint, symbol: symbol ?? FlightPart.at(at, depart, arrive).symbol, mark: 0.64).frame(height: 15.5) }
+      AirFace(from: at, to: arrive, tint: tint, lands: lands.isEmpty ? toCode : toCode.count == 3 ? "\(lands) \(toCode)" : lands, landsHome: home,
+              route: fromCode.isEmpty ? (code.isEmpty ? "In the air" : code) : "\(fromCode) to \(toCode)", plane: plane, tz: homeTz, home: homeName) {
+        PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint, symbol: symbol ?? FlightPart.at(at, depart, arrive).symbol, mark: 0.64).frame(height: 15.5)
+      }
     case .accessoryInline:
       FitChoiceInline(["\(code) · lands \(lands)\(home.map { " (\($0))" } ?? "")", "\(code) · lands \(lands)", "Lands \(lands)"], symbol: "airplane")
     case .accessoryCorner:
@@ -1147,7 +1182,7 @@ struct InFlightComplication: View {
     let lands = leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? ""
     InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "",
                       lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes, homeTz: leg.homeZoneIfAway, homeName: leg.homeName ?? "Home",
-                      depart: depart, arrive: arrive, symbol: leg.mode == nil || leg.mode == "flight" ? nil : leg.symbolName, at: at)
+                      depart: depart, arrive: arrive, symbol: leg.mode == nil || leg.mode == "flight" ? nil : leg.symbolName, at: at, plane: leg.plane)
   }
 }
 
@@ -1682,7 +1717,7 @@ struct FlightBoardComplicationView: View {
       let same = (entry.snapshot?.legs ?? []).first { $0.flightCode.replacingOccurrences(of: " ", with: "") == b.flightCode.replacingOccurrences(of: " ", with: "") && $0.fromCode == b.fromCode }
       InAirComplication(code: b.flightCode, logoKey: b.airlineLogoKey, fromCode: b.fromCode, toCode: b.toCode,
                         lands: b.arriveTime ?? "", home: homeLanding(same ?? entry.snapshot?.nextLeg, local: b.arriveTime ?? ""), delay: b.delayMinutes,
-                        homeTz: (same ?? entry.snapshot?.nextLeg)?.homeZoneIfAway, homeName: (same ?? entry.snapshot?.nextLeg)?.homeName ?? "Home", depart: b.departDate, arrive: b.arriveDate, at: entry.date)
+                        homeTz: (same ?? entry.snapshot?.nextLeg)?.homeZoneIfAway, homeName: (same ?? entry.snapshot?.nextLeg)?.homeName ?? "Home", depart: b.departDate, arrive: b.arriveDate, at: entry.date, plane: b.plane)
     } else {
       boardBody(b, status: status, stage: stage)
     }

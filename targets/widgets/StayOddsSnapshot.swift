@@ -169,6 +169,14 @@ public struct PlaneHeard: Codable, Hashable {
     let short = ["the United Arab Emirates": "the UAE", "the United Kingdom": "the UK", "the United States": "the US"][over] ?? over
     return ["Over \(short)", heardAt(now)].compactMap { $0 }.joined(separator: " ")
   }
+  /// the same for one narrow line on a watch face: "North Sea · 28,000 ft · 450 mph", without "Over the"
+  public func faceLines(_ now: Date) -> [String] {
+    let where_ = over.map { $0.hasPrefix("the ") ? String($0.dropFirst(4)) : $0 }, t = heardAt(now)
+    let sets: [[String?]] = t == nil ? [[where_, height, speed], [where_, height], [height, speed], [where_], [height]] : [[where_, t]]
+    var out: [String] = []
+    for x in sets { let l = x.compactMap { $0 }.joined(separator: " · "); if !l.isEmpty, !out.contains(l) { out.append(l) } }
+    return out
+  }
   /// the longest line first, each a fact shorter: where it is matters most, then height, speed, the way still to go. A figure
   /// from a while ago never stands without its time
   public func lines(_ now: Date) -> [String] {
@@ -867,7 +875,15 @@ public enum SnapshotStore {
         let l = legs[i]
         guard l.fromCode == from, l.toCode == to, let dep = l.departureEpochMs, abs(dep - depAt) < 12 * 3600 * 1000 else { continue }
         legs[i].departureEpochMs = depAt
-        if let a = d["arriveAt"] as? Double { legs[i].arrivalEpochMs = a }
+        if let a = d["arriveAt"] as? Double {
+          // N359: a small move comes with no new clock: the face counted down to 17:08 and said "17:04" (KL 1013, 1 Jan 2027)
+          if (d["arriveNew"] as? String ?? "").isEmpty, let was = l.arrivalEpochMs {
+            let by = Int(((a - was) / 60_000).rounded())
+            legs[i].arriveLocal = l.arriveLocal.map { shifted($0, by: by) }
+            legs[i].arriveHome = l.arriveHome.map { shifted($0, by: by) }
+          }
+          legs[i].arrivalEpochMs = a
+        }
         if let dn = d["departNew"] as? String, !dn.isEmpty { legs[i].departTime = dn }
         if let an = d["arriveNew"] as? String, !an.isEmpty, let cur = l.arriveLocal {
           let rest = cur.drop(while: { !$0.isNumber }).dropFirst(5)
@@ -892,6 +908,7 @@ public enum SnapshotStore {
       b.departEpochMs = depAt
       if let a = d["arriveAt"] as? Double {
         if b.arriveEpochMs != a, b.arriveWas == nil { b.arriveWas = b.arriveTime }
+        if (d["arriveNew"] as? String ?? "").isEmpty { b.arriveTime = b.arriveTime.map { shifted($0, by: Int(((a - b.arriveEpochMs) / 60_000).rounded())) } }
         b.arriveEpochMs = a
       }
       if let dn = d["departNew"] as? String, !dn.isEmpty { b.departTime = dn }
