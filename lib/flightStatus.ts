@@ -698,5 +698,9 @@ export function heldOnGroundByData(l: LiveFlight | null | undefined, depMs: numb
   const seen = Date.parse(l.fetchedAt);
   // only while that reading is fresh: on plane Wi-Fi no newer data may come, and a reading over 20 minutes old must not keep
   // a flight on the ground for the rest of the trip
-  return Number.isFinite(seen) && seen > depMs + 10 * 60000 && now - seen < 20 * 60000;
+  if (!Number.isFinite(seen)) return false;
+  // nothing is in the air within 10 minutes of leaving its gate unless the data says so: KL 1013 was drawn over the sea, "In the
+  // air", while it was still driving to the runway (1 Jan 2027). Later than that, only a reading taken after the departure time
+  if (now >= depMs && now < depMs + 10 * 60000) return true;
+  return seen > depMs && now - seen < 20 * 60000;
 }
