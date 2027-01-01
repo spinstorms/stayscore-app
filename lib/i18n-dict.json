@@ -35814,19 +35814,6 @@
   "zh-Hans": "住客 {0}% 低于评论家的 {1}%，而住客占 65%。",
   "ko": "투숙객은 {0}%로 평론가 {1}%보다 낮고, 투숙객 비중이 65%예요."
  },
- "{0} is the lowest guest site at {1}/{2}, which holds the average back.": {
-  "es": "{0} es el sitio de huéspedes más bajo, con {1}/{2}, y frena la media.",
-  "pt-BR": "{0} é o site de hóspedes mais baixo, com {1}/{2}, e segura a média.",
-  "fr": "{0} est le site clients le plus bas, à {1}/{2}, ce qui freine la moyenne.",
-  "de": "{0} ist mit {1}/{2} die niedrigste Gästeseite und bremst den Schnitt.",
-  "it": "{0} è il sito di ospiti più basso, a {1}/{2}, e frena la media.",
-  "ar": "{0} هو أدنى موقع للضيوف عند {1}/{2}، وهذا ما يحدّ من المتوسط.",
-  "ja": "{0}は{1}/{2}で最も低い宿泊者サイトで、平均を押し下げています。",
-  "id": "{0} adalah situs tamu terendah di {1}/{2}, yang menahan rata-ratanya.",
-  "fa": "{0} با {1}/{2} پایین‌ترین سایت مهمانان است و میانگین را پایین نگه می‌دارد.",
-  "zh-Hans": "{0} 是评分最低的住客网站，{1}/{2}，拉低了平均分。",
-  "ko": "{0}이(가) {1}/{2}로 가장 낮은 투숙객 사이트라 평균을 끌어내려요."
- },
  "It rests on only {0} guest reviews, so it can still move.": {
   "es": "Se basa en solo {0} reseñas de huéspedes, así que aún puede cambiar.",
   "pt-BR": "Se baseia em só {0} avaliações de hóspedes, então ainda pode mudar.",
@@ -35943,19 +35930,6 @@
   "fa": "{0} با {1}% آن را بالا نگه می‌دارند.",
   "zh-Hans": "{0}的 {1}% 撑住了它。",
   "ko": "{0} {1}%가 점수를 받쳐 줘요."
- },
- "Also recognised: {0}.": {
-  "es": "También reconocido: {0}.",
-  "pt-BR": "Também reconhecido: {0}.",
-  "fr": "Également distingué : {0}.",
-  "de": "Außerdem ausgezeichnet: {0}.",
-  "it": "Riconosciuto anche: {0}.",
-  "ar": "حاصل أيضًا على: {0}.",
-  "ja": "その他の受賞: {0}。",
-  "id": "Juga diakui: {0}.",
-  "fa": "همچنین شناخته‌شده: {0}.",
-  "zh-Hans": "还获得：{0}。",
-  "ko": "이외 수상: {0}."
  },
  "Built from": {
   "es": "Basado en",
@@ -77010,5 +76984,18 @@
   "fa": "ارسال",
   "zh-Hans": "发送",
   "ko": "보내기"
+ },
+ "The lowest guest score is {1}/{2} from {0}, which holds the average back.": {
+  "es": "La nota más baja de los huéspedes es {1}/{2}, de {0}, y baja la media.",
+  "pt-BR": "A nota mais baixa dos hóspedes é {1}/{2}, de {0}, o que puxa a média para baixo.",
+  "fr": "La note la plus basse des clients est {1}/{2}, de {0}, ce qui fait baisser la moyenne.",
+  "de": "Die niedrigste Gästewertung ist {1}/{2} von {0} und drückt den Schnitt.",
+  "it": "Il voto più basso degli ospiti è {1}/{2}, da {0}, e abbassa la media.",
+  "ar": "أدنى تقييم للنزلاء هو {1}/{2} من {0}، وهو ما يخفض المتوسط.",
+  "ja": "宿泊者の評価で最も低いのは{0}の{1}/{2}で、平均を下げています。",
+  "id": "Nilai tamu terendah adalah {1}/{2} dari {0}, yang menahan rata-ratanya.",
+  "fa": "پایین‌ترین امتیاز مهمانان {1}/{2} از {0} است که میانگین را پایین می‌آورد.",
+  "zh-Hans": "住客评分最低的是{0}的{1}/{2}，拉低了平均分。",
+  "ko": "가장 낮은 투숙객 평점은 {0}의 {1}/{2}로, 평균을 낮춥니다."
  }
 }

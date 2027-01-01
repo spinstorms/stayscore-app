@@ -44,15 +44,16 @@ function guestSites(h: Hotel, o: Odds) {
   const sites = src
     .filter((x) => x?.name && typeof x.rating === 'number')
     .map((x) => ({ name: String(x.name), rating: Number(x.rating), scale: Number(x.scale || 5), pct: (Number(x.rating) / Number(x.scale || 5)) * 100, reviews: x.reviewCount ?? null }));
+  // the booking sites are one line here as in the green box under it: "Booking.com 8.9" stood above "Booking guests 9.4" (Oliver, 1 Jan 2027)
+  const bookers = sites.filter((x) => !/google|tripadvisor/i.test(x.name));
+  if (bookers.length) {
+    const rating = Math.round((bookers.reduce((a, x) => a + x.pct, 0) / bookers.length / 10) * 10) / 10;
+    const reviews = bookers.reduce((a, x) => a + Number(x.reviews || 0), 0);
+    return [...sites.filter((x) => !bookers.includes(x)), { name: t('Booking guests'), rating, scale: 10, pct: rating * 10, reviews: reviews || null }];
+  }
   if (sites.length) return sites;
   const g = o.verifiedGuest;
   return g && /google/i.test(g.sourceName) ? [{ name: 'Google', rating: g.rating, scale: g.scale, pct: (g.rating / g.scale) * 100, reviews: g.reviewCount }] : [];
-}
-
-function awardLabels(o: Odds): string[] {
-  const all = (o.officialAwards || []).map((a) => String(a.label || '').trim()).filter(Boolean);
-  const top = all.filter((l) => /50\s*best|michelin|forbes|key|star/i.test(l));
-  return [...new Set([...top, ...all])].slice(0, 2);
 }
 
 /** The plain three lines and the figures behind them, from computeStayOdds and the hotel's own data only. */
@@ -66,7 +67,7 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
   const sites = guestSites(h, o);
   const critics = (o.editorialRatings || [])
     .filter((e) => typeof e.normalized100 === 'number' && !isScoreUnverified(e))
-    .map((e) => ({ name: e.sourceName, v: Math.round(Number(e.normalized100)) }));
+    .map((e) => ({ name: e.sourceName.replace(/^Walker Hotel Index \((.+)\)$/, '$1'), v: Math.round(Number(e.normalized100)) }));
   const criticName = critics.length === 1 ? critics[0].name : t('{0} critics', { 0: critics.length });
   const subs = o.firstHand && h.scores
     ? SUBS.filter((s) => typeof h.scores?.[s.key] === 'number').map((s) => ({ label: s.label, v: Number(h.scores?.[s.key]) }))
@@ -74,7 +75,6 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
   const weakest = subs.length ? subs.reduce((a, b) => (b.v < a.v ? b : a)) : null;
   const best = subs.length ? subs.reduce((a, b) => (b.v > a.v ? b : a)) : null;
   const ourLabel = (o.personalScoreLabel || '').replace(/\s/g, '');
-  const awards = awardLabels(o);
   const fromReviews = reviews ? ` ${t('from {0} reviews', { 0: fmtNum(reviews) })}` : '';
 
   // 1. what it's built from
@@ -109,7 +109,7 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
   } else if (g != null && c != null && g < c) {
     higher = t('Guests are lower at {0}% than critics at {1}%, and guests count for 65%.', { 0: g, 1: c });
   } else if (lowSite && highSite && highSite.pct - lowSite.pct >= 2) {
-    higher = t('{0} is the lowest guest site at {1}/{2}, which holds the average back.', { 0: lowSite.name, 1: num(lowSite.rating), 2: lowSite.scale });
+    higher = t('The lowest guest score is {1}/{2} from {0}, which holds the average back.', { 0: lowSite.name, 1: num(lowSite.rating), 2: lowSite.scale });
   } else if (reviews != null && reviews > 0 && reviews < 100) {
     higher = t('It rests on only {0} guest reviews, so it can still move.', { 0: fmtNum(reviews) });
   } else if (g != null && c == null && ours == null) {
@@ -150,7 +150,6 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
   } else {
     lower = t('{0} hold it up at {1}%.', { 0: criticName, 1: c ?? score });
   }
-  if (awards.length) lower = `${lower} ${t('Also recognised: {0}.', { 0: andList(awards) })}`;
 
   // the figures for the on-device AI (it may only reword these)
   const facts = [
@@ -169,7 +168,7 @@ export function buildWhyThisScore(h: Hotel, o: Odds): Why | null {
     c != null ? `Critics: ${c}% from ${critics.length} critic${critics.length === 1 ? '' : 's'}: ${critics.map((x) => `${x.name} ${x.v}%`).join('; ')}` : 'Critics: no score yet (this does not lower the score)',
     ours != null ? `Our own stay: ${ours}%${ourLabel ? `, scored ${ourLabel}` : ''}${subs.length ? ` (${subs.map((s) => `${s.label} ${num(s.v)}/5`).join(', ')})` : ''}` : 'We have not stayed here ourselves.',
     weakest ? `Our weakest sub-score: ${weakest.label} ${num(weakest.v)}/5` : '',
-    awards.length ? `Awards: ${awards.join('; ')}` : '',
+    'Awards never change the score, so leave them out.',
     'Plain version to reword:',
     `1. ${built}`,
     `2. ${higher}`,

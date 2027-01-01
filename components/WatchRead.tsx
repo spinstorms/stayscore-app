@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Image, View } from 'react-native';
 import { router } from 'expo-router';
 import { openExternalUrl } from '../lib/api';
-import { awardListHref, awardListIdOf } from '../lib/awards';
+import { awardListHref, awardListIdOf, awardShortLabel } from '../lib/awards';
 import { lightImpact } from '../lib/haptics';
 import { t } from '../lib/i18n';
 import { isScoreUnverified } from '../lib/scoring';
@@ -13,6 +13,7 @@ import type { EditorialRating, LinkedYoutubeReview, OfficialAward } from '../lib
 import { Pic } from './HotelPhotoWall';
 import { shade } from '../lib/palette';
 import { AwardFace, awardLook } from './AwardFace';
+import { AwardMark } from './AwardMark';
 import type { SectionColors } from './HotelSections';
 import { PressableBounce } from './Motion';
 import { youtubeId } from './video/youtube';
@@ -144,16 +145,41 @@ function OurMark({ size, color, tier = 'plain' }: { tier?: LogoTier; size: numbe
 /** the StayOdds score and what it is made of */
 export interface WallScore { value: number; tier: LogoTier; parts: { name: string; value: number; weight: number; color: string }[]; /** the figures behind it, opened by a tap */ why?: React.ReactNode; /** what pulled it down: "Critics 88%" */ held?: string }
 
+/** beside the award's own logo: "No. 2", "98.5", "Five-Star"; nothing beside MICHELIN's Keys, which are drawn */
+function briefAward(a: OfficialAward): string {
+  const label = String(a.label || '');
+  if (/^[123] MICHELIN (Key|Star)/i.test(label)) return '';
+  return label.match(/No\.\s*\d+/i)?.[0] ?? label.match(/([\d.]+)\/100/)?.[1] ?? label.replace(/^forbes\s+/i, '');
+}
+
 /** the number one thing on the page (Oliver, 28 Dec 2026: "surely it should say 97% ... that should be the number 1 at the top") */
-function ScoreFace({ s, wide, open, c }: { s: WallScore; wide: boolean; open: boolean; c: SectionColors }) {
+function ScoreFace({ s, awards, wide, open, c }: { s: WallScore; /** named beside the score: with "Why?" open their own boxes are off the screen (Oliver, 1 Jan 2027) */ awards: OfficialAward[]; wide: boolean; open: boolean; c: SectionColors }) {
   const size = wide ? 104 : 84;
+  // a long line of awards goes under both halves: beside the bars it squeezed "Critics" down to nothing (iPad, 1 Jan 2027)
+  const under = wide && awards.length > 2;
+  const named = awards.length ? (
+          <View style={{ flexDirection: awards.length > 2 ? 'row' : 'column', flexWrap: 'wrap', columnGap: 14, rowGap: 8, marginTop: 12 }}>
+            {awards.map((a, i) => {
+              // one or two are named in full; with more, the logo says whose it is and only the place stands beside it
+              const say = awards.length > 2 ? briefAward(a) : awardShortLabel(a);
+              return (
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <AwardMark award={a} height={30} words={say === awardShortLabel(a) ? <Ionicons name="trophy" size={20} color="#C08A1E" /> : <Text style={{ color: c.ink, fontSize: 15, fontWeight: STRONG }}>{awardLook(a).logo?.name ?? a.awardBody}</Text>} />
+                  {say ? <Text style={{ flexShrink: 1, color: c.ink, fontSize: 17, lineHeight: 22, fontWeight: STRONG }} numberOfLines={2} maxFontSizeMultiplier={1.2}>{say}</Text> : null}
+                </View>
+              );
+            })}
+          </View>
+        ) : null;
   return (
+    <View>
     <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', gap: wide ? 34 : 14 }}>
-      <View>
+      <View style={wide ? { maxWidth: '56%' } : undefined}>
         <OurMark size={wide ? 42 : 38} color={c.ink} tier={s.tier} />
         <Text style={{ color: c.isDark ? '#FF7A3D' : ORANGE, fontSize: size, lineHeight: size * 1.06, fontWeight: HEAVY, letterSpacing: -4 }} numberOfLines={1} maxFontSizeMultiplier={1.1}>{`${s.value}%`}</Text>
         <Text style={{ color: c.ink, fontSize: 19, lineHeight: 24, fontWeight: STRONG }} maxFontSizeMultiplier={1.2}>{t('likely to love your stay')}</Text>
         {s.tier !== 'plain' ? <Text style={{ color: c.sub, fontSize: 15, lineHeight: 20, fontWeight: STRONG, marginTop: 3 }} maxFontSizeMultiplier={1.2}>{t(TIER_NAME[s.tier])}</Text> : null}
+        {under ? null : named}
       </View>
       <View style={{ flex: wide ? 1 : undefined, gap: 11 }}>
         {s.parts.map((p) => (
@@ -181,6 +207,8 @@ function ScoreFace({ s, wide, open, c }: { s: WallScore; wide: boolean; open: bo
           </View>
         ) : null}
       </View>
+    </View>
+    {under ? named : null}
     </View>
   );
 }
@@ -284,8 +312,8 @@ export function WatchRead({ score, films, pages, awards, oursSub, sites, guest10
         <View style={{ gap }}>
           {score ? (
             <>
-              <PressableBounce scaleTo={0.985} disabled={!score.why} accessibilityRole={score.why ? 'button' : undefined} accessibilityState={{ expanded: whyOpen }} accessibilityLabel={[`${score.value}% ${t('likely to love your stay')}`, ...score.parts.map((p) => `${p.name} ${p.value}%`)].join(', ')} onPress={() => { lightImpact(); setWhyOpen(!whyOpen); }} style={{ borderRadius: 24, padding: wide ? 22 : 18, backgroundColor: c.isDark ? c.card : '#FFFFFF', borderWidth: 1, borderColor: c.border }}>
-                <ScoreFace s={score} wide={wide} open={whyOpen} c={c} />
+              <PressableBounce scaleTo={0.985} disabled={!score.why} accessibilityRole={score.why ? 'button' : undefined} accessibilityState={{ expanded: whyOpen }} accessibilityLabel={[`${score.value}% ${t('likely to love your stay')}`, ...awards.map(awardShortLabel), ...score.parts.map((p) => `${p.name} ${p.value}%`)].join(', ')} onPress={() => { lightImpact(); setWhyOpen(!whyOpen); }} style={{ borderRadius: 24, padding: wide ? 22 : 18, backgroundColor: c.isDark ? c.card : '#FFFFFF', borderWidth: 1, borderColor: c.border }}>
+                <ScoreFace s={score} awards={awards} wide={wide} open={whyOpen} c={c} />
               </PressableBounce>
               {whyOpen ? score.why : null}
             </>

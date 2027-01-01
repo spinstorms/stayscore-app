@@ -1356,6 +1356,9 @@ export async function whyThisScoreAI(h: Hotel, scoreFacts: string): Promise<stri
     if (lines.length !== 3 || lines.some((l) => l.length > 240)) return null;
     const known = new Set(numbersIn(facts));
     if (lines.some((l) => numbersIn(l).some((x) => !known.has(x)))) return null;
+    // each line keeps a figure of the plain line it rewords: "The score is not lowered by the lack of a critic score" said nothing (1 Jan 2027)
+    const plain = scoreFacts.split('\n').filter((l) => /^[123]\. /.test(l)).slice(-3).map((l) => numbersIn(l.slice(3)));
+    if (lines.some((l, i) => plain[i]?.length && !numbersIn(l).some((x) => plain[i].includes(x)))) return null;
     return lines;
   } catch {
     return null;
