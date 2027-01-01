@@ -879,11 +879,24 @@ public enum SnapshotStore {
     return "\(head)\(String(format: "%02d:%02d", v / 60, v % 60))\(day == 0 ? "" : day > 0 ? " +\(day)d" : " \(day)d")"
   }
 
+  private static func withPlane(_ snap: StayOddsWidgetSnapshot, _ d: [String: Any], _ from: String, _ to: String, _ depAt: Double) -> StayOddsWidgetSnapshot {
+    guard let p = PlaneHeard.read(d["plane"] as? String) else { return snap }
+    var out = snap
+    if var b = out.flightBoard, b.fromCode == from, b.toCode == to, abs(b.departEpochMs - depAt) < 12 * 3_600_000, p.at > (b.plane?.at ?? 0) { b.plane = p; out.flightBoard = b }
+    if var legs = out.legs {
+      for i in legs.indices where legs[i].fromCode == from && legs[i].toCode == to && abs((legs[i].departureEpochMs ?? 0) - depAt) < 12 * 3_600_000 && p.at > (legs[i].plane?.at ?? 0) { legs[i].plane = p }
+      out.legs = legs
+    }
+    return out
+  }
+
   public static func applyLiveCard(_ snap: StayOddsWidgetSnapshot) -> StayOddsWidgetSnapshot {
     guard let d = UserDefaults(suiteName: stayOddsAppGroup)?.dictionary(forKey: "stayodds_live_card_state"),
           let from = d["fromCode"] as? String, let to = d["toCode"] as? String,
-          let pushed = d["savedAt"] as? Double, pushed >= snap.updatedAt,
+          let pushed = d["savedAt"] as? Double,
           let depAt = d["departAt"] as? Double else { return snap }
+    // the iPhone's times are newer: they stay. The plane's place has its own time, so the newest one is shown whoever heard it
+    if pushed < snap.updatedAt { return withPlane(snap, d, from, to, depAt) }
     var out = snap
     func fix(_ legs: [WidgetFlightSnapshot]?) -> [WidgetFlightSnapshot]? {
       guard var legs = legs else { return nil }
@@ -1551,7 +1564,11 @@ actor WatchNews {
     if let t = str(d, "terminal") { o["terminal"] = t }
     if let t = str(a, "terminal") { o["arriveTerminal"] = t }
     if let v = str(a, "baggage") { o["baggage"] = v }
-    if let p = sky?.plane { o["plane"] = p }
+    // no new place this time: the last one heard of this flight stays, or the page went back to an older one (16:25, then 16:17)
+    let had = store.dictionary(forKey: "stayodds_live_card_state").flatMap { h -> String? in
+      h["fromCode"] as? String == b.fromCode && h["toCode"] as? String == b.toCode && abs((h["departAt"] as? Double ?? 0) - b.departEpochMs) < 12 * 3_600_000 ? h["plane"] as? String : nil
+    }
+    if let p = sky?.plane ?? had { o["plane"] = p }
     // heard on the ground where it lands: it is down, whatever the estimate says
     if let down = sky?.landed, o["cancelled"] == nil { o["arriveAt"] = down; o["arriveNew"] = text(arr + Int(((down - b.arriveEpochMs) / 60_000).rounded())) }
     store.set(o, forKey: "stayodds_live_card_state")
