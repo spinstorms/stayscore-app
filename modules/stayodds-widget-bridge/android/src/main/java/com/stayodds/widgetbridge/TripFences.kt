@@ -79,6 +79,11 @@ object TripFences {
     var f: JSONObject? = null
     for (i in 0 until arr.length()) if (arr.optJSONObject(i)?.optString("id") == id) f = arr.optJSONObject(i)
     val fence = f ?: return
+    // N353: once for each arrival. Back from dinner said "Welcome" again; a fence lives under two days, so a later stay there is still welcomed
+    val said = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val now = System.currentTimeMillis()
+    if (now - said.getLong("said_$id", 0L) < 5L * 86_400_000L) return
+    said.edit().putLong("said_$id", now).apply()
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       manager.createNotificationChannel(

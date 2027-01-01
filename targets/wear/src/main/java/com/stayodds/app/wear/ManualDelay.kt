@@ -64,6 +64,14 @@ object ManualDelay {
         return s.replaceRange(m.range, String.format(java.util.Locale.UK, "%02d:%02d", t / 60, t % 60))
     }
 
+    /** "23:50" half an hour late is "00:20 +1d": the clock and its day (N353) */
+    private fun shiftDay(v: Any?, mins: Int): Any? {
+        val c = Regex("^(≈?)(\\d{1,2}):(\\d{2})(?: ([+-]\\d+)d)?$").find(v as? String ?: return v) ?: return shiftClock(v, mins)
+        val n = c.groupValues[2].toInt() * 60 + c.groupValues[3].toInt() + mins
+        val day = (c.groupValues[4].toIntOrNull() ?: 0) + Math.floorDiv(n, 1440); val m = Math.floorMod(n, 1440)
+        return c.groupValues[1] + String.format(java.util.Locale.UK, "%02d:%02d", m / 60, m % 60) + (if (day == 0) "" else if (day > 0) " +${day}d" else " ${day}d")
+    }
+
     fun withDelays(context: Context, raw: String): String {
         val m = all(context)
         if (m.length() == 0) return raw
@@ -85,12 +93,12 @@ object ManualDelay {
                             if (nowMs > o.optDouble("arrivalEpochMs") + extra * 60_000.0) continue
                             o.put("arrivalEpochMs", o.optDouble("arrivalEpochMs") + extra * 60_000.0)
                         }
-                        for (k in listOf("arriveLocal", "arriveHome", "arriveHomeHHMM")) if (o.has(k)) o.put(k, shiftClock(o.opt(k), extra))
+                        for (k in listOf("arriveLocal", "arriveHome", "arriveHomeHHMM")) if (o.has(k)) o.put(k, if (k == "arriveHomeHHMM") shiftClock(o.opt(k), extra) else shiftDay(o.opt(k), extra))
                         o.put("delayMinutes", want)
                         continue
                     }
                     for (k in listOf("departureEpochMs", "arrivalEpochMs")) if (o.has(k) && !o.isNull(k)) o.put(k, o.optDouble(k) + extra * 60_000.0)
-                    for (k in listOf("departTime", "arriveLocal", "arriveHome", "arriveHomeHHMM")) if (o.has(k)) o.put(k, shiftClock(o.opt(k), extra))
+                    for (k in listOf("departTime", "arriveLocal", "arriveHome", "arriveHomeHHMM")) if (o.has(k)) o.put(k, if (k == "arriveLocal" || k == "arriveHome") shiftDay(o.opt(k), extra) else shiftClock(o.opt(k), extra))
                     o.put("delayMinutes", want)
                 }
             }

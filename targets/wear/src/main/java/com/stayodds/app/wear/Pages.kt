@@ -141,7 +141,7 @@ private fun GoneScreen(words: String) = ListScreen(top = 0.34f) { item { InfoTex
 /** A trip header card: photo, the StayOdds wordmark, name, score and countdown */
 @Composable
 fun TripHeaderCard(trip: Trip, onClick: (() -> Unit)? = null) {
-    val desc = listOfNotNull(trip.name, trip.tripScore?.let { t(R.string.a11y_trip_score, it) }, trip.daysUntil?.let { inFar(it) }, tq(R.plurals.stops, trip.stopCount)).joinToString(", ")
+    val desc = listOfNotNull(trip.name, trip.tripScore?.let { t(R.string.a11y_trip_score, it) }, trip.dayWords(System.currentTimeMillis()), tq(R.plurals.stops, trip.stopCount)).joinToString(", ")
     PhotoBackdrop(
         trip.cover,
         Modifier.fillMaxWidth().heightIn(min = 104.dp)
@@ -154,7 +154,7 @@ fun TripHeaderCard(trip: Trip, onClick: (() -> Unit)? = null) {
             // the name has the whole width and wraps, so it is never cut short; the score sits beside the countdown
             Text(trip.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) { Text(
-                trip.daysUntil?.let { (if (it <= 0) t(R.string.today) else inFar(it)).replace(' ', '\u00A0') + ", " + tq(R.plurals.stops, trip.stopCount).replace(' ', '\u00A0') } ?: tq(R.plurals.stops, trip.stopCount),
+                trip.dayWords(System.currentTimeMillis())?.let { it.replace(' ', '\u00A0') + ", " + tq(R.plurals.stops, trip.stopCount).replace(' ', '\u00A0') } ?: tq(R.plurals.stops, trip.stopCount),
                 color = Apricot, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
             )
                 trip.tripScore?.let { Text("$it%", color = Apricot, fontSize = 16.sp, fontWeight = FontWeight.Black) }

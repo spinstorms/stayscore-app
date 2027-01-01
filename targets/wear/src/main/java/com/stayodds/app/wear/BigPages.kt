@@ -178,7 +178,7 @@ private fun FlightKey(now: Long, modifier: Modifier, onClick: () -> Unit) {
         f == null -> t(R.string.home_flights) to null
         f.cancelled -> t(R.string.st_cancelled) to f.way
         f.landed(now) -> f.belt?.let { "${t(R.string.fl_belt)} $it" to f.way } ?: (t(if (f.flies) R.string.st_landed else R.string.st_arrived) to f.way)
-        f.gone(now) -> (f.arrMs?.let { t(if (f.flies) R.string.lands_in_x else R.string.arrives_in_x, gap(it - now, now)) } ?: t(R.string.st_in_air)) to f.way
+        f.gone(now) -> (f.arrMs?.let { t(if (f.flies) R.string.lands_in_x else R.string.arrives_in_x, gap(it - now, now)) } ?: t(if (f.flies) R.string.st_in_air else R.string.st_on_way)) to f.way
         f.depMs != null -> t(R.string.departs_in_x, gap(f.depMs!! - now, now)) to (f.gate?.let { t(R.string.gate_x, it) } ?: f.way)
         else -> t(R.string.home_flights) to f.way
     }
@@ -259,7 +259,7 @@ fun TripsPage(tripId: String? = null) {
     Pages(trip.stops.size + (if (top != null) 1 else 0) + 1) { i ->
         when {
             i < trip.stops.size -> trip.stops[i].let { s ->
-                HotelPage(s.name, s.stayOdds, s.pic, s.logoKey, trip.daysUntil?.takeIf { i == 0 }?.let { if (it <= 0) t(R.string.today) else inFar(it) },
+                HotelPage(s.name, s.stayOdds, s.pic, s.logoKey, System.currentTimeMillis().let { n -> trip.dayWords(n)?.takeIf { i == 0 && it != t(R.string.on_your_trip) } },
                     listOfNotNull(s.checkInLabel, tq(R.plurals.nights, s.nights)).joinToString(", "), i == stand, s.lat, s.lng, true) { app.go("stop/${trip.id}/$i") }
             }
             top != null && i == trip.stops.size -> HotelPage(top.name, top.stayOdds, top.pic, top.logoKey, t(R.string.top_rated_in, top.country), null, false, null, null, false) { app.go("hotel/${top.id}") }
@@ -308,7 +308,7 @@ class Flying(val board: Board?, val leg: Leg?) {
     val mode: String get() = board?.mode ?: leg?.mode ?: "flight"
     val flies: Boolean get() = mode == "flight" || mode == "seaplane"
     val depMs: Long? get() = board?.departMs ?: leg?.departMs
-    val arrMs: Long? get() = board?.arriveMs ?: leg?.arriveMs
+    val arrMs: Long? get() = if (board?.arriveUnknown == true) null else board?.arriveMs ?: leg?.arriveMs
     val gate: String? get() = board?.gate?.takeIf { it.isNotBlank() }
     val gateWas: String? get() = board?.gateWas?.takeIf { it.isNotBlank() && it != gate }
     val belt: String? get() = board?.baggage?.takeIf { it.isNotBlank() }
@@ -423,12 +423,14 @@ private fun InAir(f: Flying, now: Long) {
     val arr = f.arrMs; val dep = f.depMs
     val tint = if (f.timetableOnly) Color.White else f.tint
     RoundPage(gap = 2.dp) { k ->
-        line { Words(t(if (f.flies) R.string.lands_in else R.string.arrives_in), 16.sp, tint, FontWeight.Black) }
-        line { Big(arr?.let { gap(it - now, now) } ?: t(R.string.st_in_air), 40f * k, tint) }
+        if (arr != null) line { Words(t(if (f.flies) R.string.lands_in else R.string.arrives_in), 16.sp, tint, FontWeight.Black) }
+        line { Big(arr?.let { gap(it - now, now) } ?: t(if (f.flies) R.string.st_in_air else R.string.st_on_way), 40f * k, tint) }
         if (arr != null && dep != null && arr > dep) line { PlaneLine(((now - dep).toFloat() / (arr - dep)).coerceIn(0f, 1f), tint, modeIcon(f.mode)) }
         val here = f.here; val home = f.home
         if (here != null && home != null) line(whole = true) { TwoClocks(here, f.place, home, t(R.string.at_home), k) }
         else (here ?: home)?.let { c -> line { Stamp(c, 20.sp) }; line { Words(if (here == null) t(R.string.at_home) else f.place, 13.sp, Ink.Soft) } }
+        // no arrival time to show: where it is going
+        if (arr == null && here == null && home == null) (f.way ?: f.place).takeIf { it.isNotBlank() }?.let { line { Words(it, 15.sp, Ink.Soft) } }
         if (k > 0.7f) f.heard?.takeIf { now - it.at < 3 * 3_600_000L }?.name()?.let { over ->
             // a small plane beside it, so the country it is over is never read as where it lands
             line { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { Icon(modeIcon(f.mode), tint, 13.dp); Words(over, 14.sp, Color.White, FontWeight.Black) } }

@@ -178,13 +178,12 @@ class TripTileService : StayTile() {
         val start = trip.startMs()
         val big = when {
             start != null && start > now -> countdownText(start - now).let { if (start - now > 36 * 3_600_000L) it else t(R.string.in_x, it) }
-            trip.daysUntil != null -> farWords(trip.daysUntil)
-            else -> null
+            else -> trip.daysLeft(now)?.takeIf { it > 0 }?.let { farWords(it) }
         }
         val top = say(t(if (trip.isDemo) R.string.example_trip else if (start != null && start <= now) R.string.on_your_trip else R.string.next_trip), 13f, 1)
         val plate = plateRow(trip.tripScore, null); val count = say(big, 34f, 1, min = 20f)
         val line = say(listOfNotNull(trip.startLabel, tq(R.plurals.stops, trip.stopCount)).joinToString(" · "), 13f, 2)
-        return TileFace("trips", "${trip.name}, ${big ?: ""}", listOf(
+        return TileFace("trips", listOfNotNull(trip.name, big).joinToString(", "), listOf(
             recipe(top, plate, count, name(trip.name), line), recipe(plate, count, name(trip.name), line), recipe(plate, count, name(trip.name)), recipe(plate, count, name(trip.name, true)), recipe(count, name(trip.name, true)), recipe(name(trip.name, true)),
         ), Ground.PHOTO, trip.cover, R.drawable.ic_suitcase, freshMs = 60 * 60_000L)
     }
@@ -242,11 +241,11 @@ fun flightFace(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         stage == Stage.LANDED -> sign(Ground.BLACK, t(if (b.isFlight) R.string.st_landed else R.string.st_arrived), time ?: "", 52f, f.place, b.hotelName?.let { t(R.string.next_x, it) }, SOFT)
         stage == Stage.AIR -> {
             val tint = if (f.timetableOnly) INK else flightTint(b.delayMinutes)
-            val top = say(t(if (f.flies) R.string.lands_in else R.string.arrives_in), 16f, 1, tint); val big = say(gap(b.arriveMs - now, now), 40f, 1, tint, 22f)
+            val top = say(if (b.arriveUnknown) null else t(if (f.flies) R.string.lands_in else R.string.arrives_in), 16f, 1, tint); val big = say(if (b.arriveUnknown) st.words else gap(b.arriveMs - now, now), 40f, 1, tint, 22f)
             val fly = Flown(b.progress(now), if (tint == INK) 0xFFFFFFFFL else tint)
             fun stamp(c: Pair<String, String?>?, w: String) = c?.let { listOfNotNull(it.first, it.second).joinToString(" ") + " " + w }
             val here = say(stamp(f.here, f.place), 15f, 2); val home = say(stamp(f.home, t(R.string.at_home)), 14f, 1, SOFT)
-            face(Ground.BLACK, t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now)),
+            face(Ground.BLACK, if (b.arriveUnknown) st.words else t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now)),
                 listOf(recipe(code, top, big, fly, here, home), recipe(top, big, fly, here, home), recipe(top, big, fly, here), recipe(top, big, here), recipe(top, big)))
         }
         gate != null && f.gateWas != null -> sign(Ground.CARE, t(R.string.fl_gate_new), gate, 78f, t(R.string.fl_was, f.gateWas!!), leaves, last = before)

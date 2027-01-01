@@ -94,6 +94,23 @@ data class Trip(
     /** the first check-in, at midday local time (the phone gives dates, not times) */
     fun startMs(): Long? = stops.firstNotNullOfOrNull { it.checkIn() }?.atTime(12, 0)?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
 
+    /** the day you leave home */
+    private fun leaves(): LocalDate? = startLabel?.let {
+        try { LocalDate.parse(it, java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.ENGLISH)) } catch (_: Throwable) { null }
+    } ?: stops.firstNotNullOfOrNull { it.checkIn() }
+
+    /** N353: on the watch's own clock: 0 while away, null once it is over or has no date. The phone's number said "0 days" for the whole trip. */
+    fun daysLeft(now: Long): Int? {
+        val from = leaves() ?: return daysUntil?.takeIf { it > 0 }
+        val today = localDay(now)
+        val n = java.time.temporal.ChronoUnit.DAYS.between(today, from).toInt()
+        if (n > 0) return n
+        val end = stops.mapNotNull { it.checkOut() }.maxOrNull() ?: return daysUntil?.let { 0 }
+        return if (today.isAfter(end)) null else 0
+    }
+
+    fun dayWords(now: Long): String? = daysLeft(now)?.let { if (it > 0) inFar(it) else t(if (leaves() == localDay(now)) R.string.today else R.string.on_your_trip) }
+
     /** the trip's cover: its first stop with a photo of its own, else the destination */
     val cover: Pic get() = stops.firstOrNull { it.pic.imageKey != null }?.pic ?: pic
     val isDemo: Boolean get() = id == SHOWCASE_TRIP
@@ -129,6 +146,7 @@ data class Leg(
     val heard: Heard? = null,
     /** the photo of the place this flight lands in, not of the trip as a whole */
     val regionKey: String? = null,
+    val cancelled: Boolean = false,
 ) {
     val isFlight get() = mode == "flight"
 
@@ -235,20 +253,23 @@ data class Board(
     val heard: Heard? = null,
     /** the gate it had before it changed */
     val gateWas: String? = null,
+    /** nobody gave an arrival time (a boat, a car): "On the way", never a countdown to a guess (N353, as on the phone) */
+    val arriveUnknown: Boolean = false,
 ) {
     val isFlight get() = mode == null || mode == "flight"
     val boardingMs get() = departMs - 45 * 60_000L
     /** the board keeps the flight for 3 hours after landing (the belt, then the hotel) */
-    val expiresMs get() = arriveMs + 3 * 3_600_000L
+    val expiresMs get() = if (arriveUnknown) arriveMs else arriveMs + 3 * 3_600_000L
 
     fun stage(now: Long): Stage = when {
-        now >= arriveMs -> Stage.LANDED
+        now >= arriveMs && !arriveUnknown -> Stage.LANDED
         now >= departMs -> Stage.AIR
         now >= boardingMs -> Stage.BOARDING
         else -> Stage.BEFORE
     }
 
     fun progress(now: Long): Float {
+        if (arriveUnknown) return if (now >= departMs) 0.5f else 0f
         val span = maxOf(60_000L, arriveMs - departMs)
         return ((now - departMs).toFloat() / span).coerceIn(0f, 1f)
     }
@@ -413,7 +434,20 @@ data class Snapshot(
     }
 
     /** the board's flight while it is still on the board (until 3 h after landing) */
-    fun boardNow(now: Long): Board? = board?.takeIf { it.isCurrent(now) }
+    fun boardNow(now: Long): Board? {
+        val b = board ?: return null
+        if (b.isCurrent(now)) return b
+        // N353: once it is over, the next timed journey takes its place (the flight home said "No flights today")
+        val l = legs.filter { (it.arriveMs ?: 0L) + 3 * 3_600_000L > now && it.departMs != null && it.fromCode != null && it.toCode != null }.minByOrNull { it.departMs!! } ?: return null
+        return Board(
+            id = l.id, mode = l.mode.takeIf { it != "flight" }, flightCode = l.flightCode, airlineLogoKey = l.airlineLogoKey,
+            fromCode = l.fromCode!!, toCode = l.toCode!!, fromCity = null, toCity = l.arrivePlace,
+            departTime = l.departTime, departWas = null, arriveTime = l.arriveLocal?.substringBefore(" "), arriveWas = null,
+            departMs = l.departMs!!, arriveMs = l.arriveMs!!, terminal = l.terminal, gate = null, seat = l.seat,
+            arriveTerminal = null, baggage = null, delayMinutes = null, liveKnown = false, cancelled = l.cancelled,
+            hotelName = null, hotelLogoKey = null, stayOdds = null, pic = Pic(null, null, l.regionKey), demo = false, heard = l.heard,
+        )
+    }
 
     /** which trip is "yours" tonight (WatchStay.trip): `demo` lets the example trip count too */
     fun stayTrip(demo: Boolean): Trip? = upcomingTrip?.takeIf { (demo || !it.isDemo) && it.stops.isNotEmpty() }
@@ -490,7 +524,7 @@ data class Snapshot(
                     else -> t(R.string.check_in_x, st.checkInLabel ?: "").trim()
                 }
             }
-            pick.trip.daysUntil != null -> if (pick.trip.daysUntil == 0) t(R.string.today) else inFar(pick.trip.daysUntil)
+            pick.trip.dayWords(now) != null -> pick.trip.dayWords(now)!!
             else -> st.location
         }
         val pic = if (st.pic.imageKey == null && st.pic.regionKey == null) pick.trip.pic else st.pic
@@ -579,7 +613,7 @@ data class Snapshot(
             aircraftLogoKey = o.str("aircraftLogoKey"), aircraft = o.str("aircraft"),
             homeTz = o.str("homeTz"), homeAway = if (o.has("homeAway")) o.optBoolean("homeAway") else null,
             driveMinutes = if (o.has("driveMinutes") && !o.isNull("driveMinutes")) o.optInt("driveMinutes") else null,
-            heard = Heard.of(o.optJSONObject("plane")), regionKey = o.str("regionKey"),
+            heard = Heard.of(o.optJSONObject("plane")), regionKey = o.str("regionKey"), cancelled = o.optBoolean("cancelled", false),
         )
 
         private fun board(o: JSONObject) = Board(
@@ -590,7 +624,7 @@ data class Snapshot(
             terminal = bareTerminal(o.str("terminal")), gate = o.str("gate"), seat = o.str("seat"), arriveTerminal = bareTerminal(o.str("arriveTerminal")),
             baggage = o.str("baggage"), delayMinutes = o.int("delayMinutes"), liveKnown = o.optBoolean("liveKnown", false), cancelled = o.optBoolean("cancelled", false),
             hotelName = o.str("hotelName"), hotelLogoKey = o.str("hotelLogoKey"), stayOdds = o.int("stayOdds"), pic = pic(o),
-            demo = o.optBoolean("demo", false), heard = Heard.of(o.optJSONObject("plane")), gateWas = o.str("gateWas"),
+            demo = o.optBoolean("demo", false), heard = Heard.of(o.optJSONObject("plane")), gateWas = o.str("gateWas"), arriveUnknown = o.optBoolean("arriveUnknown", false),
         )
 
         private fun weather(o: JSONObject) = TripWeather(

@@ -55,7 +55,7 @@ object FlightOngoing {
         val st = boardStatus(b, now)
         val line = when (b.stage(now)) {
             Stage.BEFORE, Stage.BOARDING -> t(R.string.departs_in_x, countdownText(b.departMs - now))
-            Stage.AIR -> t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now))
+            Stage.AIR -> if (b.arriveUnknown) "" else t(if (b.isFlight) R.string.lands_in_x else R.string.arrives_in_x, countdownText(b.arriveMs - now))
             Stage.LANDED -> b.hotelName?.let { t(R.string.next_x, it) } ?: t(R.string.st_arrived)
         }
         val title = "${b.flightCode} · ${b.fromCode} → ${b.toCode}"
@@ -66,7 +66,7 @@ object FlightOngoing {
         val builder = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(icon)
             .setContentTitle(title)
-            .setContentText("${st.words} · $line")
+            .setContentText(listOf(st.words, line).filter { it.isNotBlank() }.joinToString(" · "))
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

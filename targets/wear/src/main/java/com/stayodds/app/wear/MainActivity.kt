@@ -46,7 +46,8 @@ class MainActivity : ComponentActivity() {
         with(androidx.core.splashscreen.SplashScreen) { installSplashScreen() } // WO-V15
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
-        target.value = intent?.getStringExtra(EXTRA_PAGE)
+        // only when it opens: a change of text size or language sent you back to the page a tile had opened (N353)
+        if (savedInstanceState == null) target.value = intent?.getStringExtra(EXTRA_PAGE)
         // a fresh start while you're travelling opens on the flight. Coming back to the app later keeps the screen
         // you left open (WO-V5), so this is not done again in onResume
         if (savedInstanceState == null && target.value == null && (SnapshotStore.load(this)?.let { it.travelling(System.currentTimeMillis()) || it.ongoing(System.currentTimeMillis()) != null } == true || FlightTimer.startedAt(this) > 0)) target.value = "flights"

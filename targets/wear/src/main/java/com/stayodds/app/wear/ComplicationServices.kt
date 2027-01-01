@@ -17,6 +17,7 @@ private fun nextMidnight(now: Long): Long = LocalDate.ofInstant(java.time.Instan
 class CountdownComplicationService : StayComplication() {
     override fun page(snap: Snapshot?, now: Long) = snap?.upcomingTrip?.let { "trips" } ?: "trips"
     override fun sample(now: Long) = spec(Samples.snapshot(now), now)
+    override fun moments(snap: Snapshot?, now: Long) = listOfNotNull(snap?.upcomingTrip?.startMs(), nextMidnight(now))
     override fun spec(snap: Snapshot?, now: Long): Spec {
         val trip = snap?.upcomingTrip
         if (trip == null) return Spec(plain(t(R.string.c_trip_word)), plain(t(R.string.c_plan)), plain(if (snap == null) NOT_SYNCED else t(R.string.c_plan_a_trip)), plain(t(R.string.c_stayodds_trip)),
@@ -27,13 +28,13 @@ class CountdownComplicationService : StayComplication() {
         return if (start != null && start > now) Spec(
             short = countdown(start, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_trip)),
             long = countdown(start, t(R.string.c_in_t) + " · $stops"), longTitle = plain(FitWords.named(trip.name, trip.tripScore?.let { "$it%" }, FitWords.TITLE)),
-            description = "${trip.name}, " + (trip.daysUntil?.let { inFar(it) } ?: ""), icon = R.drawable.ic_suitcase, pic = pic,
+            description = listOfNotNull(trip.name, trip.dayWords(now)).joinToString(", "), icon = R.drawable.ic_suitcase, pic = pic,
             ring = approachRing(start, now, 30 * 86_400_000L), ringText = countdown(start, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
         ) else {
-            val days = trip.daysUntil
+            val days = trip.daysLeft(now)
             Spec(
-                short = plain(days?.let { shortDays(it) } ?: pct(trip.tripScore)), shortTitle = plain(t(if (days != null) R.string.c_trip else R.string.c_score)),
-                long = plain(days?.let { inFar(it) + " · $stops" } ?: stops), longTitle = plain(FitWords.named(trip.name, trip.tripScore?.let { "$it%" }, FitWords.TITLE)),
+                short = plain(days?.let { if (it > 0) shortDays(it) else t(R.string.short_now) } ?: pct(trip.tripScore)), shortTitle = plain(t(if (days != null) R.string.c_trip else R.string.c_score)),
+                long = plain(FitWords.facts(listOf(trip.dayWords(now), stops), FitWords.LINE)), longTitle = plain(FitWords.named(trip.name, trip.tripScore?.let { "$it%" }, FitWords.TITLE)),
                 description = trip.tripScore?.let { t(R.string.a11y_trip_score, it) } ?: trip.name, icon = R.drawable.ic_suitcase, pic = pic,
                 ring = Ring((trip.tripScore ?: 0).toFloat(), 0f, 100f), ringText = plain(pct(trip.tripScore)),
             )
@@ -88,7 +89,8 @@ class NextLegComplicationService : StayComplication() {
         // hotel (Oliver 20 Dec, as the Apple Watch's Next leg)
         val board = snap?.boardNow(now)?.takeIf { leg != null && it.flightCode.replace(" ", "") == leg.flightCode.replace(" ", "") }
         if (board != null && leg != null && (dep == null || now < dep || (arr != null && now >= arr && now < arr + 45 * 60_000L))) return boardSpec(snap, now)
-        val stop = snap?.upcomingTrip?.stops?.firstOrNull()
+        // N353: the hotel you check into the day it lands, or the next morning; none on the way home
+        val stop = arr?.let { a -> val d = localDay(a); snap?.upcomingTrip?.stops?.firstOrNull { it.checkIn() == d || it.checkIn() == d.plusDays(1) } }
         if (leg != null && arr != null && now >= arr && stop != null) {
             val place = leg.arrivePlace ?: leg.toCode
             return Spec(
@@ -181,7 +183,7 @@ class TopPickComplicationService : StayComplication() {
 class FlightBoardComplicationService : StayComplication() {
     override fun page(snap: Snapshot?, now: Long) = "flights"
     override fun sample(now: Long) = spec(Samples.snapshot(now), now)
-    override fun moments(snap: Snapshot?, now: Long) = snap?.board?.let { listOf(it.boardingMs, it.departMs, it.arriveMs, it.expiresMs) }.orEmpty()
+    override fun moments(snap: Snapshot?, now: Long) = snap?.boardNow(now)?.let { listOf(it.boardingMs, it.departMs, it.arriveMs, it.expiresMs) }.orEmpty()
     override fun spec(snap: Snapshot?, now: Long): Spec = boardSpec(snap, now)
 }
 
@@ -206,7 +208,12 @@ fun boardSpec(snap: Snapshot?, now: Long): Spec {
             ring = Ring((now - b.departMs) / 60_000f, 0f, (b.arriveMs - b.departMs) / 60_000f, intArrayOf(flightTint(b.delayMinutes, b.cancelled).toInt()), b.departMs, b.arriveMs),
             ringText = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT),
           )
-        } else Spec(
+        } else if (b.arriveUnknown) Spec(
+            short = plain(t(R.string.short_now)), shortTitle = plain(FitWords.code(b.flightCode, t(R.string.c_next))),
+            long = plain(FitWords.within("${b.fromCode} → ${b.toCode}", FitWords.LINE) ?: b.toCode), longTitle = plain(FitWords.facts(listOf(b.flightCode, st.words), FitWords.TITLE)),
+            description = "${b.flightCode} ${st.words}", icon = st.icon, pic = pic,
+            ring = Ring(0.5f, 0f, 1f, intArrayOf(GREEN.toInt())), ringText = plain(t(R.string.short_now)),
+        ) else Spec(
             short = countdown(b.arriveMs, style = TimeDifferenceStyle.SHORT_SINGLE_UNIT), shortTitle = plain(t(R.string.c_arrives)),
             long = countdown(b.arriveMs, FitWords.facts(listOf("${b.fromCode} → ${b.toCode}"), FitWords.LINE, t(R.string.c_t_left))), longTitle = plain(FitWords.facts(listOf(b.flightCode, st.words), FitWords.TITLE)),
             description = "${b.flightCode} ${st.words}, " + t(R.string.lands_x, b.arriveTime ?: ""), icon = st.icon, pic = pic,

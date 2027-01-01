@@ -313,6 +313,39 @@ internal fun fillHotelRows(context: Context, views: RemoteViews, items: List<JSO
 internal fun jsonList(arr: org.json.JSONArray?): List<JSONObject> =
   if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
 
+/** N353: days until you leave home, on the phone's own clock: 0 while away, -1 once it is over. The number the app saved stood still while it was closed. */
+internal fun daysLeft(trip: JSONObject?): Int {
+  if (trip == null) return -1
+  val stored = if (trip.isNull("daysUntil")) -1 else trip.optInt("daysUntil")
+  return try {
+    val iso = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+    val from = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).parse(jstr(trip, "startLabel") ?: return stored)!!
+    val today = iso.parse(iso.format(java.util.Date()))!!
+    val n = Math.round((from.time - today.time) / 86_400_000.0).toInt()
+    if (n > 0) return n
+    val end = jsonList(trip.optJSONArray("stops")).mapNotNull { s ->
+      jstr(s, "checkInISO")?.let { d -> java.util.Calendar.getInstance().apply { time = iso.parse(d)!!; add(java.util.Calendar.DATE, maxOf(1, s.optInt("nights", 1))) }.timeInMillis }
+    }.maxOrNull() ?: return minOf(stored, 0)
+    if (today.time > end) -1 else 0
+  } catch (_: Throwable) { stored }
+}
+
+/** N353: the flight board, or once its flight is over the next timed journey in its place (it went blank 3 hours after landing though a flight home was saved) */
+internal fun boardOf(snap: JSONObject?, now: Long): JSONObject? {
+  val b = snap?.optJSONObject("flightBoard") ?: return null
+  val keep = if (b.optBoolean("arriveUnknown", false)) 0L else 3 * 3_600_000L
+  if (b.optDouble("arriveEpochMs", 0.0).toLong() + keep >= now) return b
+  val l = jsonList(snap.optJSONArray("legs"))
+    .filter { (jlong(it, "arrivalEpochMs") ?: 0L) + 3 * 3_600_000L > now && jlong(it, "departureEpochMs") != null && jstr(it, "fromCode") != null && jstr(it, "toCode") != null }
+    .minByOrNull { jlong(it, "departureEpochMs")!! } ?: return b
+  val o = JSONObject()
+  for (k in listOf("flightCode", "airlineLogoKey", "fromCode", "toCode", "departTime", "terminal", "seat", "regionKey", "delayMinutes", "cancelled", "plane")) if (l.has(k) && !l.isNull(k)) o.put(k, l.get(k))
+  jstr(l, "mode")?.takeIf { it != "flight" }?.let { o.put("mode", it) }
+  jstr(l, "arrivePlace")?.let { o.put("toCity", it) }
+  jstr(l, "arriveLocal")?.let { o.put("arriveTime", it.substringBefore(" ")) }
+  return o.put("departEpochMs", jlong(l, "departureEpochMs")!!).put("arriveEpochMs", jlong(l, "arrivalEpochMs")!!)
+}
+
 // MARK: N149 (Oliver 14 Dec): long-press a widget, tap the pencil, choose what this one widget shows.
 // Each widget keeps choosing by itself ("automatic", as before 1.4.3) until you pick a trip, a hotel, two hotels or a
 // watched stay in StayOddsWidgetConfigActivity. The choice is kept per appWidgetId; the providers draw from
@@ -691,7 +724,7 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     // (28 Dec 2026: found on the finished 1.8.1, once the example trip stopped being added for everyone)
     val idea = if (trip == null) jsonList(snap?.optJSONArray("shortlist")).firstOrNull() ?: jsonList(snap?.optJSONArray("nearby")).firstOrNull() else null
     val title = trip?.optString("name")?.takeIf { it.isNotBlank() } ?: jstr(idea, "name") ?: "Plan your next trip"
-    val days = if (trip != null && !trip.isNull("daysUntil")) trip.optInt("daysUntil") else -1
+    val days = daysLeft(trip)
     // N280: the day you leave home (days stays 0 for the whole trip)
     val leavesToday = days == 0 && jstr(trip, "startLabel") == java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date())
     val stopCount = trip?.optInt("stopCount", 0) ?: 0
@@ -1131,8 +1164,8 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
   private fun scheduleNext(context: Context, ids: IntArray) {
     val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
     // N149 (Oliver 14 Dec): each widget may follow a different trip's board; wake for the soonest of them
-    val boards = ids.toList().mapNotNull { scopedSnapshot(context, it)?.optJSONObject("flightBoard") }
     val now = System.currentTimeMillis()
+    val boards = ids.toList().mapNotNull { boardOf(scopedSnapshot(context, it), now) }
     if (boards.isEmpty() || ids.isEmpty()) {
       am.cancel(tickIntent(context, ids))
       return
@@ -1269,7 +1302,7 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     val small = widthDp < 230
     val views = RemoteViews(context.packageName, if (small) R.layout.stayodds_widget_flight_board_small else R.layout.stayodds_widget_flight_board)
     val now = System.currentTimeMillis()
-    val b = scopedSnapshot(context, id)?.optJSONObject("flightBoard") // N149 (Oliver 14 Dec): this widget's trip
+    val b = boardOf(scopedSnapshot(context, id), now) // N149 (Oliver 14 Dec): this widget's trip
     val dep = b?.optDouble("departEpochMs", 0.0)?.toLong() ?: 0L
     val arr = b?.optDouble("arriveEpochMs", 0.0)?.toLong() ?: 0L
     // N266: no arrival time was entered (a boat, a car): "On the way", never a countdown to a guess
@@ -1815,7 +1848,7 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     val now = System.currentTimeMillis()
     // N149 (Oliver 14 Dec): each widget may follow a different trip; wake for the soonest of their legs
     val legs = ids.toList().mapNotNull { nextLegOf(scopedSnapshot(context, it), now) }
-    val boards = ids.toList().mapNotNull { scopedSnapshot(context, it)?.optJSONObject("flightBoard") }
+    val boards = ids.toList().mapNotNull { boardOf(scopedSnapshot(context, it), now) }
     if ((legs.isEmpty() && boards.isEmpty()) || ids.isEmpty()) {
       am.cancel(tickIntent(context, ids))
       return
@@ -1837,7 +1870,7 @@ class NextLegWidgetProvider : AppWidgetProvider() {
   }
 
   private fun boardLeads(snap: JSONObject?, leg: JSONObject?, now: Long): Boolean {
-    val b = snap?.optJSONObject("flightBoard") ?: return false
+    val b = boardOf(snap, now) ?: return false
     val arr = b.optDouble("arriveEpochMs", 0.0).toLong()
     if (arr + (if (b.optBoolean("arriveUnknown", false)) 0 else 180) * MIN < now) return false
     val dep = leg?.let { jlong(it, "departureEpochMs") }
