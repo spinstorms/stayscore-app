@@ -678,9 +678,10 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
   };
 
   return (
-    <Modal bar="light" visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      {/* a page sheet leaves the status bar over the black strip above the sheet: white text there (Oliver 11 Dec) */}
-      {visible && Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      {/* a page sheet leaves the status bar over the black strip above the sheet: white text there (Oliver 11 Dec). Not on a folded
+          Duo or Android, where the clock stands on this pale sheet itself: it was white on cream (1 Jan 2027) */}
+      {visible && Platform.OS === 'ios' && side.left <= 40 && side.right <= 40 ? <StatusBar style="light" /> : null}
       {/* an iPhone/iPad page sheet already starts below the status bar, so the window's top inset only added an empty
           band above the header (QA 12 Dec, shot 20); Android's full-screen modal still needs it */}
       <View onLayout={(e) => setSheetW(e.nativeEvent.layout.width)} style={{ flex: 1, backgroundColor: isDark ? '#0A0908' : '#F1EAE1', paddingTop: Platform.OS === 'ios' ? 0 : sheetTop || 0 }}>

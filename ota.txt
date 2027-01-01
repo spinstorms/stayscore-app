@@ -1149,3 +1149,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 1 Jan 2027 03:22: equal buttons, for real this time
 1 Jan 2027 03:25: a trip you move after adding it to your calendar moves there too; where the phone only lets us add, it says the old entry is still there
 1 Jan 2027 05:00: a trip with a hotel of your own counts it: right dates, hotels and nights, and the recap waits until it is over; the recap opens on the trip's own daytime cover; Quick view says this month's weather during a trip
+1 Jan 2027 05:05: the clock can be read over the trip recap on a folded iPhone Duo and on Android

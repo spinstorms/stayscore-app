@@ -2,6 +2,7 @@
 
 - Whichever app Google approves first gets its own newest at once; they never wait for each other. Apple: 1.8.19 (122) stays in review; 1.9.0 (124) is ready in TestFlight for Oliver to test.
 - Watch 900109001: finished file opened on the round test watch, pages and face countdown right ("2d" beside the app's 2d 3h; 1h then 59m). Not seen: the new photos in a WIDE face box (the test watch has no such face).
+- 1 Jan 05:05, over the air only: a trip with hotels StayOdds does not have counts them in its dates, hotels and nights (`lib/tripSpan.ts`), so the recap waits until the last one is over; the recap wears the trip's own cover (`useRecapCover`), never a hotel at night; Quick view's weather bar says this month during a trip. Seen on iPhone, folded Duo and iPad; not yet on Android.
 
 **1 Jan 2027 03:45 (Mac Claude): NEWEST TO SEND TO GOOGLE: PHONE 1.9.0 (version code 124, on internal testing); WATCH STILL 1.8.18 (900108180) until a line above this one names the rebuilt 1.9.0 watch**
 
