@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 01 Jan 2027, 15:42 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 01 Jan 2027, 16:25 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**336 of 337 ready** · items marked ✗ still need code
+**338 of 339 ready** · items marked ✗ still need code
 
-## For the next build (204)
+## For the next build (206)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -69,7 +69,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N193** ✓ code written · iPhone / Watch: Drive time to the airport on both watches before take-off ("35 min drive"): face complications and the watch apps
 - **N194** ✓ code written · iPhone / Watch: Next leg = Flight board before take-off and just after landing (gate, boarding, bags belt in full), then the hotel; tapping the hotel opens the taxi card
 - **N195** ✓ code written · iPhone / Watch: Apple Watch app opens on the right page from a cold start (flight while travelling, complication links), "Now"/"Tomorrow" instead of "In 0 days"; plane circle clear of the airline logo
-- **N196** ✗ code still to write · iPhone / Watch: Watch face before take-off keeps a live ticking countdown beside gate and drive; tapping Next leg opens the flight page (with home time now), the hotel opens the taxi card
+- **N196** ✓ code written · iPhone / Watch: Watch face before take-off keeps a live ticking countdown beside gate and drive; tapping Next leg opens the flight page (with home time now), the hotel opens the taxi card
 - **N197** ✓ code written · iPhone / Watch: In flight, the face shows home time NOW (live, smaller than the landing time) on Apple Watch and Wear OS complications (the phone Next flight widget became the flight board on 28 Dec: home time of landing)
 - **N198** ✓ code written · Both: Wear OS Next leg = Flight board before take-off (gate, drive) and at the belt, then the hotel; Wear trips say Today
 - **N199** ✓ code written · Android: Android widgets draw on Android 16 (no plain View spacers, which the launcher refuses: "Can't load widget")
@@ -200,7 +200,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N343** ✓ code written · Both: My Widget on Android watches: the widget you make on the phone as a tile and on the watch face, with a photo, colour or dark look; every line measured against the round edge (Oliver, 31 Dec 2026)
 - **N344** ✓ code written · iPhone: iPhone hotel card on the Lock Screen and in the Dynamic Island in the app's own look: the whole photo, clear, the white score plate, the logo, the name and three facts (Oliver chose it from now-and-new pictures, 31 Dec 2026)
 - **N345** ✓ code written · Both: Android watch tiles and My Widget in the watch app's own look: the photo fills the round screen, a gate is a full teal screen, weather yellow, the taxi card white, scores orange on the white plate, no rings or capitals; sharper country photos; new pictures in the watch's own list (Oliver, 31 Dec 2026: 'follows the same path'; Google's WO-V13 asks for black, Oliver chose to try it, as Spotify does)
-- **N346** ✓ code written · iPhone / Watch: Apple Watch flight box in the air: 'Lands in' over the countdown so it never reads as a time of day, the landing time with its airport, and room for the whole home clock (Oliver's yes, 31 Dec 2026)
+- **N346** ✗ code still to write · iPhone / Watch: Apple Watch flight box in the air: 'Lands in' over the countdown so it never reads as a time of day, the landing time with its airport, and room for the whole home clock (Oliver's yes, 31 Dec 2026)
 - **N347** ✓ code written · iPhone + Android: Lines that run from edge to edge: every Apple Watch box (date, time and flight number; gate, terminal and seat; trip, passport, weather, packing, price), the terminal, gate and seat on the iPhone and Android flight widget, and the passport numbers; the smallest watch keeps home's clock; Packing's line can be read over a pale photo (Oliver, 31 Dec 2026: 'why is the time and the flight number left aligned instead of being spread out')
 - **N348** ✓ code written · Android: Android with three buttons (back, home, recent): on every sheet and pop-up they follow StayOdds' own day or night look, not the phone's dark mode, so they are never white on a cream sheet (Oliver's Pixel, 31 Dec 2026)
 - **N349** ✓ code written · iPhone / Watch: Make your own widget on the Apple Watch and the Android watch: the trip's hotel shows under the big one, with its score, in the order it was picked; a widget you make or change on the iPhone wakes the watch face straight away (Oliver, 31 Dec 2026)
@@ -213,6 +213,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N356** ✓ code written · Both: Android watch face: a countdown in a small box or ring is never rounded up (2 days 4 hours read "3d", 1 hour 10 read "2h"): days as the phone counts them, then whole hours, then minutes
 - **N357** ✓ code written · iPhone / Watch: Apple Watch: with a gate, the flight widgets also say Boarding in the last 45 minutes, the same as the card in the Smart Stack (Oliver, 1 Jan 2027)
 - **N358** ✓ code written · iPhone / Watch: Apple Watch with the wrist down: "8 minutes" instead of "8:--", and "Leaves at 15:45" beside a gate when it is over an hour; the seconds tick as before with the wrist up. The flight card and the flight widgets (Oliver, 1 Jan 2027)
+- **N359** ✓ code written · iPhone: Apple Watch and widgets: the written landing time always moves with the countdown (the face counted to 17:08 and said 17:04, KL 1013, 1 Jan 2027)
+- **N360** ✓ code written · iPhone / Watch: Apple Watch face in the air: the time left in words with the wrist up or down ("48 minutes", "21 hours, 47 minutes"), and where the plane is, how high and how fast (Oliver's yes, 1 Jan 2027)
 
 ## Every item, with what is already built
 
@@ -411,7 +413,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N193 | Drive time to the airport on both watches before take-off ("35 min drive"): face complications and the watch apps | iPhone / Watch | ✓ | **new** |
 | N194 | Next leg = Flight board before take-off and just after landing (gate, boarding, bags belt in full), then the hotel; tapping the hotel opens the taxi card | iPhone / Watch | ✓ | **new** |
 | N195 | Apple Watch app opens on the right page from a cold start (flight while travelling, complication links), "Now"/"Tomorrow" instead of "In 0 days"; plane circle clear of the airline logo | iPhone / Watch | ✓ | **new** |
-| N196 | Watch face before take-off keeps a live ticking countdown beside gate and drive; tapping Next leg opens the flight page (with home time now), the hotel opens the taxi card | iPhone / Watch | ✗ | **new** |
+| N196 | Watch face before take-off keeps a live ticking countdown beside gate and drive; tapping Next leg opens the flight page (with home time now), the hotel opens the taxi card | iPhone / Watch | ✓ | **new** |
 | N197 | In flight, the face shows home time NOW (live, smaller than the landing time) on Apple Watch and Wear OS complications (the phone Next flight widget became the flight board on 28 Dec: home time of landing) | iPhone / Watch | ✓ | **new** |
 | N198 | Wear OS Next leg = Flight board before take-off (gate, drive) and at the belt, then the hotel; Wear trips say Today | Both | ✓ | **new** |
 | N199 | Android widgets draw on Android 16 (no plain View spacers, which the launcher refuses: "Can't load widget") | Android | ✓ | **new for Android** |
@@ -542,7 +544,7 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N343 | My Widget on Android watches: the widget you make on the phone as a tile and on the watch face, with a photo, colour or dark look; every line measured against the round edge (Oliver, 31 Dec 2026) | Both | ✓ | **new** |
 | N344 | iPhone hotel card on the Lock Screen and in the Dynamic Island in the app's own look: the whole photo, clear, the white score plate, the logo, the name and three facts (Oliver chose it from now-and-new pictures, 31 Dec 2026) | iPhone | ✓ | **new** |
 | N345 | Android watch tiles and My Widget in the watch app's own look: the photo fills the round screen, a gate is a full teal screen, weather yellow, the taxi card white, scores orange on the white plate, no rings or capitals; sharper country photos; new pictures in the watch's own list (Oliver, 31 Dec 2026: 'follows the same path'; Google's WO-V13 asks for black, Oliver chose to try it, as Spotify does) | Both | ✓ | **new** |
-| N346 | Apple Watch flight box in the air: 'Lands in' over the countdown so it never reads as a time of day, the landing time with its airport, and room for the whole home clock (Oliver's yes, 31 Dec 2026) | iPhone / Watch | ✓ | **new** |
+| N346 | Apple Watch flight box in the air: 'Lands in' over the countdown so it never reads as a time of day, the landing time with its airport, and room for the whole home clock (Oliver's yes, 31 Dec 2026) | iPhone / Watch | ✗ | **new** |
 | N347 | Lines that run from edge to edge: every Apple Watch box (date, time and flight number; gate, terminal and seat; trip, passport, weather, packing, price), the terminal, gate and seat on the iPhone and Android flight widget, and the passport numbers; the smallest watch keeps home's clock; Packing's line can be read over a pale photo (Oliver, 31 Dec 2026: 'why is the time and the flight number left aligned instead of being spread out') | iPhone + Android | ✓ | **new** |
 | N348 | Android with three buttons (back, home, recent): on every sheet and pop-up they follow StayOdds' own day or night look, not the phone's dark mode, so they are never white on a cream sheet (Oliver's Pixel, 31 Dec 2026) | Android | ✓ | **new for Android** |
 | N349 | Make your own widget on the Apple Watch and the Android watch: the trip's hotel shows under the big one, with its score, in the order it was picked; a widget you make or change on the iPhone wakes the watch face straight away (Oliver, 31 Dec 2026) | iPhone / Watch | ✓ | **new** |
@@ -555,6 +557,8 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N356 | Android watch face: a countdown in a small box or ring is never rounded up (2 days 4 hours read "3d", 1 hour 10 read "2h"): days as the phone counts them, then whole hours, then minutes | Both | ✓ | **new** |
 | N357 | Apple Watch: with a gate, the flight widgets also say Boarding in the last 45 minutes, the same as the card in the Smart Stack (Oliver, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
 | N358 | Apple Watch with the wrist down: "8 minutes" instead of "8:--", and "Leaves at 15:45" beside a gate when it is over an hour; the seconds tick as before with the wrist up. The flight card and the flight widgets (Oliver, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
+| N359 | Apple Watch and widgets: the written landing time always moves with the countdown (the face counted to 17:08 and said 17:04, KL 1013, 1 Jan 2027) | iPhone | ✓ | **new** |
+| N360 | Apple Watch face in the air: the time left in words with the wrist up or down ("48 minutes", "21 hours, 47 minutes"), and where the plane is, how high and how fast (Oliver's yes, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 
