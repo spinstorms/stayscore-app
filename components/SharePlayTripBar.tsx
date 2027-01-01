@@ -88,7 +88,8 @@ export function SharePlayTripBar({ trip, cream = false, trailing = null }: { tri
           style={({ pressed }) => [styles.pill, { opacity: s.starting ? 0.6 : pressed ? 0.85 : 1 }]}
         >
           <SharePlayGlyph size={15} color="#FFFFFF" />
-          <Text style={styles.pillText}>{t('Plan together')}</Text>
+          {/* its own name: "Plan together" is the tile above it */}
+          <Text style={styles.pillText}>SharePlay</Text>
         </Pressable>
         {/* final test 12 Dec, Duo closed: "With…" squeezed between the pill and Trip recap */}
         {narrow ? null : (

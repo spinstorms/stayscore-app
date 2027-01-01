@@ -701,31 +701,27 @@ export function TripRecapModal({ visible, onClose, trip, data }: { visible: bool
           keeping clear of it there pushed the whole recap to the left (1 Jan 2027) */}
       <SafeAreaView edges={['left', 'right']} mode="padding" style={{ flex: 1, backgroundColor: isDark ? '#0A0908' : '#F1EAE1', paddingTop: Platform.OS === 'ios' ? 0 : sheetTop || 0 }}>
       <View onLayout={(e) => setSheetW(e.nativeEvent.layout.width)} style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: ORANGE, fontSize: 12, fontWeight: '900', letterSpacing: 1.2 }}>{t('TRIP RECAP')}</Text>
-            <Text style={{ color: pal.ink, fontSize: 22, fontWeight: '900' }} numberOfLines={1}>
-              {trip.name}
-            </Text>
-          </View>
+        {/* only the close button: the picture under it already says "Trip recap" and the trip's name */}
+        <View style={{ width: cardW, alignSelf: 'center', alignItems: 'flex-end', paddingTop: 12, paddingBottom: 8 }}>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Close')} hitSlop={8} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: pal.tile, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="close" size={22} color={pal.ink} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ alignItems: 'center', paddingBottom: under + 82, paddingTop: 4 }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', paddingBottom: 14 }}>
           <View style={{ borderRadius: 26, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
             <ViewShot ref={shot} options={{ format: 'jpg', quality: 0.92, result: 'tmpfile' }}>
               <RecapCanvas trip={trip} data={data} width={cardW} pal={pal} ratings={ratings} onRate={(stopId, n) => rate(`${trip.id}:${stopId}`, n)} capturing={capturing} />
             </ViewShot>
           </View>
         </ScrollView>
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: under, alignItems: 'center' }}>
+        {/* its own strip under the recap, never over the numbers */}
+        <View style={{ paddingTop: 10, paddingBottom: under, alignItems: 'center' }}>
           <Pressable
             onPress={() => void onShare()}
             accessibilityRole="button"
             accessibilityLabel={t('Share trip recap')}
             disabled={busy}
-            style={{ width: cardW, backgroundColor: ORANGE, borderRadius: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}
+            style={{ width: cardW, backgroundColor: ORANGE, borderRadius: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
           >
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="share-outline" size={20} color="#FFFFFF" />}
             <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '900' }}>{t('Share')}</Text>
