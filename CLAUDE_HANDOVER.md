@@ -1,3 +1,10 @@
+**1 Jan 2027 03:20 (Mac Claude): iPHONE 1.9.0 (124) ON TESTFLIGHT; 1.8.19 (122) STAYS WITH APPLE; ANDROID 1.9.0 BEING BUILT**
+
+- Apple: 1.8.19 (122) with the three tips is WAITING FOR REVIEW since 02:12 on Oliver's yes. Never replace it. 1.8.20 and 1.9.0 are TestFlight only until Oliver has tested and says yes.
+- 1.9.0 (Oliver's name for it: "too many 1.8s"): the watch's flight box shows where you leave from, the sky, then where you land, with a take-off, plane or landing sign (N354; Android watch N355). One photo a step, and the change takes the place of a step: the saved picture set is 1.69 MB at take-off, 1.64 before. `airportPhotoKey` (lib/countryPhotos.ts) names the photo: the airport's own country, else its part of the world.
+- Android 1.8.20 was never finished: everything in it (N351 to N353) is in 1.9.0. Google: NEWEST TO SEND IS STILL 1.8.18 (phone 121, watch 900108180) UNTIL a line here says 1.9.0 is checked and on the testing tracks.
+- Flights on their own (`flightOnly`) are not under Trips, so Quick view's Flights has "See all 3 flights" (`tab=list`, a plain list).
+
 **1 Jan 2027 01:40 (Mac Claude): iPHONE 1.8.18 PULLED FROM APPLE, 1.8.19 (122) ON TESTFLIGHT; GOOGLE STILL GETS 1.8.18**
 
 - Apple: Oliver had 1.8.18 taken out of review (Apple Watch flight boxes drew 85 pictures for a long flight and stayed blank for minutes, N350). 1.8.19 draws 23. Submit 1.8.19 only after Oliver has tested it and says yes: `resubmit` with `pullFrom` 1.8.18, and the three tips again (`withTips`). The nine-picture submission 30af7a13 stays in review.

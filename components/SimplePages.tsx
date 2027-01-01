@@ -301,11 +301,11 @@ export function Search({ placeholder, start = '', onGo }: { placeholder: string;
 }
 
 /** the outlined button beside or above the page's big one: "See all 3 trips", "See all 3 flights" */
-export function SeeAllButton({ icon, title, wide, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; wide: boolean; onPress: () => void }) {
+export function SeeAllButton({ icon, title, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; onPress: () => void }) {
   const { colors, isDark } = useThemeColors();
   const tap = isDark ? '#FF8B5E' : '#E8501A';
   return (
-    <PressableBounce scaleTo={0.97} wrapStyle={wide ? st.even : undefined} style={[st.third, { borderColor: tap, justifyContent: 'center', gap: 8, paddingHorizontal: 10 }]} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button" accessibilityLabel={title}>
+    <PressableBounce scaleTo={0.97} style={[st.third, { borderColor: tap, justifyContent: 'center', gap: 8, paddingHorizontal: 10 }]} onPress={() => { lightImpact(); onPress(); }} accessibilityRole="button" accessibilityLabel={title}>
       <Ionicons name={icon} size={20} color={tap} />
       <Text style={{ fontSize: 17, fontWeight: '800', color: colors.inkPrimary }} maxFontSizeMultiplier={1.3}>{title}</Text>
     </PressableBounce>
@@ -314,7 +314,7 @@ export function SeeAllButton({ icon, title, wide, onPress }: { icon: React.Compo
 
 /** two buttons at a page's foot: side by side when it is wide, else one above the other */
 export function FootPair({ wide, first, children }: { wide: boolean; first: React.ReactNode; children: React.ReactNode }) {
-  return <View style={wide && first ? { flexDirection: 'row', gap: 12 } : { gap: 10 }}>{first}<View style={wide && first ? st.even : null}>{children}</View></View>;
+  return <View style={wide && first ? { flexDirection: 'row', gap: 12 } : { gap: 10 }}>{wide && first ? <View style={st.even}>{first}</View> : first}<View style={wide && first ? st.even : null}>{children}</View></View>;
 }
 
 export function BigButton({ icon, title, colour, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; colour?: string; onPress: () => void }) {
@@ -496,7 +496,7 @@ export function SimpleTrips() {
       about={stop}
       below={(wide) => (
         // two trips have their own photo; the rest are one tap away (Oliver, 27 Dec 2026: "what happens if there's multiple trips?")
-        <FootPair wide={wide} first={mine.length > 2 ? <SeeAllButton icon="albums" wide={wide} title={t('See all {0} trips', { 0: mine.length })} onPress={() => { queueTripsCommand('trips'); visitFullPage('trips'); }} /> : null}>
+        <FootPair wide={wide} first={mine.length > 2 ? <SeeAllButton icon="albums" title={t('See all {0} trips', { 0: mine.length })} onPress={() => { queueTripsCommand('trips'); visitFullPage('trips'); }} /> : null}>
           <BigButton icon="add" title={t('Add a trip')} onPress={() => { queueTripsCommand('new'); visitFullPage('trips'); }} />
         </FootPair>
       )}
@@ -1008,7 +1008,7 @@ export function SimpleInsights() {
 const st = StyleSheet.create({
   // side by side with every word on one line, or one under the other where half a page is too narrow for that
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  even: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+  even: { width: 0, flexGrow: 1 },
   half: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
   third: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, borderRadius: 27, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 8 },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },

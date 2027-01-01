@@ -147,7 +147,7 @@ export function SimpleFlights() {
       {inTab ? null : <PushedHead />}
       <SimplePage page="flights" pushed={!inTab} noWatch question={next ? t('Your next flight') : t('Where are you flying?')} hero={({ w }) => (soon ? <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000000' }}>{card(false, w)}</View> : card(true, w))} below={(wide) => (
         // only the next flight stands here, and one on its own is not under Trips: the others are one tap away (1 Jan 2027)
-        <FootPair wide={wide} first={coming > 1 ? <SeeAllButton icon="list" wide={wide} title={t('See all {0} flights', { 0: coming })} onPress={() => open({ tab: 'list' })} /> : null}><BigButton icon="add" title={t('Add a flight')} onPress={add} /></FootPair>
+        <FootPair wide={wide} first={coming > 1 ? <SeeAllButton icon="list" title={t('See all {0} flights', { 0: coming })} onPress={() => open({ tab: 'list' })} /> : null}><BigButton icon="add" title={t('Add a flight')} onPress={add} /></FootPair>
       )}>
         {({ w, room, lap }) => {
           // half folded like a laptop: the flight stands in the top half, these three side by side in the lower one
