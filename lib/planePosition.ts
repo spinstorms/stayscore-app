@@ -107,6 +107,11 @@ export function planeSays(carrier: string | undefined, dep: number, now = Date.n
   return null;
 }
 
+/** past its time and heard still on the ground: that moment, for the watch's "Waiting to take off" */
+export function downForWidgets(carrier: string | undefined, dep: number, now = Date.now()): number | undefined {
+  return now > dep && planeSays(carrier, dep, now) === 'ground' ? now : undefined;
+}
+
 /** the app opened with a flight's card up: ask where the plane is for the card, on whatever page (free; at most every 5 minutes) */
 export async function hearForCard(carrier: string | undefined, fromCode: string | undefined, toCode: string | undefined, times?: FlightTimes): Promise<void> {
   const { airportByCode } = require('./airports') as typeof import('./airports');
@@ -183,8 +188,9 @@ export function useLivePlane(carrier: string | undefined, from: P | null | undef
  *  to anything else (KL 1013 climbed away from Amsterdam and the watch knew nothing of it, 1 Jan 2027). */
 const toldWidgets: Record<string, number> = {};
 function tellWidgets(flight: string, p: PlaneSeen): void {
-  if (p.ground || Date.now() - p.at > 12 * 60_000 || Date.now() - (toldWidgets[flight] ?? 0) < 10 * 60_000) return;
-  toldWidgets[flight] = Date.now();
+  const key = `${flight}|${p.ground ? 'ground' : 'up'}`; // leaving the ground is news at once
+  if (Date.now() - p.at > 12 * 60_000 || Date.now() - (toldWidgets[key] ?? 0) < 10 * 60_000) return;
+  toldWidgets[key] = Date.now();
   (require('./widgetSync') as typeof import('./widgetSync')).resyncWidgetsAndWatch();
 }
 

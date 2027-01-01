@@ -2327,11 +2327,19 @@ private struct WatchLook {
   private static let kept = NSCache<NSString, UIImage>()
   /// The place, softened here rather than by .blur, so the watch is sent a small finished picture: drawn at 110 px across, then
   /// smoothly up to 288 x 134 px (under Apple's limit, the smallest card is 304 x 139). No photo at all: the dark card.
+  /// N362: up in the sky: by the plane's own height when it has just been heard, else until the last stretch before landing
+  static func high(_ m: LiveModel) -> Bool {
+    guard m.isFlight, !m.isCancelled, m.phase == "air", let d = m.depart, let r = m.arrive, r > d else { return false }
+    let now = Date(), span = r.timeIntervalSince(d), left = r.timeIntervalSince(now)
+    if let p = m.plane, let alt = p.altM, !p.old(now) { return alt >= 3000 || now.timeIntervalSince(d) < left }
+    return left > min(span / 4, max(span / 20, 15 * 60))
+  }
   static func photo(_ m: LiveModel) -> UIImage? {
-    let id = "\(m.a.regionKey ?? "")|\(m.a.imageKey ?? "")|\(m.isFlight)" as NSString
+    let sky = high(m)
+    let id = "\(m.a.regionKey ?? "")|\(m.a.imageKey ?? "")|\(m.isFlight)|\(sky)" as NSString
     if let hit = kept.object(forKey: id) { return hit }
-    // a flight shows the country it lands in; a stay shows its hotel
-    let img = m.isFlight ? liveFit(SharedArtwork.regionPhoto(m.a.regionKey), maxPx: 600) ?? m.photo : m.photo
+    // a flight shows the sky while it is up there, as on the watch face, and the country it lands in before and after; a stay its hotel
+    let img = m.isFlight ? (sky ? liveFit(SharedArtwork.regionPhoto("sky"), maxPx: 600) : nil) ?? liveFit(SharedArtwork.regionPhoto(m.a.regionKey), maxPx: 600) ?? m.photo : m.photo
     guard let img, img.size.width > 0, img.size.height > 0 else { return nil }
     let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true
     func draw(_ i: UIImage, _ w: CGFloat, _ h: CGFloat) -> UIImage {
@@ -2397,7 +2405,6 @@ private struct WatchSmallCard: View {
   let tight: Int
   /// the second small line: status, terminal, flight length, flight number
   let more: Bool
-  @Environment(\.isLuminanceReduced) private var dim
 
   private static func filled(_ s: String?) -> String? { s.flatMap { $0.isEmpty ? nil : $0 } }
   private var side: CGFloat { [12, 11.5, 11, 11][tight] }
@@ -2433,8 +2440,8 @@ private struct WatchSmallCard: View {
   }
   @ViewBuilder private func timer(_ goal: Date, _ tint: Color, beside: [String?]) -> some View {
     let h = goal.timeIntervalSinceNow / 3600
-    if dim, h <= 24 {
-      // "1 hour, 20 minutes" stands on two lines
+    if h <= 24 {
+      // N362: words with the wrist up as well (Oliver, 1 Jan 2027). "1 hour, 20 minutes" stands on two lines
       WristDownLeft(goal: goal)
         .font(.system(size: h >= 1 ? [15, 14.5, 14, 13][tight] : size([25, 24, 23, 22][tight], "45 minutes", beside: beside), weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
         .multilineTextAlignment(.leading).lineLimit(h >= 1 ? 2 : 1).minimumScaleFactor(0.5)
@@ -2454,7 +2461,7 @@ private struct WatchSmallCard: View {
   }
   /// "Leaves in" over the time left, beside a gate
   @ViewBuilder private func leaves(_ goal: Date) -> some View {
-    let left = goal.timeIntervalSinceNow, short = dim && left <= 24 * 3600
+    let left = goal.timeIntervalSinceNow, short = left <= 24 * 3600
     let at = short && left >= 3600 ? Self.filled(m.leftClock) : nil // wrist down, over an hour: "Leaves at 15:45"
     VStack(alignment: .trailing, spacing: 0) {
       Text(at == nil ? "Leaves in" : "Leaves at")
@@ -2503,23 +2510,20 @@ private struct WatchSmallCard: View {
   @ViewBuilder private var air: some View {
     let heard = m.plane.flatMap { $0.lines(Date()).isEmpty ? nil : $0 }
     let goal = m.arrive ?? m.s.targetDate, lands = Self.filled(m.arriveClock)
-    if tight > 0 {
-      // on all but the Ultra the counter needs the width, so both landing times stand on the line under it
-      let to = m.hasRoute ? "to \(m.a.toCode ?? "")" : "Lands in", long = length?.replacingOccurrences(of: " flight", with: "")
-      top(timer(goal, m.statusColor, beside: [to, long])) {
-        Text(to)
-        if let long { Text(long) }
-      }
-      if let lands { WatchLine(["Lands \(lands)\(atHome.map { " · \($0)" } ?? "")", "\(lands)\(atHome.map { " · \($0)" } ?? "")", "Lands \(lands)"], small) }
-    } else {
-      top(timer(goal, m.statusColor, beside: [lands.map { "Lands \($0)" } ?? "Lands in", atHome])) {
-        if let lands { Text("Lands \(lands)") } else { Text("Lands in") }
-        if let atHome { Text(atHome) }
-      }
-    }
+    // N362: as the flight box on the watch face: the time left in words, whole and on a line of its own, under "Lands in"
+    let at = [lands, m.hasRoute ? m.a.toCode : nil].compactMap { $0 }.joined(separator: " ")
+    let both = [at, atHome].compactMap { $0 }.joined(separator: " · ")
+    ViewThatFits(in: .horizontal) { // the landing on the home clock never goes
+      HStack(spacing: 4) { Text("Lands in"); Spacer(minLength: 4); Text(both) }
+      Text("Lands \(both)")
+      Text("Lands \([lands, atHome].compactMap { $0 }.joined(separator: " · "))").minimumScaleFactor(0.75)
+    }.font(.system(size: side, weight: .bold)).lineLimit(1)
+    Group { if goal.timeIntervalSinceNow <= 24 * 3600 { WristDownLeft(goal: goal) } else { FlightCountdown(goal: goal) } }
+      .font(.system(size: [23, 21, 20, 19][tight], weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(m.statusColor)
+      .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .leading).padding(.top, -1)
     bar.padding(.vertical, 1)
-    if let heard { PlaneLine(heard, now: Date(), size: tight == 3 ? 10.8 : foot, weight: .bold) } else { WatchLine(facts: [route, length], foot) }
-    if more, heard != nil, tight == 0 { WatchLine(facts: [route, length, m.flightNo], small) }
+    if let heard { WatchLine(heard.faceLines(Date()), tight == 3 ? 10.8 : foot) } else { WatchLine(facts: [route, length], foot) }
+    if more, heard != nil { WatchLine(facts: [route, length, m.flightNo], small) }
   }
   /// with word in the last 15 minutes, the plane on its line; without, Apple's own bar, which moves by itself
   @ViewBuilder private var bar: some View {

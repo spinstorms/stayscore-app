@@ -404,7 +404,7 @@ func watchMins(_ m: Int) -> String {
 
 /// "38 min", "2h 10m", "2d 10h", "9 days", "6 months": whole words and minutes, no ticking seconds
 func watchGap(_ secs: TimeInterval, from now: Date) -> String {
-  let m = max(1, Int((secs / 60).rounded(.up)))
+  let m = max(1, Int(secs / 60)) // whole minutes left, as the face and the phone say it (38 stood beside 37, 1 Jan 2027)
   if m < 60 { return "\(m) min" }
   if m < 1440 { return m % 60 == 0 ? "\(m / 60)h" : "\(m / 60)h \(m % 60)m" }
   if m < 7 * 1440 { let h = m / 60; return h % 24 == 0 ? "\(h / 24)d" : "\(h / 24)d \(h % 24)h" }

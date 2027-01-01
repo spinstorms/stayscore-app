@@ -1161,3 +1161,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2027-01-01 16:01 The plane is found when it flies under another name (KL 1013 is KLM77C), drawn in the right place on short routes, and not called In the air before it takes off
 2027-01-01 16:10 A flight waiting to take off says so in its small line too, not Boarding
 2027-01-01 16:13 Widgets and the watch hear where the plane is the moment the app does; no label under the airport tags on short routes
+2027-01-01 16:33 The watch is told when a flight past its time is still on the ground

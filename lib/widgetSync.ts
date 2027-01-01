@@ -323,6 +323,8 @@ export interface WidgetFlightSnapshot {
   aircraft?: string;
   /** N250: where the plane was last heard, its height and speed, while it is up */
   plane?: ReturnType<typeof import('./planePosition').heardForWidgets>;
+  /** N361: past its time and still on the ground at this moment (ms) */
+  downAt?: number;
 }
 
 export interface StayOddsWidgetSnapshot {
@@ -470,6 +472,7 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
       const up = lt?.depart && lt.arrive && lt.depart.getTime() < Date.now() && lt.arrive.getTime() > Date.now();
       return up && (leg.mode || 'flight') === 'flight' ? (require('./planePosition') as typeof import('./planePosition')).heardForWidgets(leg.carrier) : undefined;
     })(),
+    downAt: lt?.depart && (leg.mode || 'flight') === 'flight' ? (require('./planePosition') as typeof import('./planePosition')).downForWidgets(leg.carrier, lt.depart.getTime()) : undefined,
     dateLabel: legDateLabel(leg.date),
     seat: leg.seat || undefined,
     terminal: leg.terminal || undefined,

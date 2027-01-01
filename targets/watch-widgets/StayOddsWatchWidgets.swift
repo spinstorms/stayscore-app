@@ -228,6 +228,8 @@ actor WatchNews {
       }
       if let arrTo, !yours { let m = move(arrTo, arr); o["arriveAt"] = b.arriveEpochMs + Double(m) * 60_000; if m != 0 { o["arriveNew"] = text(arrTo) } }
     }
+    // N361: past its time and nobody has seen it leave (as heldOnGroundByData in lib/flightStatus.ts)
+    if j["flightStatus"] as? String == "scheduled", str(d, "runway") == nil, heard > (o["departAt"] as? Double ?? .infinity) { o["downAt"] = heard }
     if let g = str(d, "gate") { o["gate"] = g }
     if let t = str(d, "terminal") { o["terminal"] = t }
     if let t = str(a, "terminal") { o["arriveTerminal"] = t }
@@ -314,6 +316,13 @@ enum FlightPart {
   static func at(_ now: Date, _ depart: Date, _ arrive: Date) -> FlightPart {
     let c = climb(depart, arrive)
     return now < depart.addingTimeInterval(c) ? .up : now >= arrive.addingTimeInterval(-c) ? .down : .sky
+  }
+  /// N361: the plane's own word first. KL 1013 left the ground 21 minutes after its time, when the clock had already taken the take-off
+  /// sign away (1 Jan 2027). Under 3,000 m it is climbing out or coming down; with no word in the last 12 minutes, the clock's rule
+  static func at(_ now: Date, _ depart: Date, _ arrive: Date, _ plane: PlaneHeard?, waits: Bool) -> FlightPart {
+    if waits { return .up }
+    guard let plane, let high = plane.altM, !plane.old(now) else { return at(now, depart, arrive) }
+    return high >= 3000 ? .sky : now.timeIntervalSince(depart) < arrive.timeIntervalSince(now) ? .up : .down
   }
   var symbol: String { self == .up ? "airplane.departure" : self == .down ? "airplane.arrival" : "airplane" }
   /// a country with no photo of its own gets the sky, never another country
@@ -660,6 +669,7 @@ private struct AirFace<Mid: View>: View {
   let from: Date, to: Date, tint: Color, lands: String, landsHome: String?, route: String, plane: PlaneHeard?
   var tz: TimeZone? = nil
   var home = "Home"
+  var waits = false
   @ViewBuilder let mid: () -> Mid
   var body: some View {
     let facts = plane?.current(from)?.faceLines(from) ?? []
@@ -669,11 +679,14 @@ private struct AirFace<Mid: View>: View {
   }
   private func card(_ b: CGFloat, _ t: CGFloat, _ facts: [String], _ clock: TimeZone?) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: 4) {
-        Text("Lands in"); Spacer(minLength: 4)
-        ViewThatFits(in: .horizontal) { if let landsHome { Text("\(lands) · \(landsHome)") }; Text(lands) }
+      // the landing on the home clock never goes: "Lands in" gives up its room first
+      let both = landsHome.map { "\(lands) · \($0)" } ?? lands
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 4) { Text(waits ? "On the ground" : "Lands in"); Spacer(minLength: 4); Text(both) }
+        Text("Lands \(both)")
+        Text(both).minimumScaleFactor(0.75)
       }.font(.system(size: t, weight: .bold)).lineLimit(1)
-      WordsLeft(from: from, to: to).font(.system(size: b, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
+      Group { if waits { Text("Waiting to take off") } else { WordsLeft(from: from, to: to) } }.font(.system(size: b, weight: .black, design: .rounded)).monospacedDigit().foregroundStyle(tint)
         .lineLimit(1).minimumScaleFactor(0.7).widgetAccentable().padding(.top, -1)
       mid()
       if facts.isEmpty {
@@ -1004,7 +1017,7 @@ struct NextLegComplicationView: View {
   static func ground(_ entry: WatchComplicationEntry) -> (photo: String?, region: String?, ground: FaceGround) {
     let leg = entry.snapshot?.nextLeg, trip = entry.snapshot?.upcomingTrip
     if let leg, leg.mode == nil || leg.mode == "flight", let d = leg.departureDate, let a = leg.arrivalDate, a > d, entry.date >= d, entry.date < a {
-      return (nil, FlightPart.at(entry.date, d, a).photo(from: leg.fromRegionKey, to: leg.regionKey), .place)
+      return (nil, FlightPart.at(entry.date, d, a, leg.plane, waits: leg.waits(entry.date)).photo(from: leg.fromRegionKey, to: leg.regionKey), .place)
     }
     if let b = entry.snapshot?.flightBoard, entry.date < b.expiresDate, let leg, b.flightCode.replacingOccurrences(of: " ", with: "") == leg.flightCode.replacingOccurrences(of: " ", with: ""),
        leg.arrivalDate.map({ entry.date < $0.addingTimeInterval(45 * 60) }) ?? true { return (b.imageKey, b.regionKey ?? leg.regionKey ?? trip?.regionKey, b.ground(at: entry.date)) }
@@ -1088,6 +1101,8 @@ struct InAirComplication: View {
   /// the time this entry is drawn for: the plane sits where the flight is then (timelines add one every few minutes)
   var at: Date = Date()
   var plane: PlaneHeard? = nil
+  /// still on the ground past its time (N361)
+  var waits = false
   /// both landing times, never one alone (Oliver 19 Dec: "it should show both arrival times... also the UK time")
   private var landsLine: String { home.map { "\(lands) · \($0)" } ?? "lands \(lands)" }
   var body: some View {
@@ -1095,8 +1110,8 @@ struct InAirComplication: View {
     switch family {
     case .accessoryRectangular:
       AirFace(from: at, to: arrive, tint: tint, lands: lands.isEmpty ? toCode : toCode.count == 3 ? "\(lands) \(toCode)" : lands, landsHome: home,
-              route: fromCode.isEmpty ? (code.isEmpty ? "In the air" : code) : "\(fromCode) to \(toCode)", plane: plane, tz: homeTz, home: homeName) {
-        PlaneTrack(progress: flightProgress(depart, arrive, at: at), tint: tint, symbol: symbol ?? FlightPart.at(at, depart, arrive).symbol, mark: 0.64).frame(height: 15.5)
+              route: fromCode.isEmpty ? (code.isEmpty ? "In the air" : code) : "\(fromCode) to \(toCode)", plane: waits ? nil : plane, tz: homeTz, home: homeName, waits: waits) {
+        PlaneTrack(progress: waits ? 0 : flightProgress(depart, arrive, at: at), tint: tint, symbol: symbol ?? FlightPart.at(at, depart, arrive, plane, waits: waits).symbol, mark: 0.64).frame(height: 15.5)
       }
     case .accessoryInline:
       FitChoiceInline(["\(code) · lands \(lands)\(home.map { " (\($0))" } ?? "")", "\(code) · lands \(lands)", "Lands \(lands)"], symbol: "airplane")
@@ -1182,7 +1197,7 @@ struct InFlightComplication: View {
     let lands = leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? ""
     InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "",
                       lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes, homeTz: leg.homeZoneIfAway, homeName: leg.homeName ?? "Home",
-                      depart: depart, arrive: arrive, symbol: leg.mode == nil || leg.mode == "flight" ? nil : leg.symbolName, at: at, plane: leg.plane)
+                      depart: depart, arrive: arrive, symbol: leg.mode == nil || leg.mode == "flight" ? nil : leg.symbolName, at: at, plane: leg.plane, waits: leg.waits(at))
   }
 }
 
@@ -1696,7 +1711,7 @@ struct FlightBoardComplicationView: View {
     if b.stage(at: entry.date) == .air, b.isFlight, b.cancelled != true {
       let plain = { (s: String) in s.replacingOccurrences(of: " ", with: "") }
       let leg = (entry.snapshot?.legs ?? []).first { plain($0.flightCode) == plain(b.flightCode) && $0.fromCode == b.fromCode }
-      return (FlightPart.at(entry.date, b.departDate, b.arriveDate).photo(from: leg?.fromRegionKey, to: leg?.regionKey ?? b.regionKey), .place)
+      return (FlightPart.at(entry.date, b.departDate, b.arriveDate, b.plane, waits: b.waits(entry.date)).photo(from: leg?.fromRegionKey, to: leg?.regionKey ?? b.regionKey), .place)
     }
     return (b.regionKey, b.ground(at: entry.date))
   }
@@ -1717,7 +1732,7 @@ struct FlightBoardComplicationView: View {
       let same = (entry.snapshot?.legs ?? []).first { $0.flightCode.replacingOccurrences(of: " ", with: "") == b.flightCode.replacingOccurrences(of: " ", with: "") && $0.fromCode == b.fromCode }
       InAirComplication(code: b.flightCode, logoKey: b.airlineLogoKey, fromCode: b.fromCode, toCode: b.toCode,
                         lands: b.arriveTime ?? "", home: homeLanding(same ?? entry.snapshot?.nextLeg, local: b.arriveTime ?? ""), delay: b.delayMinutes,
-                        homeTz: (same ?? entry.snapshot?.nextLeg)?.homeZoneIfAway, homeName: (same ?? entry.snapshot?.nextLeg)?.homeName ?? "Home", depart: b.departDate, arrive: b.arriveDate, at: entry.date, plane: b.plane)
+                        homeTz: (same ?? entry.snapshot?.nextLeg)?.homeZoneIfAway, homeName: (same ?? entry.snapshot?.nextLeg)?.homeName ?? "Home", depart: b.departDate, arrive: b.arriveDate, at: entry.date, plane: b.plane, waits: b.waits(entry.date))
     } else {
       boardBody(b, status: status, stage: stage)
     }

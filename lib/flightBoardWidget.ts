@@ -16,7 +16,7 @@ import { demoFlightState, demoPlane, isDemoLeg, readTripMeta, SHOWCASE_DEMO_META
 import { flightNow } from './flightNow';
 import { applyLiveTimes, cachedLiveFlight, fetchLiveFlight, legEnds } from './flightStatus';
 import { getHomeTimeZone, legTimes, placeLegTimes } from './homeTime';
-import { heardForWidgets } from './planePosition';
+import { downForWidgets, heardForWidgets } from './planePosition';
 import { regionalKeyNear, regionalPhotoUrl } from './regionalPhotos';
 import { loadFamilyFlights } from './familyFlights';
 import { legFlights, orderedStopIds, type TransportLeg } from './tripExport';
@@ -87,6 +87,8 @@ export interface WidgetFlightBoard {
   deepLink: string;
   /** N250: where the plane was last heard, its height and speed (lib/planePosition.ts heardForWidgets) */
   plane?: ReturnType<typeof heardForWidgets>;
+  /** N361: past its time and still on the ground at this moment (ms) */
+  downAt?: number;
 }
 
 type HotelBrief = { name: string; logoKey?: string; stayOdds: number | null; city?: string; zone?: string } | null;
@@ -287,6 +289,7 @@ export async function buildFlightBoard(
     regionKey: region(leg.toCode),
     demo: isDemo || undefined,
     plane: flight && !isDemo && dep < now && arr > now ? heardForWidgets(leg.carrier, now) : undefined,
+    downAt: flight && !isDemo && arr > now ? downForWidgets(leg.carrier, dep, now) : undefined,
     deepLink: openFlightLink(leg),
   };
 }

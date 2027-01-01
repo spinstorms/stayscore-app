@@ -151,6 +151,13 @@ public struct PlaneHeard: Codable, Hashable {
     guard let d = json?.data(using: .utf8), !d.isEmpty else { return nil }
     return try? JSONDecoder().decode(PlaneHeard.self, from: d)
   }
+  /// N361 (Oliver, 1 Jan 2027: "a countdown which goes to 0 looks bad if we haven't actually taken off"): on the ground by word less
+  /// than 20 minutes old, with nothing newer heard from the air
+  public static func waits(_ downAt: Double?, _ plane: PlaneHeard?, _ now: Date) -> Bool {
+    guard let downAt else { return false }
+    let ago = now.timeIntervalSince1970 * 1000 - downAt
+    return ago < 20 * 60_000 && ago > -5 * 60_000 && (plane?.at ?? 0) <= downAt
+  }
   /// nothing to say once it is three hours old
   public func current(_ now: Date) -> PlaneHeard? { now.timeIntervalSince1970 * 1000 - at < 3 * 3_600_000 ? self : nil }
   /// out of every receiver's hearing for a while (an ocean, or no Wi-Fi on board): the time it was heard goes with it
@@ -246,6 +253,9 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var liveKnown: Bool? = nil
   /// N250: where the plane was last heard, its height and speed
   public var plane: PlaneHeard? = nil
+  /// N361: past its time, and last known to be still on the ground at this moment (ms)
+  public var downAt: Double? = nil
+  public func waits(_ now: Date) -> Bool { PlaneHeard.waits(downAt, plane, now) }
   /// N279: the photo of the country this flight lands in (the watch showed the next trip's place, 29 Dec 2026)
   public var regionKey: String? = nil
   /// N354: the photo of the country it leaves from, behind the watch's flight box just after take-off
@@ -346,6 +356,9 @@ public struct WidgetFlightBoard: Codable, Hashable {
   public var deepLink: String? = nil
   /// N250: where the plane was last heard, its height and speed
   public var plane: PlaneHeard? = nil
+  /// N361: past its time, and last known to be still on the ground at this moment (ms)
+  public var downAt: Double? = nil
+  public func waits(_ now: Date) -> Bool { PlaneHeard.waits(downAt, plane, now) }
 
   public var departDate: Date { Date(timeIntervalSince1970: departEpochMs / 1000) }
   public var arriveDate: Date { Date(timeIntervalSince1970: arriveEpochMs / 1000) }
@@ -896,6 +909,7 @@ public enum SnapshotStore {
         if let dm = d["delayMinutes"] as? Int { legs[i].delayMinutes = dm }
         if d["liveKnown"] as? Bool == true { legs[i].liveKnown = true }
         if let p = PlaneHeard.read(d["plane"] as? String), p.at > (l.plane?.at ?? 0) { legs[i].plane = p }
+        if let g = d["downAt"] as? Double, g > (l.downAt ?? 0) { legs[i].downAt = g }
       }
       return legs
     }
@@ -912,6 +926,7 @@ public enum SnapshotStore {
         b.arriveEpochMs = a
       }
       if let dn = d["departNew"] as? String, !dn.isEmpty { b.departTime = dn }
+      if let g = d["downAt"] as? Double, g > (b.downAt ?? 0) { b.downAt = g }
       if let an = d["arriveNew"] as? String, !an.isEmpty { b.arriveTime = an }
       if let dm = d["delayMinutes"] as? Int { b.delayMinutes = dm }
       if d["liveKnown"] as? Bool == true { b.liveKnown = true }
