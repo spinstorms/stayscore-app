@@ -52,18 +52,28 @@ internal object LiveSchedule {
     tick(context) {}
   }
 
+  /** the saved flight a message is about, when it isn't the one being followed */
+  fun saved(context: Context, number: String, date: String, due: Long = 0L): JSONObject? = load(context).optJSONArray("flights").items().mapNotNull { it.optJSONObject("payload") }
+    .firstOrNull { FlightFacts.bare(it.optString("flightNumber")) == number && (date.isEmpty() || it.optString("flightDate") == date) && (due == 0L || Math.abs(it.optLong("departAtMs") - due) < 12 * HOUR) }
+
   /** a card the app started counts too: it isn't started a second time after it has been swiped away */
   fun started(context: Context, payload: Map<String, Any?>) = markDone(context, idOf(JSONObject(payload.filterValues { it != null })))
 
   /** the flight on show was changed or taken out of the trip in the app */
   private fun freshen(context: Context) {
     val o = LiveFlightTicker.current(context) ?: return
-    if (!o.optBoolean("scheduled")) return
     val now = System.currentTimeMillis()
-    val entry = load(context).optJSONArray("flights").items().firstOrNull { it.optString("id") == idOf(o) }
+    val list = load(context)
+    val entry = list.optJSONArray("flights").items().firstOrNull { it.optString("id") == idOf(o) }
     val mine = entry?.optJSONObject("payload")
+    // one put up by hand: it goes too when its flight is taken out of the trip, not when the automatic cards are switched off
+    if (!o.optBoolean("scheduled")) {
+      if (mine != null) { if (!o.optBoolean("inPlan")) LiveFlightTicker.save(context, o.put("inPlan", true)) }
+      else if (o.optBoolean("inPlan") && list.optBoolean("on", false)) taken(context, o, now)
+      return
+    }
     if (mine == null) {
-      if (now < o.optLong("departAtMs")) LiveFlightTicker.end(context)
+      taken(context, o, now)
       return
     }
     if (mine.optLong("schedDepartAtMs") != o.optLong("schedDepartAtMs") && now < o.optLong("departAtMs")) {
@@ -71,10 +81,21 @@ internal object LiveSchedule {
       LiveFlightTicker.start(context, LiveFlightTicker.map(mine.put("scheduled", true)))
       return
     }
+    // its times were typed again in the trip after it left
+    if (mine.optLong("schedDepartAtMs") != o.optLong("schedDepartAtMs") || mine.optLong("schedArriveAtMs") != o.optLong("schedArriveAtMs")) {
+      for (k in listOf("schedDepartAtMs", "schedArriveAtMs")) if (mine.has(k)) o.put(k, mine.opt(k)) else o.remove(k)
+      for (k in listOf("departTime", "arriveTime", "homeArrive")) if (mine.has(k)) o.put("${k}0", mine.opt(k))
+    }
     for (k in listOf("seat", "terminal", "hotelName", "toCity", "tripName", "words")) if (mine.optString(k).isNotBlank()) o.put(k, mine.optString(k))
     if (o.optString("gate").isBlank() && mine.optString("gate").isNotBlank()) o.put("gate", mine.optString("gate"))
     LiveFlightTicker.save(context, o)
     LiveFlightTicker.tick(context)
+  }
+
+  private fun taken(context: Context, o: JSONObject, now: Long) {
+    // taken out of the trip: gone at once. The list leaves out a flight that left over six hours ago, or is long down: those end by the clock
+    val out = o.optLong("schedDepartAtMs").takeIf { it > 0 } ?: o.optLong("departAtMs"); val land = o.optLong("schedArriveAtMs").takeIf { it > 0 } ?: o.optLong("arriveAtMs")
+    if (now < o.optLong("departAtMs") || (out > now - 350 * MIN && (land > now || land == 0L))) LiveFlightTicker.end(context)
   }
 
   /** shows whatever is due now and sets the alarm for the next change; ready runs once any sign-up has finished */
@@ -101,16 +122,17 @@ internal object LiveSchedule {
       LiveFlightTicker.current(context)?.let { cur ->
         val w = FlightWords(LiveFlightTicker.map(cur), now)
         // the flight before is still going, or has only just landed: its welcome and belt stay an hour, unless the next one
-        // leaves within four hours
-        if (w.phase != "landed" && !w.cancelled) return
-        if (!w.cancelled && dep - now > 4 * HOUR && now - (w.arriveMs ?: now) < HOUR) return
+        // leaves within four hours. One nobody heard land makes way at its landing time
+        if (!w.facts.done(now) && !w.cancelled) return
+        if (!w.cancelled && !w.over && dep - now > 4 * HOUR) return
       }
       p.put("scheduled", true)
       f.optJSONObject("register")?.let { p.put("register", it.toString()) }
       if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
         // notifications were off until now: the delay and gate heard meanwhile come with it
         val heard = LiveFlightTicker.followed(context)?.takeIf { idOf(it) == id }?.apply { remove("hidden") }
-        LiveFlightTicker.start(context, LiveFlightTicker.map(heard ?: p))
+        // (and the time set by hand, or the delay the app heard, before this card was due)
+        if (LiveFlightTicker.start(context, LiveFlightTicker.map(heard ?: p))) FlightPush.keepHeard(context)
       }
       // notifications off: no card, and its turn isn't used up, but the widgets and the watch still follow the flight
       else if (LiveFlightTicker.followed(context)?.let { idOf(it) } != id) LiveFlightTicker.save(context, p.put("hidden", true))
@@ -170,10 +192,10 @@ internal object LiveSchedule {
     val now = System.currentTimeMillis()
     // the day you move hotels, the one you are checking in to leads as soon as you have checked out of the other
     val s = stays(context).firstOrNull { now >= it.morning && now < it.checkOut }
-    // a flight's card first: the hotel takes over two hours after landing, or once you have left the airport
+    // a flight's card first: the hotel takes over an hour after landing, or once you have left the airport
     val flying = LiveFlightTicker.current(context)?.let { cur ->
       val w = FlightWords(LiveFlightTicker.map(cur), now)
-      !w.demo && !w.cancelled && !cur.optBoolean("leftAirport")
+      !w.demo && !w.cancelled && !w.over && !cur.optBoolean("leftAirport")
     } ?: false
     if (s == null || flying) { m.cancel(STAY_ID); return }
     val words = try { JSONObject(s.o.optString("words", "{}")) } catch (_: Throwable) { JSONObject() }
@@ -254,7 +276,7 @@ internal object LiveSchedule {
       if (now >= s.checkOut) continue
       at.add(listOf(s.morning, s.checkIn).firstOrNull { it > now } ?: minOf(midnight, s.checkOut + MIN))
       // a flight card is holding the hotel's back
-      if (now >= s.morning && LiveFlightTicker.current(context) != null) at.add(now + 30 * MIN)
+      if (now >= s.morning) LiveFlightTicker.current(context)?.let { at.add(maxOf(now + MIN, minOf(now + 30 * MIN, FlightFacts.ofCard(it).ends))) }
     }
     val alarms = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
     val pending = PendingIntent.getBroadcast(context, REQUEST, Intent(context, StayOddsLiveFlightReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

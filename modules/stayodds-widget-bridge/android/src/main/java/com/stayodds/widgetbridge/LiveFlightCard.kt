@@ -11,146 +11,6 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import java.io.File
-import org.json.JSONObject
-
-/** What the flight card says right now, the same words on every Android version (N92, N257 to N259). */
-internal class FlightWords(private val p: Map<String, Any?>, val now: Long) {
-  private val own = try { JSONObject((p["words"] as? String) ?: "{}") } catch (_: Throwable) { JSONObject() }
-  /** in the app's language: lib/widgetSync.ts sends the words, English when it doesn't */
-  fun w(key: String, english: String, vararg v: Pair<String, Any>): String {
-    var t = own.optString(key).ifBlank { english }
-    for ((k, x) in v) t = t.replace("{$k}", x.toString())
-    return t
-  }
-  fun s(k: String) = (p[k] as? String)?.takeIf { it.isNotBlank() && it != "null" }
-  private fun ms(k: String) = (p[k] as? Number)?.toLong()?.takeIf { it > 0 }
-
-  val departMs = ms("departAtMs") ?: 0L
-  /** null when the timetable has no landing time: nothing is made up */
-  val arriveMs = ms("arriveAtMs")?.takeIf { it > departMs }
-  /** when the card is over: two hours after landing */
-  val endMs = (arriveMs ?: (departMs + 12 * 3_600_000L)) + 2 * 3_600_000L
-  val demo = s("statusLabel")?.uppercase() == "DEMO"
-  val cancelled = p["cancelled"] == true
-  val phase = when {
-    now < departMs - 45 * 60_000L -> "before"
-    now < departMs -> "boarding"
-    // while the flight data still says it is in the air, never "Landed" for the first 20 minutes past the landing time
-    s("phase") == "landed" || (arriveMs != null && now >= arriveMs + (if (s("phase") == "air") 20 * 60_000L else 0L)) -> "landed"
-    else -> "air"
-  }
-  val from = s("fromCode").orEmpty()
-  val to = s("toCode").orEmpty()
-  val code = s("flightCode") ?: w("yourFlight", "Your flight")
-  private val hotel = s("hotelName")
-  private val toCity = s("toCity")
-  private val route = if (from.isNotEmpty() && to.isNotEmpty()) "$from → $to" else null
-
-  /** minutes late against the timetable: leaving before take-off, landing after it */
-  val late: Int = run {
-    val sched = ms(if (now < departMs) "schedDepartAtMs" else "schedArriveAtMs")
-    val t = if (now < departMs) departMs else arriveMs
-    if (sched != null && t != null) ((t - sched) / 60_000L).toInt() else 0
-  }
-  /** one flight colour everywhere (Oliver 20 Dec): green, amber 15+ minutes late, red 45+ or cancelled */
-  val color: Int = when {
-    cancelled || late >= 45 -> Color.parseColor("#FF5147")
-    late >= 15 -> Color.parseColor("#FFA31A")
-    // only the timetable so far: no flight colour, as on the iPhone's card and the widgets (N254)
-    late < 5 && now < departMs && !demo && p["liveKnown"] != true -> Color.parseColor("#6B5C4F")
-    else -> Color.parseColor("#34C76F")
-  }
-  private fun mins(m: Int) = if (m >= 60) "${m / 60}h ${m % 60}m" else "${m}m"
-  private val lateWords = if (late >= 5) w("late", "{time} late", "time" to mins(late)) else null
-  private fun terminal(t: String) = w("terminal", "Terminal {n}", "n" to t.removePrefix("T").trim())
-
-  val title: String
-  val text: String
-  /** the status bar's pill: Android shows it whole only up to 7 letters */
-  val chip: String?
-
-  init {
-    val departs = s("departTime")?.let { w("departs", "Departs {time}", "time" to it) }
-    val gate = s("gate")?.let { w("gate", "Gate {n}", "n" to it) }
-    val seat = s("seat")?.let { w("seat", "Seat {n}", "n" to it) }
-    val belt = s("baggage")?.let { w("belt", "Belt {n}", "n" to it) }
-    val land = s("arriveTime")
-    fun row(vararg x: String?) = x.filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
-    if (cancelled) {
-      title = row(code, w("cancelled", "Cancelled"))
-      text = row(w("cancelledMore", "Check the airline app for your new flight"), route)
-      chip = null
-    } else when (phase) {
-      "before" -> {
-        title = row(code, departs ?: route)
-        // the line above is the trip's name: "London to Mexico City" over "to Mexico City" said it twice (Oliver's Pixel, 29 Dec 2026)
-        val named = toCity != null && s("tripName")?.contains(toCity, ignoreCase = true) == true
-        val going = if (named && land != null) w("lands", "Lands {time}", "time" to land) else toCity?.let { w("toCity", "to {city}", "city" to it) } ?: route
-        text = row(lateWords, going, s("terminal")?.let { terminal(it) }, gate, seat)
-        chip = s("departTime")
-      }
-      "boarding" -> {
-        title = row(w("boarding", "Boarding soon"), gate ?: code)
-        text = row(lateWords, departs, if (gate != null) code else null, s("terminal")?.let { terminal(it) }, seat)
-        chip = s("departTime")
-      }
-      "air" -> {
-        title = row(code, route)
-        // N250: where it is, how high and how fast, on its own line
-        val lands = row(land?.let { w("lands", "Lands {time}", "time" to it) + (toCity?.let { c -> " $c" } ?: "") }, lateWords, s("arriveTerminal")?.let { terminal(it) }, s("homeArrive"))
-        text = PlaneHeard.read(p["plane"], now)?.line(46)?.let { listOf(it, lands).filter { x -> x.isNotEmpty() }.joinToString("\n") } ?: lands.ifEmpty { w("inAir", "In the air") }
-        chip = land // the time alone: "Lands 21:35" was too long, so Android showed an empty chip
-      }
-      else -> {
-        val away = p["leftAirport"] == true && hotel != null
-        title = if (away) w("onTheWay", "On the way to {hotel}", "hotel" to hotel!!) else toCity?.let { w("welcome", "Welcome to {city}", "city" to it) } ?: row(code, w("landed", "Landed"))
-        text = if (away) row(land?.let { w("landedAt", "Landed {time}", "time" to it) }, toCity)
-          else row(belt, land?.let { w("landedAt", "Landed {time}", "time" to it) }, s("arriveTerminal")?.let { terminal(it) }, hotel?.let { w("next", "Next: {hotel}", "hotel" to it) })
-        chip = if (away) null else belt?.takeIf { it.length <= 7 }
-      }
-    }
-  }
-
-  /**
-   * The card since 1.8.8 (Oliver chose it on 30 Dec 2026): what matters now as the heading, the flight under it, then two lines.
-   * Android draws at most two lines of text, ignores big or coloured letters, and one picture, so the picture says it large:
-   * a gate sign, the plane, a belt sign, the place you land.
-   */
-  class Look(val head: String, val under: String, val first: String, val second: String, val chip: String?, val sign: Pair<String, String>? = null, val care: Boolean = false, val picture: String = "plane")
-  val look: Look = run {
-    fun row(vararg x: String?) = x.filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
-    val under = row(code.takeIf { s("flightCode") != null }, route)
-    val leaves = s("departTime")?.let { w("leaves", "Leaves {time}", "time" to it) }
-    val gate = s("gate")
-    val was = s("gateWas")?.takeIf { gate != null && it != gate }
-    val how = lateWords ?: if (p["liveKnown"] == true && late > -5) w("onTime", "On time") else null
-    val from2 = row(s("terminal")?.let { terminal(it) }, s("seat")?.let { w("seat", "Seat {n}", "n" to it) })
-    val land = s("arriveTime")
-    val landT = s("arriveTerminal")?.let { terminal(it) }
-    val toTheCity = toCity?.let { w("toCity", "to {city}", "city" to it) }
-    val sign = gate?.let { w("gateSign", "Gate") to it }
-    val chipGate = gate?.takeIf { it.length <= 7 } ?: s("departTime")
-    val belt = s("baggage")
-    when {
-      cancelled -> Look(w("cancelled", "Cancelled"), under, w("cancelledMore", "Check the airline app for your new flight"), "", null, picture = "place")
-      phase == "before" && gate == null -> Look(leaves ?: toTheCity ?: under, under, row(how, if (departMs - now < 4 * 3_600_000L) w("noGate", "Gate not shown yet") else land?.let { w("lands", "Lands {time}", "time" to it) }), from2, s("departTime"))
-      phase == "before" -> Look(
-        if (was != null) w("newGate", "New gate {n}", "n" to gate!!) else if (departMs - now < 2 * 3_600_000L) w("goGate", "Go to gate {n}", "n" to gate!!) else w("gate", "Gate {n}", "n" to gate!!),
-        under, row(leaves, how), row(from2, was?.let { w("wasGate", "was {n}", "n" to it) }), chipGate, sign, care = was != null)
-      phase == "boarding" -> Look(row(w("boarding", "Boarding soon"), gate), under, row(leaves, how), from2, chipGate, sign)
-      phase == "air" -> Look(land?.let { w("lands", "Lands {time}", "time" to it) } ?: w("inAir", "In the air"), under,
-        PlaneHeard.read(p["plane"], now)?.line(44) ?: row(if (land != null) w("inAir", "In the air") else null, toTheCity), row(lateWords, landT, s("homeArrive")), land)
-      p["leftAirport"] == true && hotel != null -> Look(w("onTheWay", "On the way to {hotel}", "hotel" to hotel), under, land?.let { w("landedAt", "Landed {time}", "time" to it) }.orEmpty(), toCity.orEmpty(), null, picture = "place")
-      else -> {
-        val hello = toCity?.let { w("welcome", "Welcome to {city}", "city" to it) } ?: w("landed", "Landed")
-        val end = row(landT, land?.let { w("landedAt", "Landed {time}", "time" to it) })
-        if (belt != null) Look(w("bags", "Bags on belt {n}", "n" to belt), under, hello, end, w("belt", "Belt {n}", "n" to belt).takeIf { it.length <= 7 }, w("beltSign", "Belt") to belt)
-        else Look(hello, under, end, hotel?.let { w("next", "Next: {hotel}", "hotel" to it) }.orEmpty(), null, picture = "place")
-      }
-    }
-  }
-  val lines get() = listOf(look.first, look.second).filter { it.isNotBlank() }.joinToString("\n")
-}
 
 /** The flight's notification: Android 16 draws the plane on a progress bar, older versions the same words with a plain bar. */
 internal fun buildFlightNotification(context: Context, payload: Map<String, Any?>, now: Long = System.currentTimeMillis()): android.app.Notification {
@@ -162,30 +22,36 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
   }
   val pending = PendingIntent.getActivity(context, LIVE_NOTIFICATION_ID, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   val gone = LiveFlightTicker.swiped(context)
-  val over = f.cancelled || f.phase == "landed"
-  // the belt and the way out: the card stays open for the first 45 minutes on the ground, then it can be swiped away
-  val quiet = f.cancelled || (f.phase == "landed" && (payload["leftAirport"] == true || now - (f.arriveMs ?: now) > 45 * 60_000L))
-  // counts down to take-off, then to landing; no clock when there is nothing to count to
-  val goal = if (over) null else if (now < f.departMs) f.departMs else f.arriveMs
+  val over = f.landed || f.stage == FlightStage.CANCELLED || f.stage == FlightStage.DIVERTED
+  // the belt and the way out: the card stays open for the first 45 minutes on the ground, then it can be swiped away; so can one
+  // with no landing time, or whose landing is only assumed
+  val quiet = f.cancelled || f.stage == FlightStage.DIVERTED || (f.landed && (f.assumed || payload["leftAirport"] == true || now - (f.facts.landedAt ?: now) > 45 * 60_000L)) ||
+    (now >= f.departMs && !f.landed && f.arriveMs == null)
+  // to take-off, then to landing; nothing when there is nothing true to count to
+  val goal = f.left?.let { now + it }
+  // the time left only when it can be kept right; else Android's own "in 2h", which it moves on by itself and has no seconds
+  val steady = LiveFlightTicker.steady(context)
   // calendar days, midnight to midnight, as the app and the widgets count them: at 23:00 a flight at 10:00 three days on read
-  // "in 2 days" (28 Dec 2026). The last 24 hours keep the ticking clock.
+  // "in 2 days" (28 Dec 2026). The last 24 hours say the time left in words.
   val midnight = { ms: Long -> java.util.Calendar.getInstance().apply { timeInMillis = ms; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis }
   val days = goal?.let { if (it - now < 24 * 3_600_000L) 0 else Math.round((midnight(it) - midnight(now)) / 86_400_000.0).toInt() } ?: 0
   // a day or more out: "in 2 days", as the iPhone's island says it (a ticking clock read "49:12:03", Oliver 14 Dec)
-  val sub = listOfNotNull(f.look.under.ifEmpty { f.s("tripName") ?: "StayOdds" }, if (days == 1) f.w("inDay", "in 1 day") else if (days > 1) f.w("inDays", "in {n} days", "n" to days) else null).joinToString(" · ")
+  val sub = listOfNotNull(f.look.under.ifEmpty { f.s("tripName") ?: "StayOdds" }, if (days == 1) f.w("inDay", "in 1 day") else if (days > 1) f.w("inDays", "in {n} days", "n" to days) else f.leftWords.takeIf { steady }).joinToString(" · ")
   val title = if (f.demo) "DEMO · ${f.look.head}" else f.look.head
   val text = f.lines.ifEmpty { f.s("subtitle").orEmpty() }
-  val timeout = if (over) 2 * 3_600_000L else (f.endMs - now).coerceAtLeast(60_000L)
+  // Android takes it away by itself, also when StayOdds is not running or has no internet
+  val timeout = (f.endMs - now).coerceAtLeast(1_000L)
   val total = 1000
-  val progress = f.arriveMs?.let { (((now - f.departMs).toDouble() / (it - f.departMs)) * total).toInt().coerceIn(0, total) }
+  // a plane still on the ground has not moved along its line
+  val progress = if (f.stage == FlightStage.WAITING) 0 else f.arriveMs?.let { (FlightFacts.along(f.departMs, it, now) * total).toInt() }
   val large = flightLargeIcon(context, f)
 
-  if (Build.VERSION.SDK_INT >= 36 && progress != null && !f.cancelled) {
+  if (Build.VERSION.SDK_INT >= 36 && progress != null && !f.cancelled && f.stage != FlightStage.DIVERTED) {
     val style = android.app.Notification.ProgressStyle()
       .setStyledByProgress(true)
       .setProgressSegments(listOf(android.app.Notification.ProgressStyle.Segment(total).setColor(f.color)))
       .setProgressPoints(listOf(0, total).map { android.app.Notification.ProgressStyle.Point(it).setColor(Color.parseColor("#FF8C5A")) })
-      .setProgress(if (f.phase == "landed") total else progress)
+      .setProgress(if (f.landed) total else progress)
     val plane = context.resources.getIdentifier("stayodds_plane", "drawable", context.packageName)
     // the plane on a circle with a white rim, so it stands apart from the bar in the same colour (Oliver 19 Dec)
     if (plane != 0) {
@@ -213,7 +79,8 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
       .setTimeoutAfter(timeout)
     @Suppress("DEPRECATION")
     b.extend(android.app.Notification.WearableExtender().setBridgeTag("stayodds_flight"))
-    if (goal != null && days == 0) b.setWhen(goal).setUsesChronometer(true).setChronometerCountDown(true).setShowWhen(true) else b.setShowWhen(false)
+    // never Android's ticking clock: it counts seconds and carries on below zero
+    if (goal != null && days == 0 && !steady) b.setWhen(goal).setShowWhen(true) else b.setShowWhen(false)
     // the status-bar chip (Android 16 Live Updates): the next time that matters
     if (f.look.chip != null) try { b.setShortCriticalText(f.look.chip) } catch (_: Throwable) {}
     b.extras.putBoolean("android.requestPromotedOngoing", true)
@@ -228,7 +95,7 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
     .setStyle(NotificationCompat.BigTextStyle().bigText(text))
     .setSubText(sub)
     .setColor(f.color)
-    .setOngoing(!over)
+    .setOngoing(!over && !quiet)
     .setOnlyAlertOnce(true)
     .setSilent(true)
     .setContentIntent(pending)
@@ -238,11 +105,8 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
     .setTimeoutAfter(timeout)
     // with StayOdds on the watch, the watch shows its own Ongoing Activity instead of this copy (targets/wear FlightOngoing.kt)
     .extend(NotificationCompat.WearableExtender().setBridgeTag("stayodds_flight"))
-  if (progress != null && f.phase == "air" && !f.cancelled) b.setProgress(total, progress, false)
-  if (goal != null && days == 0) {
-    b.setWhen(goal).setShowWhen(true).setUsesChronometer(true)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) b.setChronometerCountDown(true)
-  } else b.setShowWhen(false)
+  if (progress != null && f.stage in setOf(FlightStage.AIR, FlightStage.DUE, FlightStage.LANDING_NOW)) b.setProgress(total, progress, false)
+  if (goal != null && days == 0 && !steady) b.setWhen(goal).setShowWhen(true) else b.setShowWhen(false)
   if (large != null) b.setLargeIcon(sharpIcon(large))
   return b.build()
 }

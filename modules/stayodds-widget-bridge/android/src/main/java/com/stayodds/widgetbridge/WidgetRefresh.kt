@@ -34,7 +34,7 @@ internal object WidgetRefresh {
 
   /** only the ones that show a flight: a push comes every five minutes */
   fun flights(context: Context) = send(context, providers.filter { x -> FLIGHT.any { x.endsWith(it) } })
-  private val FLIGHT = listOf(".FlightBoardWidgetProvider", ".NextLegWidgetProvider", ".TripCountdownWidgetProvider")
+  private val FLIGHT = listOf(".FlightBoardWidgetProvider", ".NextLegWidgetProvider", ".TripCountdownWidgetProvider", ".MyWidgetProvider", ".WindowSeatWidgetProvider")
 
   private fun send(context: Context, list: List<String>) {
     val manager = AppWidgetManager.getInstance(context)

@@ -161,7 +161,7 @@
           android:fontFamily="sans-serif-medium"
           android:includeFontPadding="false"
           android:maxLines="1"
-          android:text="2h 03m"
+          android:text="2 hr 3 min"
           android:textColor="#FFFFFF"
           android:textSize="24sp"
           android:textStyle="bold" />

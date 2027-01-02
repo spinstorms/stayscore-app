@@ -1,6 +1,9 @@
 package com.stayodds.app.widgets
 
 import android.app.PendingIntent
+import com.stayodds.widgetbridge.FlightFacts
+import com.stayodds.widgetbridge.FlightStage
+import com.stayodds.widgetbridge.TimeLeft
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -211,21 +214,28 @@ internal fun moneyText(symbol: String, amount: Int): String = symbol + String.fo
 internal fun hotelImageKey(id: String?): String? =
   id?.takeIf { it.isNotBlank() }?.let { "h_" + it.replace(Regex("[^A-Za-z0-9_-]"), "_").take(70) }
 
-/**
- * The next leg still ahead, as the iPhone snapshot's `nextLeg`: a leg stays "next" until 3 h after it lands (or 1 h after
- * it leaves when the landing time is unknown), soonest departure first; else the first leg with no time.
- */
+/** every journey of the plan that has a time, with what is known of it (FlightFacts, shared with the flight notification) */
+private fun timedLegs(snap: JSONObject?, flightsOnly: Boolean = false): List<Pair<JSONObject, FlightFacts>> {
+  if (snap == null) return emptyList()
+  val b = snap.optJSONObject("flightBoard")
+  return jsonList(if (snap.has("legs") && !snap.isNull("legs")) snap.optJSONArray("legs") else snap.optJSONArray("flights")).mapNotNull { l ->
+    val f = FlightFacts.ofLeg(l) ?: return@mapNotNull null
+    // a landing the leg only guesses at comes from the board of the same flight
+    (l to if (f.arrive == null && b != null && sameFlight(b, l)) f.copy(arrive = FlightFacts.ofBoard(b).arrive) else f).takeIf { !flightsOnly || f.isFlight }
+  }
+}
+
+/** a board and a leg of the plan about one flight: a delay moves both */
+private fun sameFlight(b: JSONObject, l: JSONObject): Boolean =
+  FlightFacts.bare(jstr(b, "flightCode")) == FlightFacts.bare(jstr(l, "flightCode")) && (jstr(l, "fromCode") ?: jstr(b, "fromCode")).equals(jstr(b, "fromCode"), true) &&
+    Math.abs((jlong(b, "departEpochMs") ?: 0L) - (jlong(l, "departureEpochMs") ?: 0L)) < 12 * 3_600_000L
+
+/** The leg to show now (FlightFacts.shown, the iPhone snapshot's `nextLeg`): a connection takes over once the first has landed; else the first leg with no time. */
 internal fun nextLegOf(snap: JSONObject?, now: Long = System.currentTimeMillis()): JSONObject? {
   if (snap == null) return null
-  val all = jsonList(if (snap.has("legs") && !snap.isNull("legs")) snap.optJSONArray("legs") else snap.optJSONArray("flights"))
-  val hour = 3_600_000L
-  val timed = all.filter { l ->
-    val arr = jlong(l, "arrivalEpochMs")
-    val dep = jlong(l, "departureEpochMs")
-    val until = if (arr != null) arr + 3 * hour else if (dep != null) dep + hour else Long.MIN_VALUE
-    until > now
-  }.sortedBy { jlong(it, "departureEpochMs") ?: Long.MAX_VALUE }
-  return timed.firstOrNull() ?: all.firstOrNull { jlong(it, "departureEpochMs") == null }
+  val timed = timedLegs(snap)
+  timed.getOrNull(FlightFacts.shown(timed.map { it.second }, now))?.let { return it.first }
+  return jsonList(if (snap.has("legs") && !snap.isNull("legs")) snap.optJSONArray("legs") else snap.optJSONArray("flights")).firstOrNull { jlong(it, "departureEpochMs") == null }
 }
 
 /** The widget's height in dp (portrait max height when the launcher gives it). */
@@ -330,21 +340,93 @@ internal fun daysLeft(trip: JSONObject?): Int {
   } catch (_: Throwable) { stored }
 }
 
-/** N353: the flight board, or once its flight is over the next timed journey in its place (it went blank 3 hours after landing though a flight home was saved) */
-internal fun boardOf(snap: JSONObject?, now: Long): JSONObject? {
-  val b = snap?.optJSONObject("flightBoard") ?: return null
-  val keep = if (b.optBoolean("arriveUnknown", false)) 0L else 3 * 3_600_000L
-  if (b.optDouble("arriveEpochMs", 0.0).toLong() + keep >= now) return b
-  val l = jsonList(snap.optJSONArray("legs"))
-    .filter { (jlong(it, "arrivalEpochMs") ?: 0L) + 3 * 3_600_000L > now && jlong(it, "departureEpochMs") != null && jstr(it, "fromCode") != null && jstr(it, "toCode") != null }
-    .minByOrNull { jlong(it, "departureEpochMs")!! } ?: return b
+private fun isFlight(x: JSONObject): Boolean = jstr(x, "mode").let { it == null || it == "flight" }
+
+/** one of your own flights as a board of its own, for when the saved board is about another */
+private fun legBoard(snap: JSONObject, l: JSONObject): JSONObject {
+  // another trip's board may be about this very flight, with its hotel and gate
+  if (isFlight(l)) snap.optJSONObject("flightBoardByTrip")?.let { m -> m.keys().asSequence().mapNotNull { m.optJSONObject(it) }.firstOrNull { sameFlight(it, l) }?.let { return it } }
   val o = JSONObject()
-  for (k in listOf("flightCode", "airlineLogoKey", "fromCode", "toCode", "departTime", "terminal", "seat", "regionKey", "delayMinutes", "cancelled", "plane")) if (l.has(k) && !l.isNull(k)) o.put(k, l.get(k))
+  for (k in listOf("flightCode", "airlineLogoKey", "fromCode", "toCode", "departTime", "terminal", "seat", "gate", "baggage", "arriveTerminal", "regionKey", "delayMinutes", "departWas", "arriveWas", "liveKnown", "cancelled",
+    "diverted", "divertedTo", "divertedCity", "plane", "downAt", "leftAt", "landedAt")) if (l.has(k) && !l.isNull(k)) o.put(k, l.get(k))
   jstr(l, "mode")?.takeIf { it != "flight" }?.let { o.put("mode", it) }
   jstr(l, "arrivePlace")?.let { o.put("toCity", it) }
   jstr(l, "arriveLocal")?.let { o.put("arriveTime", it.substringBefore(" ")) }
-  return o.put("departEpochMs", jlong(l, "departureEpochMs")!!).put("arriveEpochMs", jlong(l, "arrivalEpochMs")!!)
+  // home's clock where it differs from the one you land to
+  if (isFlight(l) && jstr(l, "arriveHome") != null && jstr(l, "arriveHome") != jstr(l, "arriveLocal")) for (k in listOf("homeTz", "homeName")) jstr(l, k)?.let { o.put(k, it) }
+  val dep = jlong(l, "departureEpochMs")!!
+  val arr = jlong(l, "arrivalEpochMs")
+  // a leg does not say when it was due, so nothing can say it was on time
+  if (jstr(l, "arriveWas") == null) o.put("fromLeg", true)
+  return o.put("departEpochMs", dep).put("arriveEpochMs", arr ?: (dep + 3_600_000L)).put("arriveUnknown", arr == null)
 }
+
+/** the saved board, and your other timed flights as boards */
+private fun boardsOf(snap: JSONObject?): List<JSONObject> {
+  val b = snap?.optJSONObject("flightBoard")
+  if (b?.optBoolean("demo", false) == true) return listOf(b)
+  val own = timedLegs(snap).map { it.first }.filter { l -> jstr(l, "fromCode") != null && jstr(l, "toCode") != null && (b == null || !sameFlight(b, l)) }
+  return listOfNotNull(b) + own.map { legBoard(snap!!, it) }
+}
+
+/** N353: the board to show at a moment: the one the app chose, or one of your own flights when that one is over or another is due. null for none */
+internal fun boardOf(snap: JSONObject?, now: Long): JSONObject? {
+  val all = boardsOf(snap)
+  if (all.isNotEmpty() && all.none { isFlight(it) }) {
+    // only boats, trains and cars: the board the app chose, until it is over
+    val b = snap?.optJSONObject("flightBoard") ?: return null
+    if (FlightFacts.ofBoard(b).stage(now) != FlightStage.OVER) return b
+    return jsonList(snap.optJSONArray("legs"))
+      .filter { (jlong(it, "arrivalEpochMs") ?: 0L) + 3 * 3_600_000L > now && jlong(it, "departureEpochMs") != null && jstr(it, "fromCode") != null && jstr(it, "toCode") != null }
+      .minByOrNull { jlong(it, "departureEpochMs") ?: Long.MAX_VALUE }?.let { legBoard(snap, it) }
+  }
+  return all.getOrNull(FlightFacts.shown(boardFacts(snap, all), now))
+}
+
+/** what is known of each board's flight; one that is in none of your trips is a friend's */
+private fun boardFacts(snap: JSONObject?, boards: List<JSONObject>): List<FlightFacts> {
+  val own = timedLegs(snap).map { it.first } + (snap?.optJSONObject("legsByTrip")?.let { m -> m.keys().asSequence().flatMap { jsonList(m.optJSONArray(it)) }.toList() } ?: emptyList())
+  return boards.map { b -> FlightFacts.ofBoard(b).let { f -> if (b.optBoolean("demo", false) || own.any { sameFlight(b, it) }) f else f.copy(mine = false) } }
+}
+
+/** when a flight widget needs drawing again: the next change of stage or of flight, and as the time left moves on. null when nothing is coming */
+internal fun nextFlightTurn(snap: JSONObject?, now: Long, held: Boolean = false, carded: Boolean = false): Long? {
+  val boards = boardFacts(snap, boardsOf(snap))
+  val legs = timedLegs(snap).map { it.second }
+  val on = boards.getOrNull(FlightFacts.shown(boards, now)) ?: legs.getOrNull(FlightFacts.shown(legs, now))
+  val turn = listOfNotNull(FlightFacts.changes(boards, now).firstOrNull(), FlightFacts.changes(legs, now).firstOrNull()).minOrNull()
+  // in battery saver the flight notification, when there is one, keeps the time for the widgets too: together they would use up what the phone allows
+  if (carded) return turn?.plus(1_000L)
+  val left = on?.left(now)
+  // days away it says "In 3 days": once every six hours is enough
+  val words = if (left == null) null else if (left < 24 * 3_600_000L) now + (if (held) 3_600_000L else TimeLeft.again(left)) else minOf(now + 6 * 3_600_000L, now + left - 24 * 3_600_000L + 1_000L)
+  return listOfNotNull(turn?.let { TimeLeft.step(now, it, 6 * 3_600_000L) }, words).minOrNull()
+}
+
+/** Battery saver lets an app redraw a few times an hour at most, so a time left would stand still: the flight widgets then say the time
+ *  it leaves or lands instead (Oliver, 1 Jan 2027). A widget on the Home Screen is otherwise never held back while the phone is in use. */
+internal fun redrawsHeld(context: Context): Boolean = try { (context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isPowerSaveMode == true } catch (_: Throwable) { false }
+
+/** battery saver holds this one until it is switched off: the time left comes back then */
+internal fun redrawAfterSaver(context: Context, cls: Class<*>, req: Int, ids: IntArray, held: Boolean) {
+  val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
+  val intent = Intent(context, cls).apply { action = AppWidgetManager.ACTION_APPWIDGET_UPDATE; putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids) }
+  val pending = PendingIntent.getBroadcast(context, req, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  if (!held || ids.isEmpty()) am.cancel(pending) else am.set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 3 * 60_000L, pending)
+}
+
+/** a widget's own alarm to draw itself again: inexact, and it waits for the phone to be picked up */
+internal fun redrawAt(context: Context, cls: Class<*>, req: Int, ids: IntArray, at: Long?) {
+  val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
+  val intent = Intent(context, cls).apply { action = AppWidgetManager.ACTION_APPWIDGET_UPDATE; putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids) }
+  val pending = PendingIntent.getBroadcast(context, req, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  if (at == null || ids.isEmpty()) am.cancel(pending) else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC, at, pending)
+}
+/** just after midnight, when "In 3 days" becomes "In 2 days" */
+internal fun midnight(): Long = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DATE, 1); set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 5) }.timeInMillis
+
+/** the clock a leg or a board lands at, without its day */
+private fun landClock(x: JSONObject): String? = (jstr(x, "arriveTime") ?: jstr(x, "arriveLocal"))?.substringBefore(" ")
 
 // MARK: N149 (Oliver 14 Dec): long-press a widget, tap the pencil, choose what this one widget shows.
 // Each widget keeps choosing by itself ("automatic", as before 1.4.3) until you pick a trip, a hotel, two hotels or a
@@ -689,7 +771,12 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
 
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     ids.forEach { render(context, manager, it, manager.getAppWidgetOptions(it)) }
+    val now = System.currentTimeMillis()
+    // its flight's line, and the day count at midnight
+    redrawAt(context, TripCountdownWidgetProvider::class.java, 7451, ids, ids.toList().mapNotNull { nextFlightTurn(scopedSnapshot(context, it), now, true, redrawsHeld(context) && com.stayodds.widgetbridge.flightCardOn(context)) }.plus(midnight()).minOrNull())
   }
+
+  override fun onDisabled(context: Context) = redrawAt(context, TripCountdownWidgetProvider::class.java, 7451, intArrayOf(), null)
 
   // N149 (Oliver 14 Dec): forget this widget's choice when it is removed
   override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -737,8 +824,14 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
     val tripScore = if (trip != null && !trip.isNull("tripScore")) trip.optInt("tripScore") else -1
     // the next leg belongs to the upcoming trip only
     val isUpcoming = trip?.optString("id") == snap?.optJSONObject("upcomingTrip")?.optString("id")
-    // a journey still to come or under way, never one that has landed
-    val nextLeg = if (isUpcoming) nextLegOf(snap)?.takeIf { l -> (jlong(l, "arrivalEpochMs") ?: Long.MAX_VALUE) > System.currentTimeMillis() } ?: jsonList(snap?.optJSONArray("legs")).firstOrNull { (jlong(it, "departureEpochMs") ?: 0L) > System.currentTimeMillis() } else null
+    // a journey still to come or under way; one that has landed, or that nobody heard land, makes way for the one after it
+    val now = System.currentTimeMillis()
+    val legs = if (isUpcoming) timedLegs(snap).filter { !it.second.done(now) && it.second.stage(now) != FlightStage.OVER }.sortedBy { it.second.depart } else emptyList()
+    val nextLeg = (legs.firstOrNull { it.second.stage(now) != FlightStage.CANCELLED } ?: legs.firstOrNull())?.let { soon ->
+      // a cancelled one stays in sight until its time, unless another leaves first
+      legs.firstOrNull { it.second.cancelled && it.second.depart < soon.second.depart } ?: soon
+    }?.first ?: if (isUpcoming) nextLegOf(snap)?.takeIf { jlong(it, "departureEpochMs") == null } else null
+    val legStage = legs.firstOrNull { it.first === nextLeg }?.second?.stage(now)
     // C+: times and days in departures-board amber (monospace); scores stay in the normal type
     val detail = android.text.SpannableStringBuilder().apply {
       fun amber(t: String) {
@@ -757,16 +850,24 @@ class TripCountdownWidgetProvider : AppWidgetProvider() {
       if (tripScore > 0 && stopCount > 1) append(" · Trip score $tripScore%")
       if (nextLeg != null) {
         val code = nextLeg.optString("flightCode")
-        append("\nNext: ${listOf(code, nextLeg.optString("route"), nextLeg.optString("dateLabel")).filter { it.isNotBlank() }.joinToString(" · ")}")
+        val called = legStage == FlightStage.CANCELLED || legStage == FlightStage.DIVERTED
+        val ahead = !isFlight(nextLeg) || legStage == null || legStage == FlightStage.BEFORE || legStage == FlightStage.BOARDING
+        append("\n${if (ahead) "Next: " else ""}${listOf(code, nextLeg.optString("route"), if (ahead) nextLeg.optString("dateLabel") else "").filter { it.isNotBlank() }.joinToString(" · ")}")
         val dep = nextLeg.optString("departTime")
-        if (dep.isNotBlank()) { append(" "); amber(dep) }
+        if (ahead && dep.isNotBlank()) { append(" "); amber(dep) }
         val local = nextLeg.optString("arriveLocal")
-        if (local.isNotBlank()) {
-          val home = nextLeg.optString("arriveHome")
-          val homeName = nextLeg.optString("homeName")
-          val place = nextLeg.optString("arrivePlace")
-          append("\n${arrivesWord(nextLeg)} "); amber(local); append(if (place.isNotBlank()) " $place" else "")
-          if (home.isNotBlank() && home != local) { append(" · "); amber(home); append(if (homeName.isNotBlank()) " $homeName" else "") }
+        if (called) append("\n" + (if (legStage == FlightStage.CANCELLED) "Cancelled" else "Diverted" + ((jstr(nextLeg, "divertedCity") ?: jstr(nextLeg, "divertedTo"))?.let { " to $it" } ?: "")))
+        else {
+          val flight = nextLeg.optString("mode").let { it.isBlank() || it == "flight" }
+          if (legStage == FlightStage.WAITING) append("\nWaiting to take off")
+          else if (legStage == FlightStage.LANDING_NOW) append("\nLanding now")
+          if (local.isNotBlank() && legStage != FlightStage.LANDING_NOW) {
+            val home = nextLeg.optString("arriveHome")
+            val homeName = nextLeg.optString("homeName")
+            val place = nextLeg.optString("arrivePlace")
+            append("\n${if (flight && (legStage == FlightStage.DUE || legStage == FlightStage.WAITING)) "Due to land" else arrivesWord(nextLeg)} "); amber(local); append(if (place.isNotBlank()) " $place" else "")
+            if (home.isNotBlank() && home != local) { append(" · "); amber(home); append(if (homeName.isNotBlank()) " $homeName" else "") }
+          }
         }
       }
       if (false && expanded && trip != null) {
@@ -1147,39 +1248,15 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     render(context, manager, id)
   }
 
-  override fun onDisabled(context: Context) {
-    val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
-    am.cancel(tickIntent(context, intArrayOf()))
-  }
+  override fun onDisabled(context: Context) { redrawAt(context, FlightBoardWidgetProvider::class.java, 7431, intArrayOf(), null); redrawAfterSaver(context, FlightBoardWidgetProvider::class.java, 7432, intArrayOf(), false) }
 
-  private fun tickIntent(context: Context, ids: IntArray): PendingIntent {
-    val intent = Intent(context, FlightBoardWidgetProvider::class.java).apply {
-      action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-      putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-    }
-    return PendingIntent.getBroadcast(context, 7431, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-  }
-
-  /** Inexact alarm (no exact-alarm permission): every 5 min in the air, else at boarding, take-off, landing and the end. */
   private fun scheduleNext(context: Context, ids: IntArray) {
-    val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
-    // N149 (Oliver 14 Dec): each widget may follow a different trip's board; wake for the soonest of them
     val now = System.currentTimeMillis()
-    val boards = ids.toList().mapNotNull { boardOf(scopedSnapshot(context, it), now) }
-    if (boards.isEmpty() || ids.isEmpty()) {
-      am.cancel(tickIntent(context, ids))
-      return
-    }
-    val next = boards.mapNotNull { b ->
-      val dep = b.optDouble("departEpochMs", 0.0).toLong()
-      val arr = b.optDouble("arriveEpochMs", 0.0).toLong()
-      val marks = listOf(dep - 45 * MIN, dep, arr, arr + 180 * MIN).filter { it > now }
-      var n = marks.minOrNull() ?: return@mapNotNull null
-      if (now in dep until arr) n = minOf(n, now + 5 * MIN)
-      else if (dep - now in 1 until 24 * 60 * MIN) n = minOf(n, now + 30 * MIN)
-      n
-    }.minOrNull() ?: return
-    am.set(android.app.AlarmManager.RTC, next, tickIntent(context, ids))
+    // N149 (Oliver 14 Dec): each widget may follow a different trip's board; wake for the soonest of them
+    val held = redrawsHeld(context)
+    val next = ids.toList().mapNotNull { nextFlightTurn(scopedSnapshot(context, it), now, held, held && com.stayodds.widgetbridge.flightCardOn(context)) }.minOrNull()
+    redrawAt(context, FlightBoardWidgetProvider::class.java, 7431, ids, next)
+    redrawAfterSaver(context, FlightBoardWidgetProvider::class.java, 7432, ids, held && next != null)
   }
 
   /** how wide words are in dp, in the widget's own type */
@@ -1216,11 +1293,8 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
   }
 
   private fun s(b: JSONObject, k: String): String? = b.optString(k).takeIf { it.isNotBlank() && it != "null" }
-
-  private fun hm(ms: Long): String {
-    val m = maxOf(0L, ms / MIN)
-    return if (m >= 60) "${m / 60}h ${"%02d".format(m % 60)}m" else "${m}m"
-  }
+  /** "Terminal 1" and "1" read "T1" */
+  private fun terminal(t: String): String = t.replace("Terminal ", "T").let { if (it.first().isDigit()) "T$it" else it }
 
   private fun plate(context: Context, key: String?, heightDp: Float, maxWidthDp: Float): Bitmap? {
     val res = if (key.isNullOrBlank()) 0 else context.resources.getIdentifier(key, "drawable", context.packageName)
@@ -1306,8 +1380,11 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     val dep = b?.optDouble("departEpochMs", 0.0)?.toLong() ?: 0L
     val arr = b?.optDouble("arriveEpochMs", 0.0)?.toLong() ?: 0L
     // N266: no arrival time was entered (a boat, a car): "On the way", never a countdown to a guess
-    val unknown = b?.optBoolean("arriveUnknown", false) == true
-    if (b == null || arr + (if (unknown) 0 else 180) * MIN < now) {
+    val facts = b?.let { FlightFacts.ofBoard(it) }
+    val unknown = facts?.arrive == null
+    // a boat, train or car keeps its ticking countdown (Oliver, 1 Jan 2027: nothing outside a flight changes)
+    val ticks = b != null && facts != null && !facts.isFlight && facts.stage(now).let { it != FlightStage.LANDED && !(it == FlightStage.AIR && unknown) } && (if (now >= dep) arr else dep) - now in 1 until 24 * 60 * MIN
+    if (b == null || facts == null) {
       // a real photo while it waits for a flight, the iPhone's own (never a plain black box)
       applyBackdrop(views, context, null, regionArtFor(context, "iceland", R.drawable.widget_neutral))
       if (!small) { views.setViewVisibility(R.id.fb_hotel_logo2, View.GONE); views.setViewVisibility(R.id.fb_pct2, View.GONE) }
@@ -1334,21 +1411,24 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       return
     }
 
-    val stage = when {
-      now >= arr && !unknown -> "landed"
-      now >= dep -> "air"
-      now >= dep - 45 * MIN -> "boarding"
-      else -> "before"
-    }
+    // the same answer as the notification's (FlightStage.kt)
+    val at = facts.stage(now)
+    val before = at == FlightStage.BEFORE || at == FlightStage.BOARDING
+    val landed = at == FlightStage.LANDED
+    // by the clock alone: no landed time and no belt are claimed
+    val assumed = facts.assumed(now)
+    val left = facts.left(now)
+    val diverted = at == FlightStage.DIVERTED
     val cancelled = b.optBoolean("cancelled", false)
     val delay = b.optInt("delayMinutes", 0)
+    val late = if (isFlight(b)) FlightFacts.lateNow(at, delay, s(b, "arriveTime"), s(b, "arriveWas"), s(b, "departWas")) else delay
     // N254: before take-off with nothing from live data yet: "Scheduled", in no flight colour (Oliver: no guesses ever)
     val planMode = s(b, "mode")
     // (a boat, train or car has no live data at all, so it never claims "On time")
-    val scheduled = stage == "before" && !cancelled && delay < 5 && !(b.optBoolean("liveKnown", false) && (planMode == null || planMode == "flight"))
+    val scheduled = (at == FlightStage.BEFORE || at == FlightStage.DUE || (assumed && !facts.wasUp)) && !cancelled && maxOf(delay, late) < 5 && !(b.optBoolean("liveKnown", false) && (planMode == null || planMode == "flight"))
     val color = when {
-      cancelled || delay >= 45 -> BAD
-      delay >= 15 -> LATE
+      cancelled || diverted || late >= 45 -> BAD
+      late >= 15 -> LATE
       scheduled -> PLAIN
       else -> ON_TIME
     }
@@ -1357,20 +1437,27 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     val mode = s(b, "mode")
     val flight = mode == null || mode == "flight"
     val gate = s(b, "gate")
-    val belt = s(b, "baggage")
-    val status = when {
-      cancelled -> "Cancelled"
-      stage == "before" -> if (delay >= 5) "Delayed ${delay}m" else if (scheduled) "Scheduled" else "On time"
-      stage == "boarding" -> if (!flight) (if (mode == "train") "Leaving soon" else "Boarding soon") else if (gate != null) "Boarding · Gate $gate" else "Boarding soon"
-      stage == "air" && unknown && s(b, "departTime") != null -> "Left ${s(b, "departTime")}"
-      stage == "air" -> when (mode) { "boat" -> "At sea"; "train", "transfer" -> "On the way"; else -> "In the air" }
+    val belt = s(b, "baggage")?.takeIf { !assumed }
+    val land = landClock(b)
+    val newPlace = jstr(b, "divertedCity") ?: jstr(b, "divertedTo")
+    val status = when (at) {
+      // the big word says it: this says what to do
+      FlightStage.CANCELLED, FlightStage.DIVERTED -> if (small) "See the airline app" else "Check the airline app"
+      FlightStage.BEFORE -> if (delay >= 5) "Delayed ${delay}m" else if (scheduled) "Scheduled" else "On time"
+      FlightStage.BOARDING -> if (!flight) (if (mode == "train") "Leaving soon" else "Boarding soon") else if (gate != null) "Boarding · Gate $gate" else "Boarding soon"
+      FlightStage.WAITING -> if (small) "to take off" else if (delay >= 5) "Delayed ${delay}m" else "On the ground"
+      // never the big word's own time again
+      FlightStage.DUE -> if (land != null) (if (left != null && redrawsHeld(context)) "No news yet" else if (small) left?.let { "${TimeLeft.words(it)} left" } else null) ?: "Due to land $land" else "Due out ${s(b, "departTime") ?: ""}".trim()
+      FlightStage.LANDING_NOW -> "In the air"
+      FlightStage.AIR -> if (unknown && s(b, "departTime") != null) "Left ${s(b, "departTime")}" else when (mode) { "boat" -> "At sea"; "train", "transfer" -> "On the way"; else -> "In the air" }
       // the big word says Landed and the belt has its own place: this says how on time, when live data knows
-      !flight -> "Arrived"
-      small || !(b.optBoolean("liveKnown", false) || delay >= 5) -> if (belt != null && small) "Landed · Belt $belt" else "Landed"
-      else -> if (delay >= 5) "${delay}m late" else "On time"
+      else -> if (!flight) "Arrived" else if (assumed) (if (small) "in $toCity" else "Welcome") else if (small) listOfNotNull(belt?.let { "Belt $it" }, s(b, "arriveTerminal")?.let { terminal(it) }).joinToString(" · ").ifEmpty { land?.let { "at $it" } ?: toCity }
+        else FlightFacts.howLanded(b.optBoolean("liveKnown", false) && !b.optBoolean("fromLeg", false), late, facts.landedAt, facts.arrive)
     }
-    val statusText = android.text.SpannableString("● ${if (b.optBoolean("demo", false)) "Demo · " else ""}$status").apply {
-      setSpan(android.text.style.ForegroundColorSpan(color), 0, 1, 0)
+    // under the big word on a small board it reads on from it, with no dot
+    val readsOn = small && (at == FlightStage.WAITING || (landed && flight))
+    val statusText = android.text.SpannableString(if (readsOn) status else "● ${if (b.optBoolean("demo", false)) "Demo · " else ""}$status").apply {
+      if (!readsOn) setSpan(android.text.style.ForegroundColorSpan(color), 0, 1, 0)
     }
 
     applyBackdrop(views, context, s(b, "imageKey"), regionArtFor(context, s(b, "regionKey"), R.drawable.widget_neutral))
@@ -1382,19 +1469,17 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     // a short small board keeps the flight, the plane and the countdown whole, and drops the lines there is no room for
     val heightDp = widgetHeightDp(options)
     if (small) { val d = context.resources.displayMetrics.density; val v = ((if (heightDp < 125) 6 else 11) * d).toInt(); views.setViewPadding(R.id.fb_pad, (13 * d).toInt(), v, (13 * d).toInt(), v) }
-    if (small && flight && stage == "air") com.stayodds.widgetbridge.PlaneHeard.read(b.optJSONObject("plane"), now)?.line(((widthDp - 26) / 6.4f).toInt())?.let { views.setTextViewText(R.id.fb_status, it) }
-    // under the big "Landed": the belt and terminal rather than "Landed" again, as on the iPhone
-    if (small && flight && stage == "landed" && !cancelled) views.setTextViewText(R.id.fb_status, listOfNotNull("Belt ${belt ?: "TBC"}", s(b, "arriveTerminal")?.replace("Terminal ", "T")?.let { if (it.first().isDigit()) "T$it" else it }).joinToString(" · "))
+    if (small && flight && at == FlightStage.AIR) com.stayodds.widgetbridge.PlaneHeard.read(b.optJSONObject("plane"), now)?.line(((widthDp - 26) / 6.4f).toInt())?.let { views.setTextViewText(R.id.fb_status, it) }
     if (small) views.setViewVisibility(R.id.fb_status, if (heightDp >= 160) View.VISIBLE else View.GONE)
     views.setTextViewText(R.id.fb_from, s(b, "fromCode") ?: "")
-    views.setTextViewText(R.id.fb_to, s(b, "toCode") ?: "")
+    views.setTextViewText(R.id.fb_to, (if (diverted) s(b, "divertedTo") else null) ?: s(b, "toCode") ?: "")
 
     // the hotel this journey takes you to: its brand logo on a plate (its name when there is none) and its StayOdds %.
     // Wide: at the end of the facts, as on the iPhone; up beside the status when that row says where the plane is, or
     // when the widget is too low to have it. It never squeezes the status: the logo goes first.
     val medium = !small && widthDp < 320
     val pct = if (b.has("stayOdds") && !b.isNull("stayOdds")) "${b.optInt("stayOdds")}%" else null
-    val planeNow = if (flight && stage == "air") com.stayodds.widgetbridge.PlaneHeard.read(b.optJSONObject("plane"), now) else null
+    val planeNow = if (flight && at == FlightStage.AIR) com.stayodds.widgetbridge.PlaneHeard.read(b.optJSONObject("plane"), now) else null
     val hotelBelow = !small && planeNow == null && heightDp >= 150
     val plateW = if (small) 74f else 84f
     val statusWide = wide(context, statusText.toString(), 13f)
@@ -1421,28 +1506,34 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     }
     val hotelWide = if (!hotelBelow) 0f else (if (hotel != null) hotel.width / context.resources.displayMetrics.density + 14 else 6f) + wide(context, hotelWords.toString(), 16f, true)
 
-    // the big number: a ticking countdown on the day, "In 3 days" before, Landed after
-    val target = if (stage == "air") arr else dep
-    val live = stage != "landed" && !(stage == "air" && unknown) && target - now in 1 until 24 * 60 * MIN
-    if (live) {
-      views.setChronometer(R.id.fb_hero_timer, android.os.SystemClock.elapsedRealtime() + (target - now), null, true)
+    // the big words: the time left ("2 hr 5 min", never ticking, never below zero), "In 3 days" before, what happened after
+    if (ticks) {
+      views.setChronometer(R.id.fb_hero_timer, android.os.SystemClock.elapsedRealtime() + ((if (now >= dep) arr else dep) - now), null, true)
       views.setChronometerCountDown(R.id.fb_hero_timer, true)
+      views.setTextColor(R.id.fb_hero_timer, color)
     }
-    // the countdown and the times in the flight colour: green on time, amber 15+ min late, red 45+ (Oliver 20 Dec:
-    // "those colors should be used with the times, not just white")
-    views.setTextColor(R.id.fb_hero_timer, color)
-    views.setViewVisibility(R.id.fb_hero_timer, if (live) View.VISIBLE else View.GONE)
-    views.setViewVisibility(R.id.fb_hero, if (live) View.GONE else View.VISIBLE)
+    views.setViewVisibility(R.id.fb_hero_timer, if (ticks) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.fb_hero, if (ticks) View.GONE else View.VISIBLE)
+    val clock = flight && left != null && redrawsHeld(context) && (if (now < dep) s(b, "departTime") else land) != null
     // calendar days, in the iPhone board's words: "Tomorrow", "In 3 days"
     val days = if (dep - now < 24 * 60 * MIN) 0 else dayOf(dep) - dayOf(now)
     val heroText = when {
-      stage == "landed" -> if (flight) "Landed" else "Arrived"
-      stage == "air" && unknown -> if (mode == "boat") "At sea" else "On the way"
+      at == FlightStage.CANCELLED -> "Cancelled"
+      diverted -> "Diverted"
+      landed -> if (flight) "Landed" else "Arrived"
+      at == FlightStage.WAITING -> "Waiting"
+      at == FlightStage.LANDING_NOW -> "Landing now"
+      // nobody knows if it has left: a small board has no other line to say so
+      at == FlightStage.DUE && land != null && (small || left == null || clock) -> "Due $land"
+      at == FlightStage.DUE && left == null -> s(b, "departTime")?.let { "Due out" } ?: "On its way"
+      at == FlightStage.AIR && left == null -> if (flight) "In the air" else if (mode == "boat") "At sea" else "On the way"
       days == 1 -> "Tomorrow"
       days > 1 -> "In ${farWords(days)}"
-      else -> hm(target - now)
+      clock -> if (now < dep) "Leaves ${s(b, "departTime")}" else "Lands $land"
+      else -> TimeLeft.words(left ?: MIN)
     }
     views.setTextViewText(R.id.fb_hero, heroText)
+    views.setTextColor(R.id.fb_hero, if (cancelled || diverted || ((landed || at == FlightStage.LANDING_NOW) && flight) || (left != null && days == 0)) color else 0xFFFFFFFF.toInt())
     val fromName = s(b, "fromCode") ?: ""
     val toName = s(b, "toCode") ?: ""
     // a boat or a car goes between places, not airports: "KOH SAMUI" to "KOH PHANGAN" ran into each other
@@ -1452,12 +1543,12 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     if (places) {
       val two = listOf(twoLines(fromName), twoLines(toName))
       val row = widthDp - (if (small) 26 else 32).toFloat()
-      val room = if (small) (row - 10) / 2 else (row - wide(context, if (live) "0:00:00" else heroText, 17f) - 20) / 2
+      val room = if (small) (row - 10) / 2 else (row - wide(context, if (ticks) "0:00:00" else heroText, 17f) - 20) / 2
       val sp = sizeFor(context, listOf(fromName, toName), room, if (small) 17f else 22f, 15f)?.let { it to listOf(fromName, toName) }
         ?: sizeFor(context, two, room, if (small) 16f else 20f, 12f)?.let { it to two }
       // too narrow for both: where it is going
       val goal = "→ $toName"
-      val rest = if (small) row else row - wide(context, if (live) "0:00:00" else heroText, 17f) - 16
+      val rest = if (small) row else row - wide(context, if (ticks) "0:00:00" else heroText, 17f) - 16
       val alone = if (sp == null) (sizeFor(context, listOf(goal), rest, 17f, 13f)?.let { it to goal } ?: twoLines(goal).let { (sizeFor(context, listOf(it), rest, 16f, 11f) ?: 11f) to it }) else null
       // its own departure time says nothing with no place over it
       if (!small) views.setViewVisibility(R.id.fb_dep_time, if (sp != null) View.VISIBLE else View.GONE)
@@ -1471,23 +1562,23 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       codeWide = (sp?.second ?: listOf(alone!!.second)).flatMap { it.split("\n") }.maxOf { wide(context, it, size, true) }
     }
     if (small) {
-      val len = if (live) 8 else heroText.length
+      val len = if (ticks) 8 else heroText.length
       val heroSp = ((widthDp - 28) / (len * 0.6f)).coerceIn(14f, if (heightDp < 125) 16f else 20f)
       views.setTextViewTextSize(R.id.fb_hero, TypedValue.COMPLEX_UNIT_SP, heroSp)
-      views.setTextViewTextSize(R.id.fb_hero_timer, TypedValue.COMPLEX_UNIT_SP, heroSp)
+      if (ticks) views.setTextViewTextSize(R.id.fb_hero_timer, TypedValue.COMPLEX_UNIT_SP, heroSp)
     } else {
       // N210 (Oliver 22 Dec): the big countdown sits between the two airport codes; size the codes and the countdown to
       // the width so "In 24 days" never runs into LHR or BKK
       val codeSp = if (medium) 24f else 30f
       val avail = if (places) widthDp - 32 - (if (fromShown) 2 else 1) * codeWide - 14 else widthDp - 32 - 2 * codeSp * 2.05f - 14
-      val len = if (live) 8 else heroText.length
+      val len = if (ticks) 8 else heroText.length
       val heroSp = (avail / (len * 0.6f)).coerceIn(14f, if (medium) 22f else 28f)
       if (!places) {
         views.setTextViewTextSize(R.id.fb_from, TypedValue.COMPLEX_UNIT_SP, codeSp)
         views.setTextViewTextSize(R.id.fb_to, TypedValue.COMPLEX_UNIT_SP, codeSp)
       }
       views.setTextViewTextSize(R.id.fb_hero, TypedValue.COMPLEX_UNIT_SP, heroSp)
-      views.setTextViewTextSize(R.id.fb_hero_timer, TypedValue.COMPLEX_UNIT_SP, heroSp)
+      if (ticks) views.setTextViewTextSize(R.id.fb_hero_timer, TypedValue.COMPLEX_UNIT_SP, heroSp)
       if (medium) {
         views.setTextViewTextSize(R.id.fb_dep_time, TypedValue.COMPLEX_UNIT_SP, 14f)
         views.setTextViewTextSize(R.id.fb_arr_time, TypedValue.COMPLEX_UNIT_SP, 14f)
@@ -1495,14 +1586,15 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    val progress = if (unknown) (if (stage == "air") 0.5f else 0f) else if (arr > dep) ((now - dep).toFloat() / (arr - dep)).coerceIn(0f, 1f) else 0f
-    val trackBmp = track(context, maxOf(80, widthDp - if (small) 26 else 32), if (small) 24 else 26, progress, stage == "landed", if (scheduled) PLAIN_TRACK else color, mode)
+    // a plane that has not left has not moved
+    val progress = if (before || cancelled || at == FlightStage.WAITING) 0f else if (unknown) 0.5f else if (arr > dep) ((now - dep).toFloat() / (arr - dep)).coerceIn(0f, 1f) else 0f
+    val trackBmp = track(context, maxOf(80, widthDp - if (small) 26 else 32), if (small) 24 else 26, progress, landed, if (scheduled) PLAIN_TRACK else color, mode)
     if (trackBmp != null) views.setImageViewBitmap(R.id.fb_track, trackBmp)
     views.setViewVisibility(R.id.fb_track, View.VISIBLE)
 
     if (!small) {
       val was = s(b, "departWas")
-      val depTime = s(b, "departTime") ?: "--:--"
+      val depTime = s(b, "departTime") ?: if (flight) "" else "--:--"
       views.setTextViewText(
         R.id.fb_dep_time,
         if (was != null) android.text.SpannableString("$was $depTime").apply {
@@ -1512,45 +1604,50 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
         } else depTime
       )
       views.setTextColor(R.id.fb_dep_time, color)
-      views.setTextViewText(R.id.fb_arr_time, s(b, "arriveTime") ?: if (flight) "--:--" else " ")
+      views.setTextViewText(R.id.fb_arr_time, (if (diverted) null else s(b, "arriveTime")) ?: " ")
       views.setTextColor(R.id.fb_arr_time, color)
       // the landing on home's clock too, worked out from the landing itself so a new time moves it
-      val atHome = s(b, "homeTz")?.takeIf { !unknown }?.let { z ->
+      val atHome = s(b, "homeTz")?.takeIf { !unknown && !cancelled && !diverted }?.let { z ->
         val f = java.text.SimpleDateFormat("HH:mm", java.util.Locale.UK).apply { timeZone = java.util.TimeZone.getTimeZone(z) }
         " · ${f.format(java.util.Date(arr))} ${s(b, "homeName") ?: "home"}"
       } ?: ""
-      views.setTextViewText(R.id.fb_caption, when (stage) {
+      views.setTextViewText(R.id.fb_caption, when (at) {
         // N250: with the terminal it lands at, as the row below says where the plane is
-        "air" -> "to $toCity" + (if (flight && b.optJSONObject("plane") != null) s(b, "arriveTerminal")?.let { " " + it.replace("Terminal ", "T").let { t -> if (t.first().isDigit()) "T$t" else t } } ?: "" else "") + atHome
-        "landed" -> "in $toCity$atHome"
-        else -> if (days >= 1) java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.UK).format(java.util.Date(dep)) else if (flight) "to take-off" else "to departure"
+        FlightStage.AIR, FlightStage.LANDING_NOW -> "to $toCity" + (if (flight && planeNow != null) s(b, "arriveTerminal")?.let { " " + terminal(it) } ?: "" else "") + atHome
+        FlightStage.DUE -> if (land == null) s(b, "departTime") ?: "to $toCity" else "to $toCity$atHome"
+        FlightStage.WAITING -> "to take off"
+        FlightStage.LANDED -> "in $toCity$atHome"
+        FlightStage.DIVERTED -> if (newPlace != null) "to $newPlace" else "was going to $toCity"
+        FlightStage.CANCELLED -> "to $toCity"
+        else -> if (days >= 1) java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.UK).format(java.util.Date(dep)) else if (clock) "to $toCity" else if (flight) "to take-off" else "to departure"
       })
       // the facts for the stage, labels small and grey, values big and white (the belt in the brand colour)
-      val facts = mutableListOf<Pair<String, String>>()
+      val rows = mutableListOf<Pair<String, String>>()
       // a boat, train or car has no gate or belt: its seat when booked, then the hotel it takes you to
       if (!flight) {
-        s(b, "seat")?.let { facts.add("SEAT" to it) }
-      } else when (stage) {
-        "before", "boarding" -> {
-          s(b, "terminal")?.let { facts.add("TERMINAL" to it.removePrefix("Terminal ")) }
-          facts.add("GATE" to (gate ?: "TBC"))
-          s(b, "seat")?.let { facts.add("SEAT" to it) }
+        s(b, "seat")?.let { rows.add("SEAT" to it) }
+      } else when (at) {
+        FlightStage.BEFORE, FlightStage.BOARDING, FlightStage.WAITING -> {
+          s(b, "terminal")?.let { rows.add("TERMINAL" to it.removePrefix("Terminal ")) }
+          gate?.let { rows.add("GATE" to it) }
+          s(b, "seat")?.let { rows.add("SEAT" to it) }
         }
-        "air" -> {
-          s(b, "seat")?.let { facts.add("SEAT" to it) }
+        FlightStage.AIR, FlightStage.DUE, FlightStage.LANDING_NOW -> {
+          s(b, "seat")?.let { rows.add("SEAT" to it) }
           // the landing time and the time left are above already
-          s(b, "arriveTerminal")?.let { facts.add("ARRIVES" to it.replace("Terminal ", "T")) }
+          s(b, "arriveTerminal")?.let { rows.add("ARRIVES" to it.replace("Terminal ", "T")) }
         }
+        FlightStage.CANCELLED, FlightStage.DIVERTED -> Unit
         else -> {
-          facts.add("BELT" to (belt ?: "TBC"))
-          s(b, "arriveTerminal")?.let { facts.add("TERMINAL" to it.removePrefix("Terminal ").let { t -> if (t.length in 2..3 && t[0] == 'T') t.drop(1) else t }) }
+          belt?.let { rows.add("BELT" to it) }
+          s(b, "arriveTerminal")?.let { rows.add("TERMINAL" to it.removePrefix("Terminal ").let { t -> if (t.length in 2..3 && t[0] == 'T') t.drop(1) else t }) }
         }
       }
       // N250: in the air, where the plane is, how high and how fast. The landing time and the time left are above already
-      val heard = if (flight && stage == "air") planeNow?.line(((widthDp - 32) / 7.4f).toInt()) else null
-      if (heard != null) facts.clear()
+      val heard = if (flight && at == FlightStage.AIR) planeNow?.line(((widthDp - 32) / 7.4f).toInt()) else null
+      if (heard != null) rows.clear()
       // beside the hotel there is room for so much: the first fact goes before any is cut
-      while (facts.size > 1 && facts.sumOf { (k, v) -> (wide(context, "$k ", 11.2f) + wide(context, v, 14f)).toDouble() } + (facts.size - 1) * 18 > widthDp - 32 - hotelWide - 8) facts.removeAt(0)
+      while (rows.size > 1 && rows.sumOf { (k, v) -> (wide(context, "$k ", 11.2f) + wide(context, v, 14f)).toDouble() } + (rows.size - 1) * 18 > widthDp - 32 - hotelWide - 8) rows.removeAt(0)
       fun fact(f: Pair<String, String>): CharSequence {
         val sb = android.text.SpannableStringBuilder(f.first).append(" ")
         sb.setSpan(android.text.style.ForegroundColorSpan(SUB), 0, sb.length, 0)
@@ -1561,20 +1658,20 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
         return sb
       }
       // two or three facts run from edge to edge, the last under where it lands or beside the hotel (N347, Oliver 31 Dec 2026)
-      val spread = facts.size in 2..3
+      val spread = rows.size in 2..3
       views.setViewVisibility(R.id.fb_facts, if (spread) View.GONE else View.VISIBLE)
       views.setViewVisibility(R.id.fb_facts_row, if (spread) View.VISIBLE else View.GONE)
       if (spread) {
-        val three = facts.size == 3
-        views.setTextViewText(R.id.fb_fact1, fact(facts[0]))
-        views.setTextViewText(R.id.fb_fact2, if (three) fact(facts[1]) else "")
-        views.setTextViewText(R.id.fb_fact3, fact(facts.last()))
+        val three = rows.size == 3
+        views.setTextViewText(R.id.fb_fact1, fact(rows[0]))
+        views.setTextViewText(R.id.fb_fact2, if (three) fact(rows[1]) else "")
+        views.setTextViewText(R.id.fb_fact3, fact(rows.last()))
         views.setViewVisibility(R.id.fb_fact2, if (three) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.fb_gap2, if (three) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.fb_gap3, if (hotelBelow && (hotel != null || hotelWords.isNotEmpty())) View.VISIBLE else View.GONE)
       }
       val sb = android.text.SpannableStringBuilder(heard ?: "")
-      facts.forEachIndexed { i, f -> if (i > 0) sb.append("     "); sb.append(fact(f)) }
+      rows.forEachIndexed { i, f -> if (i > 0) sb.append("     "); sb.append(fact(f)) }
       views.setTextViewText(R.id.fb_facts, sb)
     }
 
@@ -1829,53 +1926,25 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     render(context, manager, id)
   }
 
-  override fun onDisabled(context: Context) {
-    val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
-    am.cancel(tickIntent(context, intArrayOf()))
-  }
+  override fun onDisabled(context: Context) { redrawAt(context, NextLegWidgetProvider::class.java, 7441, intArrayOf(), null); redrawAfterSaver(context, NextLegWidgetProvider::class.java, 7442, intArrayOf(), false) }
 
-  private fun tickIntent(context: Context, ids: IntArray): PendingIntent {
-    val intent = Intent(context, NextLegWidgetProvider::class.java).apply {
-      action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-      putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-    }
-    return PendingIntent.getBroadcast(context, 7441, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-  }
-
-  /** Inexact alarm (no exact-alarm permission) at take-off, landing and 3 h after landing, at most 6 h apart. */
   private fun scheduleNext(context: Context, ids: IntArray) {
-    val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
     val now = System.currentTimeMillis()
     // N149 (Oliver 14 Dec): each widget may follow a different trip; wake for the soonest of their legs
-    val legs = ids.toList().mapNotNull { nextLegOf(scopedSnapshot(context, it), now) }
-    val boards = ids.toList().mapNotNull { boardOf(scopedSnapshot(context, it), now) }
-    if ((legs.isEmpty() && boards.isEmpty()) || ids.isEmpty()) {
-      am.cancel(tickIntent(context, ids))
-      return
-    }
-    val marks = legs.flatMap { leg ->
-      val dep = jlong(leg, "departureEpochMs")
-      val arr = jlong(leg, "arrivalEpochMs")
-      listOfNotNull(dep, arr, arr?.plus(181 * MIN), if (arr == null) dep?.plus(61 * MIN) else null)
-    }.filter { it > now }
-    val boardMarks = boards.flatMap { b ->
-      val d = b.optDouble("departEpochMs", 0.0).toLong(); val a = b.optDouble("arriveEpochMs", 0.0).toLong()
-      listOf(d - 24 * 60 * MIN, d - 45 * MIN, d, a, a + 181 * MIN)
-    }.filter { it > now }
-    // every 5 min in the air, so the plane moves along the line
-    val flying = legs.any { leg -> val d = jlong(leg, "departureEpochMs"); val a = jlong(leg, "arrivalEpochMs"); d != null && a != null && now in d until a } ||
-      boards.any { b -> now in b.optDouble("departEpochMs", 0.0).toLong() until b.optDouble("arriveEpochMs", 0.0).toLong() }
-    val next = (marks + boardMarks + (now + 6 * 60 * MIN) + (if (flying) listOf(now + 5 * MIN) else emptyList())).minOrNull() ?: return
-    am.set(android.app.AlarmManager.RTC, next, tickIntent(context, ids))
+    val held = redrawsHeld(context)
+    val next = ids.toList().mapNotNull { nextFlightTurn(scopedSnapshot(context, it), now, held, held && com.stayodds.widgetbridge.flightCardOn(context)) }.minOrNull()
+    redrawAt(context, NextLegWidgetProvider::class.java, 7441, ids, next)
+    redrawAfterSaver(context, NextLegWidgetProvider::class.java, 7442, ids, held && next != null)
   }
 
   private fun boardLeads(snap: JSONObject?, leg: JSONObject?, now: Long): Boolean {
     val b = boardOf(snap, now) ?: return false
-    val arr = b.optDouble("arriveEpochMs", 0.0).toLong()
-    if (arr + (if (b.optBoolean("arriveUnknown", false)) 0 else 180) * MIN < now) return false
     val dep = leg?.let { jlong(it, "departureEpochMs") }
     return !(leg != null && jstr(leg, "departTime") == null && dep != null && dep < b.optDouble("departEpochMs", 0.0).toLong())
   }
+
+  /** the flight colour for the time left on the day, and for bad news */
+  private fun cancelledOrOnTheDay(at: FlightStage, left: Long?): Boolean = at == FlightStage.CANCELLED || at == FlightStage.DIVERTED || at == FlightStage.LANDED || at == FlightStage.LANDING_NOW || (left != null && left < DAY)
 
   private fun modeEmoji(mode: String?): String = when (mode) {
     "seaplane" -> "🛩"
@@ -1944,28 +2013,28 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     val mode = jstr(leg, "mode")
     val dep = jlong(leg, "departureEpochMs")
     val arr = jlong(leg, "arrivalEpochMs")
-    val stage = when {
-      arr != null && now >= arr -> "landed"
-      dep != null && now >= dep -> if (arr != null) "air" else "gone"
-      else -> "before"
-    }
+    val known = FlightFacts.ofLeg(leg)
+    val at = known?.stage(now) ?: FlightStage.BEFORE
+    val before = at == FlightStage.BEFORE || at == FlightStage.BOARDING
+    // a boat, train or car keeps the words and the ticking countdown it had
+    val other = !isFlight(leg); val gone = other && arr == null && at == FlightStage.AIR
     val code = jstr(leg, "flightCode")?.takeIf { it != modeLabel(mode) } ?: modeLabel(mode)
     // the flight colour for the times, countdown and route line: green on time, amber 15+ min late, red 45+, from the
     // live board when it is this flight (Oliver 20 Dec: "those colors should be used with the times, not just white")
     val board = snap?.optJSONObject("flightBoard")?.takeIf { jstr(it, "flightCode")?.replace(" ", "") == jstr(leg, "flightCode")?.replace(" ", "") }
-    val delay = board?.optInt("delayMinutes", 0) ?: 0
+    val delay = board?.optInt("delayMinutes", 0)?.let { if (other) it else FlightFacts.lateNow(at, it, jstr(board, "arriveTime"), jstr(board, "arriveWas"), jstr(board, "departWas")) } ?: 0
     val tint = when {
-      board?.optBoolean("cancelled", false) == true || delay >= 45 -> 0xFFFF5147.toInt()
+      at == FlightStage.CANCELLED || at == FlightStage.DIVERTED || board?.optBoolean("cancelled", false) == true || delay >= 45 -> 0xFFFF5147.toInt()
       delay >= 15 -> 0xFFFFA31A.toInt()
       else -> 0xFF34C76F.toInt()
     }
     views.setTextColor(R.id.nl_timer, tint)
     views.setTextColor(R.id.nl_dep_time, tint)
     views.setTextColor(R.id.nl_time_small, tint)
-    val tag = when (stage) {
+    val tag = if (gone) jstr(leg, "dateLabel") else when (at) {
       // N250: the seat stays up here when the bottom row says where the plane is
-      "air" -> if (mode == null || mode == "flight" || mode == "seaplane") "In the air" + (if (!small && leg.optJSONObject("plane") != null) jstr(leg, "seat")?.let { " · Seat $it" } ?: "" else "") else "On the way"
-      "landed" -> "Arrived"
+      FlightStage.AIR, FlightStage.LANDING_NOW -> if (mode == null || mode == "flight" || mode == "seaplane") "In the air" + (if (!small && leg.optJSONObject("plane") != null) jstr(leg, "seat")?.let { " · Seat $it" } ?: "" else "") else "On the way"
+      FlightStage.LANDED -> "Arrived"
       else -> jstr(leg, "dateLabel")
     }
     views.setTextViewText(R.id.nl_eyebrow, "${modeEmoji(mode)} ${listOfNotNull(code, tag).joinToString(" · ").uppercase()}")
@@ -1987,12 +2056,12 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     views.setViewVisibility(R.id.nl_landing, if (showLanding) View.VISIBLE else View.GONE)
 
     val departTime = jstr(leg, "departTime")
-    views.setViewVisibility(R.id.nl_dep_box, if (!small && departTime != null && stage == "before") View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.nl_dep_box, if (!small && departTime != null && before) View.VISIBLE else View.GONE)
     views.setTextViewText(R.id.nl_dep_time, departTime ?: "")
-    views.setViewVisibility(R.id.nl_time_small, if (small && departTime != null && stage == "before") View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.nl_time_small, if (small && departTime != null && before) View.VISIBLE else View.GONE)
     views.setTextViewText(R.id.nl_time_small, departTime ?: "")
 
-    val heard = if (stage == "air") com.stayodds.widgetbridge.PlaneHeard.read(leg.optJSONObject("plane"), now) else null
+    val heard = if (at == FlightStage.AIR) com.stayodds.widgetbridge.PlaneHeard.read(leg.optJSONObject("plane"), now) else null
     val facts = if (small) heard?.takeIf { heightDp >= 170 }?.line(((widthDp - 28) / 6.6f).toInt()) ?: "" else heard?.line(((widthDp - 28) / 7f).toInt()) ?: listOfNotNull(
       jstr(leg, "seat")?.let { "Seat $it" },
       jstr(leg, "terminal")?.let { "T" + it.removePrefix("Terminal ").removePrefix("T") },
@@ -2000,48 +2069,58 @@ class NextLegWidgetProvider : AppWidgetProvider() {
     ).joinToString("   ")
     views.setTextViewText(R.id.nl_facts, facts)
 
-    // the countdown: words a day or more out, a ticking timer on the day, a lands-in timer and a bar in the air
-    var whenText: String? = null
-    when (stage) {
-      "before" -> if (dep != null) {
-        val days = ((dep - now) / DAY).toInt()
-        if (days >= 1) whenText = "In ${if (days == 1) "1 day" else farWords(days)}"
-        else {
-          views.setChronometer(R.id.nl_timer, android.os.SystemClock.elapsedRealtime() + (dep - now), "in %s", true)
-          views.setChronometerCountDown(R.id.nl_timer, true)
-          views.setViewVisibility(R.id.nl_timer, View.VISIBLE)
-        }
+    // the time left in words, and a bar in the air; what happened after
+    val left = known?.left(now)
+    val clock = !other && left != null && left < DAY && redrawsHeld(context)
+    var whenText: String? = when (at) {
+      FlightStage.BEFORE, FlightStage.BOARDING -> left?.let { l -> (l / DAY).toInt().let { days -> "In " + if (days >= 1) (if (days == 1) "1 day" else farWords(days)) else TimeLeft.words(l) } }?.let { w -> jstr(leg, "departTime")?.takeIf { clock }?.let { "Leaves $it" } ?: w }
+      FlightStage.WAITING -> "Waiting to take off"
+      FlightStage.AIR -> landClock(leg)?.takeIf { clock }?.let { "Lands $it" } ?: left?.let { "Lands in ${TimeLeft.words(it)}" } ?: "On the way"
+      FlightStage.DUE -> landClock(leg)?.let { "Due to land $it" }
+      FlightStage.LANDING_NOW -> "Landing now"
+      FlightStage.CANCELLED -> "Cancelled"
+      FlightStage.DIVERTED -> (jstr(leg, "divertedCity") ?: jstr(leg, "divertedTo"))?.let { "Diverted to $it" } ?: "Diverted"
+      else -> if (to != null) "Welcome to $to" else "Landed"
+    }
+    if (dep != null && arr != null && arr > dep && at in setOf(FlightStage.AIR, FlightStage.DUE, FlightStage.LANDING_NOW)) {
+      val p = (((now - dep).toFloat() / (arr - dep)) * 1000).toInt().coerceIn(0, 1000)
+      // the plane moving along the route, as on the iPhone widget (Oliver 20 Dec: "where's the little aeroplane moving
+      // across it"). The plain bar stays only if the drawing fails.
+      // portrait phones lay the widget out at its MIN width: draw to that so the disc stays round
+      val trackW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)?.takeIf { it > 0 } ?: widthDp
+      val track = lineTrack(context, trackW - 28, p / 1000f, tint, mode)
+      if (track != null) {
+        views.setImageViewBitmap(R.id.nl_track, track)
+        views.setViewVisibility(R.id.nl_track, View.VISIBLE)
+      } else {
+        views.setProgressBar(R.id.nl_progress, 1000, p, false)
+        views.setViewVisibility(R.id.nl_progress, View.VISIBLE)
       }
-      "air" -> {
-        val a = arr ?: now
-        views.setChronometer(R.id.nl_timer, android.os.SystemClock.elapsedRealtime() + (a - now), "lands in %s", true)
-        views.setChronometerCountDown(R.id.nl_timer, true)
-        views.setViewVisibility(R.id.nl_timer, View.VISIBLE)
-        val d = dep ?: now
-        val p = if (a > d) (((now - d).toFloat() / (a - d)) * 1000).toInt().coerceIn(0, 1000) else 0
-        // the plane moving along the route, as on the iPhone widget (Oliver 20 Dec: "where's the little aeroplane moving
-        // across it"); redrawn every 5 min in the air. The plain bar stays only if the drawing fails.
-        // portrait phones lay the widget out at its MIN width: draw to that so the disc stays round
-        val trackW = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)?.takeIf { it > 0 } ?: widthDp
-        val track = lineTrack(context, trackW - 28, p / 1000f, tint, mode)
-        if (track != null) {
-          views.setImageViewBitmap(R.id.nl_track, track)
-          views.setViewVisibility(R.id.nl_track, View.VISIBLE)
-        } else {
-          views.setProgressBar(R.id.nl_progress, 1000, p, false)
-          views.setViewVisibility(R.id.nl_progress, View.VISIBLE)
-        }
-      }
-      "landed" -> whenText = if (to != null) "Welcome to $to" else "Landed"
-      else -> whenText = "On the way"
+    }
+    // the smallest box has room for about eleven letters: the time alone, the whole of it
+    if (widthDp < 140 && !other) whenText = when (at) {
+      FlightStage.AIR -> if (left == null || clock) whenText else TimeLeft.words(left)
+      FlightStage.WAITING -> "Waiting"
+      FlightStage.DUE -> landClock(leg)?.let { "Due $it" }
+      FlightStage.DIVERTED -> "Diverted"
+      FlightStage.LANDED -> "Landed"
+      else -> whenText
+    }
+    val ticks = other && left != null && left < DAY
+    if (ticks) {
+      views.setChronometer(R.id.nl_timer, android.os.SystemClock.elapsedRealtime() + (left ?: 0L), if (before) "in %s" else "lands in %s", true)
+      views.setChronometerCountDown(R.id.nl_timer, true)
+      views.setViewVisibility(R.id.nl_timer, View.VISIBLE)
+      whenText = null
     }
     views.setTextViewText(R.id.nl_when, whenText ?: "")
+    if (!other && cancelledOrOnTheDay(at, left)) views.setTextColor(R.id.nl_when, tint)
     views.setViewVisibility(R.id.nl_when, if (whenText != null) View.VISIBLE else View.GONE)
     // in the air while away: home's clock, ticking by itself (a TextClock on the home zone), smaller than the landing
     // time (Oliver 20 Dec: "the whole point was for me to know what time it is at home when crossing time zones")
     val homeTz = jstr(leg, "homeTz")
     val homeAway = leg.optBoolean("homeAway", false)
-    val showHome = stage == "air" && homeAway && homeTz != null && !small
+    val showHome = at == FlightStage.AIR && !gone && homeAway && homeTz != null && !small
     if (showHome) {
       views.setString(R.id.nl_home_clock, "setTimeZone", homeTz)
       views.setTextViewText(R.id.nl_home_label, "${jstr(leg, "homeName") ?: "Home"} now")
@@ -2278,6 +2357,8 @@ class PassportWidgetProvider : AppWidgetProvider() {
 class WindowSeatWidgetProvider : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     ids.forEach { render(context, manager, it) }
+    // a flight that has landed goes at once, not up to six hours later
+    redrawAt(context, WindowSeatWidgetProvider::class.java, 7461, ids, jlong(readSnapshot(context)?.optJSONObject("windowSeat"), "arrMs")?.takeIf { it > System.currentTimeMillis() }?.plus(1_000L))
   }
 
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle) {
@@ -2856,6 +2937,64 @@ class CompareMapWidgetProvider : AppWidgetProvider() {
 class MyWidgetProvider : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     renderWithMaps(ids) { id, fetch -> render(context, manager, id, fetch) }
+    val now = System.currentTimeMillis()
+    val snap = readSnapshot(context)
+    // only for a widget that shows a flight; every other number moves on at midnight
+    val flying = jsonList(snap?.optJSONArray("customWidgets")).any { w -> (listOfNotNull(w.optJSONObject("hero")) + jsonList(w.optJSONArray("tiles"))).any { isFlightTile(it) } }
+    redrawAt(context, MyWidgetProvider::class.java, 7471, ids, listOfNotNull(midnight(), if (flying) nextFlightTurn(snap, now, redrawsHeld(context), redrawsHeld(context) && com.stayodds.widgetbridge.flightCardOn(context)) else null).minOrNull())
+    redrawAfterSaver(context, MyWidgetProvider::class.java, 7472, ids, flying && redrawsHeld(context))
+  }
+
+  override fun onDisabled(context: Context) { redrawAt(context, MyWidgetProvider::class.java, 7471, intArrayOf(), null); redrawAfterSaver(context, MyWidgetProvider::class.java, 7472, intArrayOf(), false) }
+
+  /** the flight's own block (lib/widgetMaker.ts flightTile) */
+  private fun isFlightTile(t: JSONObject?): Boolean = jstr(t, "symbol") in setOf("airplane", "airplane.departure") && (jstr(t, "label") in setOf("Lands in", "In the air", "Next flight"))
+
+  /** The flight block as it is now: the app wrote it when it was last open, so it stood at "Lands in AM 8" after the landing. null when its
+   *  flights are all over. `big` is the widget's one large number */
+  private fun flightNow(snap: JSONObject, t: JSONObject, big: Boolean, now: Long, held: Boolean): JSONObject? {
+    val said = "${jstr(t, "value")} ${jstr(t, "detail")}"
+    val lists = listOf(snap.optJSONArray("legs") ?: snap.optJSONArray("flights")) + (snap.optJSONObject("legsByTrip")?.let { m -> m.keys().asSequence().map { m.optJSONArray(it) }.toList() } ?: emptyList())
+    val mine = lists.firstOrNull { l -> jsonList(l).any { x -> jstr(x, "flightCode")?.let { said.contains(it) } == true } } ?: return t
+    val legs = timedLegs(JSONObject().put("legs", mine).put("flightBoard", snap.optJSONObject("flightBoard")), flightsOnly = true)
+    val (l, f) = legs.getOrNull(FlightFacts.shown(legs.map { it.second }, now)) ?: return null
+    val code = jstr(l, "flightCode") ?: "Flight"
+    val route = jstr(l, "route")
+    val land = landClock(l)
+    val o = JSONObject(t.toString()).apply { remove("countdownMs") }
+    fun say(label: String, value: String, vararg detail: String?) = o.put("label", label).put("value", value).put("detail", detail.filterNotNull().joinToString(" · "))
+    val at = f.stage(now)
+    if (big && held && f.left(now)?.let { it < 86_400_000L } == true) {
+      if (at == FlightStage.BEFORE || at == FlightStage.BOARDING) jstr(l, "departTime")?.let { return say("Leaves", it, code, route) }
+      if (at == FlightStage.AIR && land != null) return say("Lands", land, code, route)
+    }
+    return when (at) {
+      FlightStage.BEFORE, FlightStage.BOARDING -> say("Next flight", if (big) code else listOfNotNull(code, jstr(l, "departTime")).joinToString(" · "), if (big) code else null, route, if (big) jstr(l, "departTime") else null).apply { if (big) put("countdownMs", f.depart) }
+      FlightStage.WAITING -> say(code, "Waiting to take off", route, land?.let { "Due to land $it" })
+      FlightStage.AIR -> if (big && f.arrive != null) say("Lands in", code, code, route, land).put("countdownMs", f.arrive) else say("In the air", listOfNotNull(code, land).joinToString(" · "), route)
+      FlightStage.DUE -> if (land != null) say("Due to land", if (big) land else "$code · $land", if (big) code else null, route) else say("Due out", listOfNotNull(code, jstr(l, "departTime")).joinToString(" · "), route)
+      FlightStage.LANDING_NOW -> say(code, "Landing now", route)
+      FlightStage.CANCELLED -> say(code, "Cancelled", route)
+      FlightStage.DIVERTED -> say(code, (jstr(l, "divertedCity") ?: jstr(l, "divertedTo"))?.let { "Diverted to $it" } ?: "Diverted", route)
+      else -> {
+        val assumed = f.assumed(now)
+        val belt = if (assumed) null else jstr(l, "baggage") ?: snap.optJSONObject("flightBoard")?.takeIf { sameFlight(it, l) }?.let { jstr(it, "baggage") }
+        // home's clock too, where it differs
+        val home = jstr(l, "arriveHome")?.takeIf { it != jstr(l, "arriveLocal") }?.let { h -> jstr(l, "homeName")?.let { "${h.substringBefore(" ")} $it" } }
+        if (belt != null) say("Landed", "Belt $belt", code, land, home) else say("Landed", if (big) jstr(l, "arrivePlace") ?: code else code, if (big) code else null, land.takeIf { !assumed }, home)
+      }
+    }
+  }
+
+  /** the made widget with its flight blocks brought up to now */
+  private fun upToNow(snap: JSONObject?, w: JSONObject, held: Boolean): JSONObject {
+    val hero = w.optJSONObject("hero")
+    val tiles = jsonList(w.optJSONArray("tiles"))
+    if (snap == null || (listOfNotNull(hero) + tiles).none { isFlightTile(it) }) return w
+    val now = System.currentTimeMillis()
+    val o = JSONObject(w.toString())
+    if (hero != null && isFlightTile(hero)) flightNow(snap, hero, true, now, held)?.let { o.put("hero", it) } ?: o.remove("hero")
+    return o.put("tiles", org.json.JSONArray(tiles.mapNotNull { if (isFlightTile(it)) flightNow(snap, it, false, now, held) else it }))
   }
 
   override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -2909,6 +3048,7 @@ class MyWidgetProvider : AppWidgetProvider() {
     }
     // a day to a week: "2d 10h", as the phone's Flights page and the watches (Oliver 20 Dec)
     if (left >= 86_400_000L) { val hrs = left / 3_600_000L; return if (hrs % 24 == 0L) "${hrs / 24}d" else "${hrs / 24}d ${hrs % 24}h" }
+    if (isFlightTile(t)) return TimeLeft.words(left)
     val h = left / 3_600_000L
     val m = (left % 3_600_000L) / 60_000L
     return if (h > 0) "$h hr $m min" else "$m min"
@@ -3058,7 +3198,7 @@ class MyWidgetProvider : AppWidgetProvider() {
     val snap = readSnapshot(context)
     val all = jsonList(snap?.optJSONArray("customWidgets"))
     val choice = readWidgetChoice(context, id)
-    val w = all.firstOrNull { it.optString("id") == choice.customId } ?: all.firstOrNull()
+    val w = (all.firstOrNull { it.optString("id") == choice.customId } ?: all.firstOrNull())?.let { upToNow(snap, it, redrawsHeld(context)) }
     if (w == null) {
       applyBackdrop(views, context, null, regionArtFor(context, "maldives", R.drawable.widget_neutral))
       views.setTextViewText(R.id.cw_title, "Make your own widget")

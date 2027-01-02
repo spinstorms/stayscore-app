@@ -80,6 +80,8 @@ object CheckinReminders {
       val from = if (land) arr else dep
       keep.put(o)
       if (from == 0L) continue
+      // "dep" stays the timetable's, which finds it again; this is when it really goes
+      if (!land && f.optLong("goes", f.optLong("dep")) != dep) { f.put("goes", dep); changed = true }
       val at = maxOf(from + f.optLong("off"), now + 5_000L)
       // the times it says, as well as when it comes
       fun say(key: String, new: String) {
@@ -139,6 +141,8 @@ object CheckinReminders {
       .setColor(Color.parseColor("#E8501A"))
       .setAutoCancel(true)
       .setContentIntent(tap)
+      // "Time to head to the airport" is no use once the flight has gone
+      .apply { o.optJSONObject("flight")?.let { f -> setTimeoutAfter(if (f.optInt("land") == 1) 3 * 3_600_000L else maxOf(f.optLong("goes", f.optLong("dep")) - System.currentTimeMillis(), 15 * 60_000L)) } }
       .build()
     try {
       manager.notify(id.hashCode(), n)

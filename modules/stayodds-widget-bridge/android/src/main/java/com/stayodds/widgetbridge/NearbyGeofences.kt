@@ -210,6 +210,6 @@ class StayOddsBootReceiver : BroadcastReceiver() {
     try { TripFences.apply(context) } catch (_: Throwable) {}
     CheckinReminders.arm(context)
     // N257: a restart drops every notification and alarm: the flight's and the hotel's cards come back
-    try { LiveFlightTicker.tick(context, restore = true); LiveSchedule.tick(context) {} } catch (_: Throwable) {}
+    try { LiveFlightTicker.tick(context); LiveSchedule.tick(context) {} } catch (_: Throwable) {}
   }
 }

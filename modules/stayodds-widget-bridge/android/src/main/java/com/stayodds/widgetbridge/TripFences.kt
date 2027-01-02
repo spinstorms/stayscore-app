@@ -112,7 +112,7 @@ object TripFences {
     // at the hotel the live flight notification is done; away from the airport it says where you are heading
     try {
       if (fence.optString("kind") == "arriveHotel") LiveFlightTicker.end(context)
-      else LiveFlightTicker.current(context)?.let { LiveFlightTicker.save(context, it.put("leftAirport", true)); LiveFlightTicker.tick(context) }
+      else LiveFlightTicker.current(context)?.let { LiveFlightTicker.save(context, it.put("leftAirport", true).also { o -> LiveFlightTicker.down(o, System.currentTimeMillis()) }); LiveFlightTicker.tick(context) }
       // the hotel's card takes over
       LiveSchedule.tick(context) {}
     } catch (_: Throwable) {}

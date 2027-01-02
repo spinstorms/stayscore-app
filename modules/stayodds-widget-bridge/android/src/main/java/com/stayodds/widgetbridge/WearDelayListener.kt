@@ -7,7 +7,7 @@ import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.WearableListenerService
 
 /**
- * "We're delayed" from the Wear OS watch (targets/wear ManualDelay.kt, path /stayodds/delay): kept until the app next
+ * "We're delayed" from the Wear OS watch (targets/wear ManualDelay.kt, path /stayodds/delay): moves the card and widgets at once, and is kept until the app next
  * runs, when lib/flightStatus takeWatchDelay turns it into the phone's own delay, as with the Apple Watch (N170).
  */
 class WearDelayListener : WearableListenerService() {
@@ -16,6 +16,7 @@ class WearDelayListener : WearableListenerService() {
       .mapNotNull { DataMapItem.fromDataItem(it.dataItem).dataMap.getString("json") }
       .lastOrNull() ?: return
     save(applicationContext, json)
+    try { FlightPush.fromWatch(applicationContext, json) } catch (_: Throwable) {}
   }
 
   companion object {
