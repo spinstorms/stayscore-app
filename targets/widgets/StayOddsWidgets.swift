@@ -3085,10 +3085,10 @@ struct FlightBoardProvider: TimelineProvider {
       // the sample flight goes by the clock
       if b.demo == true { dates += [b.boardingDate, b.departDate, b.arriveDate, b.expiresDate].filter { $0 > now } }
       if moving, now < b.arriveDate, b.departDate.timeIntervalSince(now) < 24 * 3600 {
-        // at most 90 steps across the flight, never closer than 5 minutes
-        let step = max(300, b.arriveDate.timeIntervalSince(b.departDate) / 90)
+        // N380: at most 30 steps across the flight, never closer than 10 minutes: 90 whole pictures for each size was too much at once
+        let step = max(600, b.arriveDate.timeIntervalSince(b.departDate) / 30)
         var t = max(now, b.departDate).addingTimeInterval(step)
-        while t < b.arriveDate && dates.count < 110 { dates.append(t); t = t.addingTimeInterval(step) }
+        while t < b.arriveDate && dates.count < 50 { dates.append(t); t = t.addingTimeInterval(step) }
       }
     }
     dates = Array(Set(dates)).sorted()
@@ -3638,7 +3638,7 @@ struct TripWeatherProvider: TimelineProvider {
     let cal = Calendar.current
     var entries = [TripWeatherEntry(date: now, wx: wx)]
     var d = cal.startOfDay(for: now)
-    for _ in 0..<4 {
+    for _ in 0..<2 { // N380: asked again every 6 hours, so two midnights are plenty
       d = cal.date(byAdding: .day, value: 1, to: d) ?? d.addingTimeInterval(86400)
       entries.append(TripWeatherEntry(date: d.addingTimeInterval(60), wx: wx))
     }
@@ -4688,7 +4688,7 @@ struct PackingProvider: TimelineProvider {
     let cal = Calendar.current
     var entries = [Self.entry(snap?.packing, snap, at: now)]
     var d = cal.startOfDay(for: now)
-    for _ in 0..<4 {
+    for _ in 0..<2 { // N380: asked again every 6 hours, so two midnights are plenty
       d = cal.date(byAdding: .day, value: 1, to: d) ?? d.addingTimeInterval(86400)
       entries.append(Self.entry(snap?.packing, snap, at: d.addingTimeInterval(60)))
     }
@@ -5311,7 +5311,16 @@ private struct FlightWords: View {
   let to: Date, now: Date, size: CGFloat
   var weight = Font.Weight.black
   var align = Alignment.leading
-  private func at(_ k: CGFloat) -> some View { FlightLeft(goal: to, now: now, size: max(11, size * k), weight: weight, align: align) }
+  @Environment(\.locale) private var locale
+  private func words(_ k: CGFloat) -> FlightLeft { FlightLeft(goal: to, now: now, size: max(11, size * k), weight: weight, align: align) }
+  /// N380: a box of the right size with the words laid over it, so only the size that fits is ever laid out. Eight live texts were
+  /// each measured again and again for every step of a flight: 16 seconds for one widget, and iOS gave up and left it blank
+  @ViewBuilder private func at(_ k: CGFloat) -> some View {
+    if k > 0.2, #available(iOS 18.0, *) {
+      let b = words(k).box(max(11, size * k), locale)
+      Color.clear.frame(width: b.width, height: b.height).overlay(alignment: align) { words(k) }
+    } else { words(k) }
+  }
   var body: some View {
     ViewThatFits(in: .horizontal) { at(1); at(0.88); at(0.77); at(0.68); at(0.6); at(0.53); at(0.47)
       // too long for one line (German): room for two, or the end was cut off
@@ -5383,7 +5392,7 @@ private struct CustomRowView: View {
     HStack(spacing: 8) {
       ZStack {
         RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white.opacity(0.15))
-        if let img = SharedArtwork.picture(imageKey: row.imageKey, regionKey: row.regionKey) {
+        if let img = SharedArtwork.picture(imageKey: row.imageKey, regionKey: row.regionKey, filling: CGSize(width: 120, height: 120)) {
           Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped().accessibilityHidden(true)
         }
       }
@@ -5427,7 +5436,7 @@ private struct CustomPhotoRow: View {
     HStack(spacing: thumb >= 70 ? 12 : 8) {
       ZStack {
         RoundedRectangle(cornerRadius: thumb * 0.18, style: .continuous).fill(Color.white.opacity(0.15))
-        if let img = SharedArtwork.picture(imageKey: row.imageKey, regionKey: row.regionKey) {
+        if let img = SharedArtwork.picture(imageKey: row.imageKey, regionKey: row.regionKey, filling: CGSize(width: thumb * 3.5, height: thumb * 3.5)) {
           Color.clear.overlay(Image(uiImage: img).resizable().keepColoursWhenTinted().aspectRatio(contentMode: .fill)).clipped().accessibilityHidden(true)
         }
       }

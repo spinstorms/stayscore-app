@@ -6,7 +6,8 @@ import { cardPlus } from './flightPlus';
 import { widgetName as widgetHotelName, withWidgetNames } from './widgetName';
 import Constants from 'expo-constants';
 import { hotelForFilm } from './filmMatch';
-import { atLeastVersion } from './nativeVersion';
+import { atLeastVersion, nativeVersion } from './nativeVersion';
+import { alreadyGiven, givenNote, photosToAsk, photosAsked, type PhotoJob, type PhotoNotes } from './widgetGiven';
 import { BRAND } from './brand';
 import { buildWatchExtras } from './watchExtras';
 import { flagForCountry, flagForRegion } from './regionFlags';
@@ -1203,6 +1204,20 @@ async function scheduleCheckinReminders(trips: WidgetTripSnapshot[], flights: Wi
 }
 
 let lastPayloadHash = '';
+const GIVEN_KEY = 'stayodds_widget_given_v1';
+const PHOTOS_KEY = 'stayodds_widget_photos_v1';
+let savingPhotos: Promise<void> = Promise.resolve();
+/** hotel photos for the widgets, each asked for once a fortnight: the phone redraws every widget when one is saved */
+function savePhotosOnce(jobs: PhotoJob[], save: (list: PhotoJob[]) => Promise<number>): Promise<void> {
+  savingPhotos = savingPhotos.then(async () => {
+    const notes = JSON.parse((await AsyncStorage.getItem(PHOTOS_KEY).catch(() => null)) || '{}') as PhotoNotes;
+    const ask = photosToAsk(jobs, notes, Date.now());
+    if (!ask.length) return;
+    const saved = await save(ask);
+    await AsyncStorage.setItem(PHOTOS_KEY, JSON.stringify(photosAsked(ask, saved, notes, Date.now())));
+  }).catch(() => undefined);
+  return savingPhotos;
+}
 let syncRuns = 0;
 let syncWritten = 0;
 let lastArgs: Parameters<typeof syncWidgetsAndWatch>[0] | null = null;
@@ -1487,6 +1502,7 @@ async function sendPlanFirst(snapshot: StayOddsWidgetSnapshot, ordered: TripColl
     flightBoardByTrip: id && old.flightBoardByTrip && board ? { ...old.flightBoardByTrip, [id]: board } : old.flightBoardByTrip,
   } as StayOddsWidgetSnapshot);
   lastPayloadHash = '';
+  await AsyncStorage.removeItem(GIVEN_KEY).catch(() => undefined);
   await bridge.syncSnapshot(JSON.stringify(next), APP_GROUP_ID);
 }
 
@@ -1658,8 +1674,14 @@ export async function syncWidgetsAndWatch(args: {
     const hash = JSON.stringify({ ...named, updatedAt: 0 });
     const bridge = getNativeBridge();
 
+    // the app just opened and nothing is different from what the widgets were given in the last 3 hours: every widget was drawn
+    // again for it, and a phone with many of them ran out of widget memory and showed them blank (Oliver, 2 Jan 2027)
+    const given = await AsyncStorage.getItem(GIVEN_KEY).catch(() => null);
+    const same = !lastPayloadHash && alreadyGiven(given, hash, nativeVersion(), Date.now());
+    if (same) lastPayloadHash = hash;
     if (hash !== lastPayloadHash) {
       lastPayloadHash = hash;
+      void AsyncStorage.setItem(GIVEN_KEY, givenNote(hash, nativeVersion(), Date.now())).catch(() => undefined);
       lastSent = named;
       void AsyncStorage.setItem(LAST_SENT_KEY, json).catch(() => undefined);
       if (bridge?.syncSnapshot) {
@@ -1700,7 +1722,7 @@ export async function syncWidgetsAndWatch(args: {
             })
           )
         ).filter((j): j is { key: string; url: string } => Boolean(j.url));
-        if (jobs.length) void bridge.cacheWidgetImages(JSON.stringify(jobs), APP_GROUP_ID).catch(() => 0);
+        void savePhotosOnce(jobs, (list) => bridge.cacheWidgetImages!(JSON.stringify(list), APP_GROUP_ID));
       }
     }
 

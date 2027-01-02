@@ -602,7 +602,9 @@ export function TripHome() {
         style={{
           // iOS already insets this ScrollView by the safe area (status bar + the transparent nav bar's height),
           // so adding insets.top again left a ~110pt gap above the wordmark on iPhone (and ~55pt on iPad).
-          paddingTop: lap.on ? 4 : process.env.EXPO_OS === 'ios' ? (width >= 580 ? 24 : 10) : insets.top + 10,
+          // the pages that make their own room (ownRoom): past the clock, and past the header's buttons where they are not in the Duo's column. Without it
+          // the short Hotels page cut our logo in half on a folded Duo (Oliver, 2 Jan 2027)
+          paddingTop: lap.on ? 4 : ownRoom ? Math.max(safe.top, 12) + (column ? 12 : Platform.OS === 'ios' && Platform.isPad ? 64 : 54) : process.env.EXPO_OS === 'ios' ? (width >= 580 ? 24 : 10) : insets.top + 10,
           paddingLeft: insets.left + leftPad + padStart,
           paddingRight: insets.right + horizontalPadding + padEnd,
           paddingBottom: 6,

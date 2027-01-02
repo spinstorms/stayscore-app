@@ -179,8 +179,8 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
       {/* a flight has three lines of words, so the shade starts higher */}
       <SmoothShade stops={top ? [[0, 0], [0.12, 0], [0.5, 0.62], [1, 0.95]] : dim ? [[0, 0], [0.18, 0.05], [0.52, 0.52], [1, 0.92]] : [[0, 0], [0.3, 0], [1, 0.95]]} />
       {badge && step < 2 ? (
-        <View onLayout={(e) => setLabelEnd(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))} style={[simpleStyles.badge, badgeColor ? { backgroundColor: badgeColor } : null]}>
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{badge}</Text>
+        <View onLayout={(e) => setLabelEnd(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))} style={[simpleStyles.badge, width ? { maxWidth: width - 28 } : null, badgeColor ? { backgroundColor: badgeColor } : null]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>{badge}</Text>
         </View>
       ) : null}
       {score ? <View style={{ position: 'absolute', top: 12, right: 12 }}>{score}</View> : null}

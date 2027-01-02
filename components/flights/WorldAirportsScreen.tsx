@@ -34,6 +34,8 @@ import { TurnHint } from './TurnHint';
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { Text } from '../../lib/TText';
 import { useThemeColors } from '../../lib/theme';
+import { useScreenStatusBar } from '../../lib/useScreenStatusBar';
+import Stars from './Stars';
 import { setMapBottomInset, setMapLeadingInset } from '../../lib/widgetSync';
 import { AirlineBadge } from '../AirlineBadge';
 import { ChipRow } from '../FitRow';
@@ -159,12 +161,16 @@ export default function WorldAirportsScreen() {
   // beside the globe a page fills its column from top to bottom (Oliver, 2 Jan 2027, on the open Duo: "consider the space"); under it, it stops short of the globe
   const left = Math.max(12, insets.left + 8), right = Math.max(12, insets.right + 8);
   const [told, setTold] = useState(false);
+  // close to the ground or the whole globe (WorldAirportsAtlas says)
+  const [nearGround, setNearGround] = useState(false), onClose = useCallback((v: boolean | null) => { if (v !== null) setNearGround(v); }, [setNearGround]);
   // the folded Duo's clock column ends well above the sheet, so the sheet's words take the whole width under it, unless it grows as tall (large text)
   const column = Math.max(insets.left, insets.right) > 40;
   const [free, setUnder] = useState(true);
   // a phone: a sheet from edge to edge, down to the foot, with the globe over all the rest. An iPad held upright has room for a card over the globe
   const sheet = !lap.on && !beside && width < 700, card = !lap.on && !beside && !sheet, base = IOS ? Math.max(12, insets.bottom - 12) : insets.bottom + 10, lowH = Math.round(height * 0.5);
   // the card under the globe pulls up to just under the way back
+  // always dark behind: the clock was black on black on a folded Duo (2 Jan 2027)
+  useScreenStatusBar('light');
   const pageOf = [show, picked, only?.join('-'), list, line.code, type].join('|');
   const pull = usePullUp({ on: sheet || card, low: lowH, high: height - (column ? 20 : Math.max(insets.top, 12) + 60) - base, page: pageOf }), { foot, up } = pull, under = !column || (free && !up);
   const padX = [16, 16];
@@ -447,8 +453,9 @@ export default function WorldAirportsScreen() {
   // the page floats over the globe like every other window over a map, with the globe running on behind it (Oliver, 2 Jan 2027: "the side screen ... is not
   // floating", "then the map might have a gap behind it, so you need to adjust the map"). Apple draws the globe in the middle of its box, so beside the page
   // the box reaches as far past the right of the screen as the page covers on the left. Over a card at the foot that cannot be done (Apple turns the globe to
-  // make up for the room, past the Pole): there the globe ends behind the card and melts into the dark round it
-  const clear = low ? ROUND + 4 : 0, clearSide = beside ? side + 2 : 0;
+  // make up for the room, past the Pole): there the globe ends behind the card and melts into the dark round it. Close to the ground
+  // there is no globe to turn, so there the map fills the screen (Oliver, 2 Jan 2027: "there are fake blackness areas ... beneath it")
+  const deep = IOS && low > 0 && nearGround, clear = deep ? low + 4 : low ? ROUND + 4 : 0, clearSide = beside ? side + 2 : 0;
   useFocusEffect(useCallback(() => {
     if (!IOS) return undefined;
     setMapBottomInset(clear);
@@ -463,12 +470,13 @@ export default function WorldAirportsScreen() {
       <Stack.Screen options={{ title: t('World airports'), headerTitle: '', headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, headerTintColor: '#FFFFFF', headerShadowVisible: false, contentStyle: { backgroundColor: '#000000', paddingLeft: 0, paddingRight: 0, paddingBottom: 0 }, ...(IOS ? { scrollEdgeEffects: { top: 'hidden' as const } } : null) }} />
       <View style={{ flex: 1, backgroundColor: '#000000' }}>
         {lap.on ? <View ref={probe} collapsable={false} pointerEvents="none" onLayout={measure} style={{ position: 'absolute', top: 0, left: 0, width: 1, height: 1 }} /> : null}
-        <View style={lap.on ? { position: 'absolute', left: 0, right: 0, top: 0, height: lap.fold } : { position: 'absolute', top: 0, left: 0, right: IOS ? -side : 0, bottom: IOS && low ? low - ROUND : 0 }}>
+        {IOS && low ? <Stars height={low + ROUND} /> : null}
+        <View style={lap.on ? { position: 'absolute', left: 0, right: 0, top: 0, height: lap.fold } : { position: 'absolute', top: 0, left: 0, right: IOS ? -side : 0, bottom: IOS && low && !deep ? low - ROUND : 0 }}>
           {(IOS && !told) || (show === 'near' && !here) ? null : (
             <WorldAirportsMap pins={pins} ways={ways} tell={show === 'line' || show === 'group' || home || only ? undefined : words} picked={picked} onPick={(x) => { setPicked(x); setList(null); setOnly(null); }} hubs={only ? [only[0]] : show === 'line' ? Object.keys(line.hubs) : home && here ? [here] : undefined}
-              covered={IOS ? 0 : low} beside={IOS ? 0 : side || rail} past={side} />
+              covered={IOS ? 0 : low} beside={IOS ? 0 : side || rail} past={side} under={deep ? low + 4 : 0} onClose={low ? onClose : undefined} />
           )}
-          {IOS && low ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: ROUND }}><RNImage source={FADE} resizeMode="stretch" tintColor="#000000" style={{ width: '100%', height: ROUND }} /></View> : null}
+          {IOS && low && !deep ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: ROUND }}><RNImage source={FADE} resizeMode="stretch" tintColor="#000000" style={{ width: '100%', height: ROUND }} /></View> : null}
         </View>
         {only || (show === 'near' && !here) ? null : <TurnHint left={side} bottom={lap.on ? height - lap.fold + 16 : beside ? 26 : low + 16} />}
         {lap.on ? (

@@ -120,12 +120,19 @@ struct FlightLeft: View {
   @Environment(\.locale) private var locale
   /// the longest it can still say ("1 hour, 9 minutes" came from "1 hour, 10 minutes")
   @available(iOS 18.0, *)
-  private func widest(_ left: TimeInterval, _ size: CGFloat) -> CGFloat {
+  private func widest(_ left: TimeInterval, _ size: CGFloat) -> CGFloat { box(left, size).width }
+  /// N380: the room one line of it takes, worked out without laying a live text out
+  @available(iOS 18.0, *)
+  func box(_ size: CGFloat, _ locale: Locale) -> CGSize { Self(goal: goal, now: now, size: size, weight: weight, rounded: rounded).box(LeftWords.end(goal, now).timeIntervalSince(now), size, locale) }
+  @available(iOS 18.0, *)
+  private func box(_ left: TimeInterval, _ size: CGFloat, _ said: Locale? = nil) -> CGSize {
+    let locale = said ?? self.locale
     let hour = (left / 3600).rounded(.down) * 3600, w: UIFont.Weight = weight == .black ? .black : weight == .heavy ? .heavy : weight == .bold ? .bold : .semibold
     let plain = UIFont.monospacedDigitSystemFont(ofSize: size, weight: w)
     let font = rounded ? plain.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? plain : plain
     let format = Date.ComponentsFormatStyle(style: .wide, locale: locale, fields: left < 3600 ? [.minute] : [.hour, .minute])
-    return [left, hour + (left < 600 ? 9 : 58) * 60].map { NSString(string: format.format(now..<now.addingTimeInterval(max(60, $0)))).size(withAttributes: [.font: font]).width }.max()! * 1.03 + 2
+    let width = [left, hour + (left < 600 ? 9 : 58) * 60].map { NSString(string: format.format(now..<now.addingTimeInterval(max(60, $0)))).size(withAttributes: [.font: font]).width }.max()! * 1.03 + 2
+    return CGSize(width: width, height: (font.lineHeight * 3).rounded(.up) / 3)
   }
   var body: some View {
     if #available(iOS 18.0, *) {

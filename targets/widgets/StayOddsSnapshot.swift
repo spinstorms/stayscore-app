@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -1454,6 +1455,37 @@ public enum SharedArtwork {
     let r = ink > 0 && ink < w * h * 9 / 10 && light / Double(ink) > 0.63
     pale[key] = r
     return r
+  }
+
+  // N380: for the little pictures in lists. Each opened the whole 1,200 px photo for a box of 34 points, and all our widgets share
+  // about 30 MB (Oliver, 2 Jan 2027: blank widgets). A photo that fills a widget stays as it is: iOS hands the file on unopened,
+  // and shrinking it first was measured to use more memory, not less.
+  /// the photo big enough to fill a box of this many pixels, and no bigger
+  public static func picture(imageKey: String?, regionKey: String?, fallback: String? = nil, filling box: CGSize) -> UIImage? {
+    var files: [URL] = []
+    if let k = imageKey, !k.isEmpty, let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: stayOddsAppGroup) {
+      files.append(base.appendingPathComponent("widget-images", isDirectory: true).appendingPathComponent("\(k).jpg"))
+    }
+    if let r = regionKey, !r.isEmpty {
+      let k = r.replacingOccurrences(of: "-", with: "_")
+      files += ["region_\(k)", "widget_\(k)"].compactMap { Bundle.main.url(forResource: $0, withExtension: "jpg") }
+    }
+    if let f = fallback, let u = Bundle.main.url(forResource: f, withExtension: "jpg") { files.append(u) }
+    for file in files {
+      if let img = open(file, filling: box) { return img }
+    }
+    return nil
+  }
+  private static func open(_ file: URL, filling box: CGSize) -> UIImage? {
+    guard let src = CGImageSourceCreateWithURL(file as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+          let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+          let w = (p[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue, let h = (p[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue, w > 0, h > 0 else { return nil }
+    let k = min(1, max(Double(box.width) / min(w, h), Double(box.height) / min(w, h), 0.01))
+    let fit = min(k, max(Double(box.width) / w, Double(box.height) / h)), turned = ((p[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1) > 4
+    let o: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                              kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: Int((max(w, h) * (turned ? k : fit)).rounded(.up))]
+    guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, o as CFDictionary) else { return nil }
+    return UIImage(cgImage: cg)
   }
 
   public static func cachedPhoto(_ key: String?) -> UIImage? {

@@ -283,9 +283,9 @@ private enum WidgetImageCache {
       let file = dir.appendingPathComponent("\(safeKey(job.key)).jpg")
       if let attrs = try? FileManager.default.attributesOfItem(atPath: file.path),
          let modified = attrs[.modificationDate] as? Date,
-         Date().timeIntervalSince(modified) < 14 * 24 * 3600,
-         let bytes = attrs[.size] as? NSNumber, bytes.intValue > 140_000 {
-        continue // fresh and already the sharp (1.2.1+) size
+         Date().timeIntervalSince(modified) < 14 * 24 * 3600 {
+        // N380: fresh. A photo under 140 KB used to be fetched again on every sync, and every widget redrawn for it
+        continue
       }
       guard let url = URL(string: job.url), url.scheme == "https" || url.isFileURL else { continue }
       do {

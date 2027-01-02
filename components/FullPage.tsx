@@ -172,7 +172,7 @@ export function FullTop<K extends string>({ page, title, tabs, value, onChange, 
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: IOS ? 'wrap' : 'nowrap', columnGap: IOS && !(column && watch) ? 12 : 8, rowGap: 2 }}>
           {lead}
           {/* beside an open hotel the column is narrow: the title gets smaller, never broken in two */}
-          {brand ? <View accessible accessibilityRole="header" accessibilityLabel="StayOdds" style={{ flexGrow: 1, flexShrink: 1 }}><StayOddsWordmark big /></View> : (
+          {brand ? <View accessible accessibilityRole="header" accessibilityLabel="StayOdds" style={{ flexGrow: 1, flexShrink: 1 }}><StayOddsWordmark /></View> : (
           <Text accessibilityRole="header" numberOfLines={IOS ? undefined : 1} adjustsFontSizeToFit={!IOS} minimumFontScale={0.6} style={{ flexGrow: 1, flexShrink: 1, fontSize: 33, lineHeight: 40, fontWeight: STRONG, letterSpacing: -0.8, color: colors.inkPrimary }} maxFontSizeMultiplier={1.25}>{t(title)}</Text>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: IOS && !(column && watch) ? 12 : 8 }}>

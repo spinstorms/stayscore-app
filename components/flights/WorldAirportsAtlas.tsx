@@ -29,10 +29,10 @@ function FlownMap({ pilotRef, map, cameraPosition, ...rest }: Omit<React.Compone
  * The world's airports on a live satellite globe (Oliver, 2 Jan 2027: "the map showing the biggest international airports on it").
  * Every airport is a dot; as many as there is room for have the same white plate as our hotels (flag, code, and how many people use it), the busiest first, and more as you come closer.
  */
-export default function WorldAirportsAtlas({ pins, picked, onPick, still, covered = 0, past, tell, ways, hubs }: WorldAirportsMapProps) {
+export default function WorldAirportsAtlas({ pins, picked, onPick, still, covered = 0, past, under = 0, onClose, tell, ways, hubs }: WorldAirportsMapProps) {
   const [whole0, setBox] = useState({ w: 0, h: 0 });
   // what is open of it: on an iPhone the map reaches past the screen, as far as the page over it covers
-  const px = IOS ? past ?? 0 : 0, box = useMemo(() => (whole0.w ? { w: Math.max(200, whole0.w - 2 * px), h: whole0.h } : whole0), [whole0, px]);
+  const px = IOS ? past ?? 0 : 0, box = useMemo(() => (whole0.w ? { w: Math.max(200, whole0.w - 2 * px), h: Math.max(200, whole0.h - under) } : whole0), [whole0, px, under]);
   // Apple puts a place in the middle of what is clear of the page and its mark, half the page's width right of the globe's own middle. So it is asked for a place as far east as that
   const east = (z: number) => { if (!px) return 0; const half = Math.min(whole0.w, whole0.h) / 2, d = Math.min(90, 180 / Math.pow(2, z)), R = half / Math.sin((d * Math.PI) / 180); return (Math.asin(Math.min(0.9, px / 2 / R)) * 180) / Math.PI; };
   const turn = (lng: number, by: number) => ((lng + by + 540) % 360) - 180;
@@ -95,6 +95,18 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
   // globe stood still until the steps were over
   const pilot = useRef<Pilot | null>(null), flying = useRef<number | null>(null), slow = useReducedMotion();
   useEffect(() => () => { if (flying.current !== null) cancelAnimationFrame(flying.current); }, []);
+  // close to the ground the map runs on behind the card over its foot (`under`), far away the globe stands above it: the same place at the same size in both
+  useEffect(() => { if (IOS && !still && zoom !== null) onClose?.(near >= 2.5 ? true : near < 2.1 ? false : null); }, [near, zoom, still, onClose]);
+  const wasUnder = useRef({ under, far });
+  useEffect(() => {
+    const o = wasUnder.current;
+    wasUnder.current = { under, far };
+    if (!IOS || o.under === under || !last.current || flying.current !== null) return undefined;
+    const c = { ...last.current, zoom: last.current.zoom + o.far - far };
+    last.current = c; put.current = c.zoom; heard.current = null;
+    const ids = [30, 160].map((ms) => setTimeout(() => { map.current?.setCameraPosition({ ...c, duration: 0 }).catch(() => undefined); }, ms));
+    return () => ids.forEach(clearTimeout);
+  }, [under, far]);
   // how far back the card over the globe's foot needs it, as it is now: the card changes its height while the globe is on its way
   const back = useRef(far);
   useEffect(() => { back.current = far; });
