@@ -1199,3 +1199,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2 Jan 2027 14:20 the StayOdds logo whole on every page, the globe fills the screen behind its card, widgets not redrawn when nothing changed
 2 Jan 2027 14:45 flight price chart only when at least three months are known
 2 Jan 2027 15:55 the time at home back under every landing time, days left the same on every page
+2 Jan 2027 16:35 the globe is one real map over the whole screen, no painted stars
