@@ -572,18 +572,23 @@ export async function fetchFlightSchedule(carrier?: string | null, date?: string
   }
 }
 
+/** the part of a number: chosen by hand, or (soft) where a plane with that number was heard flying now */
+export type FlightPart = { from: string; to: string; soft?: boolean };
+
 /** the part of a number that was chosen; times of another part are never put on it (28 Dec 2026: QF2, London to Singapore, got Singapore to Sydney) */
-export function partOfSchedule(all: FlightSchedule | null, part?: { from: string; to: string } | null): FlightSchedule | null {
+export function partOfSchedule(all: FlightSchedule | null, part?: FlightPart | null): FlightSchedule | null {
   if (!part || !all) return all;
-  const own = all.legs?.find((l) => l.fromCode === part.from && l.toCode === part.to);
+  // a plane heard in the air (soft): the timetable's flight from the airport it left, and never just the first of the day
+  // (Oliver, 2 Jan 2027: UA 2202 was in the air from Chicago and the app saved Bozeman to Chicago, landed five hours before)
+  const own = all.legs?.find((l) => l.fromCode === part.from && l.toCode === part.to) ?? (part.soft ? all.legs?.find((l) => l.fromCode === part.from) : undefined);
   if (own) return { ...all, fromCode: own.fromCode, toCode: own.toCode, departTime: own.departTime, arriveTime: own.arriveTime };
-  return all.fromCode === part.from && all.toCode === part.to ? all : null;
+  return part.soft || (all.fromCode === part.from && all.toCode === part.to) ? all : null;
 }
 
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 /** the times this flight keeps on that weekday now, for a day whose own are not out yet: always shown as usual times */
-export async function fetchUsualTimes(carrier: string, date: string, part?: { from: string; to: string } | null): Promise<FlightSchedule | null> {
+export async function fetchUsualTimes(carrier: string, date: string, part?: FlightPart | null): Promise<FlightSchedule | null> {
   for (const d of usualDays(date, localToday())) {
     const s = partOfSchedule(await fetchFlightSchedule(carrier, d).catch(() => null), part);
     if (s?.day === 'matched' && s.departTime && s.arriveTime) return { ...s, day: 'usual', at: undefined };
@@ -592,7 +597,7 @@ export async function fetchUsualTimes(carrier: string, date: string, part?: { fr
 }
 
 /** that date's own times, or else the usual ones (day says which) */
-export async function fetchFlightTimes(carrier: string, date: string, part?: { from: string; to: string } | null): Promise<FlightSchedule | null> {
+export async function fetchFlightTimes(carrier: string, date: string, part?: FlightPart | null): Promise<FlightSchedule | null> {
   const s = partOfSchedule(await fetchFlightSchedule(carrier, date).catch(() => null), part);
   return s?.day === 'matched' && s.departTime && s.arriveTime ? s : (await fetchUsualTimes(carrier, date, part)) ?? s;
 }

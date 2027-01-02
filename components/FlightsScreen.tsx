@@ -1741,7 +1741,7 @@ export function AddFamilySheet({ visible, shared, start, onClose, onAdded }: { v
   const [otherWay, setOtherWay] = useState<string | null>(null);
   const mine = picked && typed === picked.flight ? picked : null;
   const number = withPart(found0, mine);
-  const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : null);
+  const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : number.info?.now ? { from: number.info.from, to: number.info.to, soft: true } : null);
   const lost = !!typed && (number.unknown || otherWay === typed);
   useEffect(() => {
     if (!visible) return;
@@ -2322,7 +2322,7 @@ export function AddMyFlightSheet({
   const found0 = useFlightNumber(flight, visible && mode === 'number');
   const mine = picked && flightFromText(flight) === picked.flight ? picked : null;
   const number = onDay(withPart(found0, mine), parseFlightDate(date));
-  const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : null);
+  const part = mine ?? (number.info?.parts ? { from: number.info.from, to: number.info.to } : number.info?.now ? { from: number.info.from, to: number.info.to, soft: true } : null);
   const iso = parseFlightDate(date);
   // the plane is up there now: the day it left is filled in, which after midnight is yesterday (as for a family flight)
   const filledDay = useRef('');
