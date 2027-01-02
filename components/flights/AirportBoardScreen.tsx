@@ -96,7 +96,8 @@ function OneBoard({ code, mine }: { code: string; mine?: string }) {
   const search = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, borderRadius: 23, paddingHorizontal: 15, backgroundColor: c.box }}>
       <Ionicons name="search" size={18} color={isDark ? TAP.dark : TAP.light} />
-      <TextInput value={typed} onChangeText={setTyped} placeholder={t('City or flight number')} placeholderTextColor={c.soft} autoCorrect={false} autoCapitalize="none" returnKeyType="done" clearButtonMode="while-editing" style={{ flex: 1, height: 46, paddingVertical: 0, color: c.ink, fontSize: 16.5, fontWeight: '600' }} />
+      <TextInput value={typed} onChangeText={setTyped} placeholder={t('City or flight number')} placeholderTextColor={c.soft} autoCorrect={false} autoCapitalize="none" returnKeyType="done" style={{ flex: 1, height: 46, paddingVertical: 0, color: c.ink, fontSize: 16.5, fontWeight: '600' }} />
+      {typed ? <PressableBounce scaleTo={0.9} hitSlop={12} onPress={() => { selectionTick(); setTyped(''); }} accessibilityRole="button" accessibilityLabel={t('Clear')}><Ionicons name="close-circle" size={22} color={c.soft} /></PressableBounce> : null}
     </View>
   );
   // what is interesting about this board; a tap shows those flights

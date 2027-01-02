@@ -56,7 +56,9 @@ function pictureOf(i: Insight, hotels: Hotels, airline?: string, fresh: (p: unkn
   const plane = () => (i.plane ? [ownPlane(who, i.plane)] : (a?.fleet ?? []).map((f) => ownPlane(who, f[0]))).find((u) => u.length && fresh({ uri: u[u.length - 1] }));
   return (at ? fresh(arrivalPhoto(at.lat, at.lng)?.photo.source) : undefined) ?? plane() ?? (at ? fresh(aroundPhoto(hotels, { lat: at.lat, lng: at.lng })) : undefined)
     // no photo of its own planes: the same kind of plane in plain white, as on the flight card
-    ?? (a?.fleet ?? []).map((f) => planePhotos(who, f[0]).map((p) => p.uri)).find((u) => u.length && fresh({ uri: u[u.length - 1] }));
+    ?? (a?.fleet ?? []).map((f) => planePhotos(who, f[0]).map((p) => p.uri)).find((u) => u.length && fresh({ uri: u[u.length - 1] }))
+    // never a plain box: one of its home cities
+    ?? Object.keys(a?.hubs ?? {}).map((h) => airportByCode(h)).map((h) => (h ? fresh(arrivalPhoto(h.lat, h.lng)?.photo.source) ?? fresh(aroundPhoto(hotels, { lat: h.lat, lng: h.lng })) : undefined)).find(Boolean);
 }
 function Picture({ of, style }: { of: unknown; style: StyleProp<ImageStyle> }) {
   return Array.isArray(of) ? <PlanePic uris={of as string[]} style={style} /> : of ? <Image source={of as never} style={style} contentFit="cover" /> : null;
@@ -103,7 +105,7 @@ export function InsightTiles({ list, airline, onPress, across = 2, height = 132 
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {tiles.map(({ i, words: [n, what, where], photo }, at) => (
         <PressableBounce key={`${i.k}${i.n}`} disabled={!onPress || i.k === 'hour'} scaleTo={0.97} wrapStyle={{ flexGrow: 1, flexBasis: `${Math.floor(100 / across) - 4}%` }} onPress={() => { lightImpact(); onPress?.(i); }} accessibilityRole={onPress && i.k !== 'hour' ? 'button' : 'text'} accessibilityLabel={[n, what, where].filter(Boolean).join(', ')}
-          style={{ height, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end', padding: 12, backgroundColor: at % 2 ? '#1D3557' : '#14506B' }}>
+          style={{ minHeight: height, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end', padding: 12, backgroundColor: at % 2 ? '#1D3557' : '#14506B' }}>
           <Picture of={photo} style={StyleSheet.absoluteFill as ImageStyle} />
           {photo ? <SmoothShade stops={height < 120 ? [[0, 0.5], [0.1, 0.5], [0.7, 0.8], [1, 0.85]] : [[0, 0.2], [0.15, 0.2], [0.7, 0.8], [1, 0.88]]} /> : null}
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#FFFFFF', fontSize: small ? 21 : 27, lineHeight: small ? 26 : 32, fontWeight: '900', letterSpacing: -0.7 }} maxFontSizeMultiplier={1.15}>{n}</Text>

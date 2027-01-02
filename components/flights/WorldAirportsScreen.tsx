@@ -15,6 +15,7 @@ import { fmtNum } from '../../lib/format';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { useLaptop } from '../../lib/laptop';
+import { useRailInsets } from '../../lib/layout';
 import { airportTown } from '../../lib/legSlots';
 import { PAGE } from '../../lib/palette';
 import { useSafeAreaInsets } from '../../lib/safeArea';
@@ -35,7 +36,7 @@ const rank = (c: string) => RANK.get(c) ?? 999;
 export const pinsOf = (codes: readonly string[]): Pin[] => codes.flatMap((code) => { const a = airportByCode(code); return a ? [{ code, lat: a.lat, lng: a.lng }] : []; });
 /** "84.5m", for the plates on the map */
 export const BIG_WORDS = (): Record<string, string> => Object.fromEntries(BIG_AIRPORTS.map(([c, n]) => [c, millions(n)]));
-const millions = (n: number) => t('{n}m', { n: n.toFixed(n < 100 ? 1 : 0) });
+const millions = (n: number) => t('{n}m', { n: fmtNum(Number(n.toFixed(n < 100 ? 1 : 0))) });
 
 /** side by side in one alliance most airlines are red or blue: there each has its own step round the colour wheel, next ones far apart */
 function groupColor(a: BigAirline): string {
@@ -64,6 +65,7 @@ export default function WorldAirportsScreen() {
   const router = useRouter();
   const { isDark } = useThemeColors();
   const c = isDark ? PAGE.dark : PAGE.light;
+  const rail = useRailInsets().left;
   const insets = useSafeAreaInsets(), { probe, measure, ...lap } = useLaptop(), { width, height } = useWindowDimensions();
   // the panel stands beside the globe wherever there is room, and never over it
   const beside = !lap.on && width >= 700 && width > height;
@@ -90,8 +92,9 @@ export default function WorldAirportsScreen() {
       if (from) return { pins: [from, ...[...to.values()].sort((a, b) => rank(a.code) - rank(b.code))], ways: f.ways.flatMap((w) => { const b = to.get(w.to); return b ? [{ a: from, b, color: w.airline.line }] : []; }) };
     }
     if (show === 'group') {
-      const all = inAlliance(group).map((a) => airlineMap(a, groupColor(a))), pins = new Map(all.flatMap((m) => m.pins).map((p) => [p.code, p]));
-      return { pins: [...pins.values()].sort((a, b) => rank(a.code) - rank(b.code)), ways: all.flatMap((m) => m.ways) };
+      const all = inAlliance(group).map((a) => airlineMap(a, groupColor(a))), pins = new Map(all.flatMap((m) => m.pins).map((p) => [p.code, p])), ways = all.flatMap((m) => m.ways);
+      // an airport tapped: only the alliance's routes there, as with one airline
+      return { pins: [...pins.values()].sort((a, b) => rank(a.code) - rank(b.code)), ways: picked ? ways.filter((w) => w.a.code === picked || w.b.code === picked) : ways };
     }
     const codes = show === 'big' || show === 'facts' ? BIG_AIRPORTS.map(([x]) => x) : show === 'board' ? Object.values(boardAirports()).join(' ').split(' ') : maps;
     return { pins: pinsOf([...codes].sort((a, b) => rank(a) - rank(b))), ways: [] };
@@ -252,7 +255,7 @@ export default function WorldAirportsScreen() {
   )));
   const chips = <ChipRow inOrder items={[{ k: 'line' as Show, name: t('Airlines') }, { k: 'group' as Show, name: t('Alliances') }, { k: 'facts' as Show, name: t('Insights') }, { k: 'big' as Show, name: t('Busiest airports') }, { k: 'board' as Show, name: t('Live boards') }, { k: 'map' as Show, name: t('Airport maps') }]} value={show} onPick={(k) => { setShow(k); setPicked(null); setList(k === 'facts' ? 'facts' : null); setOnly(null); }} />;
   // the lower half of a laptop fold has room for the insights as well
-  const panel = <>{list ? null : chips}{body}{lap.on && show === 'line' && !list && !picked && !only ? <InsightTiles list={airlineInsights(line)} airline={line.code} onPress={go} across={4} height={130} /> : null}</>;
+  const panel = <>{list ? null : chips}{body}{lap.on && show === 'line' && !list && !picked ? <InsightTiles list={airlineInsights(line)} airline={line.code} onPress={go} across={4} height={130} /> : null}</>;
   const left = Math.max(12, insets.left + 8), right = Math.max(12, insets.right + 8);
   const [foot, setFoot] = useState(200);
   return (
@@ -261,7 +264,7 @@ export default function WorldAirportsScreen() {
       <View style={{ flex: 1, backgroundColor: '#000000' }}>
         {lap.on ? <View ref={probe} collapsable={false} pointerEvents="none" onLayout={measure} style={{ position: 'absolute', top: 0, left: 0, width: 1, height: 1 }} /> : null}
         <View style={lap.on ? { position: 'absolute', left: 0, right: 0, top: 0, height: lap.fold } : { position: 'absolute', left: 0, right: beside ? right + 320 : 0, top: 0, bottom: IOS && !beside ? foot + Math.max(14, insets.bottom) - 6 : 0 }}>
-          <WorldAirportsMap pins={pins} ways={ways} tell={show === 'line' || show === 'group' || only ? undefined : words} picked={picked} onPick={(x) => { setPicked(x); setList(null); setOnly(null); }} hubs={only ? [only[0]] : show === 'line' ? Object.keys(line.hubs) : undefined} covered={lap.on || beside ? 0 : foot + Math.max(14, insets.bottom)} />
+          <WorldAirportsMap pins={pins} ways={ways} tell={show === 'line' || show === 'group' || only ? undefined : words} picked={picked} onPick={(x) => { setPicked(x); setList(null); setOnly(null); }} hubs={only ? [only[0]] : show === 'line' ? Object.keys(line.hubs) : undefined} covered={lap.on || beside ? 0 : foot + Math.max(14, insets.bottom)} beside={rail} />
         </View>
         {lap.on ? (
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: lap.fold, backgroundColor: c.page, paddingLeft: left, paddingRight: right, paddingTop: 30, gap: 16 }}>{panel}</View>
