@@ -107,6 +107,16 @@ export function planeSays(carrier: string | undefined, dep: number, now = Date.n
   return null;
 }
 
+/**
+ * A flight of a trip, past its time with no news at all (onlyDue, lib/flightFacts.ts): the trip pages then say "Due to land 20:40" as the
+ * Lock Screen card and the widgets do, never "In the air" by the clock alone. Never for the example trip's own flights.
+ */
+export function legOnlyDue(live: import('./flightStatus').LiveFlight | null | undefined, leg: { carrier?: string; date?: string; fromCode?: string; toCode?: string } | null | undefined, dep: number | null | undefined, arr: number | null | undefined, now = Date.now()): boolean {
+  if (!leg || dep == null) return false;
+  if ((require('./demoTrip') as typeof import('./demoTrip')).isDemoFlight(leg.carrier, leg.date)) return false;
+  return (require('./flightFacts') as typeof import('./flightFacts')).onlyDue(live, leg.fromCode, leg.toCode, dep, arr ?? undefined, now, planeSays(leg.carrier, dep, now));
+}
+
 /** heard in the air in the last few minutes: then it has not landed, whatever the estimate said */
 export function planeStillUp(carrier: string | undefined, now = Date.now()): boolean {
   const flight = (carrier || '').toUpperCase().replace(/\s+/g, '');

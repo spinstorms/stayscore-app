@@ -404,14 +404,14 @@ async function absorbLiveActivity(): Promise<void> {
     const key = `${flight}|${cur.flightDate}`;
     const hit = cache[key];
     if (!hit?.data || hit.at >= st.pushedAt) return;
-    const { pushedClock } = require('./pushedClock') as typeof import('./pushedClock');
+    const { pushedClock, pushedLanding } = require('./pushedClock') as typeof import('./pushedClock');
     const at = (iso: string | null, clock?: string) => pushedClock(iso, clock, st.delayMinutes) ?? iso;
     const d = hit.data;
     const data: LiveFlight = {
       ...d,
       flightStatus: st.cancelled ? 'cancelled' : d.flightStatus,
       depart: { ...d.depart, gate: st.gate || d.depart.gate, delay: typeof st.delayMinutes === 'number' ? st.delayMinutes : d.depart.delay, estimated: st.departNew ? at(d.depart.scheduled, st.departNew) : d.depart.estimated },
-      arrive: { ...d.arrive, baggage: st.baggage || d.arrive.baggage, terminal: st.arriveTerminal ? st.arriveTerminal.replace(/^T(?=\d)/, '') : d.arrive.terminal, estimated: st.arriveNew ? at(d.arrive.scheduled, st.arriveNew) : d.arrive.estimated },
+      arrive: { ...d.arrive, baggage: st.baggage || d.arrive.baggage, terminal: st.arriveTerminal ? st.arriveTerminal.replace(/^T(?=\d)/, '') : d.arrive.terminal, estimated: pushedLanding(d.arrive.scheduled, d.arrive.estimated, st.arriveNew, st.delayMinutes) },
     };
     cache[key] = { ...hit, at: st.pushedAt, data };
     AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cache)).catch(() => {});
@@ -463,6 +463,23 @@ export function cachedLiveFlight(carrier?: string, date?: string, ends?: string)
   return withManual(rightLeg(mem[`${flight}|${date}`]?.data, ends), `${flight}|${date}`);
 }
 
+/** the saved answer exactly as a finished look hands it over (delay times filled in, then your own word), with no waiting */
+function heldLiveFlight(carrier?: string, date?: string, ends?: string): LiveFlight | null {
+  const flight = normaliseFlightNumber(carrier);
+  if (!flight || !date) return null;
+  return withManual(withDelayTimes(rightLeg(mem?.[`${flight}|${date}`]?.data, ends)), `${flight}|${date}`);
+}
+
+/**
+ * What the phone already holds is shown at once, then the look that may try the internet. With no internet that look only ends when the
+ * connection gives up, 4 to 10 seconds later, and a landing time you had just set by hand stood at the old time on the flight's page
+ * all that while, though the Lock Screen card and the widgets already had it (2 Jan 2027).
+ */
+export function showThenLook<T>(held: () => T, look: () => Promise<T>, show: (v: T) => void): Promise<void> {
+  show(held());
+  return look().then(show);
+}
+
 export function useLiveFlight(carrier?: string, date?: string, depart?: Date, arrive?: Date, ends?: string): LiveFlight | null {
   // the answer already saved on the phone shows at once, while a newer one is asked for: a page opened on slow Wi-Fi said
   // "Landed 06:15" from the timetable while another said 05:56 (30 Dec 2026). Kept with its flight, so a page that moves on
@@ -479,7 +496,9 @@ export function useLiveFlight(carrier?: string, date?: string, depart?: Date, ar
     // re-check every 10 min while the screen is open (the cache means this only calls out when a window opens),
     // and at once when the traveller enters a delay
     const id = setInterval(run, 10 * 60_000);
-    manualListeners.add(run);
+    // (your own time is on the phone already: it shows before the internet is tried)
+    const told = () => void showThenLook(() => heldLiveFlight(carrier, date, ends), () => fetchLiveFlight(carrier, date, t ? new Date(t) : undefined, ta ? new Date(ta) : undefined, false, ends), (d) => { if (on) setGot({ key, live: d }); }).catch(() => undefined);
+    manualListeners.add(told);
     // back to the app (after a while in another app or with the screen off): look again at once
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'active') run();
@@ -487,7 +506,7 @@ export function useLiveFlight(carrier?: string, date?: string, depart?: Date, ar
     return () => {
       on = false;
       clearInterval(id);
-      manualListeners.delete(run);
+      manualListeners.delete(told);
       sub.remove();
     };
   }, [carrier, date, t, ta, ends, key]);
@@ -694,6 +713,8 @@ export function applyLiveTimes(lt: LegTimes, l: LiveFlight | null): LiveLegTimes
   if (aMove && lt.arriveLocal) {
     out.arriveLocal = shiftClock(lt.arriveLocal, aMove);
     out.arriveHome = shiftClock(lt.arriveHome, aMove);
+    // (the trip page's flight box reads this one: it kept the timetable's time beside a card with the new one, 2 Jan 2027)
+    if (lt.arriveHHMM) out.arriveHHMM = shiftClock(lt.arriveHHMM, aMove) ?? lt.arriveHHMM;
     if (lt.arrive) out.arrive = new Date(lt.arrive.getTime() + aMove * 60000);
   }
   const arrWas = arrSched ?? lt.arriveLocal?.split(' ')[0];

@@ -31,6 +31,7 @@ import { plateBoxFor, useLogoPinIcons, type LogoPinItem } from './LogoPinIcons';
 import { countryName, flagEmoji, isoForCountry } from '../lib/regionFlags';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { applyLiveTimes, cachedLiveFlight, useLiveFlight, legEnds } from '../lib/flightStatus';
+import { legOnlyDue } from '../lib/planePosition';
 import { in180 } from '../lib/dateLimits';
 import { lngSpan } from '../lib/lngSpan';
 import type { TransportLeg } from '../lib/tripExport';
@@ -2175,7 +2176,7 @@ const up = live.flightStatus !== 'landed' && !lt.cancelled && dep != null && arr
               <Ionicons name="airplane" size={12} color={isDark ? '#34C76F' : '#15803D'} />
             </View>
             <Text style={{ flex: 1, color: sc.ink, fontWeight: '900', fontSize: 13 }} numberOfLines={1}>
-              {typeof cur.j.progress === 'number' ? 'In the air' : flightIdx === 0 ? 'Next flight' : 'Later flight'}
+              {typeof cur.j.progress === 'number' && !legOnlyDue(cachedLiveFlight((cur.j.leg as TransportLeg).carrier, (cur.j.leg as TransportLeg).date, legEnds(cur.j.leg as TransportLeg)), cur.j.leg as TransportLeg, cur.lt.depart?.getTime(), cur.lt.arrive?.getTime()) ? 'In the air' : flightIdx === 0 ? 'Next flight' : 'Later flight'}
               <Text style={{ color: isDark ? '#B9AFA4' : '#5B544C', fontWeight: '800', fontSize: 12 }}>
                 {(() => {
                   const leg = cur.j.leg as TransportLeg;

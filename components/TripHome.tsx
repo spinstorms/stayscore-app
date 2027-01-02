@@ -39,6 +39,7 @@ import { HOME_TABS, HomeFull, HomeFullTop, SotdTop, type HomeTab } from './HomeF
 import { noWatchHeader } from './WatchHeader';
 import { useRecentHotelViews } from '../lib/recentHotels';
 import { HomeWalk } from './HomeWalk';
+import { PassportInvitation } from './flights/PassportInvitation';
 import { walkRef } from '../lib/homeWalk';
 import { WelcomeTour } from './WelcomeTour';
 import { GuideSheet } from './GuideSheet';
@@ -412,6 +413,8 @@ export function TripHome() {
     >
       <WelcomeTour />
       <HomeWalk ready={simple && homeOnScreen && !langOpen && !query} />
+      {/* January: "Your 2026 passport is ready", once. Not while somebody has stepped into the full page for a moment */}
+      <PassportInvitation ready={(simple || homeView === 'full') && homeOnScreen && !langOpen && !lookOpen && !askOpen && !query && !text} />
       <GuideSheet />
       <AskStayOdds query={askQuery} visible={askOpen} onClose={() => setAskOpen(false)} />
       <Modal

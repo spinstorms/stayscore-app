@@ -48,3 +48,15 @@ export function cardIsOver(f: { dep: number; arr?: number; landedAt?: number; pl
   const last = f.landedAt ?? Math.max(f.arr ?? f.dep + 5 * 60 * MIN, f.planeAt && f.planeAt > f.dep ? f.planeAt : 0);
   return now > last + (f.landedAt ? 60 : 30) * MIN;
 }
+
+/**
+ * Past its leaving time with no news: nobody has heard it leave, and the plane itself has not been heard in the air. The Lock Screen card,
+ * the widgets and the watches then say "Due to land 20:40", never "In the air" or "Lands in" (FlightStage.due in
+ * targets/widgets/StayOddsSnapshot.swift); the app's own pages said "In the air" by the clock alone (2 Jan 2027). A time you set by hand
+ * is not news that it left. `said` is planeSays (lib/planePosition.ts). At its landing time it is "Landed", as everywhere.
+ */
+export function onlyDue(l: LiveFlight | null | undefined, fromCode: string | undefined, toCode: string | undefined, dep: number, arr: number | undefined, now: number, said: 'ground' | 'up' | null): boolean {
+  if (now < dep || (arr != null && now >= arr) || said === 'up') return false;
+  if (l?.flightStatus === 'cancelled' || l?.flightStatus === 'diverted' || l?.flightStatus === 'landed') return false;
+  return heardFacts(l, fromCode, toCode, dep, arr, now).leftAt == null;
+}

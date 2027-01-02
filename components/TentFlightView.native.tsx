@@ -10,7 +10,7 @@ import { planeFast, planeHighLive } from '../lib/planeWords';
 import { isLive, LiveDot } from './flights/LivePanel';
 import { WayLeft } from './flights/MapPlanePanel';
 import Rolls from './flights/Rolls';
-import { planeLastHeard, useLivePlane, usePlanePosition } from '../lib/planePosition';
+import { legOnlyDue, planeLastHeard, useLivePlane, usePlanePosition } from '../lib/planePosition';
 import { useDarkFootOver } from '../lib/navButtons';
 import { useBoardStatusBar } from '../lib/useScreenStatusBar';
 import { Ionicons, RoutePlane } from '../lib/SystemIcon';
@@ -1311,7 +1311,8 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
     ? { text: 'Cancelled', color: flightColor }
     : stage === 'air'
       // where it really is, as on the Flights page (Oliver, 30 Dec 2026); only while the plane is heard, never a guess
-      ? { text: heard && !looking ? overNow(heard) : t('In the air'), color: flightColor }
+      // (no news since it was due to leave: the card's and the widgets' words, not "In the air" by the clock alone)
+      ? { text: heard && !looking ? overNow(heard) : legOnlyDue(live, leg, dep, arr, now) && lt.arriveLocal ? t('Due to land {time}', { time: lt.arriveLocal.split(' ')[0] }) : t('In the air'), color: flightColor }
       : stage === 'landed'
         ? { text: 'Landed', color: flightColor }
         : lt.delayMin

@@ -2267,24 +2267,11 @@ async function liveFlightChanges(p: LivePayload): Promise<{ changes?: Partial<Li
     return { changes: { departAtMs: schedDep, arriveAtMs: schedArr, ...(p.mode === 'flight' ? { targetTimestampMs: schedArr } : {}), departNew: '', arriveNew: '', delayMinutes: 0, ...(p.homeArriveBase ? { homeArrive: p.homeArriveBase } : {}) } };
   }
   if (!l) return null;
-  // the real take-off time when there is one, as on the trip card and the widgets (the Lock Screen said "left 18:18"
-  // while the widget said 18:27, Oliver 13 Dec)
-  const iso = (x: string | null | undefined) => (x && x.length >= 16 ? Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10), +x.slice(11, 13), +x.slice(14, 16)) / 60000 : null);
-  const actM = iso(l.depart.actual), schM = iso(l.depart.scheduled);
-  const delay = actM != null && schM != null ? Math.max(0, Math.round(actM - schM)) : Math.max(0, Math.round(l.depart.delay ?? 0));
-  // ONE landing rule, the same as applyLiveTimes (lib/flightStatus.ts) and the server's live-activity-push, so the Lock
-  // Screen, Flights page, watch and Android show one arrival time (Oliver 19 Dec, LO 1285: card 22:00, Flights 21:37,
-  // landed after 22:00). Minutes late (negative = early): the estimate when it differs from the timetable, else the
-  // arrival delay, else a 15+ min late departure carried over; leaving 15+ min late it never lands sooner than the
-  // timetable plus (that delay - 20), and never early.
-  const noArr = l.arrive.delay == null && (!l.arrive.estimated || l.arrive.estimated === l.arrive.scheduled);
-  const estMin = l.arrive.estimated && l.arrive.scheduled && l.arrive.estimated.length >= 16 && l.arrive.scheduled.length >= 16
-    ? Math.round((Date.parse(`${l.arrive.estimated.slice(0, 16)}:00Z`) - Date.parse(`${l.arrive.scheduled.slice(0, 16)}:00Z`)) / 60000) : null;
-  const fromData = estMin != null && estMin !== 0 ? estMin : typeof l.arrive.delay === 'number' ? Math.round(l.arrive.delay) : noArr && delay >= 15 ? delay : 0;
-  // a landing you set yourself counts to the minute, early or late, as in applyLiveTimes (the widgets moved by 3 minutes, the card didn't)
-  const yours = l.arrive.by === 'you' && l.arrive.delay != null;
-  const arrDelay = l.flightStatus !== 'landed' && delay >= 15 && !yours ? Math.max(fromData, delay - 20, 0) : fromData;
-  const moved = Math.abs(arrDelay) >= (yours ? 1 : 5);
+  // ONE landing rule (lib/landingLate.ts), the same as applyLiveTimes (lib/flightStatus.ts) and the server's live-activity-push, so the
+  // Lock Screen, Flights page, watch and Android show one arrival time (Oliver 19 Dec, LO 1285: card 22:00, Flights 21:37,
+  // landed after 22:00). The trip's own landing stands in for a timetable landing the answer lacks (UA 607, 2 Jan 2027)
+  const { landingLate } = require('./landingLate') as typeof import('./landingLate');
+  const { delay, arrDelay, yours, moved } = landingLate(l, localClock(schedArr, p.toCode));
   // a trip that already holds the new time: onto the data's timetable first, or the minutes count twice (AM 8, 29 Dec 2026)
   const { dataClockMove } = require('./dataClock') as typeof import('./dataClock');
   const depMove = dataClockMove(localClock(schedDep, p.fromCode), l.depart.scheduled);

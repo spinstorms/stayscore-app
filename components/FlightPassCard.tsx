@@ -4,6 +4,7 @@ import { Image, Platform, Pressable, View } from 'react-native';
 import { Text } from '../lib/TText';
 import type { LegTimes } from '../lib/homeTime';
 import { applyLiveTimes, liveFlightLine, useLiveFlight, legEnds } from '../lib/flightStatus';
+import { legOnlyDue } from '../lib/planePosition';
 import type { Hotel } from '../lib/types';
 import { FlightShareCardModal } from './FlightShareCardModal';
 import { airlineCode } from '../lib/aircraft';
@@ -136,7 +137,7 @@ export default function FlightPassCard({
   const liveP = depMs && arrMs && arrMs > depMs && nowMs >= depMs ? Math.min(1, (nowMs - depMs) / (arrMs - depMs)) : null;
   const p = liveP != null ? liveP : typeof progress === 'number' ? Math.min(Math.max(progress, 0), 1) : null;
   const status = p != null
-    ? (p >= 1 ? 'LANDED' : 'IN THE AIR')
+    ? (p >= 1 ? 'LANDED' : /* no news since it was due to leave: as on the Lock Screen card */ legOnlyDue(liveData, { carrier, date, fromCode, toCode }, depMs, arrMs, nowMs) ? 'SCHEDULED' : 'IN THE AIR')
     : lt.cancelled
       ? 'CANCELLED'
       : lt.depart && lt.depart.getTime() < Date.now()

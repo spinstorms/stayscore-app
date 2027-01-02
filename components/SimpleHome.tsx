@@ -2,7 +2,7 @@ import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { routes } from '../lib/nav';
 import { fmtNum } from '../lib/format';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import type { ImageSource } from 'expo-image';
 import { airportCountry } from '../lib/airports';
@@ -11,6 +11,7 @@ import { calendarDaysUntil, inTime } from '../lib/countdown';
 import { countryPhoto, countryPhotoOnline } from '../lib/countryPhotos';
 import { lightImpact } from '../lib/haptics';
 import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
+import { askAddFlight } from '../lib/addFlightAsk';
 import { walkRef, type WalkSpot } from '../lib/homeWalk';
 import { legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { t } from '../lib/i18n';
@@ -47,6 +48,8 @@ type Photo = ImageSource | number | undefined;
 // the Earth at night (NASA Black Marble 2016, public domain) with London to Bangkok drawn on it
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 export const GLOBE = require('../assets/images/home-flights.webp') as number;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const PLANE = require('../assets/plane-photos-native/BA-boeing-787-9.webp') as number;
 const GAP = 12;
 // a new pair of photos each time the app opens (Oliver, 27 Dec 2026: "it'd be nice if these images rotated"). Every one
 // is 1,900 px or wider: Soneva Jani's small copy was soft on the open Duo
@@ -189,9 +192,9 @@ export function Choice({ title, sub, photo, tiny, backup, onPress, onError, big,
         <Text style={[simpleStyles.title, { fontSize: size }, logo ? { lineHeight: Math.round(size * 1.18) } : null]} maxFontSizeMultiplier={1.4} numberOfLines={twoLines && step !== 1 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={logo ? (low ? 0.66 : 0.75) : step === 1 ? 0.65 : twoLines ? 0.8 : undefined}>
           {title}
         </Text>
-        <Text style={[simpleStyles.sub, big && { fontSize: 18 }]} maxFontSizeMultiplier={1.4} numberOfLines={narrow ? 3 : 2}>
+        {sub ? <Text style={[simpleStyles.sub, big && { fontSize: 18 }]} maxFontSizeMultiplier={1.4} numberOfLines={narrow ? 3 : 2}>
           {sub}
-        </Text>
+        </Text> : null}
       </View>
     </PressableBounce>
     </Animated.View>
@@ -226,7 +229,7 @@ export function useLooseFlight(/** also the ones archived from Home */ archived 
 const toFlight = (leg: NextFlight['leg']) => router.navigate(routes.flights(leg) as never);
 
 /** Your next flight on the Flights card, over a photo of where it goes (Oliver, 27 Dec 2026: "I do have flight details in the app, so why isn't it showing it?") */
-export function NextFlightChoice({ f, big, onPress }: { f: NextFlight; big?: boolean; onPress?: () => void }) {
+export function NextFlightChoice({ f, big, lands, onPress }: { f: NextFlight; big?: boolean; /** when it lands, on a line of its own */ lands?: boolean; onPress?: () => void }) {
   const home = useHomeTimeZone();
   const { allCollections: trips } = useStayOdds();
   const iso = airportCountry((f.leg.toCode || '').toUpperCase());
@@ -242,7 +245,7 @@ export function NextFlightChoice({ f, big, onPress }: { f: NextFlight; big?: boo
   return (
     <Choice
       title={`${airportTown(f.leg.fromCode)} → ${airportTown(f.leg.toCode)}`}
-      sub={[day, time, f.leg.carrier].filter(Boolean).join(' · ')}
+      sub={[[day, time, f.leg.carrier].filter(Boolean).join(' · '), lands && lt.arriveLocal ? t('Lands {time}', { time: lt.arriveLocal }) : ''].filter(Boolean).join('\n')}
       big={big}
       top={big ? undefined : t('Next flight')}
       dim={big}
@@ -255,6 +258,32 @@ export function NextFlightChoice({ f, big, onPress }: { f: NextFlight; big?: boo
       hold={hold}
     />
   );
+}
+
+const ANDROID = Platform.OS === 'android';
+/** the flight things that need no internet look-up of ours, for somebody who came for the flights (lib/mainUse.ts) */
+function useFlightTiles(/** countries already on the page */ taken: (string | null | undefined)[]) {
+  const place = (list: (keyof typeof REGIONAL_PHOTO_ASSETS)[]) => {
+    const k = list.find((x) => !taken.includes(isoForCountry(String(x)))) ?? list[0];
+    const iso = isoForCountry(String(k));
+    return { photo: REGIONAL_PHOTO_ASSETS[k], tiny: HOME_TINY[k as string], backup: iso ? countryPhotoOnline(iso) : undefined };
+  };
+  const add = (big?: boolean) => <Choice key="add" big={big} title={t('Add a flight')} sub={big ? t('Gate, delays and landing time') : ''} dim photo={PLANE} onPress={() => { askAddFlight(); router.navigate((ANDROID ? '/flights?add=1' : { pathname: '/my-flights', params: { add: '1', tap: String(Date.now()) } }) as never); }} />;
+  const boards = <Choice key="boards" title={t('Airport boards')} sub="" dim {...place(['norway', 'canada'])} onPress={() => router.push('/airport-board' as never)} />;
+  const passport = <Choice key="pass" title={t('Passport')} sub="" dim {...place(['japan', 'greece', 'iceland', 'portugal'])} onPress={() => (ANDROID ? router.push('/flights?tab=passport' as never) : router.navigate({ pathname: '/my-flights', params: { tab: 'passport', tap: String(Date.now()) } } as never))} />;
+  const family = <Choice key="fam" title={t("Family's flights")} sub="" dim {...place(['indonesia', 'thailand'])} onPress={() => (ANDROID ? router.push('/flights?tab=family' as never) : router.navigate({ pathname: '/my-flights', params: { tab: 'family', tap: String(Date.now()) } } as never))} />;
+  return { add, boards, passport, family };
+}
+
+/** Two of them on the full Home, where the Passport has a card of its own with your numbers (FlightsAtHome). With no flight
+ *  yet, Add a flight is already the big card above (AddFlightBig), so following family takes its place */
+export function FlightTiles({ two, gap, none }: { /** in the right-hand column they share its height */ two?: boolean; gap: number; /** no flight yet */ none?: boolean }) {
+  const { add, boards, family } = useFlightTiles([]);
+  return <View style={{ flexDirection: 'row', gap, ...(two ? { flexGrow: 1, minHeight: 140 } : { height: 128 }) }}>{none ? family : add()}{boards}</View>;
+}
+export function AddFlightBig() {
+  const { add } = useFlightTiles([]);
+  return <View style={{ height: 230 }}>{add(true)}</View>;
 }
 
 /** Home's three cards, and today's flight if there is one */
@@ -273,8 +302,8 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
   const count = hotels.length >= 1000 ? `${fmtNum(Math.floor(hotels.length / 1000) * 1000)}+` : `${fmtNum(4000)}+`;
 
   const spot = (k: WalkSpot, card: React.ReactNode) => <View key={k} ref={walkRef(k)} collapsable={false} style={{ flex: 1 }}>{card}</View>;
-  const hotelsCard = (big?: boolean) => spot('hotels',
-    <Choice key="h" big={big} title={t('Hotels')} sub={t('{count} hotels scored, so you know before you book').replace('{count}', count)} photo={HOME_HOTEL_PHOTOS[face]} tiny={HOME_TINY[face]} backup={villaOnline ? { uri: villaOnline } : undefined} onPress={visitFullHome} />
+  const hotelsCard = (big?: boolean, /** a low strip: only its name */ strip?: boolean) => spot('hotels',
+    <Choice key="h" big={big} title={t('Hotels')} sub={strip ? '' : t('{count} hotels scored, so you know before you book').replace('{count}', count)} photo={HOME_HOTEL_PHOTOS[face]} tiny={HOME_TINY[face]} backup={villaOnline ? { uri: villaOnline } : undefined} onPress={visitFullHome} />
   );
   const other = !!next && isoForCountry(place) === airportCountry((next.leg.toCode || '').toUpperCase());
   const tripPlace = other ? (place === 'italy' ? 'greece' : 'italy') : place;
@@ -313,7 +342,7 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
       onPress={toTrips}
     />
   ) : <Choice key="t" title={t('Trips')} sub={t('Hotels and flights in one place')} photo={REGIONAL_PHOTO_ASSETS[tripPlace]} dim tiny={HOME_TINY[tripPlace]} backup={tripIso ? countryPhotoOnline(tripIso) : undefined} onPress={toTrips} />);
-  const flightsCard = (big?: boolean) => spot('flights', next ? <NextFlightChoice key="f" f={next} big={big} /> : <Choice key="f" big={big} title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.navigate(routes.flights() as never)} />);
+  const flightsCard = (big?: boolean) => spot('flights', next ? <NextFlightChoice key="f" f={next} big={big} lands={big} /> : <Choice key="f" big={big} title={t('Flights')} sub={t('Gate, delays and landing time')} photo={GLOBE} tiny={HOME_TINY.globe} backup={countryPhotoOnline('globe')} onPress={() => router.navigate(routes.flights() as never)} />);
   // find a place by its weather, a card of its own (Oliver, 29 Dec 2026: "should be a tile and not hidden away. It's
   // useful"). No Matterhorn when the flight or the trip beside it is going there too
   const alps = flightLand === 'CH' || nextTrip?.hotelIds.some((id) => hotels.find((h) => h.id === id.split('#')[0])?.country === 'Switzerland');
@@ -323,7 +352,8 @@ function useHomeCards(hotels: Hotel[], trips: TripCollection[]) {
   const flightsFirst = useMainUse() === 'flights';
   const first = flightsFirst ? flightsCard : hotelsCard;
   const second = flightsFirst ? hotelsCard : flightsCard;
-  return { soon, flightTrip, hotelsCard, first, second, tripsCard, weatherCard };
+  const tiles = useFlightTiles([flightLand, tripIso, nextTrip ? isoForCountry(hotels.find((h) => h.id === nextTrip.hotelIds[0]?.split('#')[0])?.country ?? '') : null]);
+  return { soon, flightTrip, hotelsCard, first, second, tripsCard, weatherCard, flightsFirst, tiles };
 }
 
 /** Quick view's top half while the phone is folded like a laptop: today's flight, or one big photo */
@@ -339,7 +369,7 @@ export function SimpleHomeTop({ hotels, trips }: { hotels: Hotel[]; trips: TripC
  * two beside or under it on an open foldable or an iPad. lib/simpleHome.ts remembers who has switched it off.
  */
 export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hotel[]; trips: TripCollection[]; width: number; /** room for the page, down to the bar */ height: number; dark: boolean; /** half folded like a laptop: the first card stands in the top half (SimpleHomeTop) */ lap?: boolean }) {
-  const { soon, flightTrip, hotelsCard, first, second, tripsCard, weatherCard } = useHomeCards(hotels, trips);
+  const { soon, flightTrip, hotelsCard, first, second, tripsCard, weatherCard, flightsFirst, tiles } = useHomeCards(hotels, trips);
   // side by side in one place of the column, so the other cards keep their size
   const pair = <View key="pair" style={{ flex: 1, flexDirection: 'row', gap: GAP }}>{tripsCard}{weatherCard}</View>;
 
@@ -348,7 +378,7 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
   // room for the button under the cards
   // one fact from Insights (Oliver, 27 Dec 2026: "all over the place"): beside the button on a wide screen, over it on a
   // phone where the three photos keep their size
-  const factOver = !wide && !soon && height - 62 - 78 - GAP >= 3 * 128 + 2 * GAP;
+  const factOver = !flightsFirst && !wide && !soon && height - 62 - 78 - GAP >= 3 * 128 + 2 * GAP;
   const room = Math.max(beside ? 300 : wide ? 420 : 3 * 118 + 2 * GAP, height - (wide ? 106 : 62) - (factOver ? 78 + GAP : 0));
 
   const today = soon && flightTrip ? <View ref={walkRef('flights')} collapsable={false} style={beside ? { flex: 1 } : undefined}><FlightIslandCard hotels={hotels} trip={flightTrip} next={soon} onOpen={() => toFlight(soon.leg)} fill={beside} hideRing={!wide} marginBottom={0} /></View> : null;
@@ -356,7 +386,29 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
   // each arrangement is its own set of boxes: a phone being opened kept the closed one's heights, and the cards ran under
   // the box below them (28 Dec 2026)
   let cards: React.ReactNode;
-  if (lap) {
+  if (flightsFirst) {
+    // came for the flights (Oliver, 2 Jan 2027: "if you click on flights, now maybe the hotel information gets pushed down and
+    // maybe more flight information appears"): your flight, what else there is for flights, then the trips, and the hotels last
+    const row = (k: string, h: number | null, ...x: React.ReactNode[]) => <View key={k} style={{ ...(h ? { height: h } : { flex: 1 }), flexDirection: 'row', gap: GAP }}>{x}</View>;
+    const rows = (h: number | null) => [row('a', h, tiles.add(), tiles.boards), row('b', h, tiles.passport, tripsCard)];
+    // the tiles' height is worked out, and the flight takes the rest: shared out by the phone, its card was squashed
+    const full = Math.max(wide ? 200 + 3 * 124 + 3 * GAP : 176 + 2 * 118 + 72 + 3 * GAP, room);
+    const tile = wide ? Math.max(124, Math.round((full - 3 * GAP) * 0.2)) : Math.max(118, Math.round((full - 72 - 3 * GAP) * 0.28));
+    if (lap) cards = <View key="f-lap" style={{ flexDirection: 'row', gap: GAP, height: Math.max(152, height - 106) }}>{tiles.add()}{tiles.boards}{tiles.passport}{tripsCard}</View>;
+    else if (beside) cards = (
+      <View key="f-beside" style={{ flexDirection: 'row', gap: GAP, height: Math.max(3 * 118 + 2 * GAP, room) }}>
+        <View style={{ flex: 1 }}>{today ?? first(true)}</View>
+        <View style={{ flex: 1, gap: GAP }}>{rows(null)}{row('c', null, hotelsCard(false, true), weatherCard)}</View>
+      </View>
+    );
+    else cards = (
+      <View key="f-down" style={{ gap: GAP, ...(today ? null : { height: full }) }}>
+        {today ?? <View style={{ flex: 1 }}>{first(true)}</View>}
+        {rows(tile)}
+        {wide ? row('c', tile, hotelsCard(false, true), weatherCard) : <View style={{ height: 72 }}>{hotelsCard(false, true)}</View>}
+      </View>
+    );
+  } else if (lap) {
     cards = <View key="lap" style={{ flexDirection: 'row', gap: GAP, height: Math.max(152, height - 106) }}>{soon ? hotelsCard() : second()}{tripsCard}{weatherCard}</View>;
   } else if (beside) {
     cards = (

@@ -3,6 +3,7 @@
  * overloading the information on the page"): Today (your flight, where you sleep, the score of the day, prices, packing),
  * Near you (map, list, alert), Discover (collections, best scores, every other page) and Films. Only the open tab is built.
  */
+import { useMainUse } from '../lib/mainUse';
 import { router } from 'expo-router';
 import { photoBox } from '../lib/floatBox';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -45,7 +46,8 @@ import { LaptopHotel, LaptopPhoto } from './LaptopTop';
 import { gapInfo, GapTag, ScorePlate } from './GapChip';
 import { openGuide } from './GuideSheet';
 import { InsightBox } from './InsightBox';
-import { Choice, useWeatherFace } from './SimpleHome';
+import { ComingFlights, FlyingCard, useMyFlights } from './FlightsAtHome';
+import { AddFlightBig, Choice, FlightTiles, NextFlightChoice, useLooseFlight, useWeatherFace } from './SimpleHome';
 import { BoxIn, PressableBounce } from './Motion';
 import { PackingCard } from './PackingCard';
 import { PriceDropCards } from './PriceDropCard';
@@ -392,6 +394,10 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   const list = useTripList(hotels, trips);
   const flights = useTripFlights(trips);
   const home = useHomeTrip(hotels, trips, 0);
+  // came for the flights: those first, the hotels after them (lib/mainUse.ts)
+  const flightsFirst = useMainUse() === 'flights';
+  const mine = useMyFlights(flightsFirst);
+  const alone = useLooseFlight();
   // the trip whose flight comes next; on a big screen the arrows on the map change it
   const [sel, setSel] = useState(0);
   const at = list.length ? Math.min(sel, list.length - 1) : 0;
@@ -462,10 +468,23 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
     lines.push(<LineRow key={watchKey(x)} lead={<Thumb h={h} />} title={h.name} sub={`${t('Price you are watching')} · ${t('{0} to {1}', { 0: shortDate(x.checkIn), 1: shortDate(x.checkOut) })}`} end={price(x.lastTotal, x.currency)} onPress={() => onOpen(h)} />);
   }
   if (example && next) lines.push(<ExampleFlightRow key="example-flight" next={next} />);
-  const flight = example || (lap && flying && flying.trip.id === trip?.id) ? null : trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={() => (trip.id && trip.hotelIds.length ? go({ pathname: '/my-trips', params: { trip: trip.id } }) : toFlight(next.leg))} /> : trip ? (
+  const flightOfTrip = example || (lap && flying && flying.trip.id === trip?.id) ? null : trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={() => (trip.id && trip.hotelIds.length ? go({ pathname: '/my-trips', params: { trip: trip.id } }) : toFlight(next.leg))} /> : trip ? (
     // without a flight this photo is all there is in its column, so it stands as tall as the column beside it
     <BoxIn style={{ flexDirection: 'row', flexGrow: two ? 1 : 0 }}><TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={openTrip} height={two ? 280 : 230} stretch={two} /></BoxIn>
   ) : <NextFlightCard hotels={hotels} trips={trips} onOpen={openTrip} />;
+  // a flight added by its number is in no trip, and this page only knew the trips' flights
+  // (a trip with no hotel yet is not in the list above either, so its flight is looked at here too)
+  const ofTrip = flights.best && !flights.best.demo ? flights.best : null;
+  const soonest = !ofTrip ? alone : !alone || ofTrip.at <= alone.at ? ofTrip : alone;
+  const own = flightsFirst && soonest && (!next || next.demo || soonest.at < next.at) ? soonest : null;
+  // eslint-disable-next-line react-hooks/purity
+  const ownToday = own && own.at - Date.now() < 24 * 3600000;
+  // nothing coming up: one big way to add the first one
+  const none = flightsFirst && !own && (!next || next.demo);
+  const flight = none ? <AddFlightBig /> : !own ? flightOfTrip : ownToday ? (
+    <FlightIslandCard hotels={hotels} trip={trips.find((x) => x.id === own.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={own} onOpen={() => toFlight(own.leg)} hideRing marginBottom={0} />
+  ) : <View style={{ height: 230 }}><NextFlightChoice f={own} big lands /></View>;
+  const coming = flightsFirst ? <ComingFlights list={mine} lead={own?.leg ?? (next?.demo ? undefined : next?.leg)} /> : null;
   // without a flight the photo above is the hotel already
   const checkIn = trip && next && trip.hotelIds.length ? <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={openTrip} fill={two} marginBottom={0} /> : null;
   const group = lines.length ? <Group>{lines}</Group> : null;
@@ -490,13 +509,19 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
       <View>
         {top}
         <View style={{ gap: GAP }}>
-          {example && sotd ? <BoxIn style={{ flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={300} /></BoxIn> : flight}
-          {group}
-          <InsightBox page="home" />
+          {example && sotd && !flightsFirst ? <BoxIn style={{ flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={300} /></BoxIn> : flight}
+          {coming}
+          {flightsFirst ? <FlightTiles gap={GAP} none={none} /> : null}
+          {flightsFirst ? <FlyingCard list={mine} /> : null}
+          {flightsFirst ? null : group}
+          {flightsFirst ? null : <InsightBox page="home" />}
           {checkIn}
           <WeatherTile height={176} />
           {trip ? null : <StartTrip hotels={hotels} avoid={sotd?.h.id} />}
           <PackingCard trips={trips} hotels={hotels} />
+          {/* the hotels come after everything about the journey */}
+          {flightsFirst ? group : null}
+          {flightsFirst ? <InsightBox page="home" /> : null}
           {tip}
         </View>
       </View>
@@ -509,18 +534,27 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
         <View style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>
           <View style={{ width: half, gap }}>
             {flight}
+            {coming}
             {checkIn}
             {moved ? <BoxIn style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></BoxIn> : null}
             {trip ? null : <StartTrip hotels={hotels} avoid={sotd?.h.id} stretch />}
           </View>
           <View style={{ width: half, gap }}>
             {/* takes the height the cards beside it leave, so both sides end level */}
-            {(lap && !flying) || moved ? null : <BoxIn style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></BoxIn>}
+            {flightsFirst ? <FlightTiles two gap={GAP} none={none} /> : null}
+            {flightsFirst ? <FlyingCard list={mine} grow /> : null}
+            {flightsFirst || (lap && !flying) || moved ? null : <BoxIn style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></BoxIn>}
             {moved ? <WeatherTile height={176} /> : null}
-            {group}
-            <InsightBox page="home" />
+            {flightsFirst ? null : group}
+            {flightsFirst ? null : <InsightBox page="home" />}
           </View>
         </View>
+        {flightsFirst ? (
+          <View style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>
+            <BoxIn style={{ width: half, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={230} stretch /></BoxIn>
+            <View style={{ width: half, gap, justifyContent: 'center' }}>{group}<InsightBox page="home" fill={!group} style={group ? undefined : { flex: 1 }} /></View>
+          </View>
+        ) : null}
         {moved ? null : <WeatherTile height={stripH(w)} />}
         {trip && list.length ? <HomeTripMap w={w} hotels={hotels} trips={trips} list={list} idx={at} onPick={setSel} onOpenTrip={openTrip} onOpenHotel={onOpen} /> : null}
         {/* the same two columns as above: the prices over the packing, both as tall as Ask StayOdds beside them */}

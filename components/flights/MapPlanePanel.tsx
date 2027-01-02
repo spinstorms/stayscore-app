@@ -26,7 +26,8 @@ export function WayLeft({ pos, now }: { pos: PlaneNow; now: number }) {
  * It keeps to the corner the plane and its line are not in, and moves when they come near. With no internet it says where the
  * plane was last heard, and when; a figure nobody sent is left out.
  */
-export default function MapPlanePanel({ w, h, listen, pos, last, now, place, lastAt, leftText, lands, landsHome, color, p }: {
+export default function MapPlanePanel({ w, h, listen, pos, last, now, place, lastAt, leftText, lands, landsHome, color, p, due }: {
+  /** no news that it has left: the card's own words */ due?: boolean;
   w: number; h: number; listen: (tell: (s: MapSpots) => void) => () => void; pos: PlaneNow | null; last: PlaneSeen | null; /** when the page last worked out where it is */ now: number; /** with its flag: the place it is, or was last heard */ place: { flag: string; name: string } | null; lastAt: string; leftText: string; lands: string; landsHome: string | null; color: string; p: Pal;
 }) {
   const insets = useSafeAreaInsets();
@@ -82,7 +83,7 @@ export default function MapPlanePanel({ w, h, listen, pos, last, now, place, las
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Fact big k={t('Lands in')} v={leftText} color={color} p={p} />
+        <Fact big k={due ? t('Due to land in') : t('Lands in')} v={leftText} color={color} p={p} />
         <Fact big k={t('Lands')} v={lands} sub={landsHome} color={color} p={p} />
       </View>
       {facts.length || pos ? (

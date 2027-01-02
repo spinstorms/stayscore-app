@@ -12,6 +12,7 @@ import { flightStatusColor } from '../../lib/flightColors';
 import { applyLiveTimes, useLiveFlight, legEnds } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { planePhotos } from '../../lib/planePhotos';
+import { legOnlyDue } from '../../lib/planePosition';
 import { awayFromHome, legTimes, useHomeNow } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
 import { Text } from '../../lib/TText';
@@ -55,7 +56,9 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
   const airline = AIRLINE_LOGO_ASSETS[airlineCode(leg.carrier)];
   const terminal = live?.depart.terminal || leg.terminal, gate = live?.depart.gate || leg.gate, belt = live?.arrive.baggage;
   const hours = dep != null ? (dep - now) / 3_600_000 : NaN;
-  const left = cancelled ? t('Cancelled') : landed ? t('Landed') : inAir ? t('In the air') : Number.isFinite(hours) && hours < 24 ? flightInHours(hours) : flightCountdown(calendarDaysUntil(leg.date || lt.depart || null));
+  // no news since it was due to leave: the card's and the widgets' words, not "In the air" by the clock alone
+  const dueAt = lt.arriveHHMM || (lt.arriveLocal || '').split(' ')[0];
+  const left = cancelled ? t('Cancelled') : landed ? t('Landed') : inAir ? (legOnlyDue(live, leg, dep, arr, now) && dueAt ? t('Due to land {time}', { time: dueAt }) : t('In the air')) : Number.isFinite(hours) && hours < 24 ? flightInHours(hours) : flightCountdown(calendarDaysUntil(leg.date || lt.depart || null));
   const status = [delay >= 5 && !cancelled && !landed ? t('Late {n} min', { n: delay }) : null, left, homeNow ? t('now {time}', { time: `${planned.homeName} ${homeNow}` }) : null].filter(Boolean).join(' · ');
   const leaves = (lt.departLocal || leg.departTime || '').split(' ')[0];
   const lands = lt.arriveHHMM || (lt.arriveLocal || '').split(' ')[0];

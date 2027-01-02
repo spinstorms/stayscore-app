@@ -91,13 +91,18 @@ const project = (v: View, lat: number, lng: number) => ({ x: (lng - v.x0) * v.k,
 function fillRing(land: Uint8Array, v: View, r: Ring, value: number) {
   const n = r.pts.length / 2;
   const xs: number[] = new Array(n), ys: number[] = new Array(n);
-  let lo = 1e9, hi = -1e9;
   for (let i = 0; i < n; i++) {
     const q = project(v, r.pts[i * 2 + 1], r.pts[i * 2]);
     xs[i] = q.x; ys[i] = q.y - 0.5;
-    if (ys[i] < lo) lo = ys[i];
-    if (ys[i] > hi) hi = ys[i];
   }
+  fillShape(land, v, xs, ys, value);
+}
+
+/** any closed shape, its corners in points of the big picture */
+export function fillShape(land: Uint8Array, v: { W: number; H: number }, xs: number[], ys: number[], value: number) {
+  const n = xs.length;
+  let lo = 1e9, hi = -1e9;
+  for (const y of ys) { if (y < lo) lo = y; if (y > hi) hi = y; }
   const from = Math.max(0, Math.ceil(lo)), to = Math.min(v.H - 1, Math.floor(hi));
   if (to < from) return;
   // each edge drops its crossings into the rows it passes: quick even for Canada's thousand points
@@ -115,8 +120,8 @@ function fillRing(land: Uint8Array, v: View, r: Ring, value: number) {
   });
 }
 
-/** two inks over nothing, averaged from twice the size: 15 mixes fit in 16 colours */
-function finish(land: Uint8Array, W: number, H: number, one: RGBA, two: RGBA): string {
+/** two inks over nothing, averaged from twice the size: 15 mixes fit in 16 colours. A 3 is half of each */
+export function finish(land: Uint8Array, W: number, H: number, one: RGBA, two: RGBA): string {
   const w = W / 2, h = H / 2;
   const colours: RGBA[] = [];
   const at: number[] = [];
@@ -128,8 +133,9 @@ function finish(land: Uint8Array, W: number, H: number, one: RGBA, two: RGBA): s
   const px = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const o = y * 2 * W + x * 2;
-    let a = 0, b = 0;
-    for (const v of [land[o], land[o + 1], land[o + W], land[o + W + 1]]) { if (v === 1) a++; else if (v === 2) b++; }
+    let a = 0, b = 0, half = 0;
+    for (const v of [land[o], land[o + 1], land[o + W], land[o + W + 1]]) { if (v === 1) a++; else if (v === 2) b++; else if (v === 3) half++; }
+    a += half >> 1; b += half >> 1;
     px[y * w + x] = at[a * 5 + b];
   }
   return uri(px, w, h, colours);

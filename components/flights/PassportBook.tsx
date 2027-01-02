@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { fmtNum } from '../../lib/format';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image as RNImage, PanResponder, Platform, Pressable, ScrollView, StatusBar as RNStatusBar, Text as RawText, useWindowDimensions, View } from 'react-native';
@@ -15,6 +16,9 @@ import { lightImpact, selectionTick } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { countryPicture, countryWindow, placeAt, wavesPicture, WHOLE, WORLD_RATIO, worldPicture, type MapPicture, type WorldWindow } from '../../lib/mapPicture';
 import { bookPages, bookYears, buildBook, type Book, type BookCountry, type BookFlight, type BookMode, type BookPage, type BookStay, type Stamp } from '../../lib/passportBook';
+import { usePassportHome } from '../../lib/passportHome';
+import { readyYear } from '../../lib/passportInvite';
+import { airportsLeft, bestHotels, busiestMonth, endsOf, extraPages, homeAirport, lapsOf, recordRows, twoYears, type Extras } from '../../lib/passportPages';
 import { usePastPlaces } from '../../lib/pastPlaces';
 import { useReduceMotion } from '../../lib/reduceMotion';
 import { countryName, flagEmoji, isoForCountry } from '../../lib/regionFlags';
@@ -24,16 +28,20 @@ import { useStayOdds } from '../../lib/store';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 import type { Hotel } from '../../lib/types';
+import { useThemeColors } from '../../lib/theme';
+import { useOverlayStatusBar } from '../../lib/useScreenStatusBar';
 import { useStays } from '../../lib/useStays';
 import { AirlineBadge } from '../AirlineBadge';
 import { BrandPlate } from '../BrandPlate';
 import { flightMiles, type FlightItem } from '../FlightsScreen';
 import { Image } from '../SafeImage';
 import { Modal } from '../SheetModal';
+import { ExtraPage, InvitePage } from './PassportPages';
 
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const KEY = require('../../assets/images/splash-icon.png');
 const GOLD = '#E2BE78', NAVY = '#14224A', INK = '#1D1A16', SOFT = '#6A5F51', PAPER = '#F8F1E2';
 const dayText = (d: string, year = true) => { const [y, m, n] = d.split('-').map(Number); return `${n} ${t(MONTHS[m - 1])}${year ? ` ${y}` : ''}`; };
@@ -105,7 +113,7 @@ function Print({ h, stay, w, height, u, onPress }: { h: Hotel; stay: BookCountry
   );
 }
 
-type Ctx = { W: number; H: number; u: number; book: Book; year: number | 'all'; mode: BookMode; byId: Map<string, Hotel>; next: { iso: string; at: number } | null; now: number; home: string | null; openHotel: (id: string) => void; openFlight: (key: string) => void; go: (iso: string) => void };
+type Ctx = { W: number; H: number; u: number; book: Book; year: number | 'all'; mode: BookMode; byId: Map<string, Hotel>; next: { iso: string; at: number } | null; now: number; home: string | null; openHotel: (id: string) => void; openFlight: (key: string) => void; go: (iso: string) => void; extras: Extras; airports: { code: string; n: number }[]; setHome: (code: string) => void };
 
 function Paper({ children }: { children: React.ReactNode }) {
   return (
@@ -116,7 +124,7 @@ function Paper({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Cover({ x, back }: { x: Ctx; back?: boolean }) {
+function Cover({ x, back, shut }: { x: Pick<Ctx, 'u' | 'W' | 'H' | 'year'>; back?: boolean; /** on the January invitation: the year larger, and nothing to tap */ shut?: boolean }) {
   const { u, W, H } = x;
   const map = useMemo(() => worldPicture(rings(), [], 520, [226, 190, 120, 255], [226, 190, 120, 255]), []);
   const w = W * 0.72;
@@ -134,8 +142,8 @@ function Cover({ x, back }: { x: Ctx; back?: boolean }) {
           </View>
           <View style={{ alignItems: 'center' }}>
             <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ color: GOLD, fontSize: 33 * u, fontWeight: '900', letterSpacing: 5 * u }}>{t('Passport').toLocaleUpperCase()}</Text>
-            <Text allowFontScaling={false} style={{ color: GOLD, fontSize: 20 * u, fontWeight: '700', marginTop: 3 * u }}>{x.year === 'all' ? t('Lifetime') : x.year}</Text>
-            <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14.5 * u, fontWeight: '600', marginTop: 12 * u }}>{t('Tap to open')}</Text>
+            <Text allowFontScaling={false} style={{ color: GOLD, fontSize: (shut ? 30 : 20) * u, fontWeight: shut ? '800' : '700', marginTop: 3 * u }}>{x.year === 'all' ? t('Lifetime') : x.year}</Text>
+            {shut ? null : <Text allowFontScaling={false} style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14.5 * u, fontWeight: '600', marginTop: 12 * u }}>{t('Tap to open')}</Text>}
           </View>
         </View>
       )}
@@ -221,7 +229,7 @@ function World({ x }: { x: Ctx }) {
     return a ? [{ lat: a.lat, lng: a.lng, iso: c.iso }] : [];
   }), [book, mode, x.byId]);
   const nums: [string, string][] = ([
-    [String(book.countries.length), book.countries.length === 1 ? t('Country') : t('Countries')],
+    [String(book.been), book.been === 1 ? t('Country') : t('Countries')],
     mode !== 'flights' && book.hotels ? [String(book.hotels), book.hotels === 1 ? t('Hotel') : t('Hotels')] : null,
     mode !== 'flights' && book.nights ? [String(book.nights), book.nights === 1 ? t('Night') : t('Nights')] : null,
     mode !== 'hotels' && book.flights ? [String(book.flights), book.flights === 1 ? t('Flight') : t('Flights')] : null,
@@ -259,39 +267,49 @@ function World({ x }: { x: Ctx }) {
   );
 }
 
-function Row({ u, label, title, sub, left, onPress }: { u: number; label: string; title: string; sub?: string; left: React.ReactNode; onPress?: () => void }) {
+function Row({ u, tall, label, title, sub, left, onPress }: { u: number; /** how much room a row has */ tall: number; label: string; title: string; sub?: string; left: React.ReactNode; onPress?: () => void }) {
+  const pic = Math.min(tall - 24 * u, 112 * u);
   return (
-    <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : 'text'} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 * u, paddingVertical: 9 * u, borderBottomWidth: 1, borderBottomColor: 'rgba(120,90,40,0.18)' }}>
-      <View style={{ width: 66 * u, height: 54 * u, borderRadius: 11 * u, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>{left}</View>
+    <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : 'text'} style={{ height: tall, flexDirection: 'row', alignItems: 'center', gap: 15 * u, borderBottomWidth: 1, borderBottomColor: 'rgba(120,90,40,0.18)' }}>
+      <View style={{ width: 118 * u, height: pic, borderRadius: 14 * u, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>{left}</View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#C2410C', fontSize: 13 * u, fontWeight: '800' }}>{label}</Text>
-        <Text allowFontScaling={false} numberOfLines={2} style={{ color: INK, fontSize: 16 * u, lineHeight: 19.5 * u, fontWeight: '800' }}>{title}</Text>
-        {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: SOFT, fontSize: 13 * u, fontWeight: '600' }}>{sub}</Text> : null}
+        <Text allowFontScaling={false} numberOfLines={2} style={{ color: '#C2410C', fontSize: 15 * u, lineHeight: 19 * u, fontWeight: '800' }}>{label}</Text>
+        <Text allowFontScaling={false} numberOfLines={3} style={{ color: INK, fontSize: 20 * u, lineHeight: 24 * u, fontWeight: '900', letterSpacing: -0.3 }}>{title}</Text>
+        {sub ? <Text allowFontScaling={false} numberOfLines={1} style={{ color: SOFT, fontSize: 15 * u, lineHeight: 20 * u, fontWeight: '700' }}>{sub}</Text> : null}
       </View>
     </Pressable>
   );
 }
 
+/** a leaf off a calendar: the month, and how many flights */
+function Leaf({ u, month, n }: { u: number; month: string; n: number }) {
+  return (
+    <View style={{ width: 84 * u, height: 84 * u, borderRadius: 14 * u, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(120,90,40,0.25)' }}>
+      <View style={{ height: 30 * u, backgroundColor: '#E8501A', alignItems: 'center', justifyContent: 'center' }}>
+        <Text allowFontScaling={false} numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 16 * u, fontWeight: '900' }}>{month}</Text>
+      </View>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 * u }}>
+        <Text allowFontScaling={false} style={{ color: NAVY, fontSize: 32 * u, lineHeight: 38 * u, fontWeight: '900' }}>{fmtNum(n)}</Text>
+        <Ionicons name="airplane" size={16 * u} color={NAVY} />
+      </View>
+    </View>
+  );
+}
+
+/** the best stay, the longest flight and the laps of the world have pages of their own (PassportPages.tsx) */
 function Records({ x }: { x: Ctx }) {
-  const { u, book, mode, byId, W } = x;
-  const hotels = book.countries.flatMap((c) => c.hotels);
-  const scored = hotels.map((s) => ({ s, h: byId.get(s.id)! })).filter((v) => v.h).map((v) => ({ ...v, n: computeStayOdds(v.h).greatStayOdds ?? 0 }));
-  const best = scored.reduce<(typeof scored)[number] | null>((a, b) => (b.n > (a?.n ?? 0) ? b : a), null);
-  const again = scored.reduce<(typeof scored)[number] | null>((a, b) => (b.s.times > (a?.s.times ?? 1) ? b : a), null);
-  const longest = book.longest;
-  const town = (c: string) => airportByCode(c)?.name ?? c;
-  const pic = (h: Hotel) => <Image source={resolveHotelPhotoSource(h.id, h.thumbnail) ?? undefined} style={FILL} contentFit="cover" cachePolicy="memory-disk" />;
-  const laps = book.miles / 24901;
+  const { u, book, byId, W, H } = x;
+  const again = book.countries.flatMap((c) => c.hotels).reduce<{ times: number; h: Hotel } | null>((a, s) => { const h = byId.get(s.id); return h && s.times > (a?.times ?? 1) ? { times: s.times, h } : a; }, null);
+  const tall = Math.min(215 * u, (H - 74 * u) / Math.max(3, recordRows(book).length));
+  const busy = busiestMonth(book);
   return (
     <Paper>
       <View style={{ padding: 16 * u, paddingTop: 20 * u, width: W }}>
         <Text allowFontScaling={false} style={{ color: INK, fontSize: 25 * u, fontWeight: '900', letterSpacing: -0.6, marginBottom: 4 * u }}>{t('Your records')}</Text>
-        {best ? <Row u={u} label={t('Best stay')} title={best.h.name} sub={`${best.n}%`} left={pic(best.h)} onPress={() => x.openHotel(best.h.id)} /> : null}
-        {again && again.h.id !== best?.h.id ? <Row u={u} label={t('You keep going back')} title={again.h.name} sub={t('{n} stays', { n: again.s.times })} left={pic(again.h)} onPress={() => x.openHotel(again.h.id)} /> : null}
-        {book.most ? <Row u={u} label={t('Most visited')} title={t(countryName(book.most.iso))} sub={t('{n} visits', { n: book.most.n })} left={<Flag iso={book.most.iso} size={46 * u} />} onPress={() => x.go(book.most!.iso)} /> : null}
-        {longest ? <Row u={u} label={t('Longest flight')} title={`${town(longest.from)} → ${town(longest.to)}`} sub={`${fmtNum(longest.miles)} mi · ${dayText(longest.day)}`} left={<Ionicons name="airplane" size={32 * u} color={NAVY} />} onPress={() => x.openFlight(longest.key)} /> : null}
-        {book.airline && book.airline.n > 1 ? <Row u={u} label={t('Airline you fly most')} title={t('{n} flights', { n: book.airline.n })} left={<AirlineBadge carrier={`${book.airline.code} 1`} height={12 * u} orCode />} /> : null}
-        {mode !== 'hotels' && laps >= 0.5 ? <Row u={u} label={t('Around the world')} title={t('{n} times', { n: laps.toFixed(1) })} sub={`${fmtNum(book.miles)} mi`} left={<Ionicons name="globe-outline" size={36 * u} color={NAVY} />} /> : null}
+        {again ? <Row u={u} tall={tall} label={t('You keep going back')} title={again.h.name} sub={t('{n} stays', { n: again.times })} left={<Image source={resolveHotelPhotoSource(again.h.id, again.h.thumbnail) ?? undefined} style={FILL} contentFit="cover" cachePolicy="memory-disk" />} onPress={() => x.openHotel(again.h.id)} /> : null}
+        {book.most ? <Row u={u} tall={tall} label={t('Most visited')} title={t(countryName(book.most.iso))} sub={t('{n} visits', { n: book.most.n })} left={<Flag iso={book.most.iso} size={84 * u} />} onPress={() => x.go(book.most!.iso)} /> : null}
+        {book.airline && book.airline.n > 1 ? <Row u={u} tall={tall} label={t('Airline you fly most')} title={t('{n} flights', { n: book.airline.n })} left={<AirlineBadge carrier={`${book.airline.code} 1`} height={20 * u} orCode />} /> : null}
+        {busy ? <Row u={u} tall={tall} label={t('Busiest month')} title={`${t(MONTH_NAMES[busy.month - 1])}${book.flown.some((f) => !f.day.startsWith(String(busy.year))) ? ` ${busy.year}` : ''}`} sub={t('{n} flights', { n: busy.n })} left={<Leaf u={u} month={t(MONTHS[busy.month - 1])} n={busy.n} />} /> : null}
       </View>
     </Paper>
   );
@@ -376,9 +394,10 @@ function NextStamp({ x }: { x: Ctx }) {
   );
 }
 
-function PageView({ page, x }: { page: BookPage | undefined; x: Ctx }) {
+function PageView({ page, x, live }: { page: BookPage | undefined; x: Ctx; live: boolean }) {
   if (!page) return null;
   switch (page.kind) {
+    case 'laps': case 'years': case 'home': case 'ends': case 'best': return <Paper><ExtraPage kind={page.kind} x={{ ...x, live, rings }} /></Paper>;
     case 'cover': return <Cover x={x} />;
     case 'back': return <Cover x={x} back />;
     case 'world': return <World x={x} />;
@@ -397,8 +416,38 @@ function Round({ icon, label, onPress, off = false, solid = false }: { icon: 'cl
   );
 }
 
+type BookData = { flights: BookFlight[]; stays: BookStay[]; visits: { iso: string; from: string; to: string }[]; next: Ctx['next'] };
+type ModalProps = BookData & { home: string | null; first: number | 'all'; /** the page it falls open at */ page?: string; onClose: () => void; onOpen: (key: string) => void };
+
+/** the book in its window. With `invite` the January invitation comes first, in the same window, so nothing closes and opens in between */
+export function BookModal({ invite, onShow, ...book }: ModalProps & { invite?: boolean; onShow?: () => void }) {
+  const { isDark } = useThemeColors();
+  const [asking, setAsking] = useState(!!invite && book.first !== 'all');
+  const back = useRef<() => void>(book.onClose);
+  return (
+    <Modal visible animationType="fade" presentationStyle="fullScreen" bar={asking && !isDark ? 'dark' : 'light'} supportedOrientations={['portrait', 'landscape']} onShow={onShow} onRequestClose={() => (asking ? book.onClose() : back.current())}>
+      {asking ? <Invite book={book} year={book.first as number} onOpen={() => setAsking(false)} /> : <OpenBook {...book} backRef={back} />}
+    </Modal>
+  );
+}
+
+function Invite({ book: b, year, onOpen }: { book: ModalProps; year: number; onOpen: () => void }) {
+  const { isDark } = useThemeColors();
+  const { hotels } = useStayOdds();
+  const [now] = useState(() => Date.now());
+  const book = useMemo(() => buildBook({ flights: b.flights, stays: b.stays, visits: b.visits, home: b.home, mode: 'all', year, now }), [b.flights, b.stays, b.visits, b.home, year, now]);
+  const photos = useMemo(() => {
+    const byId = new Map(hotels.map((h) => [h.id, h]));
+    const best = (bestHotels(book, (id) => { const h = byId.get(id); return h ? computeStayOdds(h).greatStayOdds ?? 0 : 0; }, 2) ?? []).map((v) => byId.get(v.id)!);
+    return [...best, ...book.countries.filter((c) => !c.through && c.iso !== b.home && !best.some((h) => isoForCountry(h.country) === c.iso)).map((c) => c.iso)].slice(0, 2);
+  }, [book, hotels, b.home]);
+  const facts = [count(book.been, '1 country', '{n} countries'), book.nights ? count(book.nights, '1 night', '{n} nights') : count(book.flights, '1 flight', '{n} flights')];
+  return <InvitePage year={year} line={t('{a}, {b}, one good year.', { a: facts[0], b: facts[1] })} photos={photos} paper={paperLines()} isDark={isDark} onOpen={onOpen} onClose={b.onClose} cover={(w, h) => <Cover shut x={{ W: w, H: h, u: w / 350, year }} />} />;
+}
+
 /** your passport, to leaf through: a cover, the world, then a page or more for every country (Oliver, 26 Dec 2026) */
-function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen }: { flights: BookFlight[]; stays: BookStay[]; visits: { iso: string; from: string; to: string }[]; home: string | null; first: number | 'all'; next: Ctx['next']; onClose: () => void; onOpen: (key: string) => void }) {
+function OpenBook({ flights, stays, visits, home, first, page, next, onClose, onOpen, backRef }: ModalProps & { backRef: React.RefObject<() => void> }) {
+  useOverlayStatusBar(true, 'light');
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -411,6 +460,17 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
   const both = stays.length > 0 && flights.some((f) => f.arr <= now);
   const [mode, setMode] = useState<BookMode>('all');
   const book = useMemo(() => buildBook({ flights, stays, visits, home, mode, year, now }), [flights, stays, visits, home, mode, year, now]);
+  const before = useMemo(() => (year === 'all' ? null : buildBook({ flights, stays, visits, home, mode, year: year - 1, now })), [flights, stays, visits, home, mode, year, now]);
+  const airports = useMemo(() => airportsLeft(buildBook({ flights, stays: [], visits: [], home, mode: 'flights', year: 'all', now }).flown, home), [flights, home, now]);
+  const [chosen, setHome] = usePassportHome();
+  const extras = useMemo<Extras>(() => ({
+    laps: lapsOf(book, home),
+    years: twoYears({ year, now, mode, book, before }),
+    // an airport chosen once and no longer in the history is forgotten, or its page would be gone for good
+    home: homeAirport(book.flown, home, chosen && airports.some((a) => a.code === chosen) ? chosen : null),
+    ends: endsOf(book, (id) => byId.has(id)),
+    best: bestHotels(book, (id) => { const h = byId.get(id); return h ? computeStayOdds(h).greatStayOdds ?? 0 : 0; }),
+  }), [book, before, year, now, mode, home, chosen, airports, byId]);
 
   // the book alone, as big as the screen (Oliver, 27 Dec 2026): a tap on the paper or the button, and back again
   const [full, setFull] = useState(false);
@@ -447,7 +507,8 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
   const back = () => {
     if (full) { leftFull.current = Date.now(); setFull(false); } else if (Date.now() - leftFull.current > 500) onClose();
   };
-  const pages = useMemo(() => bookPages(book, spread), [book, spread]);
+  useEffect(() => { backRef.current = back; });
+  const pages = useMemo(() => bookPages(book, spread, extraPages(extras), recordRows(book).length), [book, spread, extras]);
   const max = spread ? pages.length / 2 : pages.length - 1;
 
   // pos: how many sheets are turned. Whole numbers are pages lying flat, so everything on them can be tapped
@@ -469,7 +530,7 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
   };
   const go = (iso: string) => { const i = pages.findIndex((p) => p.kind === 'country' && p.c.iso === iso); if (i > 0) jump(spread ? Math.ceil(i / 2) : i); };
   // the cover opens by itself once the book is on the table
-  useEffect(() => { const id = setTimeout(() => { if (live.current.at === 0 && !live.current.busy) settle(1, 900); }, 1100); return () => clearTimeout(id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const id = setTimeout(() => { if (live.current.at !== 0 || live.current.busy) return; const i = page ? pages.findIndex((p) => p.kind === page) : 0; if (i > 1) jump(spread ? Math.ceil(i / 2) : i); else settle(1, 900); }, 1100); return () => clearTimeout(id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // another year or another width: the world page of the new book
   const shape = `${year}${mode}`;
   const was = useRef({ shape, spread });
@@ -513,7 +574,7 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
     }
   };
   const x: Ctx = {
-    W, H, u, book, year, mode, byId, next, now, home, go,
+    W, H, u, book, year, mode, byId, next, now, home, go, extras, airports, setHome,
     openHotel: (id) => { lightImpact(); onClose(); router.push({ pathname: '/hotel/[id]', params: { id } } as never); },
     openFlight: (key) => { lightImpact(); onClose(); onOpen(key); },
   };
@@ -528,7 +589,7 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
         {front ? (
           <Animated.View pointerEvents={i === at ? 'auto' : 'none'} accessibilityElementsHidden={i !== at} importantForAccessibility={i === at ? 'auto' : 'no-hide-descendants'}
             style={[base, { left, zIndex: 500 - i, borderTopRightRadius: r, borderBottomRightRadius: r, borderTopLeftRadius: spread ? 2 : 5, borderBottomLeftRadius: spread ? 2 : 5, transformOrigin: 'left center', opacity: pos.interpolate({ inputRange: [i, i + 0.499, i + 0.5, i + 1], outputRange: [1, 1, 0, 0], extrapolate: 'clamp' }), transform: [{ perspective: 1600 }, { rotateY: pos.interpolate({ inputRange: [i, i + 1], outputRange: ['0deg', '-180deg'], extrapolate: 'clamp' }) }] }]}>
-            <PageView page={front} x={x} />
+            <PageView page={front} x={x} live={i === at} />
             {/* the fold, and the shade of the sheet above while it turns */}
             <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 18 * u, experimental_backgroundImage: 'linear-gradient(to right, rgba(0,0,0,0.22), rgba(0,0,0,0))' } as never} />
             <Animated.View pointerEvents="none" style={[FILL, { backgroundColor: '#000000', opacity: pos.interpolate({ inputRange: [i - 1, i, i + 0.5], outputRange: [0.34, 0, 0.18], extrapolate: 'clamp' }) }]} />
@@ -537,7 +598,7 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
         {back ? (
           <Animated.View pointerEvents={i === at - 1 ? 'auto' : 'none'} accessibilityElementsHidden={i !== at - 1} importantForAccessibility={i === at - 1 ? 'auto' : 'no-hide-descendants'}
             style={[base, { left: 0, zIndex: 600 + i, borderTopLeftRadius: r, borderBottomLeftRadius: r, borderTopRightRadius: 2, borderBottomRightRadius: 2, transformOrigin: 'right center', opacity: pos.interpolate({ inputRange: [i, i + 0.499, i + 0.5, i + 1], outputRange: [0, 0, 1, 1], extrapolate: 'clamp' }), transform: [{ perspective: 1600 }, { rotateY: pos.interpolate({ inputRange: [i, i + 1], outputRange: ['180deg', '0deg'], extrapolate: 'clamp' }) }] }]}>
-            <PageView page={back} x={x} />
+            <PageView page={back} x={x} live={i === at - 1} />
             <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: 18 * u, experimental_backgroundImage: 'linear-gradient(to left, rgba(0,0,0,0.22), rgba(0,0,0,0))' } as never} />
           </Animated.View>
         ) : null}
@@ -552,10 +613,10 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
     </Pressable>
   );
   const showing = pages[spread ? Math.min(pages.length - 1, at * 2) : at];
-  const title = !showing || showing.kind === 'cover' || showing.kind === 'back' ? t('My passport') : showing.kind === 'country' ? t(countryName(showing.c.iso)) : showing.kind === 'world' ? t('The world') : showing.kind === 'records' ? t('Your records') : t('Your next stamp');
+  const title = !showing || showing.kind === 'cover' || showing.kind === 'back' ? t('My passport') : showing.kind === 'country' ? t(countryName(showing.c.iso)) : showing.kind === 'world' ? t('The world') : showing.kind === 'records' ? t('Your records') : showing.kind === 'next' || showing.kind === 'blank' ? t('Your next stamp') : t('My passport');
   return (
-    <Modal visible animationType="fade" presentationStyle="fullScreen" bar="light" supportedOrientations={['portrait', 'landscape']} onRequestClose={back}>
       <View style={{ flex: 1, backgroundColor: '#0A1024', experimental_backgroundImage: 'radial-gradient(circle at 50% 42%, #2A3C78 0%, #101A3C 48%, #070B1A 100%)', ...(edge ? null : { paddingTop: Math.max(insets.top, full ? 8 : 12), paddingBottom: Math.max(insets.bottom, full ? 8 : 12), paddingLeft: insets.left, paddingRight: insets.right }) } as never}>
+        <StatusBar style="light" />
         {full ? null : <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 14 }}>
           <Round icon="close" label={t('Close')} onPress={onClose} />
           <View style={{ width: 44 }} />
@@ -587,7 +648,6 @@ function BookModal({ flights, stays, visits, home, first, next, onClose, onOpen 
         ) : null}
         {full ? <View style={{ position: 'absolute', top: edge ? 24 : Math.max(insets.top, 8) + 10, right: edge ? 24 : insets.right + 14 }}><Round icon="contract" label={t('Leave full screen')} onPress={swap} solid /></View> : null}
       </View>
-    </Modal>
   );
 }
 
@@ -603,9 +663,8 @@ function CountryStamp({ c, i, width }: { c: BookCountry; i: number; width: numbe
   );
 }
 
-/** the closed passport on the Passport tab: a tap opens it */
-export function PassportBook({ list, year, now, home, onOpen }: { list: FlightItem[]; year: number | 'all'; now: number; home: string | null; onOpen: (key: string) => void }) {
-  const [open, setOpen] = useState(false);
+/** everything the book is made of, from the flights, the stays and the photo trips kept on this phone */
+export function useBookData(list: FlightItem[], now: number, home: string | null): BookData {
   const { hotels } = useStayOdds();
   const past = useStays();
   const places = usePastPlaces();
@@ -622,25 +681,54 @@ export function PassportBook({ list, year, now, home, onOpen }: { list: FlightIt
     const to = flights.filter((f) => f.dep > now && f.toIso && f.toIso !== home && f.toIso !== f.fromIso).sort((a, b) => a.dep - b.dep)[0];
     return { flights, next: to ? { iso: to.toIso!, at: to.dep } : null };
   }, [list, now, home]);
-  const stays = useMemo<BookStay[]>(() => { const by = new Map(hotels.map((h) => [h.id, h])); return past.flatMap((s) => { const iso = isoForCountry(by.get(s.hotelId)?.country); return iso ? [{ hotelId: s.hotelId, iso, from: s.from, to: s.to }] : []; }); }, [past, hotels]);
+  const stays = useMemo<BookStay[]>(() => {
+    const by = new Map(hotels.map((h) => [h.id, h]));
+    const sharing = new Map<string, number>();
+    for (const s of past) { const k = `${s.trip}|${s.from}|${s.to}`; sharing.set(k, (sharing.get(k) ?? 0) + 1); }
+    return past.flatMap((s) => { const iso = isoForCountry(by.get(s.hotelId)?.country); return iso ? [{ hotelId: s.hotelId, iso, from: s.from, to: s.to, shared: sharing.get(`${s.trip}|${s.from}|${s.to}`)! > 1 }] : []; });
+  }, [past, hotels]);
   const visits = useMemo(() => places.map((v) => ({ iso: v.country, from: v.from, to: v.to })), [places]);
+  return { flights, stays, visits, next };
+}
+
+/** the closed passport on the Passport tab: a tap opens it */
+export function PassportBook({ list, year, now, home, onOpen }: { list: FlightItem[]; year: number | 'all'; now: number; home: string | null; onOpen: (key: string) => void }) {
+  const [open, setOpen] = useState<{ year?: number | 'all'; page?: string; invite?: boolean } | null>(null);
+  const { flights, stays, visits, next } = useBookData(list, now, home);
   const all = useMemo(() => buildBook({ flights, stays, visits, home, mode: 'all', year: 'all', now }), [flights, stays, visits, home, now]);
   const inYear = useMemo(() => (year === 'all' ? all : buildBook({ flights, stays, visits, home, mode: 'all', year, now })), [all, flights, stays, visits, home, now, year]);
   const [w, setW] = useState(0);
-  if (!all.countries.length) return null;
+  // a link can open the book at one page: flights?tab=passport&book=2026&page=home, and the invitation with invite=1
+  const link = useLocalSearchParams<{ book?: string; page?: string; invite?: string; tap?: string }>();
+  const focused = useIsFocused();
+  const asked = link.invite === '1' || link.book ? `${link.book}|${link.page}|${link.invite}|${link.tap}` : '';
+  const answered = useRef('');
+  const has = all.countries.length > 0;
+  useEffect(() => {
+    if (!asked || !has || !focused || answered.current === asked) return undefined;
+    // after the page has slid in: a window opened during the push is dropped on iPhone
+    const id = setTimeout(() => {
+      answered.current = asked;
+      const years = bookYears(flights, stays, visits, Date.now());
+      const wanted = Number(link.book) || (readyYear(new Date()) ?? new Date().getFullYear());
+      setOpen(link.invite === '1' ? { year: years.includes(wanted) ? wanted : years[0], invite: true } : { year: Number(link.book) || 'all', page: link.page });
+    }, 900);
+    return () => clearTimeout(id);
+  }, [asked, has, focused, flights, stays, visits, link.book, link.page, link.invite]);
+  if (!has) return null;
   // nothing in that year: the whole book, never an empty page
   const b = inYear.countries.length ? inYear : all;
   const wide = w >= 560;
   const shown = [...b.countries].filter((c) => c.last || c.first).sort((x, y) => (y.last || y.first).localeCompare(x.last || x.first)).slice(0, wide ? 9 : 6);
   const numbers: [number, string][] = [
-    [b.countries.length, b.countries.length === 1 ? t('Country') : t('Countries')],
+    [b.been, b.been === 1 ? t('Country') : t('Countries')],
     [b.flights, b.flights === 1 ? t('Flight') : t('Flights')],
     [b.hotels, b.hotels === 1 ? t('Hotel') : t('Hotels')],
   ];
   return (
     <>
       {/* the open book (Oliver, 27 Dec 2026, chosen from three drawings): a page of stamps on the navy cover */}
-      <Pressable onLayout={(e) => setW(e.nativeEvent.layout.width)} onPress={() => { lightImpact(); setOpen(true); }} accessibilityRole="button" accessibilityLabel={`${t('Open your passport')}. ${numbers.map(([k, l]) => `${k} ${l}`).join(', ')}`} style={({ pressed }) => ({ padding: 18, borderRadius: 28, overflow: 'hidden', backgroundColor: NAVY, experimental_backgroundImage: 'linear-gradient(150deg, #2A3F82 0%, #17265A 50%, #0B1430 100%)', opacity: pressed ? 0.93 : 1 }) as never}>
+      <Pressable onLayout={(e) => setW(e.nativeEvent.layout.width)} onPress={() => { lightImpact(); setOpen({}); }} accessibilityRole="button" accessibilityLabel={`${t('Open your passport')}. ${numbers.map(([k, l]) => `${k} ${l}`).join(', ')}`} style={({ pressed }) => ({ padding: 18, borderRadius: 28, overflow: 'hidden', backgroundColor: NAVY, experimental_backgroundImage: 'linear-gradient(150deg, #2A3F82 0%, #17265A 50%, #0B1430 100%)', opacity: pressed ? 0.93 : 1 }) as never}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text maxFontSizeMultiplier={1.3} style={{ color: GOLD, fontSize: 26, lineHeight: 32, fontWeight: '900', letterSpacing: -0.4 }}>{t('Your passport')}</Text>
@@ -663,7 +751,7 @@ export function PassportBook({ list, year, now, home, onOpen }: { list: FlightIt
           ))}
         </View>
       </Pressable>
-      {open ? <BookModal flights={flights} stays={stays} visits={visits} home={home} first={year} next={next} onClose={() => setOpen(false)} onOpen={onOpen} /> : null}
+      {open ? <BookModal flights={flights} stays={stays} visits={visits} home={home} first={open.year ?? year} page={open.page} invite={open.invite} next={next} onClose={() => setOpen(null)} onOpen={onOpen} /> : null}
     </>
   );
 }

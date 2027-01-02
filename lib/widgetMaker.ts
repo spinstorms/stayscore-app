@@ -519,8 +519,10 @@ function flightTile(legs: WidgetFlightSnapshot[] | undefined, asHero: boolean): 
   // on the flight: "Next flight" made no sense there (Oliver, 29 Dec 2026), so it counts down to the landing
   if (next.departureEpochMs && next.departureEpochMs <= now) {
     const lands = next.arriveLocal?.split(' ')[0];
+    const up = (require('./planePosition') as typeof import('./planePosition')).planeSays(next.flightCode, next.departureEpochMs, now) === 'up';
     return {
-      label: asHero && next.arrivalEpochMs ? 'Lands in' : 'In the air',
+      // "In the air" only when somebody heard it there, as on the Lock Screen card
+      label: asHero && next.arrivalEpochMs ? (up ? 'Lands in' : 'Due to land in') : up ? 'In the air' : 'Due to land',
       value: asHero || !lands ? next.flightCode : `${next.flightCode} · ${lands}`,
       symbol: 'airplane',
       detail: [asHero && next.arrivalEpochMs ? next.flightCode : null, next.route, asHero ? lands : null].filter(Boolean).join(' · ') || undefined,

@@ -15,6 +15,7 @@ import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { flightStatusColor } from '../../lib/flightColors';
 import { applyLiveTimes, useLiveFlight, legEnds } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
+import { legOnlyDue } from '../../lib/planePosition';
 import { t } from '../../lib/i18n';
 import { legTimes } from '../../lib/homeTime';
 import { Text } from '../../lib/TText';
@@ -58,7 +59,9 @@ export function TripFlightCard({
     : landed
       ? landsAt ? t('Landed {time} local time', { time: landsAt }) : t('Landed')
       : inAir
-        ? landsAt ? `${t('In the air')} · ${t('lands {time}', { time: landsAt })}` : t('In the air')
+        // no news since it was due to leave: the card's and the widgets' words, not "In the air" by the clock alone
+        ? legOnlyDue(live, leg, dep, arr, now) ? (landsAt ? t('Due to land {time}', { time: landsAt }) : t('Scheduled'))
+        : landsAt ? `${t('In the air')} · ${t('lands {time}', { time: landsAt })}` : t('In the air')
         : [
             departsAt ? (delay >= 5 ? t('Departs {time} · {n} min late', { time: departsAt, n: delay }) : t('Departs {time}', { time: departsAt })) : leg.date || '',
             gate ? `${t('Gate')} ${gate}` : null,

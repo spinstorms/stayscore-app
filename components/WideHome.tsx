@@ -27,6 +27,7 @@ import { widgetName } from '../lib/widgetName';
 import type { Hotel, VideoItem } from '../lib/types';
 import { awayFromHome, legTimes, useHomeNow, useHomeTimeZone } from '../lib/homeTime';
 import { applyLiveTimes, cachedLiveFlight, useLiveFlight, legEnds } from '../lib/flightStatus';
+import { legOnlyDue } from '../lib/planePosition';
 import { FlightShareCardModal } from './FlightShareCardModal';
 import { Tiles } from './FlipClock';
 import { BrandPlate } from './BrandPlate';
@@ -517,6 +518,10 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const arrMs = liveLt.arrive && !lt.estimated ? liveLt.arrive.getTime() : depMs ? depMs + 3 * 3600000 : undefined;
   const dayOf = !demo && depMs != null && arrMs != null && now > depMs - 24 * 3600000 && now < arrMs + 3 * 3600000;
   const stage: 'before' | 'air' | 'landed' = !dayOf || now < (depMs ?? 0) ? 'before' : now < (arrMs ?? 0) ? 'air' : 'landed';
+  // no news since it was due to leave: the Lock Screen card's and the widgets' words, never "In the air" or "Took off" by the clock alone
+  const onlyDue = stage === 'air' && legOnlyDue(live, leg, depMs, arrMs, now);
+  // and after landing: nobody ever said it took off
+  const neverHeard = onlyDue || (stage === 'landed' && arrMs != null && legOnlyDue(live, leg, depMs, arrMs, arrMs - 1));
   const hm = (ms: number) => {
     const m = Math.max(0, Math.round(ms / 60000));
     return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
@@ -587,7 +592,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const [apA, apB] = factsOn ? [airportByCode(leg.fromCode), airportByCode(leg.toCode)] : [null, null];
   const km = apA && apB ? kmBetween(apA, apB) : 0;
   const facts = !factsOn ? [] : [
-    ...(stage === 'before' ? [] : [{ k: t('TOOK OFF'), v: (liveLt.departLocal || leg.departTime || '').split(' ')[0] }]),
+    ...(stage === 'before' ? [] : [{ k: neverHeard ? t('DEPARTS') : t('TOOK OFF'), v: (liveLt.departLocal || leg.departTime || '').split(' ')[0] }]),
     { k: t('FLIGHT TIME'), v: lt.durationLabel || '' },
     { k: t('DISTANCE'), v: km ? (/^en-(GB|US)/.test(Intl.DateTimeFormat().resolvedOptions().locale || '') ? `${fmtNum(Math.round(km * 0.621371))} mi` : `${fmtNum(Math.round(km))} km`) : '' },
   ].filter((x) => x.v);
@@ -608,7 +613,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
     : stage === 'before'
       ? `${t('DEPARTS')} · ${t('IN')} ${hm((depMs ?? 0) - now).toUpperCase()}`
       : stage === 'air'
-        ? `${t('IN THE AIR')} · ${t('LANDS IN')}`
+        ? onlyDue && landLocal ? upper(t('Due to land {time}', { time: landLocal })) : `${t('IN THE AIR')} · ${t('LANDS IN')}`
         : t('LANDED');
   const tiled = tileRows.map((row) => (
     <View key={row[0].k} style={{ flexDirection: 'row', gap: 8 }}>

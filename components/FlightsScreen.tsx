@@ -88,6 +88,7 @@ import PassportGlobe from './PassportGlobe';
 import FlightCardMap from './FlightCardMap';
 import { placeName as placeUnder, planeOver } from '../lib/planeOver';
 import PlaneFacts from './flights/PlaneFacts';
+import { onlyDue } from '../lib/flightFacts';
 import { planeSays, planeLastHeard, planeStillUp, useLivePlane, usePlanePosition } from '../lib/planePosition';
 import type { PlaneNow } from '../lib/planeMath';
 import { usesMiles } from '../lib/units';
@@ -285,13 +286,21 @@ export function stageOf(item: FlightItem, now: number, live: LiveFlight | null):
   return 'upcoming';
 }
 
+/** past its time with no news at all: "Due to land 20:40", as the Lock Screen card, the widgets and the watches say, never "In the air"
+ *  by the clock alone (2 Jan 2027). The example trip's flight is a show, and keeps its own words */
+export function dueOf(item: FlightItem, stage: Stage, now: number, live: LiveFlight | null): boolean {
+  if (stage !== 'air' || item.demo) return false;
+  const f = withLive(item, live);
+  return onlyDue(live, f.leg.fromCode, f.leg.toCode, f.dep, f.arr, now, planeSays(f.leg.carrier, f.dep, now));
+}
+
 export function delayOf(live: LiveFlight | null): number {
   return Math.round(live?.depart.delay ?? 0);
 }
 
-export function statusLabel(stage: Stage, delay: number, cancelled: boolean, known: boolean, usual = false): string {
+export function statusLabel(stage: Stage, delay: number, cancelled: boolean, known: boolean, usual = false, /** no news since it was due to leave: its landing on the clock there */ dueAt?: string | null): string {
   if (cancelled) return 'Cancelled';
-  if (stage === 'air') return 'In the air';
+  if (stage === 'air') return dueAt ? t('Due to land {time}', { time: dueAt }) : 'In the air';
   if (stage === 'landed' || stage === 'past') return 'Landed';
   if (stage === 'boarding') return delay >= 5 ? `Boarding · ${delay}m late` : 'Boarding';
   // "On time" only once live data has said so; before that it is just what the timetable says (Oliver: no guesses ever)
@@ -691,7 +700,9 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
   const gateWas = useGateWas(`${flightNo}:${f.leg.date}`, f.demo ? null : gate);
   const signGate = gate && !cancelled && (stage === 'upcoming' || stage === 'boarding') && dep - now < 86400000 ? gate : null;
   const signBelt = belt && stage === 'landed' ? belt : null;
-  const bigWord = stage === 'air' ? t('Lands in') : stage === 'landed' || stage === 'past' ? t('Landed') : cancelled ? t('Cancelled') : now >= dep ? t('Waiting to take off') : t('Departs in');
+  // no news since it was due to leave: the same words as the Lock Screen card and the widgets, with the time left under them
+  const due = !cancelled && dueOf(item, stage, now, live);
+  const bigWord = due ? t('Due to land {time}', { time: clock(arr, f.leg.toCode) }) : stage === 'air' ? t('Lands in') : stage === 'landed' || stage === 'past' ? t('Landed') : cancelled ? t('Cancelled') : now >= dep ? t('Waiting to take off') : t('Departs in');
   const bigNow = stage === 'past' || stage === 'landed' ? (f.noTimes ? '' : clock(arr, f.leg.toCode)) : cancelled || (stage !== 'air' && now >= dep) ? '' : farDays ? timeLength(farDays) : span(Math.max(stage === 'air' ? MIN : 0, goal - now));
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
   const arrDay = new Date(arr);
@@ -740,9 +751,9 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
             </>
           )}
           <Text style={[s.bannerSub, { textAlign: 'center' }]} numberOfLines={3}>
-            {stage === 'landed' && live ? offsetNote(arrDiff) : stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : f.leg.usualTimes && !live && !cancelled && stage === 'upcoming' ? t('Usual times. We check them again nearer the day.') : stage === 'boarding' && now >= dep && !cancelled ? (planeSays(f.leg.carrier, dep, now) === 'ground' ? t('Still on the ground') : t('No take-off seen yet')) : statusLabel(stage, delay, cancelled, !!live)}
+            {stage === 'landed' && live ? offsetNote(arrDiff) : stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : f.leg.usualTimes && !live && !cancelled && stage === 'upcoming' ? t('Usual times. We check them again nearer the day.') : stage === 'boarding' && now >= dep && !cancelled ? (planeSays(f.leg.carrier, dep, now) === 'ground' ? t('Still on the ground') : t('No take-off seen yet')) : due ? /* the big words above say it */ '' : statusLabel(stage, delay, cancelled, !!live)}
             {gateWas && signGate ? ` · ${t('was {n}', { n: gateWas })}` : ''}
-            {homeNow && !old && !(f.leg.usualTimes && !live) ? ` · ${t('now {time}', { time: homeNow })}` : ''}
+            {homeNow && !old && !(f.leg.usualTimes && !live) ? `${due ? '' : ' · '}${t('now {time}', { time: homeNow })}` : ''}
           </Text>
         </View>
         {pos && onLive && isLive(pos.at, now) ? <LivePill pos={pos} onPress={() => { lightImpact(); if (liveAt.current) onLive(liveAt.current); }} /> : null}
@@ -1189,8 +1200,9 @@ function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyp
 }
 
 /** how far off a flight is, as Flighty's list shows it: a big number and its unit */
-function until(f: FlightItem, now: number, stage: Stage): { n: string; unit: string } {
-  if (stage === 'air') return { n: '✈', unit: 'IN AIR' };
+function until(f: FlightItem, now: number, stage: Stage, due = false): { n: string; unit: string } {
+  // no news: not said to be in the air, the line's own words say when it is due to land
+  if (stage === 'air') return { n: '✈', unit: due ? '' : 'IN AIR' };
   if (stage === 'landed') return { n: '✓', unit: 'LANDED' };
   if (stage === 'past') {
     const d = Math.round((now - f.arr) / 86400000);
@@ -1221,7 +1233,8 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
   const depC = stage === 'past' || cancelled || !live ? color : flightInk(flightStatusColor(Math.max(0, ends.depDiff)), !!p.dark);
   const arrC = stage === 'past' || cancelled || !live ? color : flightInk(flightStatusColor(Math.max(0, ends.arrDiff)), !!p.dark);
   const d = dayParts(f);
-  const u = until(f, now, stage);
+  const due = dueOf(f, stage, now, live);
+  const u = until(f, now, stage, due);
   const from = airportByCode(f.leg.fromCode);
   const to = airportByCode(f.leg.toCode);
   const towns = [placeName(f.lt.departPlace, from?.name, f.leg.fromCode), placeName(f.lt.arrivePlace, to?.name, f.leg.toCode)];
@@ -1251,7 +1264,7 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
             </Text>
           </View>
           <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: 8 }]} numberOfLines={1}>
-            {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : /* "IN AIR" is on the left already */ stage === 'air' && !cancelled && delay < 5 ? '' : statusLabel(stage, delay, cancelled, !!live, f.leg.usualTimes)}
+            {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : /* "IN AIR" is on the left already */ stage === 'air' && !cancelled && delay < 5 && !due ? '' : statusLabel(stage, delay, cancelled, !!live, f.leg.usualTimes, due ? clock(withLive(f, live).arr, f.leg.toCode) : null)}
           </Text>
         </View>
         <Text style={s.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
@@ -2859,7 +2872,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const [yearPick, setYearPick] = useState<number | 'all' | null>(null);
   useEffect(() => {
     if (openTab) setTab(openTab);
-  }, [openTab]);
+    // the same link pressed again, after going to another tab here, counts too
+  }, [openTab, openTap]);
 
   const [history, setHistory] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -3378,7 +3392,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         w={w} h={h} listen={spotsListen} pos={heroPos} last={last} now={now}
         place={seen && over ? { flag: 'iso' in over ? flagEmoji(over.iso) : '🌊', name: overName(seen) } : null}
         lastAt={last ? formatInZone(new Date(last.at), zone).split(' ')[0] : ''}
-        leftText={hm(Math.max(0, arr - now))} lands={lands}
+        due={dueOf(hero, heroStage, now, heroLive)} leftText={hm(Math.max(0, arr - now))} lands={lands}
         landsHome={abroad && landsHome !== lands ? t('{time} at home', { time: landsHome }) : null}
         color={flightInk(heroColor, !!p.dark)} p={p}
       />

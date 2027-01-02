@@ -13,3 +13,13 @@ export function pushedClock(due: string | null | undefined, clock: string | null
   const at = same + Math.round((aim - same) / (24 * HOUR)) * 24 * HOUR;
   return new Date(at).toISOString().slice(0, 16);
 }
+
+/**
+ * The landing a push put on the card, as the app's saved answer holds it. An answer with only the plane in it can have no timetable landing
+ * (the screen that asked did not say one): the clock is then dated by the estimate already held, and with nothing to date it by the
+ * estimate is kept. It used to be wiped: UA 607's saved answer lost the plane's own landing time when the card was pushed one (2 Jan 2027).
+ */
+export function pushedLanding(scheduled: string | null | undefined, estimated: string | null | undefined, clock: string | null | undefined, delayMin = 0): string | null {
+  if (!clock) return estimated ?? null;
+  return (scheduled ? pushedClock(scheduled, clock, delayMin) ?? scheduled : pushedClock(estimated, clock)) ?? estimated ?? null;
+}

@@ -12,6 +12,7 @@ import { resolveHotelPhotoSource } from '../../lib/bundledMedia';
 import { calendarDaysUntil, flightCountdown, flightInHours, tripCountdown } from '../../lib/countdown';
 import { sortPlans, useDayPlans } from '../../lib/dayPlans';
 import { flightStatusColor } from '../../lib/flightColors';
+import { legOnlyDue } from '../../lib/planePosition';
 import { applyLiveTimes, heldOnGroundByData, manualDelayOf, manualLandingOf, setManualDelay, setManualLanding, useLiveFlight, legEnds } from '../../lib/flightStatus';
 import { useThemeColors } from '../../lib/theme';
 import { lightImpact } from '../../lib/haptics';
@@ -145,6 +146,9 @@ export function NextUpBlock({
     // a runway closure)
     const heldOnGround = !lt.tookOff && heldOnGroundByData(live, lt.depart?.getTime() ?? planned.depart?.getTime());
     const inAir = pick.kind === 'air' && !heldOnGround && !(lt.delayMin && !lt.tookOff && lt.depart && lt.depart.getTime() > now);
+    // no news since it was due to leave: the card's and the widgets' words, not "In the air" by the clock alone
+    const landClock = (lt.arriveLocal || '').split(' ')[0];
+    const due = inAir && !!landClock && legOnlyDue(live, f.leg, lt.depart?.getTime(), lt.arrive?.getTime(), now);
     // "We're delayed": from 3 h before the timetable departure until take-off, for a delay the feeds haven't caught
     const planDep = planned.depart?.getTime();
     // before take-off: a later departure; in the air: move the landing (Oliver 18 Dec: keep it in flight too)
@@ -178,7 +182,7 @@ export function NextUpBlock({
       <View style={{ alignItems: 'flex-end', marginTop: compact ? 12 : 0 }}>
         <Tiles text={tiles} big={!compact} mid={compact} />
         <Text style={[sub, { marginTop: 5, color: flightStatusColor(lateForColour(lt, inAir), lt.cancelled), fontSize: 11.5 }]} numberOfLines={1}>
-          {inAir ? `${t('Lands')} ${(lt.arriveLocal || '').split(' ')[0]} ${t('local')}` : countdown}
+          {due ? t('Due to land {time}', { time: landClock }) : inAir ? `${t('Lands')} ${landClock} ${t('local')}` : countdown}
           {homeNow ? ` · ${t('now {time}', { time: `${planned.homeName} ${homeNow}` })}` : ''}
         </Text>
       </View>
@@ -187,7 +191,7 @@ export function NextUpBlock({
       <View style={{ flexShrink: 1, minWidth: 0, flex: 1 }}>
         {/* the clock beside it squeezed 'NEXT UP · FLIGHT' to 'NEXT UP · FLI…' on the Fold (Oliver's video, 21 Dec) */}
         <Text style={kicker} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {inAir ? `${t('In the air').toUpperCase()}${f.leg.carrier ? ` · ${f.leg.carrier}` : ''}` : t('Next flight').toUpperCase()}
+          {inAir && !due ? `${t('In the air').toUpperCase()}${f.leg.carrier ? ` · ${f.leg.carrier}` : ''}` : due ? (f.leg.carrier || t('Flight')).toUpperCase() : t('Next flight').toUpperCase()}
           {/* opens the flight's card in Flights: the arrow sits after the label, clear of the clock (Oliver 14 Dec) */}
           {'  ›'}
         </Text>
@@ -216,7 +220,7 @@ export function NextUpBlock({
           }}
           accessibilityRole="button"
           accessibilityHint={t('Opens this flight in Flights')}
-          accessibilityLabel={`${inAir ? t('In the air') : t('Next up')}: ${f.leg.carrier || ''} ${route}. ${inAir ? '' : `${depTime}, ${countdown}`}`}
+          accessibilityLabel={`${due ? t('Due to land {time}', { time: landClock }) : inAir ? t('In the air') : t('Next up')}: ${f.leg.carrier || ''} ${route}. ${inAir ? '' : `${depTime}, ${countdown}`}`}
           style={box}
         >
           {/* the departure clock beside the route, on small screens too, so Next up stays one short block */}
