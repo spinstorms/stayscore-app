@@ -16,6 +16,7 @@ export function FareBlock({ fares, home, onSheet }: { fares: Fares; /** the home
   const { isDark } = useThemeColors(), c = isDark ? PAGE.dark : PAGE.light, money = useGuideMoney(), [at, setAt] = useState<string | null>(null);
   if (!money) return null;
   const i = Math.max(0, at ? fares.months.findIndex((x) => x.key === at) : fares.low), now = fares.months[i], fare = now.fare;
+  const known = fares.months.filter((x) => x.fare).length;
   const top = Math.max(...fares.months.map((x) => x.fare?.[0] ?? 0)), quiet = isDark || !onSheet ? undefined : { backgroundColor: '#F0E9DC' };
   const box = toneOf('plain', isDark, onSheet), month = monthLong(now.m), other = fares.nonstop && fare && !(fare[2] === 0 && fare[0] <= fares.nonstop[0]) ? fares.nonstop : null;
   const how = !fare ? '' : fare[2] === 0 ? t('return, without stopping') : fare[2] === 1 ? t('return, one stop') : t('return, {n} stops', { n: fare[2] });
@@ -25,7 +26,8 @@ export function FareBlock({ fares, home, onSheet }: { fares: Fares; /** the home
         <NumberBlock onSheet={onSheet} tone="flights" big grow={1.3} n={fare ? money(fare[0]) : t('No price yet')} word={fare ? (home ? `${t('from {place}', { place: home })}, ${how}` : how) : month} />
         {other ? <NumberBlock onSheet={onSheet} big n={money(other[0])} word={t('without stopping')} style={quiet} /> : null}
       </View>
-      <BoxIn style={[{ borderRadius: 22, padding: 14, paddingBottom: 9, gap: 8, backgroundColor: box.bg }, quiet]}>
+      {/* "January costs least" with January the only month found said more than we know (2 Jan 2027): a year needs at least three */}
+      {known < 3 ? null : <BoxIn style={[{ borderRadius: 22, padding: 14, paddingBottom: 9, gap: 8, backgroundColor: box.bg }, quiet]}>
         <Text style={{ fontSize: 19, lineHeight: 24, fontWeight: '900', letterSpacing: -0.4, color: box.ink }} accessibilityRole="header" maxFontSizeMultiplier={1.3}>{t('{month} costs least', { month: monthLong(fares.months[fares.low].m) })}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginHorizontal: -2 }}>
           {fares.months.map((x, k) => (
@@ -36,7 +38,7 @@ export function FareBlock({ fares, home, onSheet }: { fares: Fares; /** the home
             </Pressable>
           ))}
         </View>
-      </BoxIn>
+      </BoxIn>}
       {fare ? (
         <BoxIn>
         <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); void Linking.openURL(fareLink(fares, fare, MARKER)).catch(() => undefined); }} accessibilityRole="link" style={[st.button, { backgroundColor: '#E8501A' }]}>
