@@ -16,7 +16,7 @@ import { isDemoFlight, isDemoLeg } from '../lib/demoTrip';
 import { HOME_ZONES, homeZoneLabel, legTimes, parseDurationMinutes } from '../lib/homeTime';
 import { lightImpact } from '../lib/haptics';
 import { openExternalUrl } from '../lib/api';
-import { t } from '../lib/i18n';
+import { dateLocale, t } from '../lib/i18n';
 import { TRANSPORT_MODES, type TransportLeg, type TransportMode } from '../lib/tripExport';
 import FlightTimesStrip from './FlightTimesStrip';
 import { DateRangePicker } from './DateRangePicker';
@@ -596,7 +596,7 @@ export default function LegEditorSheet({
                   <Ionicons name="calendar-outline" size={18} color={c.orange} />
                   <Text style={{ color: normDate(f.date) ? c.ink : c.muted, fontSize: 17, fontWeight: '800', flex: 1 }}>
                     {normDate(f.date)
-                      ? new Date(`${normDate(f.date)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+                      ? new Date(`${normDate(f.date)}T12:00:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
                       : t('Pick the day you fly')}
                   </Text>
                   <Ionicons name="chevron-down" size={16} color={c.muted} />

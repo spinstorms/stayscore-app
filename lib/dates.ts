@@ -112,7 +112,9 @@ export const shortDate = (s: string) => {
   const d = parse(s);
   // nearly a year away: with its year, or "23 Dec" on 28 December reads as last week (Oliver's Duo, 28 Dec 2026)
   const far = d.getTime() - Date.now() > 330 * DAY;
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(far ? { year: 'numeric' as const } : null) });
+  // asked for here, so the plain tests can read this file without the whole dictionary
+  const { dateLocale } = require('./i18n') as typeof import('./i18n');
+  return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', ...(far ? { year: 'numeric' as const } : null) });
 };
 export const nightsBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / DAY);
 export const isValidRange = (d: TripDates) => Boolean(d.checkin && d.checkout && d.checkout > d.checkin);

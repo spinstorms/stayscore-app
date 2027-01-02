@@ -54,6 +54,10 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 | 2 Jan, 04:20. "Welcome to Edinburgh", never "Welcome to UK"; the first minute after landing is "1m ago", never "0m ago"; folded like a laptop the lower half says "Your flights" or "Your trips" | found in a check | yes (simulators) | - | yes (emulator) | - |
 | 2 Jan, 04:20. Android with large text: the flight's status has its own line in the list and the weather wraps, never shrinks to a speck; the three photo buttons under Your next flight grow with the text; list dates are in the app's language ("Sa. 2. Jan.") | found in a check | not needed | - | yes (emulator, German, largest text) | - |
 | 2 Jan, 04:45. Weather: days the 16-day forecast leaves empty (its last two) show the usual weather for the date, never "0°/0°, dry"; also in widgets and on the weather page | found in a check: Edinburgh on 16 Jan | yes (simulator) | - | yes (same code) | 3 days only, never had it |
+| 2 Jan, 07:02. Airline routes and the globe are findable by name for everybody: Flights (quick and full), the four-squares menu, the Trips menu, More on Android, the guide. Flights chosen: the live globe stands right under your flight on Home | "Flights mode it should be the highlight. And even in all modes it should be able to be found" | yes (iPhone, folded and open Duo, iPad, all set-ups) | - | yes (emulator, also largest text) | - |
+| 2 Jan, 07:07. The globe page: the globe whole above a sheet from edge to edge on a phone, beside the sheet on a folded Duo and any wide screen, above a card on an iPad. Thinner lines and even dots. Apple's mark always in sight | "You need to fix this and think about how everyone is set up for flights" | yes | - | yes | - |
+| 2 Jan, 07:20. The app clears "how much of the map is covered" at every start: closed on a map, the next globe faced the wrong side of the world | found in a check | yes (iPad) | - | not needed | - |
+| 2 Jan, 06:58. Next version 1.9.7: the plane's line keeps moving with no internet after the flight was heard; "Be at the airport" in words in made widgets; heights and speeds in your language's numbers; Android's largest text shows the landing time first; boats and trains say Arrived once | "I told you to fix those issues. And do new test flight builds" | being tested | being tested | being tested | being tested |
 
 ## Every widget change
 
@@ -66,12 +70,10 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 
 | Since | What |
 |---|---|
-| 2 Jan, 03:20 | iPhone Lock Screen card: a plane that was heard in the air stays where it was last drawn if the phone then loses internet, while the time left carries on, until the one redraw at landing. Online it moves every 5 minutes. Cause read in the code (PlaneBar and the small bar use `m.progress`), not yet seen on a phone. The bar that moves by itself is already used when nobody has heard the plane. Needs a build and a before/after picture first; no covers over the card |
 | 1 Jan, 21:45 | Photos and signs on the iPhone and Android phone widgets |
 | 1 Jan, 19:38 | Award logos on hotel photos |
 | 1 Jan, 23:10 | Store banner D with a real cloudy sky ("I want to see the sky, not just a plain blank blue background"): sent, a yes before it goes to a store |
 | 1 Jan, 23:04 | Loved it / Liked it / Let down bar on hotel pages, from a Reddit question: picture sent |
-| 2 Jan, 06:45 | "Be at the airport" in a widget people make themselves still ticks as a clock in the last day and a half ("34:54" on the Apple Watch, "19 hrs, 23 min" on the iPhone). Time left in words, like the flight itself, needs before and after pictures, a yes and a new build |
 
 ## Asked for, not finished
 

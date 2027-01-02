@@ -1,3 +1,4 @@
+import { AIRLINES } from '../lib/airlineRoutes';
 import { openMapFrom } from '../lib/openMap';
 import { LaptopPhoto, LaptopTop } from '../components/LaptopTop';
 import { useLaptop } from '../lib/laptop';
@@ -103,6 +104,7 @@ function sections(isSplitScreen: boolean, toMap: () => void): { id: string; titl
       id: 'flights',
       title: t('Flights'),
       rows: [
+        { ion: 'earth-outline', md: 'public', title: t('Airline routes'), sub: t('{n} airlines on a globe', { n: AIRLINES.length }), go: push('/airports') },
         { ion: 'airplane-outline', md: 'flight-takeoff', title: t('Live flights'), sub: t('Live times, gate and a countdown for your flights'), go: push('/flights') },
         { ion: 'share-social-outline', md: 'share', title: t('Share live tracking'), sub: t('Open a flight and send a link. Friends follow it live on a map'), go: push('/flights') },
         { ion: 'cloud-offline-outline', md: 'cloud-off', title: t('With no internet'), sub: t('On the plane: the route map, Higher or Lower, hotel scores and your trip'), go: push('/flights') },

@@ -37,7 +37,12 @@ internal fun buildFlightNotification(context: Context, payload: Map<String, Any?
   val days = goal?.let { if (it - now < 24 * 3_600_000L) 0 else Math.round((midnight(it) - midnight(now)) / 86_400_000.0).toInt() } ?: 0
   // a day or more out: "in 2 days", as the iPhone's island says it (a ticking clock read "49:12:03", Oliver 14 Dec)
   val sub = listOfNotNull(f.look.under.ifEmpty { f.s("tripName") ?: "StayOdds" }, if (days == 1) f.w("inDay", "in 1 day") else if (days > 1) f.w("inDays", "in {n} days", "n" to days) else f.leftWords.takeIf { steady }).joinToString(" · ")
-  val title = if (f.demo) "DEMO · ${f.look.head}" else f.look.head
+  // N378: with the phone's letters very large the heading ends in "..." and took the landing time with it: the time goes first then
+  val head = f.look.head.let { h ->
+    val time = if (context.resources.configuration.fontScale >= 1.5f) Regex("\\d{1,2}:\\d{2}").find(h) else null
+    if (time == null || time.range.first == 0) h else "${time.value} · " + h.removeRange(time.range).trim().replace(Regex("[:\\s]+$"), "").replace(Regex("\\s+(à|às|a las|alle|um)$"), "")
+  }
+  val title = if (f.demo) "DEMO · $head" else head
   val text = f.lines.ifEmpty { f.s("subtitle").orEmpty() }
   // Android takes it away by itself, also when StayOdds is not running or has no internet
   val timeout = (f.endMs - now).coerceAtLeast(1_000L)

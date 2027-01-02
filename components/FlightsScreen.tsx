@@ -10,7 +10,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { router, Stack, useIsFocused, useSegments } from 'expo-router';
 import { DelayChips } from './trips/NextUpBlock';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, BackHandler, Easing, I18nManager, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, BackHandler, Easing, I18nManager, Image, Keyboard, Linking, PanResponder, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, Text as RawText, TextInput, useWindowDimensions, View } from 'react-native';
 import { Modal } from './SheetModal';
 import { addFamilyFlight, changeFamilyFlight, loadFamilyFlights, parseFlightDate } from '../lib/familyFlights';
 import { townName } from '../lib/townName';
@@ -110,6 +110,7 @@ import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
+import { AirlinesPhoto } from './flights/AirlinesPhoto';
 import { BoxIn, PressableBounce } from './Motion';
 import { HotelPassport } from './flights/HotelPassport';
 import { PassportBook } from './flights/PassportBook';
@@ -117,7 +118,7 @@ import { SmoothShade } from './SmoothShade';
 import { LongestFlights } from './flights/LongestFlights';
 import { FlightWalletButton, PassportWalletButton } from './WalletPassButton';
 import { addFlightToWallet, flightCanBePass, type WalletPassport } from '../lib/walletPass';
-import { t, getLanguage } from '../lib/i18n';
+import { dateLocale, t, getLanguage } from '../lib/i18n';
 import { prepareSatelliteForRoute } from '../lib/satelliteCorridor';
 import { closeUnlessTyping } from '../lib/tapAway';
 import { sameFlight } from '../lib/flightChange';
@@ -363,7 +364,6 @@ function countdown(ms: number): string {
 }
 
 /** the locale for dates: the app's language, and English the British way */
-const dateLocale = () => (getLanguage() === 'en' ? 'en-GB' : getLanguage());
 /** "So. 3. Jan.": the day of a flight in the order that language writes it, at the airport it leaves from */
 const dayInWords = (f: FlightItem, o: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', timeZone: airportTimeZone(f.leg.fromCode) || undefined, ...o }).format(new Date(f.dep)).replace(',', '');
@@ -1547,6 +1547,7 @@ const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: str
   { icon: 'share-social-outline', title: 'Share live tracking', body: "Send a free link. Friends and family can see your flight live on a map and when you land, in their own time. They don't need the app.", tint: '#0369A1' },
   { icon: 'cloud-offline-outline', title: 'With no internet', body: 'The map of your route is saved on this phone before you fly. Higher or Lower, hotel scores, comparisons and your trip work too.', tint: '#0F766E' },
   { icon: 'tv-outline', title: 'Flight board', body: 'A full-screen departures board for your flight, with the flip clock.', tint: '#E8501A' },
+  { icon: 'earth-outline', title: 'Airline routes', body: 'Every route of the big airlines and the three alliances on a globe, with their planes and the busiest airports.', tint: '#1D4ED8' },
   { icon: 'list-outline', title: 'Airport boards', body: 'Every flight leaving and landing, with gates and delays, at airports in Norway, Sweden, Finland, Taiwan and more.', tint: '#0B6E73' },
   { icon: 'mail-outline', title: 'Add from email, screenshot or calendar', body: 'Import a booking and the flight lands in your trip and here, with times in local and home time.', tint: '#C2410C' },
   { icon: 'swap-vertical-outline', title: 'Connections', body: 'Time on the ground between flights, marked when it is tight or long.', tint: '#DC2626' },
@@ -2498,7 +2499,7 @@ export function AddMyFlightSheet({
   };
   const foundList = found ? (
     <View style={{ gap: 8 }}>
-      <Text style={s.famLabel}>{`FLIGHTS ON ${iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase() : ''}`}</Text>
+      <Text style={s.famLabel}>{`FLIGHTS ON ${iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase() : ''}`}</Text>
       {found.map((x) => (
         <Pressable
           key={x.flight}
@@ -3190,6 +3191,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           </BoxIn>
         ) : null}
         {rows.length ? <Group>{rows.map(lineOf)}</Group> : null}
+        {/* the globe of every airline's routes, by name (Oliver, 2 Jan 2027: "I can't see them on my iPhone") */}
+        {tab === 'flights' && !WEB ? <BoxIn style={{ height: Math.round(132 * Math.max(1, Math.min(PixelRatio.getFontScale(), 1.4))) }}><AirlinesPhoto /></BoxIn> : null}
           <Group>
             {flown.length ? (
               // open by itself when there is nothing else to see

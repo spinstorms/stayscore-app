@@ -170,6 +170,9 @@ export function getLanguage() {
   return current;
 }
 
+/** the language dates are written in: British day and month order in English */
+export const dateLocale = () => (current === 'en' ? 'en-GB' : current);
+
 export function isRtl(l: Lang = current) {
   return LANGUAGES.some((x) => x.code === l && 'rtl' in x && x.rtl);
 }

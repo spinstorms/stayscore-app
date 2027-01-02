@@ -42487,11 +42487,11 @@
   "es": "Mis vuelos",
   "pt-BR": "Meus voos",
   "fr": "Mes vols",
-  "de": "Meine Flüge",
+  "de": "Flüge",
   "it": "I miei voli",
   "ar": "رحلاتي الجوية",
   "ja": "マイフライト",
-  "id": "Penerbangan Saya",
+  "id": "Penerbangan",
   "fa": "پروازهای من",
   "zh-Hans": "我的航班",
   "ko": "내 항공편"
@@ -79857,5 +79857,57 @@
   "fa": "سفرهای شما",
   "zh-Hans": "你的旅行",
   "ko": "내 여행"
+ },
+ "Airline routes": {
+  "es": "Rutas de aerolíneas",
+  "pt-BR": "Rotas das companhias aéreas",
+  "fr": "Lignes aériennes",
+  "de": "Flugrouten",
+  "it": "Rotte aeree",
+  "ar": "خطوط الطيران",
+  "ja": "航空会社の路線",
+  "id": "Rute maskapai",
+  "fa": "مسیرهای هواپیمایی",
+  "zh-Hans": "航空公司航线",
+  "ko": "항공사 노선"
+ },
+ "{n} airlines on a globe": {
+  "es": "{n} aerolíneas en un globo",
+  "pt-BR": "{n} companhias em um globo",
+  "fr": "{n} compagnies sur un globe",
+  "de": "{n} Airlines auf einem Globus",
+  "it": "{n} compagnie su un mappamondo",
+  "ar": "{n} شركة طيران على كرة أرضية",
+  "ja": "地球儀で見る{n}社",
+  "id": "{n} maskapai di atas globe",
+  "fa": "{n} شرکت هواپیمایی روی کره زمین",
+  "zh-Hans": "地球仪上的 {n} 家航空公司",
+  "ko": "지구본에서 보는 {n}개 항공사"
+ },
+ "Every route of the big airlines and the three alliances on a globe, with their planes and the busiest airports.": {
+  "es": "Todas las rutas de las grandes aerolíneas y las tres alianzas en un globo, con sus aviones y los aeropuertos con más tráfico.",
+  "pt-BR": "Todas as rotas das grandes companhias e das três alianças em um globo, com os aviões e os aeroportos mais movimentados.",
+  "fr": "Toutes les lignes des grandes compagnies et des trois alliances sur un globe, avec leurs avions et les aéroports les plus fréquentés.",
+  "de": "Alle Routen der großen Airlines und der drei Allianzen auf einem Globus, mit ihren Flugzeugen und den größten Flughäfen.",
+  "it": "Tutte le rotte delle grandi compagnie e delle tre alleanze su un mappamondo, con i loro aerei e gli aeroporti più trafficati.",
+  "ar": "كل خطوط شركات الطيران الكبرى والتحالفات الثلاثة على كرة أرضية، مع طائراتها وأكثر المطارات ازدحامًا.",
+  "ja": "大手航空会社と3つのアライアンスの全路線を地球儀に表示。機材と利用者の多い空港もわかります。",
+  "id": "Semua rute maskapai besar dan tiga aliansi di atas globe, beserta pesawatnya dan bandara tersibuk.",
+  "fa": "همه مسیرهای شرکت‌های بزرگ هواپیمایی و سه اتحاد روی کره زمین، همراه با هواپیماها و شلوغ‌ترین فرودگاه‌ها.",
+  "zh-Hans": "在地球仪上查看各大航空公司和三大联盟的所有航线，以及它们的机队和最繁忙的机场。",
+  "ko": "대형 항공사와 세 항공 동맹의 모든 노선을 지구본에서 보여 줍니다. 보유 항공기와 가장 붐비는 공항도 볼 수 있습니다."
+ },
+ "Airlines, alliances and airports on a globe": {
+  "es": "Aerolíneas, alianzas y aeropuertos en un globo",
+  "pt-BR": "Companhias, alianças e aeroportos em um globo",
+  "fr": "Compagnies, alliances et aéroports sur un globe",
+  "de": "Airlines, Allianzen und Flughäfen auf einem Globus",
+  "it": "Compagnie, alleanze e aeroporti su un mappamondo",
+  "ar": "شركات الطيران والتحالفات والمطارات على كرة أرضية",
+  "ja": "航空会社、アライアンス、空港を地球儀で",
+  "id": "Maskapai, aliansi, dan bandara di atas globe",
+  "fa": "شرکت‌ها، اتحادها و فرودگاه‌ها روی کره زمین",
+  "zh-Hans": "地球仪上的航空公司、联盟和机场",
+  "ko": "지구본에서 보는 항공사, 동맹, 공항"
  }
 }

@@ -38,7 +38,9 @@ import type { Hotel } from '../lib/types';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { useFlightHold } from './FlightHold';
 import { InsightBox } from './InsightBox';
+import { AirlinesPhoto } from './flights/AirlinesPhoto';
 import { FlightFact } from './flights/FlightInsights';
+import { RoutesCard } from './FlightsAtHome';
 import { PressableBounce, useCardOpening } from './Motion';
 import { Image } from './SafeImage';
 import { FullButton } from './SimplePageBar';
@@ -393,19 +395,23 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
     // maybe more flight information appears"): your flight, what else there is for flights, then the trips, and the hotels last
     const row = (k: string, h: number | null, ...x: React.ReactNode[]) => <View key={k} style={{ ...(h ? { height: h } : { flex: 1 }), flexDirection: 'row', gap: GAP }}>{x}</View>;
     const rows = (h: number | null) => [row('a', h, tiles.add(), tiles.boards), row('b', h, tiles.passport, tripsCard)];
+    // the globe of every airline's routes is the highlight, straight under your flight (Oliver, 2 Jan 2027: "Flights mode it should be the
+    // highlight"); the page is that much longer
+    const globe = wide ? 440 : 344;
     // the tiles' height is worked out, and the flight takes the rest: shared out by the phone, its card was squashed
     const full = Math.max(wide ? 200 + 3 * 124 + 3 * GAP : 176 + 2 * 118 + 72 + 3 * GAP, room);
     const tile = wide ? Math.max(124, Math.round((full - 3 * GAP) * 0.2)) : Math.max(118, Math.round((full - 72 - 3 * GAP) * 0.28));
     if (lap) cards = <View key="f-lap" style={{ flexDirection: 'row', gap: GAP, height: Math.max(152, height - 106) }}>{tiles.add()}{tiles.boards}{tiles.passport}{tripsCard}</View>;
     else if (beside) cards = (
-      <View key="f-beside" style={{ flexDirection: 'row', gap: GAP, height: Math.max(3 * 118 + 2 * GAP, room) }}>
-        <View style={{ flex: 1 }}>{today ?? first(true)}</View>
+      <View key="f-beside" style={{ flexDirection: 'row', gap: GAP, height: Math.max(600, room) }}>
+        <View style={{ flex: 1, gap: GAP }}>{today ?? <View style={{ flex: 1 }}>{first(true)}</View>}<RoutesCard /></View>
         <View style={{ flex: 1, gap: GAP }}>{rows(null)}{row('c', null, hotelsCard(false, true), weatherCard)}</View>
       </View>
     );
     else cards = (
-      <View key="f-down" style={{ gap: GAP, ...(today ? null : { height: full }) }}>
+      <View key="f-down" style={{ gap: GAP, ...(today ? null : { height: full + globe + GAP }) }}>
         {today ?? <View style={{ flex: 1 }}>{first(true)}</View>}
+        <RoutesCard height={globe} />
         {rows(tile)}
         {wide ? row('c', tile, hotelsCard(false, true), weatherCard) : <View style={{ height: 72 }}>{hotelsCard(false, true)}</View>}
       </View>
@@ -460,7 +466,7 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
       {factOver ? <InsightBox page="home" style={{ marginTop: GAP }} /> : null}
       {/* the same columns as the cards above, so every edge lines up (Oliver's Duo, 29 Dec 2026) */}
       <View style={wide ? { marginTop: GAP, flexDirection: 'row', alignItems: 'stretch', gap: GAP } : { marginTop: 14, alignItems: 'center' }}>
-        {wide ? <View style={{ flexGrow: beside && !lap ? 1.35 : 1, flexShrink: 1, flexBasis: 0 }}>{flightsFirst ? <FlightFact fill style={{ flex: 1 }} /> : <InsightBox page="home" fill style={{ flex: 1 }} />}</View> : null}
+        {wide ? <View style={{ flexGrow: beside && !lap ? 1.35 : 1, flexShrink: 1, flexBasis: 0 }}>{flightsFirst ? lap ? <View style={{ flex: 1, minHeight: 84 }}><AirlinesPhoto low /></View> : <FlightFact fill style={{ flex: 1 }} /> : <InsightBox page="home" fill style={{ flex: 1 }} />}</View> : null}
         <View ref={walkRef('full')} collapsable={false} style={wide ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, justifyContent: 'center' } : undefined}><FullButton page="home" fill={wide} /></View>
       </View>
     </View>

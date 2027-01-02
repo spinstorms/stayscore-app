@@ -196,7 +196,9 @@ public struct PlaneHeard: Codable, Hashable {
   /// out of every receiver's hearing for a while (an ocean, or no Wi-Fi on board): the time it was heard goes with it
   public func old(_ now: Date) -> Bool { now.timeIntervalSince1970 * 1000 - at > 12 * 60_000 }
   private var miles: Bool { Locale.current.measurementSystem != .metric }
-  private func n(_ v: Double, _ step: Double) -> String { Int((v / step).rounded() * step).formatted(.number.locale(Locale(identifier: "en_GB"))) }
+  private func n(_ v: Double, _ step: Double) -> String { Int((v / step).rounded() * step).formatted(.number.locale(PlaneHeard.figures)) }
+  /// N377: "11.900 m" in German, "11 900 m" in French: with the English comma it read as 11.9 m. Arabic and Persian keep the figures used everywhere else here
+  private static var figures: Locale { ["ar", "fa"].contains(Locale.current.language.languageCode?.identifier ?? "") ? Locale(identifier: "en_GB") : .current }
   public var height: String? { altM.flatMap { $0 > 30 ? (miles ? "\(n($0 * 3.28084, 100)) ft" : "\(n($0, 100)) m") : nil } }
   public var speed: String? { kmh.flatMap { $0 > 30 ? (miles ? "\(n($0 / 1.609344, 1)) mph" : "\(n($0, 1)) km/h") : nil } }
   public var toGo: String? { left.flatMap { $0 > 5 ? (miles ? "\(n($0 / 1.609344, 1)) mi" : "\(n($0, 1)) km") + " to go" : nil } }

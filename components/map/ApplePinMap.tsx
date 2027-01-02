@@ -1,6 +1,6 @@
 import { AppleMaps } from 'expo-maps';
 import React, { useEffect, useMemo, useState } from 'react';
-import { onMapLeadingInsetChange } from '../../lib/widgetSync';
+import { onMapInsetChange, onMapLeadingInsetChange } from '../../lib/widgetSync';
 
 type Props = React.ComponentProps<typeof AppleMaps.View>;
 
@@ -19,6 +19,7 @@ export default function ApplePinMap({ annotations, ...rest }: Props) {
   // the map reads how much a side panel covers only when it redraws: a changed value makes it
   const [draws, setDraws] = useState(0);
   useEffect(() => onMapLeadingInsetChange(() => setDraws((n) => n + 1)), []);
+  useEffect(() => onMapInsetChange(() => setDraws((n) => n + 1)), []);
   const properties = useMemo(() => ({ ...rest.properties, stayoddsLeadingInset: draws }) as never, [rest.properties, draws]);
   const shown = useMemo(() => (on ? annotations : annotations?.filter((a) => !a.icon)), [on, annotations]);
   return <AppleMaps.View {...rest} properties={properties} annotations={shown} />;

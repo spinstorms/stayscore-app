@@ -31,7 +31,7 @@ import { FullSizeShot } from './FullSizeShot';
 import { SharePhoto, sharpPhotosReady, sharpUrlOf } from './ShareCardV2';
 import { RouteSky, routeMiles, routeSkyReady } from './flights/RouteSky';
 import { cardSize } from './ShareCardV2';
-import { t } from '../lib/i18n';
+import { dateLocale, t } from '../lib/i18n';
 
 /**
  * Share a flight with friends and family (Oliver 11 Dec, "like Flighty"): a picture card in square, story or wide
@@ -70,7 +70,7 @@ function flightLabel(carrier?: string) {
 function whenLabel(date?: string) {
   if (!date) return '';
   const d = new Date(`${date}T12:00:00Z`);
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 function statusOf(info: FlightShareInfo): { text: string; color: string } {

@@ -41,6 +41,9 @@ export function RailShortcuts({ onDarkBackdrop = false, back, noMap }: { onDarkB
       {back ? <Stack.Toolbar.Button icon="chevron.backward" {...btn} iconRenderingMode="template" accessibilityLabel={t('Back')} onPress={back} /> : null}
       {noMore ? null : <Stack.Toolbar.Menu icon="square.grid.2x2" {...btn} accessibilityLabel={t('More from StayOdds')}>
         <Stack.Toolbar.Menu inline title={t('Discover')}>
+          <Stack.Toolbar.MenuAction icon="globe.europe.africa" onPress={() => router.push('/airports' as never)}>
+            {t('Airline routes')}
+          </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction icon="chart.bar" onPress={() => router.push(routes.insights() as never)}>
             {t('Insights')}
           </Stack.Toolbar.MenuAction>
@@ -139,6 +142,9 @@ export function TripsToolbar({ onCommand }: { onCommand: (c: 'import' | 'trips' 
           {t('Plan together · sync devices')}
         </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.Menu inline title={t('More from StayOdds')}>
+          <Stack.Toolbar.MenuAction icon="globe.europe.africa" onPress={() => router.push('/airports' as never)}>
+            {t('Airline routes')}
+          </Stack.Toolbar.MenuAction>
           <Stack.Toolbar.MenuAction icon="chart.bar" onPress={() => router.push(routes.insights() as never)}>
             {t('Insights')}
           </Stack.Toolbar.MenuAction>

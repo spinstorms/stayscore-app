@@ -2215,6 +2215,8 @@ struct MyWatchProvider: AppIntentTimelineProvider {
 struct MyFace {
   var big = "", short = "", unit = ""
   var timer: Date? = nil
+  /// N376: the time to a flight, or to being at the airport for it, is said in words; a boat or a check-in keeps its clock
+  var inWords = false
   var isScore = false
   /// each line with its shorter wordings, the longest first
   var lines: [[String]] = []
@@ -2317,6 +2319,7 @@ struct MyFace {
       } else if let ms = h.countdownMs, ms / 1000 > now.timeIntervalSince1970 {
         // under a day and a half: a clock ticking by itself, and always what it counts to
         timer = Date(timeIntervalSince1970: ms / 1000)
+        inWords = ["Be at the airport", "Leave for the airport", "Flight leaves"].contains(h.label)
         let left = timer!.timeIntervalSince(now)
         short = left >= 3600 ? "\(Int(left / 3600))h" : "\(max(1, Int(left / 60)))m"; unit = "to go"
         must = [[h.label]]; extra = [detail].compactMap { $0 }
@@ -2367,7 +2370,7 @@ struct MyWatchView: View {
     case .accessoryRectangular:
       ViewThatFits(in: .vertical) { card(31, 14); card(28, 13); card(25, 12.5); card(22, 12); card(19, 11) }
     case .accessoryInline:
-      if let t = f.timer { Label { timeLeft(entry.date, t, ticks: !dim) } icon: { Image(systemName: f.symbol) } }
+      if let t = f.timer { Label { timeLeft(entry.date, t, ticks: !dim && !f.inWords) } icon: { Image(systemName: f.symbol) } }
       else { FitChoiceInline(first.map { "\(f.big) · \($0)" } + [f.big, f.big == "Waiting to take off" ? "On the ground" : nil], symbol: f.symbol) }
     default:
       Group {
@@ -2380,7 +2383,7 @@ struct MyWatchView: View {
 
   private func card(_ b: CGFloat, _ t: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      if let to = f.timer { bigTimer(entry.date, to, b, ticks: true) }
+      if let to = f.timer { bigTimer(entry.date, to, b, ticks: !f.inWords) }
       else if f.isScore, mode == .fullColor, let n = Int(f.big.dropLast()) { ScorePlate(odds: n, size: b * 0.8) }
       // "Waiting to take off": smaller, never short of its last word
       else if f.big == "Waiting to take off", f.lines.count > 1 { big(f.big, b * 0.72) }

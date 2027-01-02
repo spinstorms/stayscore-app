@@ -32,6 +32,7 @@ import { isClearing, onClearing } from '../lib/restart';
 import { useNavButtonsLook } from '../lib/navButtons';
 import { useStatusBarLook } from '../lib/useScreenStatusBar';
 import { restoreAppearance } from '../lib/appearance';
+import { setMapBottomInset, setMapLeadingInset } from '../lib/widgetSync';
 import { noteAppOpened, reviewOnNewPage } from '../lib/storeReview';
 import { installNotificationRouting } from '../lib/localNotifications';
 import { dkTone } from '../lib/appearance';
@@ -52,6 +53,9 @@ if (__DEV__) {
 
 // the app's own Light / Dark choice, applied before the first screen draws
 restoreAppearance();
+// The iPhone keeps how much of a map a panel covers, also when the app is closed on that map: the next map, on Home, then turned to the wrong side of
+// the world (China Eastern's routes over Australia, iPad, 2 Jan 2027)
+if (Platform.OS === 'ios') { setMapLeadingInset(0); setMapBottomInset(0); }
 void noteAppOpened(); // install date for the store rating rules (never prompts)
 
 // Freeze inactive tabs & background stack screens so heavy off-screen views

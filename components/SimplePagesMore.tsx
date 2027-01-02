@@ -41,6 +41,7 @@ import { useDeleteFlight } from './FlightHold';
 import { FlightSwipe } from './FlightSwipe';
 import { homeFlightsChanged } from '../lib/homeArchive';
 import { flightLegKey } from '../lib/tripExport';
+import { AirlinesPhoto } from './flights/AirlinesPhoto';
 import { GLOBE, NextFlightChoice, useLooseFlight } from './SimpleHome';
 import { asTop, BigButton, Choice, FootPair, GAP, SeeAllButton, sharpFace, SimplePage } from './SimplePages';
 import { noWatchHeader } from './WatchHeader';
@@ -140,6 +141,7 @@ export function SimpleFlights() {
   const family = <Choice key="fam" title={t("Family's flights")} sub={t('Follow someone home')} {...pick('indonesia', 'thailand')} onPress={() => open({ tab: 'family' })} />;
   const passport = <Choice key="pass" title={t('Passport')} sub={t('Everywhere you have flown')} {...pick('japan', 'greece')} onPress={() => open({ tab: 'passport' })} />;
   const boards = <Choice key="boards" title={t('Airport boards')} sub={t('See every flight leaving and landing')} {...region('norway')} onPress={() => router.push('/airport-board' as never)} />;
+  const airlines = <AirlinesPhoto />;
   const plain = (/** as tall as its room */ fill: boolean, w: number) => soon ? (
     <FlightIslandCard hotels={hotels} trip={tripCollections.find((x) => x.id === soon.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={soon} onOpen={flight} fill={fill} hideRing={w < 600} marginBottom={0} />
   ) : next ? (
@@ -162,17 +164,17 @@ export function SimpleFlights() {
         <FootPair wide={wide} first={coming > 1 ? <SeeAllButton icon="list" title={t('See all {0} flights', { 0: coming })} onPress={() => open({ tab: 'list' })} /> : null}><BigButton icon="add" title={t('Add a flight')} onPress={add} /></FootPair>
       )}>
         {({ w, room, lap }) => {
-          // half folded like a laptop: the flight stands in the top half, these three side by side in the lower one
-          if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}><View style={{ flex: 1 }}>{family}</View><View style={{ flex: 1 }}>{boards}</View><View style={{ flex: 1 }}>{passport}</View></View>;
+          // half folded like a laptop: the flight stands in the top half, these four side by side in the lower one
+          if (lap) return <View style={{ height: Math.max(180, room), flexDirection: 'row', gap: GAP }}><View style={{ flex: 1 }}>{airlines}</View><View style={{ flex: 1 }}>{boards}</View><View style={{ flex: 1 }}>{family}</View><View style={{ flex: 1 }}>{passport}</View></View>;
           const side = w >= 600 && w > room * 1.1;
           // large text needs taller photos: the titles touched the top edge (2 Jan 2027)
-          const h = Math.max((side ? 340 : 610) * Math.max(1, Math.min(fontScale, 1.5)), room);
+          const h = Math.max((side ? 440 : 740) * Math.max(1, Math.min(fontScale, 1.5)), room);
           const big = card(side, w);
           return (
             <View style={{ minHeight: h, height: soon && !side ? undefined : h, flexDirection: side ? 'row' : 'column', gap: GAP }}>
               <View style={soon && !side ? undefined : { flex: 1.3 }}>{big}</View>
               {/* one above the other, so both photos stay wide */}
-              <View style={{ flex: side ? 1 : 2, minHeight: soon && !side ? Math.round(320 * Math.max(1, Math.min(fontScale, 1.5))) : undefined, gap: GAP }}>{family}{boards}{passport}</View>
+              <View style={{ flex: side ? 1 : 2.7, minHeight: soon && !side ? Math.round(430 * Math.max(1, Math.min(fontScale, 1.5))) : undefined, gap: GAP }}>{airlines}{boards}{family}{passport}</View>
             </View>
           );
         }}

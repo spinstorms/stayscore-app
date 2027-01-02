@@ -131,6 +131,7 @@ export function GuideSheet() {
     { icon: 'git-compare-outline', title: 'Compare hotels', sub: 'Two or three side by side, with a clear winner', run: to('/compare') },
     { icon: 'trophy-outline', title: 'Awards', sub: 'MICHELIN, 50 Best, StayOdds Gold and more', run: to('/awards') },
     { icon: 'airplane-outline', title: 'Live flights', sub: 'Gate, delays, landing time and flights for family', run: to('/flights') },
+    { icon: 'earth-outline', title: 'Airline routes', sub: 'Airlines, alliances and airports on a globe', run: to('/airports') },
     { icon: 'wifi-outline', title: 'Flight updates on free messaging Wi-Fi', sub: 'They arrive without paid Wi-Fi on the plane', run: to('/flights') },
     { icon: 'partly-sunny-outline', title: 'Weather', sub: 'Where it is warm and dry in any month', run: to('/guest-insights?tab=weather') },
     { icon: 'pricetags-outline', title: 'A year of prices', sub: 'The cheapest and most expensive weeks to go', run: to('/guest-insights?tab=prices') },

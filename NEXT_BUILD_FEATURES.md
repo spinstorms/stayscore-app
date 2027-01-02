@@ -1,13 +1,13 @@
 # StayOdds: every feature waiting for the next build
 
-Made by `scripts/features-list.py` on 02 Jan 2027, 01:02 UTC from `scripts/verify-next-build.py`.
+Made by `scripts/features-list.py` on 02 Jan 2027, 07:10 UTC from `scripts/verify-next-build.py`.
 ✓ = the code is in this repo (checked now). Nothing here is built until Oliver says go; run the check before any build.
 Already built? = checked against the code of the latest builds (iPhone 1.3.9 on the App Store, Android 1.3.9 (20) in closed testing, both from 17f8b2f). Items marked ✓ there are in people's hands already and must not be redone; only **new** items (and any ✗) are for the next build.
 Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.md under the same number.
 
-**351 of 351 ready**
+**356 of 356 ready**
 
-## For the next build (218)
+## For the next build (223)
 
 - **N136** ✓ code written · iPhone: Live Activity header with no flight number saved shows just the route ("KEF → LHR"), not "· KEF → LHR" (Oliver 13 Dec, BA803 home from Reykjavik)
 - **N137** ✓ code written · iPhone: Live Activity push-to-start (iOS 17.2+): the flight card appears on the Lock Screen by itself on the travel day without opening StayOdds, like Flighty. The app sends its pushToStartToken to Supabase (live-activity-push stores it per device); a scheduled run sends an ActivityKit "start" push about 12 h before departure (and a fresh one for the second half of flights over Apple's 8 h limit), then the normal update pushes take over. Oliver 13 Dec: next build, not urgent
@@ -227,6 +227,11 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 - **N370** ✓ code written · iPhone: iPhone: a flight's countdown says the time left in words with no seconds ("8 minutes", "1h 15m" in the closed Dynamic Island) on the live card and every flight widget; it stays at "1 minute" and never counts to zero (Oliver, 1 Jan 2027)
 - **N371** ✓ code written · iPhone / Watch: Every widget, the Lock Screen card and both watches: once a flight is up its colour follows how late it LANDS, and Landed keeps that colour; never "On time" after a late landing, and Landed is said once (Oliver's colour rule of 11 Dec; FR 9887, 1 Jan 2027)
 - **N372** ✓ code written · iPhone: iPhone Lock Screen card with no internet: it redraws itself at take-off and shows the flight under way (moving line, "Due to land"), never a countdown standing at 0; once anything is heard after take-off the redraw is at the landing time, for "Landed" (Oliver, 2 Jan 2027: "if you don't have internet, it doesn't track the flight at all")
+- **N375** ✓ code written · iPhone: iPhone Lock Screen and Apple Watch card: the plane's line goes on moving by itself when a flight that was heard loses internet; no covers over it (Oliver, 2 Jan 2027: "I told you to fix those issues")
+- **N376** ✓ code written · iPhone + Android: Widgets people make: "Be at the airport" and "Leave for the airport" say the time left in words, as the flights do, on iPhone, Apple Watch and Android (2 Jan 2027)
+- **N377** ✓ code written · iPhone + Android: The plane's height and speed in the numbers of your language ("11.900 m" in German) on every phone and watch (2 Jan 2027)
+- **N378** ✓ code written · Android: Android with the largest text: the flight notification's landing time stands first, so it is never cut off (2 Jan 2027)
+- **N379** ✓ code written · Android: Android flight board widget: a boat, train or car says Arrived once, not twice (2 Jan 2027)
 
 ## Every item, with what is already built
 
@@ -583,6 +588,11 @@ Full notes for each item (what to test after the build) are in CLAUDE_HANDOVER.m
 | N370 | iPhone: a flight's countdown says the time left in words with no seconds ("8 minutes", "1h 15m" in the closed Dynamic Island) on the live card and every flight widget; it stays at "1 minute" and never counts to zero (Oliver, 1 Jan 2027) | iPhone | ✓ | **new** |
 | N371 | Every widget, the Lock Screen card and both watches: once a flight is up its colour follows how late it LANDS, and Landed keeps that colour; never "On time" after a late landing, and Landed is said once (Oliver's colour rule of 11 Dec; FR 9887, 1 Jan 2027) | iPhone / Watch | ✓ | **new** |
 | N372 | iPhone Lock Screen card with no internet: it redraws itself at take-off and shows the flight under way (moving line, "Due to land"), never a countdown standing at 0; once anything is heard after take-off the redraw is at the landing time, for "Landed" (Oliver, 2 Jan 2027: "if you don't have internet, it doesn't track the flight at all") | iPhone | ✓ | **new** |
+| N375 | iPhone Lock Screen and Apple Watch card: the plane's line goes on moving by itself when a flight that was heard loses internet; no covers over it (Oliver, 2 Jan 2027: "I told you to fix those issues") | iPhone | ✓ | **new** |
+| N376 | Widgets people make: "Be at the airport" and "Leave for the airport" say the time left in words, as the flights do, on iPhone, Apple Watch and Android (2 Jan 2027) | iPhone + Android | ✓ | **new** |
+| N377 | The plane's height and speed in the numbers of your language ("11.900 m" in German) on every phone and watch (2 Jan 2027) | iPhone + Android | ✓ | **new** |
+| N378 | Android with the largest text: the flight notification's landing time stands first, so it is never cut off (2 Jan 2027) | Android | ✓ | **new for Android** |
+| N379 | Android flight board widget: a boat, train or car says Arrived once, not twice (2 Jan 2027) | Android | ✓ | **new for Android** |
 
 ## Already on phones by update (switch fully on with the build where noted)
 

@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } f
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { lightImpact } from '../../lib/haptics';
 import { cleanShortTitle, type HotelShortItem } from '../../lib/hotelShorts';
-import { t } from '../../lib/i18n';
+import { dateLocale, t } from '../../lib/i18n';
 import { Text } from '../../lib/TText';
 import { Image } from '../SafeImage';
 import { SmoothShade } from '../SmoothShade';
@@ -14,7 +14,7 @@ import { YouTubeFrame } from './YouTubeFrame';
 const when = (d?: string) => {
   if (!d) return '';
   const x = new Date(d);
-  return Number.isNaN(x.getTime()) ? '' : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return Number.isNaN(x.getTime()) ? '' : x.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 };
 
 /**

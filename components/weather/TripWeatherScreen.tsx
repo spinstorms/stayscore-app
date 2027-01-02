@@ -11,7 +11,7 @@ import { FloatIn, PressableBounce } from '../Motion';
 import { WordShade } from '../WordShade';
 import { InsightBox } from '../InsightBox';
 import { lightImpact } from '../../lib/haptics';
-import { keepLtr, t } from '../../lib/i18n';
+import { dateLocale, keepLtr, t } from '../../lib/i18n';
 import { generate, useOnDeviceAI } from '../../lib/onDeviceAI';
 import { showTemp, todayIso, type DayWx } from '../../lib/packing';
 import { Text } from '../../lib/TText';
@@ -276,7 +276,7 @@ function factsFor(d: StopDetail): string {
   const wettest = [...d.days].sort((a, b) => b.rain - a.rain)[0];
   const driest = [...d.days].sort((a, b) => a.rain - b.rain)[0];
   if (d.days.length > 1 && wettest.rain - driest.rain >= 25) {
-    const name = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
+    const name = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(dateLocale(), { weekday: 'long', timeZone: 'UTC' });
     lines.push(`Driest day: ${name(driest.date)}; wettest day: ${name(wettest.date)}`);
   }
   return lines.join('\n');

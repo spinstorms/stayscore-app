@@ -111,6 +111,8 @@ const TabItem = memo(function TabItem({
               },
             ]}
             numberOfLines={1}
+            // seven names share the width: with Android's largest text they ran into each other ("Compa.", 2 Jan 2027)
+            maxFontSizeMultiplier={1.1}
           >
             {short}
           </Text>

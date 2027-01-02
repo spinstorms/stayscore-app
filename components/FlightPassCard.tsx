@@ -9,7 +9,7 @@ import type { Hotel } from '../lib/types';
 import { FlightShareCardModal } from './FlightShareCardModal';
 import { airlineCode } from '../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../lib/airlineLogoAssets';
-import { t } from '../lib/i18n';
+import { dateLocale, t } from '../lib/i18n';
 
 // A white airport departures board: it stays white in dark mode too, so it reads like a real board.
 const BOARD = '#FFFFFF';
@@ -124,7 +124,7 @@ export default function FlightPassCard({
   const depHome = strip(lt.departHome) || (!lt.departDiffLabel || lt.departDiffLabel === 'same time' ? lt.departLocal || '' : '');
   const arrHome = strip(lt.arriveHome) || (lt.diffLabel === 'same time' ? strip(lt.arriveLocal) : '');
   const when = date
-    ? new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+    ? new Date(`${date}T12:00:00Z`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
     : null;
   // the bar and "% there" move on their own every 30 s from the live times (Oliver 11 Dec: stuck at 48% in the air)
   const [nowMs, setNowMs] = React.useState(Date.now());

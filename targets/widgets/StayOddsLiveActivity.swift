@@ -1496,7 +1496,9 @@ private struct JRoute: View {
           // pushes every 5) the bar stops at the plane and the plane moves with each push; once updates stop (no Wi-Fi)
           // the card goes stale and Apple's moving bar takes over with no plane left behind.
           let inAir = !m.beforeDeparture && m.depart != nil && m.arrive != nil && m.arrive! > m.depart! && m.arrive! > m.now
-          if inAir && !fresh, let d = m.depart, let r = m.arrive {
+          // N375 (Oliver, 2 Jan 2027): in the air the line is always Apple's own, so it goes on moving when the phone loses internet; the plane
+          // sits where it was at the last update. Before, a heard flight's whole line stood still until the landing
+          if inAir && (!fresh || m.phase == "air" || m.phase == "due"), let d = m.depart, let r = m.arrive {
             ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
               .progressViewStyle(.linear).tint(m.statusColor).frame(height: 3)
           } else {
@@ -2774,7 +2776,13 @@ private struct WatchSmallCard: View {
       GeometryReader { g in
         let x = min(g.size.width - 6, max(6, g.size.width * m.progress))
         Capsule().fill(Color.white.opacity(0.4)).frame(height: 4).position(x: g.size.width / 2, y: g.size.height / 2)
-        Capsule().fill(m.statusColor).frame(width: x, height: 4).position(x: x / 2, y: g.size.height / 2)
+        // N375: the line itself is Apple's and moves without internet too; the plane is where it was at the last update
+        if m.phase == "air" || m.phase == "due", let d = m.depart, let r = m.arrive, r > d {
+          ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+            .progressViewStyle(.linear).tint(m.statusColor).frame(width: g.size.width, height: 4).position(x: g.size.width / 2, y: g.size.height / 2)
+        } else {
+          Capsule().fill(m.statusColor).frame(width: x, height: 4).position(x: x / 2, y: g.size.height / 2)
+        }
         Image(systemName: "airplane").font(.system(size: 11, weight: .black)).foregroundStyle(.white).position(x: x, y: g.size.height / 2)
       }
       .frame(height: 9)

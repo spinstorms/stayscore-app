@@ -5281,8 +5281,8 @@ private struct CustomHeroValue: View {
   let tile: WidgetCustomTile
   let size: CGFloat
   var lines: Int = 1
-  /// N370: the tiles that count to a take-off or a landing (lib/widgetMaker.ts and `live` below name them)
-  static func isFlight(_ tile: WidgetCustomTile) -> Bool { ["Next flight", "Flight leaves", "Lands in", "Due to land"].contains(tile.label) }
+  /// N370: the tiles that count to a take-off or a landing, and N376 to being at the airport for one (lib/widgetMaker.ts and `live` below name them)
+  static func isFlight(_ tile: WidgetCustomTile) -> Bool { ["Next flight", "Flight leaves", "Lands in", "Due to land", "Be at the airport", "Leave for the airport"].contains(tile.label) }
   /// the value as words for today, however long ago the app was opened ("19 days")
   static func words(_ tile: WidgetCustomTile, _ now: Date) -> String {
     guard let ms = tile.countdownMs else { return tile.value }

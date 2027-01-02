@@ -510,9 +510,10 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
         {top}
         <View style={{ gap: GAP }}>
           {example && sotd && !flightsFirst ? <BoxIn style={{ flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={300} /></BoxIn> : flight}
+          {/* the highlight of a flights-first Home, straight under your flight (Oliver, 2 Jan 2027) */}
+          {flightsFirst ? <RoutesCard height={350} /> : null}
           {coming}
           {flightsFirst ? <FlightTiles gap={GAP} none={none} /> : null}
-          {flightsFirst ? <RoutesCard height={320} /> : null}
           {flightsFirst ? <FlyingCard list={mine} /> : null}
           {flightsFirst ? null : group}
           {flightsFirst ? null : <InsightBox page="home" />}
@@ -550,7 +551,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
             {flightsFirst ? null : <InsightBox page="home" />}
           </View>
         </View>
-        {flightsFirst ? <RoutesCard height={380} /> : null}
+        {flightsFirst ? <RoutesCard height={440} /> : null}
         {flightsFirst ? (
           <View style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>
             <BoxIn style={{ width: half, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={230} stretch /></BoxIn>

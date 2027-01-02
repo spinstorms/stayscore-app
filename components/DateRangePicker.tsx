@@ -5,7 +5,7 @@ import { Modal } from './SheetModal';
 import { Text } from '../lib/TText';
 import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact } from '../lib/haptics';
-import { t } from '../lib/i18n';
+import { dateLocale, t } from '../lib/i18n';
 import { useThemeColors } from '../lib/theme';
 import { dkTone } from '../lib/appearance';
 
@@ -19,7 +19,7 @@ function parseIso(s: string) {
   return new Date(y, (m || 1) - 1, d || 1);
 }
 function label(s: string) {
-  return parseIso(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return parseIso(s).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** Calendar for picking any check-in and check-out (tap the first night, then the morning you leave). */
@@ -130,7 +130,7 @@ export function DateRangePicker({
             <Ionicons name="chevron-back" size={22} color={colors.inkPrimary} />
           </Pressable>
           <Text style={[styles.month, { color: colors.inkPrimary }]}>
-            {month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+            {month.toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })}
           </Text>
           <Pressable accessibilityRole="button"
             onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}

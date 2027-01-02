@@ -1,6 +1,6 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { hasBoard, boardAirports } from '../../lib/airportBoard';
 import { airportMapList } from '../../lib/airportMaps';
 import type { Pin } from '../../lib/airportPins';
@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from '../../lib/safeArea';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 import { useThemeColors } from '../../lib/theme';
+import { setMapBottomInset, setMapLeadingInset } from '../../lib/widgetSync';
 import { AirlineBadge } from '../AirlineBadge';
 import { ChipRow } from '../FitRow';
 import { PressableBounce } from '../Motion';
@@ -30,6 +31,8 @@ import { InsightTiles, ownPlane, PlanePic } from './FlightInsights';
 import WorldAirportsMap, { type Way } from './WorldAirportsMap';
 
 const IOS = Platform.OS === 'ios';
+/** how far down the folded Duo's clock and the Back button under it reach */
+const COLUMN = 232, ROUND = 30;
 type Show = 'line' | 'group' | 'facts' | 'big' | 'board' | 'map';
 const RANK = new Map(BIG_AIRPORTS.map(([c], i) => [c, i]));
 const rank = (c: string) => RANK.get(c) ?? 999;
@@ -68,7 +71,8 @@ export default function WorldAirportsScreen() {
   const rail = useRailInsets().left;
   const insets = useSafeAreaInsets(), { probe, measure, ...lap } = useLaptop(), { width, height } = useWindowDimensions();
   // the panel stands beside the globe wherever there is room, and never over it
-  const beside = !lap.on && width >= 700 && width > height;
+  // (and on a folded Duo held sideways, where there is no height for it under the globe)
+  const beside = !lap.on && width > height && (width >= 700 || height < 520), panelW = Math.min(360, Math.round(width * 0.47));
   const [show, setShow] = useState<Show>(code ? 'big' : 'line');
   const [line, setLine] = useState<BigAirline>(() => AIRLINES.find((a) => a.code === airline?.toUpperCase()) ?? airlineNow());
   const [group, setGroup] = useState<AllianceName>('oneworld');
@@ -123,7 +127,7 @@ export default function WorldAirportsScreen() {
       <Text style={{ fontSize: 15.5, lineHeight: 19, fontWeight: '600', color: c.soft }} numberOfLines={2} maxFontSizeMultiplier={1.25}>{s}</Text>
     </View>
   );
-  const tall = beside ? Math.max(200, height - insets.top - insets.bottom - 170) : Math.min(330, Math.round(height * 0.36));
+  const tall = beside ? Math.max(200, height - insets.top - insets.bottom - 170) : Math.min(330, Math.round(height * 0.36), Math.max(160, height - COLUMN - 190));
   const logo = (a: BigAirline, h: number) => (AIRLINE_LOGO_ASSETS[a.code] ? <AirlineBadge carrier={a.code} height={h} /> : null);
 
   const airport = picked ? (
@@ -257,24 +261,47 @@ export default function WorldAirportsScreen() {
   // the lower half of a laptop fold has room for the insights as well
   const panel = <>{list ? null : chips}{body}{lap.on && show === 'line' && !list && !picked ? <InsightTiles list={airlineInsights(line)} airline={line.code} onPress={go} across={4} height={130} /> : null}</>;
   const left = Math.max(12, insets.left + 8), right = Math.max(12, insets.right + 8);
-  const [foot, setFoot] = useState(200);
+  const [foot, setFoot] = useState(0), [told, setTold] = useState(false);
+  // the folded Duo's clock column ends well above the sheet, so the sheet's words take the whole width under it, unless it grows as tall (large text)
+  const column = Math.max(insets.left, insets.right) > 40;
+  const [free, setUnder] = useState(true), under = !column || free;
+  // a phone: a sheet from edge to edge, down to the foot, with the globe over all the rest. An iPad held upright has room for a card over the globe
+  const sheet = !lap.on && !beside && width < 700, card = !lap.on && !beside && !sheet, base = Math.max(14, insets.bottom);
+  const edge = Math.max(left, rail + 12), side = beside ? edge + panelW + 16 : 0, low = sheet ? foot : card && foot ? foot + base : 0;
+  // what the map is told to keep clear: Apple's mark stands over the sheet's round corners
+  const clear = sheet ? ROUND + 4 : low, clearSide = beside ? ROUND + 4 : 0;
+  useFocusEffect(useCallback(() => {
+    if (!IOS) return undefined;
+    setMapBottomInset(clear);
+    setMapLeadingInset(clearSide);
+    // only now the map
+    if (beside || lap.on || foot) setTold(true);
+    return undefined;
+  }, [clear, clearSide, foot, beside, lap.on]));
+  useFocusEffect(useCallback(() => () => { if (IOS) { setMapBottomInset(0); setMapLeadingInset(0); } }, []));
   return (
     <>
       <Stack.Screen options={{ title: t('World airports'), headerTitle: '', headerTransparent: IOS, headerStyle: { backgroundColor: IOS ? 'transparent' : '#000000' }, headerTintColor: '#FFFFFF', headerShadowVisible: false, contentStyle: { backgroundColor: '#000000', paddingLeft: 0, paddingRight: 0, paddingBottom: 0 }, ...(IOS ? { scrollEdgeEffects: { top: 'hidden' as const } } : null) }} />
       <View style={{ flex: 1, backgroundColor: '#000000' }}>
         {lap.on ? <View ref={probe} collapsable={false} pointerEvents="none" onLayout={measure} style={{ position: 'absolute', top: 0, left: 0, width: 1, height: 1 }} /> : null}
-        <View style={lap.on ? { position: 'absolute', left: 0, right: 0, top: 0, height: lap.fold } : { position: 'absolute', left: 0, right: beside ? right + 320 : 0, top: 0, bottom: IOS && !beside ? foot + Math.max(14, insets.bottom) - 6 : 0 }}>
-          <WorldAirportsMap pins={pins} ways={ways} tell={show === 'line' || show === 'group' || only ? undefined : words} picked={picked} onPick={(x) => { setPicked(x); setList(null); setOnly(null); }} hubs={only ? [only[0]] : show === 'line' ? Object.keys(line.hubs) : undefined} covered={lap.on || beside ? 0 : foot + Math.max(14, insets.bottom)} beside={rail} />
+        {/* the globe has everything the panel leaves, and ends out of sight under the panel's round edge: cut off flat above a smaller card, it stood in
+            black (Oliver's folded Duo, 2 Jan 2027). Apple draws the whole globe in the middle of its box, whatever it is told to keep clear */}
+        <View style={lap.on ? { position: 'absolute', left: 0, right: 0, top: 0, height: lap.fold } : { position: 'absolute', top: 0, right: 0, left: IOS && beside ? side - ROUND : 0, bottom: IOS && sheet ? foot - ROUND : 0 }}>
+          {IOS && !told ? null : (
+            <WorldAirportsMap pins={pins} ways={ways} tell={show === 'line' || show === 'group' || only ? undefined : words} picked={picked} onPick={(x) => { setPicked(x); setList(null); setOnly(null); }} hubs={only ? [only[0]] : show === 'line' ? Object.keys(line.hubs) : undefined}
+              covered={IOS && sheet ? 0 : low} beside={IOS ? 0 : side || rail} />
+          )}
         </View>
         {lap.on ? (
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: lap.fold, backgroundColor: c.page, paddingLeft: left, paddingRight: right, paddingTop: 30, gap: 16 }}>{panel}</View>
         ) : beside ? (
-          <View pointerEvents="box-none" style={{ position: 'absolute', right, width: 360, top: Math.max(14, insets.top), bottom: Math.max(14, insets.bottom), justifyContent: 'center' }}>
-            <View style={{ padding: 16, gap: 14, backgroundColor: c.box, ...floatBox }}>{panel}</View>
-          </View>
+          <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: side, paddingLeft: edge, paddingRight: 16, paddingTop: Math.max(14, column ? insets.top : insets.top + 56), paddingBottom: base, justifyContent: 'center', gap: 14, backgroundColor: c.box, borderTopRightRadius: ROUND, borderBottomRightRadius: ROUND }}>{panel}</View>
+        ) : sheet ? (
+          <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setFoot(h); if (column && h > height - COLUMN) setUnder(false); }}
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 18, paddingLeft: under ? 18 : left + 6, paddingRight: under ? 18 : right + 6, paddingBottom: base + 4, gap: 14, backgroundColor: c.box, borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND }}>{panel}</View>
         ) : (
-          <View pointerEvents="box-none" style={{ position: 'absolute', left, right, bottom: Math.max(14, insets.bottom), alignItems: 'center' }}>
-            <View onLayout={(e) => setFoot(Math.round(e.nativeEvent.layout.height))} style={{ width: '100%', maxWidth: 520, padding: 16, gap: 14, backgroundColor: c.box, ...floatBox }}>{panel}</View>
+          <View pointerEvents="box-none" style={{ position: 'absolute', left, right, bottom: base, alignItems: 'center' }}>
+            <View onLayout={(e) => setFoot(Math.round(e.nativeEvent.layout.height))} style={{ width: '100%', maxWidth: 560, padding: 16, gap: 14, backgroundColor: c.box, ...floatBox }}>{panel}</View>
           </View>
         )}
       </View>

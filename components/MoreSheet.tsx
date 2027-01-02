@@ -22,8 +22,10 @@ import { useSwipeAway } from './SwipeAway';
 type Go = { key: string; label: string; sub: string; href?: () => string; action?: () => void };
 // photo cards like Home's (Oliver, 27 Dec 2026: "make the more tab look better too as it doesn't match the rest of the
 // app now"). Le Méridien Maldives is one of the hotels we stayed at and filmed
-const PLACES: (Go & { photo: number; tiny?: string; film?: boolean })[] = [
+const PLACES: (Go & { photo: number; tiny?: string; film?: boolean; wide?: boolean })[] = [
   { key: 'watch', label: 'Watch', sub: 'Our hotel films and travel shorts', href: routes.watch, photo: HOME_HOTEL_PHOTOS['le-meridien-maldives'], tiny: HOME_TINY['le-meridien-maldives'], film: true },
+  // the globe was too hard to find (Oliver, 2 Jan 2027: "even in all modes it should be able to be found")
+  { key: 'airlines', label: 'Airline routes', sub: 'Airlines, alliances and airports on a globe', href: () => '/airports', photo: require('../assets/plane-photos-native/EK-airbus-a380.webp') as number, wide: true },
   { key: 'deals', label: 'Deals', sub: 'Codes, points cards and our kit', href: routes.deals, photo: HOME_HOTEL_PHOTOS['hotel-suite-villa-maria-tenerife'], tiny: HOME_TINY['hotel-suite-villa-maria-tenerife'] },
   { key: 'holidays', label: 'Holidays', sub: 'Where to stay on the big holidays', href: routes.holidays, photo: REGIONAL_PHOTO_ASSETS.singapore },
   { key: 'insights', label: 'Insights', sub: 'What guests love and complain about', href: routes.insights, photo: HOME_HOTEL_PHOTOS['sofitel-legend-old-cataract-aswan'], tiny: HOME_TINY['sofitel-legend-old-cataract-aswan'] },
@@ -72,7 +74,7 @@ export function MoreSheet({ visible, onClose }: { visible: boolean; onClose: () 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
                 {PLACES.map((it, i) => (
                   <Animated.View key={it.key} entering={riseIn(i)}>
-                    <PressableBounce scaleTo={0.97} onPress={() => go(it)} accessibilityRole="button" accessibilityLabel={`${t(it.label)}. ${t(it.sub)}`} style={[st.photo, { width: it.film ? w : half, height: it.film ? 124 : 134 }]}>
+                    <PressableBounce scaleTo={0.97} onPress={() => go(it)} accessibilityRole="button" accessibilityLabel={`${t(it.label)}. ${t(it.sub)}`} style={[st.photo, { width: it.film || it.wide ? w : half, height: it.film || it.wide ? 124 : 134 }]}>
                       <Image source={it.photo} placeholder={it.tiny ? { uri: it.tiny } : undefined} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                       <SmoothShade stops={[[0, 0], [0.15, 0.05], [0.55, 0.55], [1, 0.94]]} />
                       {it.film ? <View style={st.play}><Ionicons name="play" size={19} color="#FFFFFF" /></View> : null}

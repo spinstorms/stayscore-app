@@ -188,7 +188,8 @@ export function NextUpBlock({
       </View>
     ) : null;
     const lead = (
-      <View style={{ flexShrink: 1, minWidth: 0, flex: 1 }}>
+      // over the clock, with large text, it takes its own height: as a share of none it was not there at all (2 Jan 2027)
+      <View style={PixelRatio.getFontScale() > 1.15 ? { minWidth: 0 } : { flexShrink: 1, minWidth: 0, flex: 1 }}>
         {/* the clock beside it squeezed 'NEXT UP · FLIGHT' to 'NEXT UP · FLI…' on the Fold (Oliver's video, 21 Dec) */}
         <Text style={kicker} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {inAir && !due ? `${t('In the air').toUpperCase()}${f.leg.carrier ? ` · ${f.leg.carrier}` : ''}` : due ? (f.leg.carrier || t('Flight')).toUpperCase() : t('Next flight').toUpperCase()}

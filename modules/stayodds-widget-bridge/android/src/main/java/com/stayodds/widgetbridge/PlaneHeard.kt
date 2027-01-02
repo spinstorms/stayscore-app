@@ -17,7 +17,9 @@ class PlaneHeard private constructor(private val o: JSONObject, private val now:
   val old = now - at > 12 * 60_000L
   private val miles = Locale.getDefault().country in setOf("GB", "US", "LR", "MM")
   private fun v(k: String): Double? = if (o.has(k) && !o.isNull(k)) o.optDouble(k).takeIf { !it.isNaN() } else null
-  private fun n(x: Double, step: Int) = String.format(Locale.UK, "%,d", Math.round(x / step) * step)
+  /** N377: "11.900 m" in German: with the English comma it read as 11.9 m. Arabic and Persian keep the figures used everywhere else */
+  private val figures = Locale.getDefault().let { if (it.language in setOf("ar", "fa")) Locale.UK else it }
+  private fun n(x: Double, step: Int) = String.format(figures, "%,d", Math.round(x / step) * step)
   val height = v("altM")?.takeIf { it > 30 }?.let { if (miles) "${n(it * 3.28084, 100)} ft" else "${n(it, 100)} m" }
   val speed = v("kmh")?.takeIf { it > 30 }?.let { if (miles) "${n(it / 1.609344, 1)} mph" else "${n(it, 1)} km/h" }
   val toGo = v("left")?.takeIf { it > 5 && !old }?.let { (if (miles) "${n(it / 1.609344, 1)} mi" else "${n(it, 1)} km") + " to go" }

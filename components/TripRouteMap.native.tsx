@@ -2,7 +2,7 @@ import { lateForColour } from '../lib/lateColour';
 import { GoogleMapView } from './map/GoogleMap';
 import { calendarDaysUntil, flightCountdown as flightCountdownLabel, flightInHours } from '../lib/countdown';
 import { useReduceMotion } from '../lib/reduceMotion';
-import { t } from '../lib/i18n';
+import { dateLocale, t } from '../lib/i18n';
 import { Ionicons } from '../lib/SystemIcon';
 import { flightStatusColor } from '../lib/flightColors';
 import { fmtNum } from '../lib/format';
@@ -2181,7 +2181,7 @@ const up = live.flightStatus !== 'landed' && !lt.cancelled && dep != null && arr
                 {(() => {
                   const leg = cur.j.leg as TransportLeg;
                   const when = leg.date
-                    ? new Date(`${leg.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+                    ? new Date(`${leg.date}T12:00:00Z`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
                     : null;
                   const bits = [leg.carrier, when].filter(Boolean).join(' · ');
                   return bits ? `  ·  ${bits}` : '';

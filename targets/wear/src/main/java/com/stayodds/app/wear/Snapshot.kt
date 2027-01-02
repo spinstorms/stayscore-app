@@ -211,7 +211,9 @@ data class Leg(
 data class Heard(val at: Long, val iso: String?, val over: String?, val altM: Double?, val kmh: Double?, val climbM: Double?, val left: Double?) {
     fun old(now: Long) = now - at > 12 * 60_000L
     private val miles get() = java.util.Locale.getDefault().country in setOf("GB", "US", "LR", "MM")
-    private fun n(x: Double, step: Int) = String.format(java.util.Locale.UK, "%,d", Math.round(x / step) * step)
+    /** N377: "11.900 m" in German: with the English comma it read as 11.9 m. Arabic and Persian keep the figures used everywhere else */
+    private val figures get() = appLocale().let { if (it.language in setOf("ar", "fa")) java.util.Locale.UK else it }
+    private fun n(x: Double, step: Int) = String.format(figures, "%,d", Math.round(x / step) * step)
     val inMiles get() = miles
     /** the country or sea alone */
     fun name(): String? = (iso?.let { java.util.Locale("", it).getDisplayCountry(appLocale()).takeIf { d -> d.isNotBlank() && d != it } } ?: over)?.replaceFirst(Regex("^the "), "")

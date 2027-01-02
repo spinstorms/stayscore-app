@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { fmtNum } from '../lib/format';
 import { airlineNow } from '../lib/airlineRoutes';
 import { airportTown } from '../lib/legSlots';
@@ -114,14 +114,17 @@ export function FlyingCard({ list, grow }: { list: FlightItem[]; grow?: boolean 
 
 /** one of the biggest airlines and everywhere it flies, another one each time the app opens; a tap opens the whole map of airlines and
  *  airports (Oliver, 2 Jan 2027: "an interactive route map ... just choosing one randomly") */
-export function RoutesCard({ height }: { height: number }) {
+export function RoutesCard({ height }: { /** left out, it fills its share of the column */ height?: number }) {
   const [a] = useState(airlineNow);
   const m = useMemo(() => airlineMap(a), [a]);
-  const words = t('{n} places', { n: placesWords(a) });
+  const words = t('{n} places', { n: placesWords(a) }), { width } = useWindowDimensions();
   return (
-    <BoxIn style={{ height, borderRadius: 24, overflow: 'hidden', backgroundColor: '#000000' }}>
+    <BoxIn style={{ ...(height ? { height } : { flex: 1 }), borderRadius: 24, overflow: 'hidden', backgroundColor: '#000000' }}>
       <PressableBounce scaleTo={0.98} wrapStyle={{ flex: 1 }} style={{ flex: 1 }} onPress={() => { lightImpact(); router.push({ pathname: '/airports', params: { airline: a.code } } as never); }} accessibilityRole="button" accessibilityLabel={`${t('Where they fly')}. ${a.name}, ${words}`}>
-        <WorldAirportsMap pins={m.pins} ways={m.ways} hubs={Object.keys(a.hubs)} still />
+        {/* on a phone the globe stands below the name, so no airport's plate shows through the words */}
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: width < 600 ? 78 : 0 }}>
+          <WorldAirportsMap pins={m.pins} ways={m.ways} hubs={Object.keys(a.hubs)} still />
+        </View>
         {/* the words at the top: the map's own name stands at the foot */}
         <SmoothShade stops={[[0, 0.9], [0.45, 0], [1, 0]]} />
         <View style={{ padding: 20, paddingTop: 16, gap: 2 }}>

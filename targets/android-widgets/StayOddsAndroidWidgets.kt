@@ -1451,7 +1451,8 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
       FlightStage.LANDING_NOW -> "In the air"
       FlightStage.AIR -> if (unknown && s(b, "departTime") != null) "Left ${s(b, "departTime")}" else when (mode) { "boat" -> "At sea"; "train", "transfer" -> "On the way"; else -> "In the air" }
       // the big word says Landed and the belt has its own place: this says how on time, when live data knows
-      else -> if (!flight) "Arrived" else if (assumed) (if (small) "in $toCity" else "Welcome") else if (small) listOfNotNull(belt?.let { "Belt $it" }, s(b, "arriveTerminal")?.let { terminal(it) }).joinToString(" · ").ifEmpty { land?.let { "at $it" } ?: toCity }
+      // a boat or a train: the big word has said "Arrived" already (it stood there twice, 2 Jan 2027)
+      else -> if (!flight) "" else if (assumed) (if (small) "in $toCity" else "Welcome") else if (small) listOfNotNull(belt?.let { "Belt $it" }, s(b, "arriveTerminal")?.let { terminal(it) }).joinToString(" · ").ifEmpty { land?.let { "at $it" } ?: toCity }
         else FlightFacts.howLanded(b.optBoolean("liveKnown", false) && !b.optBoolean("fromLeg", false), late, facts.landedAt, facts.arrive)
     }
     // under the big word on a small board it reads on from it, with no dot
@@ -1470,7 +1471,7 @@ class FlightBoardWidgetProvider : AppWidgetProvider() {
     val heightDp = widgetHeightDp(options)
     if (small) { val d = context.resources.displayMetrics.density; val v = ((if (heightDp < 125) 6 else 11) * d).toInt(); views.setViewPadding(R.id.fb_pad, (13 * d).toInt(), v, (13 * d).toInt(), v) }
     if (small && flight && at == FlightStage.AIR) com.stayodds.widgetbridge.PlaneHeard.read(b.optJSONObject("plane"), now)?.line(((widthDp - 26) / 6.4f).toInt())?.let { views.setTextViewText(R.id.fb_status, it) }
-    if (small) views.setViewVisibility(R.id.fb_status, if (heightDp >= 160) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.fb_status, if (status.isNullOrEmpty() && !b.optBoolean("demo", false)) View.GONE else if (!small || heightDp >= 160) View.VISIBLE else View.GONE)
     views.setTextViewText(R.id.fb_from, s(b, "fromCode") ?: "")
     views.setTextViewText(R.id.fb_to, (if (diverted) s(b, "divertedTo") else null) ?: s(b, "toCode") ?: "")
 
@@ -3048,7 +3049,8 @@ class MyWidgetProvider : AppWidgetProvider() {
     }
     // a day to a week: "2d 10h", as the phone's Flights page and the watches (Oliver 20 Dec)
     if (left >= 86_400_000L) { val hrs = left / 3_600_000L; return if (hrs % 24 == 0L) "${hrs / 24}d" else "${hrs / 24}d ${hrs % 24}h" }
-    if (isFlightTile(t)) return TimeLeft.words(left)
+    // N376: being at the airport in words too
+    if (isFlightTile(t) || jstr(t, "label") in setOf("Be at the airport", "Leave for the airport", "Flight leaves")) return TimeLeft.words(left)
     val h = left / 3_600_000L
     val m = (left % 3_600_000L) / 60_000L
     return if (h > 0) "$h hr $m min" else "$m min"
