@@ -1,3 +1,4 @@
+import { askAddFlight } from '../lib/addFlightAsk';
 import { useLocalPriceRange } from '../lib/localPriceRange';
 import { BigAnswer, QuietLink, StepBody, StepButton, StepHead, useStepColors } from './Steps';
 import { SuggestMissing } from './SuggestMissing';
@@ -3809,7 +3810,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   {(
                     [
-                      { icon: 'airplane', label: t('New flight'), go: () => (Platform.OS === 'ios' ? router.navigate({ pathname: '/my-flights', params: { add: '1', tap: String(Date.now()) } } as never) : router.push({ pathname: '/flights', params: { add: '1' } } as never)) },
+                      { icon: 'airplane', label: t('New flight'), go: () => (askAddFlight(), Platform.OS === 'ios' ? router.navigate({ pathname: '/my-flights', params: { add: '1', tap: String(Date.now()) } } as never) : router.push({ pathname: '/flights', params: { add: '1' } } as never)) },
                       { icon: 'briefcase', label: t('New trip'), go: () => setCreateOpen(true) },
                     ] as const
                   ).map((it) => (

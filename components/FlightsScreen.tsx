@@ -1,3 +1,4 @@
+import { addFlightOpened, addFlightWaiting, onAddFlightAsked } from '../lib/addFlightAsk';
 import { PICKED } from '../lib/palette';
 import { FitRow } from './FitRow';
 import { FoldRow, FullTop, Group, LineRow, PageTabs, type PageTab } from './FullPage';
@@ -2702,6 +2703,19 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     const off = whenSplash('leaving', () => { wait = setTimeout(() => setAddingMine(true), SPLASH_GONE_MS); });
     return () => { off(); clearTimeout(wait); };
   }, [openAdd]);
+  // "New flight" on Trips (Oliver, 2 Jan 2027: the second press showed only this page). The press waits in lib/addFlightAsk
+  // until the window is really open, so it survives this page being built again on the way here
+  useEffect(() => {
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const open = () => {
+      if (!addFlightWaiting()) return;
+      clearTimeout(wait);
+      wait = setTimeout(() => { if (addFlightWaiting()) { addFlightOpened(); setAddingMine(true); } }, 900);
+    };
+    open();
+    const off = onAddFlightAsked(open);
+    return () => { off(); clearTimeout(wait); };
+  }, []);
   const [now, setNow] = useState(Date.now());
   const [pick, setPick] = useState<string | null>(null);
   // the page's parts as tabs (Oliver, 27 Dec 2026, from the drawing): your flights, the globe, family's flights, the Passport
