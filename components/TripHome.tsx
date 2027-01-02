@@ -1,7 +1,7 @@
 import { useFlightSoon, useIsFoldable } from '../lib/tips';
 import { useRailInsets, useFoldablePosture } from '../lib/layout';
 import { Ionicons } from '../lib/SystemIcon';
-import { useIsFocused, useLocalSearchParams, useNavigation, usePathname, useRouter } from 'expo-router';
+import { Stack, useIsFocused, useLocalSearchParams, useNavigation, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, I18nManager, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -35,7 +35,9 @@ import { useLaptop } from '../lib/laptop';
 import { FlightsRound } from './SimplePageBar';
 import { backToSimpleHome, useHomeView } from '../lib/simpleHome';
 import { FullTop, PageTabs } from './FullPage';
-import { HOME_TABS, HomeFull, HomeFullTop, SotdTop, type HomeTab } from './HomeFull';
+import { HOME_TABS, HomeFull, HomeFullTop, HomeHero, SotdTop, type HomeTab } from './HomeFull';
+import { topPhotoHeight } from './PhotoTop';
+import { WatchRound, watchIconHeader } from './WatchHeader';
 import { noWatchHeader } from './WatchHeader';
 import { useRecentHotelViews } from '../lib/recentHotels';
 import { HomeWalk } from './HomeWalk';
@@ -67,7 +69,6 @@ export function TripHome() {
   const homeOnScreen = focused && (pathname === '/' || pathname === '' || pathname === '/index');
   const { colors, isDark } = useThemeColors();
   // and natively, which is what iOS reads with native tabs (lib/useScreenStatusBar.ts)
-  useScreenStatusBar(isDark ? 'light' : 'dark');
   const [langOpen, setLangOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const look = useAppearanceMode();
@@ -250,15 +251,25 @@ export function TripHome() {
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lap.on]);
+  // the full page opens with our logo and a photo in a box, like Trips and Flights (Oliver, 2 Jan 2027)
+  const photoTop = tabbed && !lap.on;
+  const column = Platform.OS === 'ios' && Math.max(safe.left, safe.right) > 40;
+  const heroTop = Math.max(safe.top, 12) + 54;
+  const heroH = topPhotoHeight(width, height);
+  // natively too, which is what iOS reads with native tabs (lib/useScreenStatusBar.ts)
+  useScreenStatusBar(isDark ? 'light' : 'dark');
   const measureTop = () => {
     // the full Home may be scrolled: only its first resting place counts
     if (dragged.current || lapOn.current || scrollY.current > 4) return;
     headRef.current?.measureInWindow((_x, y) => setPageTop((was) => (Math.abs(was - y) > 1 ? Math.round(y) : was)));
   };
+  useEffect(() => { if (homeOnScreen) { measureTop(); const id = setTimeout(measureTop, 500); return () => clearTimeout(id); } return undefined; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [homeOnScreen]);
   const placed = () => {
     measureTop();
     // once more when the page has finished floating in
     setTimeout(measureTop, 700);
+    // measured while the opening picture was still leaving, it came out 7 points short and the page's colour showed over the photo
+    setTimeout(measureTop, 2200);
   };
   useEffect(() => {
     if (homeView !== 'simple') return;
@@ -398,7 +409,11 @@ export function TripHome() {
       ref={scrollRef}
       // iOS: back to its resting place, which is above 0
       scrollToOverflowEnabled
-      onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+      onScroll={(e) => {
+        scrollY.current = e.nativeEvent.contentOffset.y;
+        // the phone makes the room for its bar when it likes, also long after this page was drawn: at rest, where the page lies says how much
+        if (Platform.OS === 'ios' && !dragged.current && scrollY.current < -20 && !lapOn.current) { const rest = Math.round(-scrollY.current); setPageTop((was) => (Math.abs(was - rest) > 1 ? rest : was)); }
+      }}
       scrollEventThrottle={32}
       onScrollBeginDrag={() => { if (!simple) dragged.current = true; }}
       style={[styles.screen, { backgroundColor: colors.sand }, lap.body]}
@@ -548,7 +563,33 @@ export function TripHome() {
       </Modal>
       {homeOnScreen ? <StatusBar style={isDark ? 'light' : 'dark'} /> : null}
 
-      {/* Clean Airy Header (no giant hero banner squeezing the page down) */}
+      {photoTop ? (
+        <>
+          {/* the phone's own room for its bar lies above this page: the photo goes up into it */}
+          <View ref={headRef} collapsable={false} onLayout={placed} style={{ height: 0 }} />
+          {Platform.OS === 'ios' ? <Stack.Screen options={{ title: '', headerTitle: '', headerStyle: { backgroundColor: 'transparent' }, ...(column ? noWatchHeader : watchIconHeader(isDark, true)) } as never} /> : null}
+          <View style={{ marginTop: Platform.OS === 'ios' ? -pageTop : 0 }}>
+            <HomeHero
+              trips={tripCollections}
+              hotels={detailedHotels.length ? detailedHotels : hotels}
+              onOpen={open}
+              top={heroTop}
+              left={insets.left + leftPad + padStart}
+              right={insets.right + horizontalPadding + padEnd}
+              minHeight={heroH}
+              actions={Platform.OS === 'ios' ? column ? <WatchRound size={38} /> : undefined : (
+                <>
+                  <FlightsRound tab page="home" />
+                  <WatchRound size={38} />
+                  <Pressable hitSlop={6} onPress={() => { lightImpact(); router.push('/settings' as never); }} accessibilityRole="button" accessibilityLabel={t('Settings')} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#2B2521' : '#FFFFFF' }}>
+                    <Ionicons name="settings-outline" size={19} color={colors.inkPrimary} />
+                  </Pressable>
+                </>
+              )}
+            />
+          </View>
+        </>
+      ) : (
       <View
         ref={headRef}
         collapsable={false}
@@ -635,6 +676,7 @@ export function TripHome() {
         </>
         )}
       </View>
+      )}
 
       <View style={[styles.bodyWrap, { backgroundColor: colors.sand }]} onLayout={(e) => { layoutY.current.wrap = e.nativeEvent.layout.y; }}>
       <View style={[styles.body, { maxWidth: bigTablet ? 1700 : 1200, paddingLeft: insets.left + leftPad + padStart, paddingRight: insets.right + horizontalPadding + padEnd, paddingTop: 10 }]} onLayout={(e) => { layoutY.current.body = e.nativeEvent.layout.y; }}>
@@ -761,6 +803,7 @@ export function TripHome() {
             onOpen={open}
             onAsk={openAsk}
             lap={lap.on}
+            hero={photoTop}
           />
         )}
       </View>

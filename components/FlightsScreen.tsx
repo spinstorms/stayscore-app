@@ -1,6 +1,9 @@
 import { addFlightOpened, addFlightWaiting, onAddFlightAsked } from '../lib/addFlightAsk';
 import { PICKED } from '../lib/palette';
 import { FitRow } from './FitRow';
+import { topPhotoHeight } from './PhotoTop';
+import { boardInk, BoardTimes } from './BoardTimes';
+import { FlightTop } from './flights/FlightTop';
 import { FoldRow, FullTop, Group, LineRow, PageTabs, type PageTab } from './FullPage';
 import { LoyaltyRow, useLoyaltySheets } from './Loyalty';
 import { fmtNum } from '../lib/format';
@@ -102,6 +105,7 @@ import { MoveFlightSheet } from './MoveFlight';
 import { archivedFlights, archiveFlight, onHomeFlights } from '../lib/homeArchive';
 import { useStayOdds } from '../lib/store';
 import { useDarkFoot } from '../lib/navButtons';
+import { landsLateBy } from '../lib/lateColour';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from 'expo-router';
@@ -3063,6 +3067,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const bigNear = !!big && (WEB || big.dep - now < 24 * 60 * MIN || stageOf(big, now, cachedLiveFlight(big.leg.carrier, big.leg.date, legEnds(big.leg))) !== 'upcoming');
   const bigLive = bigNear || !!tappedOne;
   const onList = tab === 'flights' || tab === 'family';
+  const photoHead = !WEB && !lap.on && !(!wide && tab === 'map');
   // beside a list that already shows that whole card, its map is enough: never the same card twice
   const cardUp = cardOpen && tab !== 'passport' && !!hero && !(wide && onList && bigLive && hero.key === big?.key);
   // one flight is looked up at a time: the one whose card is open or on the map, else the next one
@@ -3101,6 +3106,42 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     </PressableBounce>
   ) : undefined;
   const pageHead = <FullTop page="flights" title="My Flights" right={addRound} tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} edge={pad} tab={inTab} noPlane={IOS || !inTab} noWatch header={!bare} fitTabs={!WEB} lead={bare && !inTab ? <PressableBounce scaleTo={0.9} hitSlop={10} onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else router.replace('/'); }} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 34, height: 44, justifyContent: 'center' }}><Ionicons name="arrow-back" size={26} color={colors.inkPrimary} /></PressableBounce> : undefined} bg={IOS ? 'transparent' : undefined /* the bar floats over a flight's own map */} />;
+
+  // the page opens with a photo like Home and Trips: where you fly next, the days left, and both times on the flap board (Oliver, 2 Jan 2027)
+  const heroTop = Math.max(insets.top, 12) + 54, heroH = topPhotoHeight(wide ? 600 : winW, winH);
+  const headLive = big ? cachedLiveFlight(big.leg.carrier, big.leg.date, legEnds(big.leg)) : null, headLt = big ? applyLiveTimes(big.lt, headLive) : null;
+  const headOff = headLive?.flightStatus === 'cancelled', headTown = (code?: string, name?: string | null) => airportTown(code) || name || code || '';
+  const photoPart = !photoHead ? null : (
+    <View style={{ marginBottom: 12, gap: 12 }}>
+        <FlightTop
+          leg={big?.leg}
+          count={!!big && !bigLive}
+          who={big?.who}
+          status={big && !bigLive ? t(statusLabel(stageOf(big, now, headLive), delayOf(headLive), headOff, !!headLive, big.leg.usualTimes)) : undefined}
+          wait={flights === null}
+          quick="flights"
+          top={heroTop}
+          left={0}
+          right={0}
+          minHeight={heroH}
+          lead={!IOS && !inTab ? <PressableBounce scaleTo={0.9} hitSlop={10} onPress={() => { lightImpact(); if (router.canGoBack()) router.back(); else router.replace('/'); }} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: p.dark ? '#2B2521' : '#FFFFFF' }}><Ionicons name="arrow-back" size={24} color={colors.inkPrimary} /></PressableBounce> : undefined}
+          onPress={big ? () => pickFlight(big.key) : undefined}
+          onAdd={() => setAddingMine(true)}
+          foot={big && headLt && !bigLive && !big.noTimes ? (
+          <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>
+            <BoardTimes big cells={[
+              { k: 'out', label: t('Leaves {place}', { place: headTown(big.leg.fromCode, headLt.departPlace) }), value: (headLt.departLocal || clock(big.dep, big.leg.fromCode)).split(' ')[0], color: boardInk(delayOf(headLive), headOff) },
+              { k: 'in', label: t('Lands {place}', { place: headTown(big.leg.toCode, headLt.arrivePlace) }), value: (headLt.arriveLocal || clock(big.arr, big.leg.toCode)).split(' ')[0], more: /\+\d/.exec(headLt.arriveLocal || '')?.[0], color: boardInk(landsLateBy(headLt), headOff) },
+            ]} />
+          </View>
+          ) : undefined}
+        />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <PageTabs fit tabs={FLIGHT_TABS} value={tab} onChange={chooseTab} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }} />
+        {addRound}
+      </View>
+    </View>
+  );
 
   // the card is the button too, so the row above it only shows on the map
   const empty = list.length || tab === 'map' ? null : tab === 'family' ? (
@@ -3177,8 +3218,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   const bigW = wide || lap.on ? leftW : Math.min(avail, 760) - pad * 2;
   const listsFor = (first: boolean) => {
     // a flight open at the side shows its plane there: the list stays a list, never the same plane twice (Oliver, 28 Dec 2026)
-    const withBig = first && !(wide && cardUp && !bigLive);
-    const rows = withBig ? later : live;
+    const withBig = first && !(wide && cardUp && !bigLive), topHas = photoHead && !!big && !bigLive;
+    const rows = withBig || topHas ? later : live;
     return (
       <View style={{ gap: 14 }}>
         {withBig && big ? (
@@ -3188,7 +3229,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
                 <HeroCard onLive={(at) => toLive(pageScroll, at)} key={big.key} f={big} live={liveOf(big)} still={cardOpen && hero?.key !== big.key} onRemoved={flightChanged} onShare={() => { lightImpact(); setSharing(big); }} width={bigW} mapH={Math.round(rightW * 0.55)} now={now} noMap={!WEB} onClose={tappedOne && !(bigNear && big === live[0]) ? () => showCard(false) : undefined} />
                 {WEB || wide ? null : <Group><LineRow icon="map-outline" title={t('See it on the map')} onPress={() => pickFlight(big.key)} /></Group>}
               </View>
-            ) : (
+            ) : topHas ? null : (
               swipeRow(big, <NextFlightCard f={big} now={now} width={bigW} onPress={() => open(big)} />)
             )}
           </BoxIn>
@@ -3573,7 +3614,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // the bar's own buttons float over the map on iPhone and iPad: the map's start under them
   const pillTop = IOS ? pageTop - mapTop + 10 : 12;
   // little height (a phone on its side): the title and tabs scroll away with the page
-  const headStays = !lap.on && pageH >= 560;
+  const headStays = !photoHead && !lap.on && pageH >= 560;
   const parts = tab === 'passport' ? log : (
     <View style={{ gap: 14 }}>
       {tab === 'map' && mine.length ? (
@@ -3589,18 +3630,20 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   return (
     <View style={{ flex: 1, backgroundColor: colors.sand }} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; if (!layer) setArea((a) => (a.w === Math.round(w) && a.h === Math.round(h) ? a : { w: Math.round(w), h: Math.round(h) })); }}>
       {/* the folded Duo's open flight has its own buttons, and Android's open flight has the whole screen */}
-      <Stack.Screen options={IOS ? { title: '', headerTitle: '', /* no plane button on Flights itself */ unstable_headerRightItems: undefined, headerShown: !(ownRail && layer), headerTintColor: pageLight ? '#FFFFFF' : colors.accent } : { headerShown: !layer && !bare && !phoneMap }} />
+      <Stack.Screen options={IOS ? { title: '', headerTitle: '', /* no plane button on Flights itself */ unstable_headerRightItems: undefined, headerShown: !(ownRail && layer), headerTintColor: pageLight ? '#FFFFFF' : colors.accent } : { headerShown: !layer && !bare && !phoneMap && !photoHead }} />
       {pageFocused && Platform.OS === 'android' ? <StatusBar style={pageLight ? 'light' : 'dark'} /> : null}
       {watched ? <LiveLook key={watched.key} f={watched} onLive={setLook} /> : null}
+      {/* Android's clock keeps the page's colour behind it once the photo has gone up */}
+      {!IOS && photoHead ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, zIndex: 3, backgroundColor: colors.sand }} /> : null}
       {familySheet}
       {loyaltySheets}
       {WEB ? null : <FullMap open={mapFull} onClose={() => setMapFull(false)} title={everyRoute || !hero ? (tab === 'map' && mapYear ? String(mapYear) : undefined) : t('{from} to {to}', { from: airportTown(heroCodes?.[0]) || heroCodes?.[0] || '', to: airportTown(heroCodes?.[1]) || heroCodes?.[1] || '' })}>{(w, h) => <>{mapWindow(w, h, 0, true)}{planePanel(w, h)}</>}</FullMap>}
 
       <PageCovered.Provider value={layer || adds}>
-      <View style={[{ flex: 1, paddingTop: phoneMap || lap.on ? 0 : pageTop }, lap.body]} accessibilityElementsHidden={layer} importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}>
+      <View style={[{ flex: 1, paddingTop: phoneMap || lap.on ? 0 : photoHead ? 0 : pageTop }, lap.body]} accessibilityElementsHidden={layer} importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}>
         <View style={wide ? { width: leftW, marginLeft: rail.left + pad, flex: 1 } : phoneMap ? { flex: 1 } : { flex: 1, paddingLeft: rail.left, paddingRight: rail.right }}>
           {headStays && !phoneMap ? <View style={{ paddingHorizontal: wide ? 0 : pad }}>{pageHead}</View> : null}
-          {hinge && wide && tab === 'flights' ? (
+          {!photoHead && hinge && wide && tab === 'flights' ? (
             <BoardByTap />
           ) : null}
           {phoneMap ? (
@@ -3640,12 +3683,12 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           ) : (
             <ScrollView
               ref={pageScroll}
-              key={tab}
+              key={photoHead ? 'photo' : tab}
               keyboardDismissMode="on-drag"
               keyboardShouldPersistTaps="handled"
               automaticallyAdjustKeyboardInsets
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: wide ? 0 : pad, paddingTop: 2, paddingBottom: insets.bottom + 96 + barH, width: '100%', maxWidth: wide || lap.on ? undefined : 760, alignSelf: 'center' }}
+              contentContainerStyle={{ paddingHorizontal: wide ? 0 : pad, paddingTop: photoHead ? 0 : 2, paddingBottom: insets.bottom + 96 + barH, width: '100%', maxWidth: wide || lap.on || photoHead ? undefined : 760, alignSelf: 'center' }}
             >
               {lapCard ? (
                 <View style={[s.panel, { backgroundColor: p.CARD, marginTop: 6 }]}>
@@ -3654,9 +3697,9 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
                 </View>
               ) : (
                 <>
-                  {headStays ? null : pageHead}
+                  {photoHead ? <>{photoPart}{hinge && wide && tab === 'flights' ? <BoardByTap /> : null}</> : headStays ? null : pageHead}
                   {lap.on && tab === 'flights' ? <BoardByTap /> : null}
-                  {parts}
+                  <View key={tab}>{parts}</View>
                 </>
               )}
             </ScrollView>

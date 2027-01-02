@@ -49,7 +49,7 @@ export const TONES: Record<Tone, { header: string; tint: string; title: string; 
 };
 
 /** `big`: in place of a page's title (the full Home) */
-export function StayOddsWordmark({ big }: { big?: boolean } = {}) {
+export function StayOddsWordmark({ big, white }: { big?: boolean; /** over a photo */ white?: boolean } = {}) {
   const { colors } = useThemeColors();
   // a phone or a folded one on Android has four buttons on this line
   const { width } = useWindowDimensions();
@@ -57,8 +57,8 @@ export function StayOddsWordmark({ big }: { big?: boolean } = {}) {
   return (
     <View style={styles.brandRow}>
       <Image source={require('../assets/images/stayodds-logo-white.png')} style={[styles.brandLogo, big && (tight ? { width: 28, height: 28, borderRadius: 7, marginRight: 6 } : { width: 34, height: 34, borderRadius: 9, marginRight: 9 })]} accessibilityIgnoresInvertColors />
-      <Text style={[styles.wordmark, { color: colors.inkPrimary }, big && { fontSize: tight ? 24 : 30, lineHeight: 40 }]} numberOfLines={1} maxFontSizeMultiplier={1.25}>
-        StayOdds<Text style={[styles.wordmarkDot, { color: colors.coral }, big && { fontSize: tight ? 27 : 34 }]}>.</Text>
+      <Text style={[styles.wordmark, { color: white ? '#FFFFFF' : colors.inkPrimary }, white && { textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 7, textShadowOffset: { width: 0, height: 1 } }, big && { fontSize: tight ? 24 : 30, lineHeight: 40 }]} numberOfLines={1} maxFontSizeMultiplier={1.25}>
+        StayOdds<Text style={[styles.wordmarkDot, { color: white ? '#FF7A3D' : colors.coral }, big && { fontSize: tight ? 27 : 34 }]}>.</Text>
       </Text>
     </View>
   );

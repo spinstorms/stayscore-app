@@ -15,7 +15,7 @@ const POS_KEY = 'stayodds_flipclock_offset_v1';
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
 
 /** One flip tile: the digit folds in from the hinge whenever it changes. */
-function FlipDigit({ ch, big, mid = false }: { ch: string; big: boolean; mid?: boolean }) {
+function FlipDigit({ ch, big, mid = false, color }: { ch: string; big: boolean; mid?: boolean; color?: string }) {
   const flip = useRef(new Animated.Value(1)).current;
   const prev = useRef(ch);
   useEffect(() => {
@@ -34,6 +34,7 @@ function FlipDigit({ ch, big, mid = false }: { ch: string; big: boolean; mid?: b
         allowFontScaling={false}
         style={[
           styles.digit,
+          color ? { color } : null,
           { fontSize: mid ? 21 : big ? 27 : 17, lineHeight: h, fontFamily: MONO, transform: [{ perspective: 300 }, { scaleY: flip }] },
         ]}
       >
@@ -44,16 +45,16 @@ function FlipDigit({ ch, big, mid = false }: { ch: string; big: boolean; mid?: b
   );
 }
 
-export function Tiles({ text, big, mid = false }: { text: string; big: boolean; mid?: boolean }) {
+export function Tiles({ text, big, mid = false, color }: { text: string; big: boolean; mid?: boolean; color?: string }) {
   return (
     <View style={{ flexDirection: 'row', direction: 'ltr', alignItems: 'center', gap: big || mid ? 3 : 2 }}>
       {text.split('').map((c, i) =>
         c === ':' ? (
-          <Text key={`c${i}`} allowFontScaling={false} style={[styles.colon, { fontSize: mid ? 18 : big ? 22 : 15, fontFamily: MONO }]}>
+          <Text key={`c${i}`} allowFontScaling={false} style={[styles.colon, color ? { color } : null, { fontSize: mid ? 18 : big ? 22 : 15, fontFamily: MONO }]}>
             :
           </Text>
         ) : (
-          <FlipDigit key={`d${i}`} ch={c} big={big} mid={mid} />
+          <FlipDigit key={`d${i}`} ch={c} big={big} mid={mid} color={color} />
         ),
       )}
     </View>

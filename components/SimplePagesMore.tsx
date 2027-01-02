@@ -143,7 +143,7 @@ export function SimpleFlights() {
   const boards = <Choice key="boards" title={t('Airport boards')} sub={t('See every flight leaving and landing')} {...region('norway')} onPress={() => router.push('/airport-board' as never)} />;
   const airlines = <AirlinesPhoto />;
   const plain = (/** as tall as its room */ fill: boolean, w: number) => soon ? (
-    <FlightIslandCard hotels={hotels} trip={tripCollections.find((x) => x.id === soon.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={soon} onOpen={flight} fill={fill} hideRing={w < 600} marginBottom={0} />
+    <FlightIslandCard hotels={hotels} trip={tripCollections.find((x) => x.id === soon.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={soon} onOpen={flight} fill={fill} marginBottom={0} />
   ) : next ? (
     <NextFlightChoice f={next} big onPress={flight} />
   ) : (

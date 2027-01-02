@@ -1,6 +1,7 @@
+import { usePullUp } from './PullUp';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Image as RNImage, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, FlatList, Image as RNImage, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { airlineColour, warmColour } from '../../lib/airlineBrand';
 import { hasBoard, boardAirports } from '../../lib/airportBoard';
 import { airportMapList } from '../../lib/airportMaps';
@@ -155,18 +156,20 @@ export default function WorldAirportsScreen() {
   const tall = beside ? Math.max(200, height - insets.top - insets.bottom - 170) : Math.min(330, Math.round(height * 0.36), Math.max(160, height - COLUMN - 190));
   // beside the globe a page fills its column from top to bottom (Oliver, 2 Jan 2027, on the open Duo: "consider the space"); under it, it stops short of the globe
   const left = Math.max(12, insets.left + 8), right = Math.max(12, insets.right + 8);
-  const [foot, setFoot] = useState(0), [told, setTold] = useState(false);
+  const [told, setTold] = useState(false);
   // the folded Duo's clock column ends well above the sheet, so the sheet's words take the whole width under it, unless it grows as tall (large text)
   const column = Math.max(insets.left, insets.right) > 40;
-  const [free, setUnder] = useState(true), under = !column || free;
+  const [free, setUnder] = useState(true);
   // a phone: a sheet from edge to edge, down to the foot, with the globe over all the rest. An iPad held upright has room for a card over the globe
-  const sheet = !lap.on && !beside && width < 700, card = !lap.on && !beside && !sheet, base = Math.max(14, insets.bottom);
+  const sheet = !lap.on && !beside && width < 700, card = !lap.on && !beside && !sheet, base = Math.max(14, insets.bottom), lowH = Math.round(height * 0.5);
+  // the card under the globe pulls up to just under the way back
+  const pull = usePullUp({ on: sheet || card, low: lowH, high: height - (column ? 20 : Math.max(insets.top, 12) + 60) - (card ? base : 0), page: [show, picked, only?.join('-'), list, line.code, type].join('|') }), { foot, up } = pull, under = !column || (free && !up);
   const padX = sheet ? [under ? 18 : left + 6, under ? 18 : right + 6] : [16, 16];
   const bleed = (sheet || card) && !home ? { marginLeft: -padX[0], marginRight: -padX[1], borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND } : { borderRadius: 22 };
   const own = show === 'line' && !list && !picked && !only, paint = airlineColour(line.code), ground = own ? paint : c.box;
   const [lastBig, setLastBig] = useState(-1);
   // the globe keeps at least half of every screen: on a closed Duo it had less than a third (Oliver, 2 Jan 2027: "the map should be bigger"). What does not fit scrolls
-  const half = Math.round(height * 0.5), short = height < 760;
+  const half = lowH, short = height < 760;
   const fits = (h: number) => (beside ? { flex: 1 } : sheet || card ? { flexGrow: 0, flexShrink: 1 } : { maxHeight: h });
   const logo = (a: BigAirline, h: number) => (AIRLINE_LOGO_ASSETS[a.code] ? <AirlineBadge carrier={a.code} height={h} /> : null);
 
@@ -178,7 +181,7 @@ export default function WorldAirportsScreen() {
   const wide = (sheet || card) && !home;
   const flow = (h: number, all: React.ReactNode, shut?: () => void) => (
     <View style={[fits(h), wide ? { marginTop: sheet ? -18 : -16, marginLeft: -padX[0], marginRight: -padX[1], borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND, overflow: 'hidden' } : { borderRadius: 22, overflow: 'hidden' }]}>
-      <ScrollView contentContainerStyle={[{ gap: 12 }, wide ? { paddingLeft: padX[0], paddingRight: padX[1] } : null]} showsVerticalScrollIndicator={false}>{all}</ScrollView>
+      <ScrollView {...pull.scroll} contentContainerStyle={[{ gap: 12 }, wide ? { paddingLeft: padX[0], paddingRight: padX[1] } : null]} showsVerticalScrollIndicator={false}>{all}</ScrollView>
       {shut ? <View style={{ position: 'absolute', top: 12, right: 12 }}>{close(shut)}</View> : null}
     </View>
   );
@@ -238,7 +241,7 @@ export default function WorldAirportsScreen() {
   const chooser = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}>{title(t('Airlines'))}</View>{close(() => setList(null))}</View>
-      <ScrollView style={fits(tall)} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} showsVerticalScrollIndicator>
+      <ScrollView {...pull.scroll} style={fits(tall)} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} showsVerticalScrollIndicator>
         {AIRLINES.map((a) => (
           <PressableBounce key={a.code} scaleTo={0.95} wrapStyle={{ flexGrow: 1, flexBasis: '45%' }} onPress={() => { lightImpact(); pick(a); }} accessibilityRole="button" accessibilityLabel={a.name} accessibilityState={{ selected: a.code === line.code }}
             style={{ height: 58, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: a.code === line.code ? '#E8501A' : isDark ? '#FFFFFF' : '#EADDCD', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 10 }}>
@@ -283,7 +286,7 @@ export default function WorldAirportsScreen() {
   const planes = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}>{title(line.name)}</View>{close(() => setList(null))}</View>
-      <ScrollView style={fits(tall)} showsVerticalScrollIndicator>
+      <ScrollView {...pull.scroll} style={fits(tall)} showsVerticalScrollIndicator>
         {(line.fleet ?? []).map(([name, , n, more], i) => {
           const photo = shot(name);
           return (
@@ -326,7 +329,7 @@ export default function WorldAirportsScreen() {
           <Ionicons name="shuffle" size={21} color="#FFFFFF" />
         </PressableBounce>
       </View>
-      <ScrollView style={fits(Math.min(tall, 232) + 66)} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pull.scroll} style={fits(Math.min(tall, 232) + 66)} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
       {/* a closed Duo: the number and its words on one line, so the planes under them are seen whole */}
       {tight ? (
         <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
@@ -362,6 +365,7 @@ export default function WorldAirportsScreen() {
     <>
       {small(t('Passengers in {year}', { year: BIG_AIRPORTS[0][2] }))}
       <FlatList
+        {...pull.scroll}
         style={fits(tall)} data={BIG_AIRPORTS as unknown as [string, number, number][]} keyExtractor={(x) => x[0]} initialScrollIndex={Math.max(0, Math.min(BIG_AIRPORTS.length - 4, lastBig))} getItemLayout={(_, i) => ({ length: 58, offset: 58 * i, index: i })} initialNumToRender={12}
         renderItem={({ item: [x, n], index: i }) => {
           const iso = airportCountry(x), on = i === lastBig, name = airportTown(x) || x;
@@ -390,7 +394,7 @@ export default function WorldAirportsScreen() {
         ))}
       </View>
       {/* which colour is whose: a tap shows that airline alone */}
-      <ScrollView style={fits(Math.round(tall * 0.6))} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <ScrollView {...pull.scroll} style={fits(Math.round(tall * 0.6))} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {inAlliance(group).map((a) => (
           <PressableBounce key={a.code} scaleTo={0.95} onPress={() => { lightImpact(); setLine(a); setShow('line'); }} accessibilityRole="button" accessibilityLabel={a.name} style={{ minHeight: 38, borderRadius: 19, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: soft }}>
             <View style={{ width: 16, height: 5, borderRadius: 3, backgroundColor: groupColor(a) }} />
@@ -404,7 +408,7 @@ export default function WorldAirportsScreen() {
   const facts = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}>{title(world ? t('Insights') : line.name)}</View>{close(() => setList(null))}</View>
-      <ScrollView style={fits(tall)} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pull.scroll} style={fits(tall)} showsVerticalScrollIndicator={false}>
         <InsightTiles list={world ? worldInsights() : airlineInsights(line)} airline={world ? undefined : line.code} onPress={go} />
         <Text style={{ fontSize: 13.5, lineHeight: 18, color: c.soft, paddingTop: 10 }} maxFontSizeMultiplier={1.25}>{t('From the routes of {n} big airlines', { n: AIRLINES.length })} · Wikipedia, CC BY-SA 4.0</Text>
       </ScrollView>
@@ -467,11 +471,12 @@ export default function WorldAirportsScreen() {
         ) : beside ? (
           <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: side, paddingLeft: edge, paddingRight: 16, paddingTop: Math.max(14, column ? insets.top : insets.top + 56), paddingBottom: base, gap: 14, backgroundColor: ground, borderTopRightRadius: ROUND, borderBottomRightRadius: ROUND }}>{panel}</View>
         ) : sheet ? (
-          <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setFoot(h); if (column && h > height - COLUMN) setUnder(false); }}
-            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: half, paddingTop: 18, paddingLeft: under ? 18 : left + 6, paddingRight: under ? 18 : right + 6, paddingBottom: base + 4, gap: 14, backgroundColor: ground, overflow: 'hidden', borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND }}>{panel}</View>
+          <Animated.View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); pull.onLayout(h); if (column && !up && h <= half && h > height - COLUMN) setUnder(false); }}
+            {...pull.handlers}
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: pull.maxHeight, paddingTop: 18, paddingLeft: under ? 18 : left + 6, paddingRight: under ? 18 : right + 6, paddingBottom: base + 4, gap: 14, backgroundColor: ground, overflow: 'hidden', borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND }}>{panel}{pull.grip}</Animated.View>
         ) : (
           <View pointerEvents="box-none" style={{ position: 'absolute', left, right, bottom: base, alignItems: 'center' }}>
-            <View onLayout={(e) => setFoot(Math.round(e.nativeEvent.layout.height))} style={{ width: '100%', maxWidth: 560, maxHeight: half, padding: 16, gap: 14, backgroundColor: ground, ...floatBox }}>{panel}</View>
+            <Animated.View onLayout={(e) => pull.onLayout(Math.round(e.nativeEvent.layout.height))} {...pull.handlers} style={{ width: '100%', maxWidth: 560, maxHeight: pull.maxHeight, padding: 16, gap: 14, backgroundColor: ground, ...floatBox }}>{panel}{pull.grip}</Animated.View>
           </View>
         )}
       </View>

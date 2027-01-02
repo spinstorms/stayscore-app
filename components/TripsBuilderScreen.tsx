@@ -23,7 +23,7 @@ import { useDarkFoot } from '../lib/navButtons';
 import { useScreenStatusBar } from '../lib/useScreenStatusBar';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { visitFullPage } from '../lib/simpleHome';
-import { FullPageBar } from './SimplePageBar';
+import { FlightsRound, FullPageBar } from './SimplePageBar';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Alert, BackHandler, FlatList, PermissionsAndroid, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -36,6 +36,7 @@ import { useSafeAreaInsets } from '../lib/safeArea';
 import { lightImpact } from '../lib/haptics';
 import { getLanguage, t } from '../lib/i18n';
 import { getBestMonths, getMonthShortName, isBestInMonth } from '../lib/insights';
+import { LogoLine, topPhotoHeight, topRoom } from './PhotoTop';
 import { FLOAT_GAP, floatBox, floatRoom, screenCorners } from '../lib/floatBox';
 import { useAdaptiveLayout, useAndroidBarSpace, useBookHeld, useFoldablePosture, useRailInsets } from '../lib/layout';
 import { computeStayOdds } from '../lib/scoring';
@@ -854,7 +855,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { setWantFull(false); return true; });
     return () => sub.remove();
   }, [mapFull]);
-  const barStyle = isDark || mapAll ? 'light' : journalOn && !bookOff ? 'dark' : activeTrip && !underClock && !creamClock ? 'light' : 'dark';
+  const barStyle = isDark || mapAll ? 'light' : journalOn && !bookOff ? 'dark' : activeTrip && tripGlance && hasMap && !creamClock ? 'light' : 'dark';
   useScreenStatusBar(barStyle);
   useDarkFoot(mapAll);
   // under the page's own buttons, which the Duo keeps down its side
@@ -2814,10 +2815,10 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
   const pageR = sideMode ? edge : railInsets.right + edge;
   const bodyW = Math.min(1100, pageW - pageL - pageR);
   const mapPage = shownTab === 'map' && !tripGlance;
-  const coverTop = laptop ? (Platform.OS === 'android' ? 56 : 14) : Math.max(insets.top, 12) + 54 - (floating ? room.top : 0);
+  const coverTop = laptop ? (Platform.OS === 'android' ? 56 : 14) : Math.max(insets.top, 12) + 54;
   const boxL = railInsets.left ? railInsets.left + 4 : FLOAT_GAP;
   // shorter over the map and on small screens, so what you came for has the room
-  const coverH = coverTop + (mapPage || landscapePhone || laptop ? 84 : compactCard ? 120 : wide ? Math.round(Math.min(260, winH * 0.24)) : Math.round(Math.min(230, winH * 0.24)));
+  const coverH = mapPage || landscapePhone || laptop ? 96 : topPhotoHeight(sideMode ? 600 : winW, winH);
   const quickBeside = pageW - pageL - pageR >= 500;
   const head = activeTrip && mapBare ? (
     <View onLayout={(e) => { const v = Math.round(e.nativeEvent.layout.height); setHeadH((o) => (Math.abs(o - v) < 2 ? o : v)); }} style={{ paddingTop: clearTop, paddingLeft: pageL, paddingRight: pageR, paddingBottom: 8 }}>
@@ -2831,7 +2832,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
       }}
       style={{ backgroundColor: sc.pageBg }}
     >
-      <View style={floating ? { ...floatBox, ...screenCorners(!laptop && !railInsets.left && 'topLeft'), marginTop: laptop ? 0 : room.top, marginLeft: boxL, marginRight: sideMode ? FLOAT_GAP / 2 : railInsets.right + FLOAT_GAP } : null}>
+      <View>
       <TripHead
         photo={cover?.source}
         placeholder={cover?.placeholder}
@@ -2842,8 +2843,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
         quick={!quickBeside}
         minHeight={coverH}
         top={coverTop}
-        left={floating ? Math.max(12, pageL - boxL) : pageL}
-        right={floating ? Math.max(12, pageR - FLOAT_GAP) : pageR}
+        left={pageL}
+        right={pageR}
         onSwitch={() => {
           setRenaming(null);
           setSwitcherOpen(true);
@@ -3054,7 +3055,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
                 automaticallyAdjustsScrollIndicatorInsets={false}
                 scrollEventThrottle={32}
                 onScroll={(e) => {
-                  const on = e.nativeEvent.contentOffset.y > coverH - Math.max(insets.top, 12) - 12;
+                  const on = e.nativeEvent.contentOffset.y > 8;
                   setCoverGone((v) => (v === on ? v : on));
                 }}
               >
@@ -3083,7 +3084,7 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           contentContainerStyle={[
             styles.content,
             {
-              paddingTop: Math.max(insets.top, 12) + (Platform.OS === 'ios' ? 54 : 8),
+              paddingTop: topRoom(Math.max(insets.top, 12) + 54),
               paddingLeft: padL,
               paddingRight: padR,
               paddingBottom: bottomPad,
@@ -3093,7 +3094,8 @@ export function TripsBuilderScreen({ onBack }: { /** Android: the way back to wh
           automaticallyAdjustContentInsets={false}
           automaticallyAdjustsScrollIndicatorInsets={false}
         >
-          <FullPageBar page="trips" noWatch={Platform.OS === 'ios'} style={{ marginBottom: 12 }} />
+          <LogoLine top={Math.max(insets.top, 12) + 54} left={padL} right={padR} actions={Platform.OS === 'android' ? <FlightsRound tab page="trips" /> : undefined} />
+          <FullPageBar page="trips" noWatch style={{ marginBottom: 12 }} />
           {startButtons}
             {/* photos to the bottom of the screen, not a small white box over an empty page (Oliver, 27 Dec 2026) */}
             <NoTrips

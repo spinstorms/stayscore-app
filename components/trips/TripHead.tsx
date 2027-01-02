@@ -7,6 +7,8 @@ import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 import { QuickLink } from '../FullPage';
 import { Image } from '../SafeImage';
+import { LogoLine, topBox, topRoom } from '../PhotoTop';
+import { useThemeColors } from '../../lib/theme';
 import { FlightsRound } from '../SimplePageBar';
 import { SmoothShade } from '../SmoothShade';
 const pill = { minHeight: 32, justifyContent: 'center', backgroundColor: 'rgba(20,17,15,0.6)', borderRadius: 999, paddingHorizontal: 12 } as const;
@@ -37,31 +39,33 @@ export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, mi
   /** choose another photo */
   onPhoto?: () => void;
 }) {
-  const white = { color: '#FFFFFF' } as const;
+  const white = { color: '#FFFFFF' } as const, { colors, isDark } = useThemeColors();
   return (
-    <View style={{ minHeight, paddingTop: top, paddingLeft: left, paddingRight: right, paddingBottom: 14, justifyContent: 'flex-end', backgroundColor: '#123A40', overflow: 'hidden' }}>
+    <View style={{ paddingTop: topRoom(top), paddingLeft: left, paddingRight: right }}>
+      <LogoLine
+        top={top}
+        left={left}
+        right={right}
+        lead={onBack ? (
+          <Pressable onPress={onBack} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Back')} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#2B2521' : '#FFFFFF', opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name="chevron-back" size={22} color={colors.inkPrimary} />
+          </Pressable>
+        ) : undefined}
+        actions={Platform.OS === 'android' ? <FlightsRound tab page="trips" /> : undefined}
+      />
+    <View style={{ ...topBox, minHeight, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 13, justifyContent: 'flex-end', backgroundColor: '#C2410C' }}>
       {photo ? <Image source={photo} placeholder={placeholder} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} /> : null}
-      <SmoothShade stops={[[0, 0.45], [0.35, 0.05], [0.5, 0.2], [1, 1]]} />
+      <SmoothShade stops={[[0, 0.12], [0.3, 0], [0.5, 0.12], [1, 0.95]]} />
       {onCover ? <Pressable style={StyleSheet.absoluteFill} onPress={() => { lightImpact(); onCover(); }} accessibilityRole="button" accessibilityLabel={`${name}. ${t('Open the trip cover')}`} /> : null}
-      {onBack ? (
-        <Pressable onPress={onBack} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Back')} style={({ pressed }) => ({ position: 'absolute', top: Math.max(8, top - 48), left, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,17,15,0.55)', opacity: pressed ? 0.7 : 1 })}>
-          <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
-        </Pressable>
-      ) : null}
-      {Platform.OS === 'android' ? (
-        <View style={{ position: 'absolute', top: Math.max(8, top - 48), right, flexDirection: 'row', gap: 10 }}>
-          <FlightsRound tab page="trips" />
-        </View>
-      ) : null}
-      <View pointerEvents="box-none" style={{ gap: 2 }}>
         {quick || demo ? (
-          <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 6, marginBottom: 4 }}>
+          <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 6, marginBottom: 'auto' }}>
             {/* a neat pill, the twin of Demo trip: the soft blur that was here looked like a smudge on a clear sky */}
             {quick ? <View style={[pill, { paddingLeft: 6 }]}><QuickLink page="trips" onPhoto /></View> : null}
             {/* always says so: "Is that my trip?" (Oliver's friend, 26 Dec 2026) */}
             {demo ? <View style={pill}><Text style={[white, { fontSize: 15, fontWeight: '700' }]} maxFontSizeMultiplier={1.3}>{t('Demo trip')}</Text></View> : null}
           </View>
         ) : null}
+      <View pointerEvents="box-none" style={{ gap: 2, marginTop: 12 }}>
         <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
           <Pressable
             onPress={() => { lightImpact(); onSwitch(); }}
@@ -85,6 +89,7 @@ export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, mi
           </View>
         </View>
       </View>
+    </View>
     </View>
   );
 }

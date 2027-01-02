@@ -51,7 +51,7 @@ test('the app pages use the words that are already translated', () => {
     assert.match(src, /t\('Due to land \{time\}'/, f);
   }
   const at = (f: string) => readFileSync(new URL(`../../components/${f}`, import.meta.url), 'utf8');
-  assert.match(at('WideHome.tsx'), /k: neverHeard \? t\('DEPARTS'\) : t\('TOOK OFF'\)/);
+  assert.match(at('WideHome.tsx'), /!neverHeard \? t\('Left \{place\}'/);
   assert.match(at('FlightPassCard.tsx'), /legOnlyDue\(liveData, .*\? 'SCHEDULED' : 'IN THE AIR'/);
   assert.match(at('TripRouteMap.native.tsx'), /&& !legOnlyDue\(cachedLiveFlight\(.*\? 'In the air'/);
 });

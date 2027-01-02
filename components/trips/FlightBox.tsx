@@ -3,6 +3,7 @@ import { Ionicons } from '../../lib/SystemIcon';
 import { photoBox } from '../../lib/floatBox';
 import { router } from 'expo-router';
 import { Image as ExpoImage } from 'expo-image';
+import { BOARD, boardInk, BoardTimes } from '../BoardTimes';
 import React, { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { airlineCode } from '../../lib/aircraft';
@@ -133,14 +134,9 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
           <View style={{ position: 'absolute', left: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: page, borderWidth: 1, borderColor: c.line }} />
           <View style={{ position: 'absolute', right: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: page, borderWidth: 1, borderColor: c.line }} />
         </View>
-        <View style={{ flexDirection: 'row' }}>
-          {cells.map((x, i) => (
-            <View key={x.k} style={{ flex: 1, minWidth: 0, paddingHorizontal: 14, paddingVertical: 9, borderStartWidth: i ? 1 : 0, borderStartColor: c.line }}>
-              <Text style={{ color: c.sub, fontSize: 15, lineHeight: 19, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{x.k}</Text>
-              <Text style={{ color: c.ink, fontSize: 20, lineHeight: 25, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2}>{x.v}</Text>
-              {x.s ? <Text style={{ color: c.sub, fontSize: 15, lineHeight: 19, fontWeight: '600' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>{x.s}</Text> : null}
-            </View>
-          ))}
+        {/* the flap board, as on Home and Flights (Oliver, 2 Jan 2027) */}
+        <View style={{ backgroundColor: BOARD, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13 }}>
+          <BoardTimes cells={cells.map((x, i) => ({ k: x.k, label: x.k, value: x.v, more: i === 1 ? /\+\d/.exec(landsDay)?.[0] : undefined, note: x.s?.replace(/^\+\d+d?( · )?/, '') || undefined, color: i === 0 ? boardInk(delay, cancelled) : i === 1 ? boardInk(landsLateBy(lt), cancelled) : undefined }))} big={boxW >= 320 && cells.length < 3} />
         </View>
         </View>
         </View>

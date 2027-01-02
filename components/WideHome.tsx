@@ -1,5 +1,5 @@
 import { landsLateBy } from '../lib/lateColour';
-import { calendarDaysUntil, inTime, upper } from '../lib/countdown';
+import { calendarDaysUntil, inTime, timeLength, upper } from '../lib/countdown';
 import { plannedStart } from '../lib/pastTrips';
 import { ScorePlate } from './GapChip';
 import { tripLeaves } from '../lib/pastTrips';
@@ -29,7 +29,7 @@ import { awayFromHome, legTimes, useHomeNow, useHomeTimeZone } from '../lib/home
 import { applyLiveTimes, cachedLiveFlight, useLiveFlight, legEnds } from '../lib/flightStatus';
 import { legOnlyDue } from '../lib/planePosition';
 import { FlightShareCardModal } from './FlightShareCardModal';
-import { Tiles } from './FlipClock';
+import { BOARD, boardInk, BoardTimes, type BoardCell } from './BoardTimes';
 import { BrandPlate } from './BrandPlate';
 import { useHomeTrip } from './ScoreOfTheDay';
 import { TripRouteMap } from './TripRouteMap';
@@ -479,10 +479,9 @@ export function useDemoFlightState(on: boolean): DemoFlightState | null {
   return on ? st : null;
 }
 
-export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, fill = false, marginBottom = 16, hideRing = false }: { hotels: Hotel[]; trip: TripCollection; next: NextFlight; onOpen: () => void; compact?: boolean; fill?: boolean; marginBottom?: number; hideRing?: boolean }) {
+export function FlightIslandCard({ hotels, trip, next, onOpen, fill = false, marginBottom = 16, plane: byPlane = false, onTrip }: { hotels: Hotel[]; trip: TripCollection; next: NextFlight; onOpen: () => void; fill?: boolean; marginBottom?: number; /** the plane, not the city: the city is the page's own photo already */ plane?: boolean; /** the trip it belongs to, from the hotel's line */ onTrip?: () => void }) {
   const homeZone = useHomeTimeZone();
   const byId = useMemo(() => new Map(hotels.map((h) => [h.id, h] as const)), [hotels]);
-  const stops = trip.hotelIds.map((id) => byId.get(id)).filter((h): h is Hotel => Boolean(h));
   // the hotel this flight takes you to, with its own score: the trip's name beside an average read as the flight's score
   // (Oliver, 28 Dec 2026: "I'm guessing the 92% is the hotel, but it has it as the flight")
   const dest = next.toHotel ? byId.get(next.toHotel) : undefined;
@@ -490,17 +489,13 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const hold = useFlightHold(next, trip.name);
   // calendar days to the flight's own day, counted like every other screen (lib/countdown)
   const days = calendarDaysUntil(leg.date);
-  const when = days == null || days < 0 ? '' : ` ${upper(inTime(days))}`;
   const demo = trip.id === 'trip_showcase_asia_maldives';
-  const label = demo ? t('DEMO TRIP') : t('YOUR TRIP');
   const lt = legTimes(leg, homeZone);
   // the clock at home, live, whenever any part of the flight is on another clock (Oliver 20 Dec: home time at all times)
   const homeNow = useHomeNow(homeZone, awayFromHome(leg.fromCode, leg.toCode, homeZone));
   // what the time under it is, and where: "UK 06:15" beside "AT HOME 18:16" read as one moment on two clocks a minute
   // apart, when one was the landing and the other the time now (Oliver, 28 Dec 2026)
   const town = airportTown(leg.toCode) || lt.arrivePlace || leg.toCode || '';
-  const photo = dest ?? stops[0];
-  const ring = compact ? 50 : 56;
   // Oliver 11 Dec (flying BA800): on the day the card should follow the flight like the Live Activity, with terminal,
   // gate, seat and live status, not sit on the times. From 24 h before take-off until 3 h after landing.
   const [now, setNow] = useState(() => Date.now());
@@ -544,95 +539,76 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const sameZone = lt.diffLabel === 'same time';
   const homeTime = sameZone ? '' : plusMin((liveLt.arriveHome || '').split(' ')[0], demoLate) || '';
   const status = !live ? null : cancelled ? { text: t('Cancelled'), color: '#F87171' } : live.flightStatus === 'diverted' ? { text: t('Diverted'), color: '#F87171' } : delay ? { text: `${t('Late')} ${delay}m`, color: '#FBBF24' } : { text: t('On time'), color: '#4ADE80' };
-  const tiles: { k: string; v: string; color?: string }[] = !dayOf
-    ? []
-    : stage === 'before'
-      ? [
-          { k: t('TERMINAL'), v: live?.depart.terminal || leg.terminal || '' },
-          // the gate tile stays, with TBC, until the gate is out (Oliver 11 Dec: it just vanished)
-          { k: t('GATE'), v: live?.depart.gate || leg.gate || (dayOf ? 'TBC' : '') },
-          { k: t('SEAT'), v: leg.seat || '' },
-          ...(status ? [{ k: t('STATUS'), v: status.text, color: status.color }] : []),
-        ].filter((x) => x.v)
-      : [
-          { k: t('LANDS AT'), v: live?.arrive.terminal ? `${t('Terminal')} ${live.arrive.terminal}` : '' },
-          { k: t('BELT'), v: live?.arrive.baggage || '' },
-          { k: t('SEAT'), v: stage === 'air' ? leg.seat || '' : '' },
-          // no LANDS tile: the flaps above already show the landing, from the same live times (it read the raw estimate,
-          // "LANDS 01:37" under flaps saying 02:19 after a 39 min late take-off; Oliver 19 Dec, LO 1285)
-        ].filter((x) => x.v);
-  // a tall card had only black under its lines (Oliver, 28 Dec 2026): your plane fills whatever room is left
-  // once there it stays unless the room really goes: it takes 12 pt itself, so at 90 to 102 it hid and showed for ever, the
-  // airline's logo blinking (Oliver's open Duo, 31 Dec 2026)
-  const [room, setRoom] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
   const kind = aircraftName(live?.aircraft ?? leg.aircraft);
   const planes = planePhotos(leg.carrier, live?.aircraft ?? leg.aircraft).map((x) => x.uri);
   const land = airportCountry((leg.toCode || '').toUpperCase());
   const plane = planes.find((x) => !failed.includes(x));
-  // no photo of that plane: the place you fly to, from inside the app. Asked for online, Mexico, the US, the UK and nine
-  // more had none there, and the card was a big black box (Oliver's Duo, 29 Dec 2026: LHR to MEX); never black: the globe
-  const city = cityPhoto(leg.toCode);
-  const wide = plane ? { uri: plane } : city && !failed.includes(city.uri) ? city : land && !failed.includes(land) ? countryPhoto(land) : GLOBE;
-  // under it until it has come (or without internet, in the air): the place you fly to, from inside the app, never black
-  const under = city ? GLOBE : (land ? countryPhoto(land) : null) ?? GLOBE;
-  // a wide card (open phone, tablet) was half empty: the route on a map stands beside the times, and the flight's own
-  // facts fill the rest (Oliver, 28 Dec 2026: "not very efficient use of space")
-  const { width: winW } = useWindowDimensions();
+  // the place you fly to; no photo of it: your plane, then the country from inside the app. Never black (Oliver's Duo, 29 Dec 2026)
+  const city = cityPhoto(leg.toCode), cityOk = city && !failed.includes(city.uri) ? city : null, planeOk = plane ? { uri: plane } : null;
+  const wide = (byPlane ? planeOk : cityOk ?? planeOk) ?? (land && !failed.includes(land) ? countryPhoto(land) : GLOBE);
+  const under = (land ? countryPhoto(land) : null) ?? GLOBE;
   const [cardW, setCardW] = useState(0);
-  // the top half of a phone folded like a laptop is wide and low: the flight's lines stand in two columns along the foot, so
-  // the photo has the rest. In one column it had no room and the box was mostly black (Oliver's Pixel, 30 Dec 2026); beside
-  // the lines it was a tall slice with the plane's nose and tail cut off (31 Dec 2026)
+  // beside another card it fills its height; wide and low (the top half of a laptop fold) everything stands in one line
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const side = fill && box.w >= 560 && box.h < box.w * 0.75;
-  const beside = !fill && cardW >= 520 && canMapFlight(leg.fromCode, leg.toCode);
-  // the card in a column of an open phone or a tablet: the plane stands over it there too, never only black (29 Dec 2026)
-  const strip = !fill && !compact && !beside && cardW > 0 && winW >= 600;
-  // a phone gets the flight's facts too when the airport has said nothing yet (terminal, gate): one lone tile sat there
-  const factsOn = beside || (!fill && cardW > 0 && dayOf && !tiles.length);
-  const [apA, apB] = factsOn ? [airportByCode(leg.fromCode), airportByCode(leg.toCode)] : [null, null];
+  const side = fill && box.w >= 560 && box.h < box.w * 0.75, beside = !fill && cardW >= 620 && canMapFlight(leg.fromCode, leg.toCode);
+  const [apA, apB] = [airportByCode(leg.fromCode), airportByCode(leg.toCode)];
   const km = apA && apB ? kmBetween(apA, apB) : 0;
-  const facts = !factsOn ? [] : [
-    ...(stage === 'before' ? [] : [{ k: neverHeard ? t('DEPARTS') : t('TOOK OFF'), v: (liveLt.departLocal || leg.departTime || '').split(' ')[0] }]),
-    { k: t('FLIGHT TIME'), v: lt.durationLabel || '' },
-    { k: t('DISTANCE'), v: km ? (/^en-(GB|US)/.test(Intl.DateTimeFormat().resolvedOptions().locale || '') ? `${fmtNum(Math.round(km * 0.621371))} mi` : `${fmtNum(Math.round(km))} km`) : '' },
-  ].filter((x) => x.v);
-  if (kind && dayOf && !factsOn && tiles.length < 3) tiles.push({ k: t('PLANE'), v: kind });
-  const tileRows = [tiles, facts, factsOn && kind ? [{ k: t('PLANE'), v: kind }] : []].filter((x) => x.length);
-  const mapStage = demo ? (demoSt?.stage === 'air' ? 'air' : demoSt?.stage === 'landed' ? 'landed' : 'before') : stage;
+  const far = km ? (/^en-(GB|US)/.test(Intl.DateTimeFormat().resolvedOptions().locale || '') ? `${fmtNum(Math.round(km * 0.621371))} mi` : `${fmtNum(Math.round(km))} km`) : '';
+  const st = demo && demoSt ? (demoSt.stage === 'air' ? 'air' : demoSt.stage === 'landed' ? 'landed' : 'before') : stage;
   const part = depMs && arrMs && arrMs > depMs ? (now - depMs) / (arrMs - depMs) : 0;
-  // the demo flight playing: the card follows it like the Lock Screen card (final test 12 Dec: Home said "Demo flight is
-  // live" while this card said "Departs in 209 days")
-  const departLabel = demo && demoSt
-    ? demoSt.stage === 'air'
-      ? t('IN THE AIR')
-      : demoSt.stage === 'landed'
-        ? t('LANDED')
-        : `${t('DEPARTS')} · ${t('IN')} ${hm(demoSt.departAtMs - now).toUpperCase()}`
-    : !dayOf
-    ? `${t('DEPARTS')}${when}`
-    : stage === 'before'
-      ? `${t('DEPARTS')} · ${t('IN')} ${hm((depMs ?? 0) - now).toUpperCase()}`
-      : stage === 'air'
-        ? onlyDue && landLocal ? upper(t('Due to land {time}', { time: landLocal })) : `${t('IN THE AIR')} · ${t('LANDS IN')}`
-        : t('LANDED');
-  const tiled = tileRows.map((row) => (
-    <View key={row[0].k} style={{ flexDirection: 'row', gap: 8 }}>
-      {row.map((x: { k: string; v: string; color?: string }) => (
-        <View key={`${x.k}${Math.round(cardW)}`} style={{ /* as wide as its words need, so no label is cut ("FLIGHT…") */ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, backgroundColor: '#1C1916', borderRadius: 14, paddingVertical: 8, paddingHorizontal: row.length > 2 ? 8 : 10 }}>
-          <Text style={{ color: '#C9BFB3', fontSize: 10.5, fontWeight: '900', letterSpacing: row.length > 2 ? 0.2 : 0.7 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.k}</Text>
-          <Text style={{ color: x.color || '#FFFFFF', fontSize: 19, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.v}</Text>
-        </View>
-      ))}
-    </View>
-  ));
+  const left = (arrMs ?? 0) - now, out = (demo && demoSt ? demoSt.departAtMs : depMs ?? 0) - now;
+  // the big words on the photo, and the quiet ones at their end
+  const [big, quiet] = cancelled ? [t('Cancelled'), t('to {place}', { place: town })]
+    : st === 'landed' ? [`${t('Welcome to')} ${town}`, '']
+      : st === 'air' ? (demo ? [t('In the air'), t('to {place}', { place: town })] : left < 60000 ? [t('Landing now'), ''] : [hm(left), onlyDue && landLocal ? t('Due to land {time}', { time: landLocal }) : t('left in the air')])
+        : dayOf || (demo && demoSt) ? [out < 60000 ? t('Now') : hm(out), t('to {place}', { place: town })]
+          : [days == null || days < 0 ? town : days < 2 ? inTime(days) : timeLength(days), days == null || days < 0 ? '' : t('to {place}', { place: town })];
+  const lateOut = demo ? demoLate : live?.depart.delay ?? 0, lateIn = demo ? demoLate : landsLateBy(liveLt);
+  const fromTown = airportTown(leg.fromCode) || lt.departPlace || leg.fromCode || '';
+  const [leaves] = (newDepart || (stage === 'before' ? leg.departTime : liveLt.departLocal || leg.departTime) || '').split(' ');
+  const plus = /\+\d/.exec(liveLt.arriveLocal || '')?.[0];
+  const outCell: BoardCell = { k: 'out', label: st !== 'before' && !neverHeard ? t('Left {place}', { place: fromTown }) : lateOut >= 5 && !cancelled ? t('Leaves, {n} min late', { n: lateOut }) : t('Leaves {place}', { place: fromTown }), value: leaves, color: boardInk(lateOut, cancelled) };
+  const inCell: BoardCell = { k: 'in', label: st === 'landed' ? t('Landed') : t('Lands {place}', { place: town }), value: landLocal, more: plus, color: boardInk(lateIn, cancelled) };
+  const belt = live?.arrive.baggage || '';
+  const homeCell: BoardCell = { k: 'home', label: homeTime ? t('At home') : t('Now at home'), value: homeTime || homeNow || '', note: homeTime && homeNow ? t('now {time}', { time: homeNow }) : undefined };
+  const first = st === 'landed' ? [inCell, { k: 'belt', label: t('Belt'), value: belt }, ...(belt ? [] : [homeCell])] : [outCell, inCell];
+  const second: BoardCell[] = [
+    ...(st === 'landed' && !belt ? [] : [homeCell]),
+    { k: 'terminal', label: t('Terminal'), value: !dayOf ? '' : stage === 'before' ? live?.depart.terminal || leg.terminal || '' : live?.arrive.terminal || '' },
+    // the gate keeps its place, with TBC, until it is out (Oliver 11 Dec: it just vanished)
+    ...(dayOf && stage === 'before' ? [{ k: 'gate', label: t('Gate'), value: live?.depart.gate || leg.gate || 'TBC' }] : []),
+    ...(stage === 'landed' ? [] : [{ k: 'seat', label: t('Seat'), value: leg.seat || '' }]),
+  ];
+  const facts = [lt.durationLabel, far, kind].filter(Boolean).join(', ');
   const foot = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <FlightHotelLine dest={dest} trip={tripNameFor(trip.name, leg, t('to'))} />
+      <Pressable disabled={!onTrip} onPress={() => { lightImpact(); onTrip?.(); }} hitSlop={10} accessibilityRole={onTrip ? 'button' : undefined} accessibilityHint={onTrip ? t('Opens this trip in the trip planner') : undefined} style={{ flex: 1, minWidth: 0, flexDirection: 'row' }}><FlightHotelLine dest={dest} trip={tripNameFor(trip.name, leg, t('to'))} /></Pressable>
       <ShareFlightChip leg={leg} stayHotel={dest ?? null} demo={demo} />
     </View>
   );
-  const landing = `${(demo ? demoSt?.stage : stage) === 'landed' ? t('LANDED') : t('LANDS')}${town ? ` · ${upper(town)}` : ''}`;
+  const photoBand = (
+    <View style={{ ...(fill ? { flex: 1, minHeight: 92 } : { height: beside || cardW >= 520 ? 190 : 132 }), justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: '#14506B' }}>
+      <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = typeof wide === 'object' && 'uri' in wide ? wide.uri : null; if (gone) setFailed((m) => (m.includes(gone) ? m : [...m, gone, ...(land && gone.includes(`/${land}.`) ? [land] : [])])); }} />
+      <SmoothShade stops={[[0, 0.1], [0.35, 0.05], [0.85, 0.66], [1, 0.78]]} />
+      <View style={{ position: 'absolute', top: 12, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <AirlineBadge carrier={leg.carrier} height={28} />
+        <View style={{ minHeight: 28, borderRadius: 14, paddingHorizontal: 11, justifyContent: 'center', backgroundColor: 'rgba(12,20,26,0.72)' }}><Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{[demo ? t('Demo trip') : null, leg.carrier ? leg.carrier.toUpperCase() : leg.fromCode && leg.toCode ? `${leg.fromCode} ${leg.toCode}` : null].filter(Boolean).join(', ')}</Text></View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: 16, paddingBottom: 9 }}>
+        <Text key={`big${Math.round(cardW)}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ flexShrink: 1, flexGrow: 1, color: '#FFFFFF', fontSize: 38, lineHeight: 44, fontWeight: '900', letterSpacing: -1.2, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.15}>{big}</Text>
+        {/* short words are never squeezed: Android broke "to Bangkok" in two and hid the town */}
+        {quiet ? <Text key={`quiet${Math.round(cardW)}`} numberOfLines={quiet.length > 16 ? 2 : 1} style={{ flexShrink: quiet.length > 16 ? 1 : 0, maxWidth: quiet.length > 16 ? '48%' : undefined, color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '800', textAlign: 'right', marginBottom: 6 }} maxFontSizeMultiplier={1.2}>{quiet}</Text> : null}
+      </View>
+    </View>
+  );
+  const board = (
+    <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, gap: 12 }}>
+      {side ? <BoardTimes cells={[...first, ...second]} /> : <><BoardTimes cells={first} big={!cardW || cardW >= 320} /><BoardTimes cells={second} /></>}
+      {!side && (status || facts) ? <Text numberOfLines={2} style={{ color: '#D5CCC0', fontSize: 14, lineHeight: 19, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{status ? <Text style={{ color: status.color, fontWeight: '900' }}>{status.text}</Text> : null}{status && facts ? '  ' : ''}{facts}</Text> : null}
+      {foot}
+    </View>
+  );
   return (
     <PressableBounce scaleTo={0.97} wrapStyle={{ marginBottom, flex: fill ? 1 : undefined }}
       {...hold.press}
@@ -641,108 +617,18 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         onOpen();
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${tripNameFor(trip.name, leg, t('to'))}. ${[leg.carrier, leg.fromCode && leg.toCode ? `${leg.fromCode} to ${leg.toCode}` : null].filter(Boolean).join(', ')}. ${dest ? `${dest.name}${computeStayOdds(dest).greatStayOdds != null ? `, ${computeStayOdds(dest).greatStayOdds}% StayOdds` : ''}` : ''}`}
+      accessibilityLabel={[big, quiet, leg.carrier, `${outCell.label} ${leaves}`, `${inCell.label} ${landLocal}`, ...second.filter((x) => x.value).map((x) => `${x.label} ${x.value}`), dest?.name].filter(Boolean).join('. ')}
       android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
-      style={{ backgroundColor: '#000000', borderRadius: Platform.OS === 'android' ? 28 : 32, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 12, overflow: 'hidden', flex: fill ? 1 : undefined }}
+      style={{ backgroundColor: BOARD, borderRadius: 24, overflow: 'hidden', flex: fill ? 1 : undefined, flexDirection: beside ? 'row' : 'column' }}
     >
       {hold.sheet}
-      {fill ? <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setBox((b) => (Math.abs(b.w - w) < 1 && Math.abs(b.h - h) < 1 ? b : { w, h })); }} /> : null}
-      {fill ? (
-        <View style={{ flex: 1, minHeight: 0, marginHorizontal: -16, marginTop: -14, marginBottom: room ? 0 : -12 }} onLayout={(e) => { const { height: h } = e.nativeEvent.layout; setRoom((r) => h >= (r ? 74 : 90)); }}>
-          {room ? (
-            <>
-              <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? (city && !failed.includes(city.uri) ? city.uri : land); if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
-              <View style={{ position: 'absolute', left: 14, bottom: 10 }}><AirlineBadge carrier={leg.carrier} height={28} /></View>
-            </>
-          ) : null}
-        </View>
-      ) : null}
-      {strip ? (
-        <View style={{ height: 132, marginHorizontal: -16, marginTop: -14 }}>
-          <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? (city && !failed.includes(city.uri) ? city.uri : land); if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
-          <View style={{ position: 'absolute', left: 14, bottom: 10 }}><AirlineBadge carrier={leg.carrier} height={28} /></View>
-        </View>
-      ) : null}
-      <View style={{ flexDirection: 'row', gap: 16 }} onLayout={(e) => setCardW(e.nativeEvent.layout.width)}>
-      <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
-      {/* row 1, as in the island: photo ring · flight + route · city over the landing flaps */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        {/* a flight with no hotel yet has no photo for the ring: an empty black circle stood there (28 Dec 2026) */}
-        {hideRing || !photo ? null : (
-          // the destination in its ring, as in the island (left out when a big photo of the same hotel is right there)
-          <View style={{ width: ring, height: ring, borderRadius: ring / 2, borderWidth: 3, borderColor: '#E8501A', padding: 2 }}>
-            <View style={{ flex: 1, borderRadius: ring / 2, overflow: 'hidden', backgroundColor: '#2A221D' }}>
-              <ExpoImage source={resolveHotelPhotoSource(photo.id, photo.thumbnail)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
-            </View>
-          </View>
-        )}
-        <View style={{ flex: 1, minWidth: 0 }}>
-          {beside ? <View style={{ alignSelf: 'flex-start', marginBottom: 6 }}><AirlineBadge carrier={leg.carrier} height={24} /></View> : null}
-          <Text style={{ color: '#FFB547', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }} numberOfLines={1}>
-            {/* as in the island: the flight code (and DEMO); how long until it goes sits by DEPARTS below */}
-            {(leg.carrier ? [leg.carrier, demo ? t('DEMO') : null] : [label]).filter(Boolean).join(' · ')}
-          </Text>
-          {/* drawn afresh at each width: Android kept the shrunken size after a phone was folded shut (28 Dec 2026) */}
-          <Text key={`route${Math.round(cardW)}`} style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-            {leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : trip.name}
-          </Text>
-        </View>
-        {landLocal ? (
-          <View style={{ alignItems: 'flex-end', gap: 4 }}>
-            <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }} numberOfLines={1}>
-              {landing}
-            </Text>
-            <Tiles text={landLocal} big={false} mid={!compact} />
-          </View>
-        ) : null}
-      </View>
-      {/* row 2: departs (local) · at home, same label-over-value as the island */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
-        {/* this side gives way (shrinks its text) so AT HOME never runs off the card (Oliver 19 Dec, "Welcome to Warsaw") */}
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: dayOf ? '#FFB547' : '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{departLabel}</Text>
-          {stage === 'before' ? (
-            <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>
-              {newDepart || leg.departTime || '--:--'}
-              {newDepart && leg.departTime ? <Text style={{ color: '#8A7F75', fontSize: 15, textDecorationLine: 'line-through' }}>  {leg.departTime}</Text> : null}
-            </Text>
-          ) : (
-            <Text key={`left${Math.round(cardW)}`} style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-              {stage === 'air' ? hm((arrMs ?? 0) - now) : `${t('Welcome to')} ${lt.arrivePlace || leg.toCode || ''}`}
-            </Text>
-          )}
-        </View>
-        {homeTime ? (
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('AT HOME')}</Text>
-            <Text style={{ color: '#FFB38F', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{homeTime}</Text>
-            {homeNow ? <Text style={{ color: '#C9BFB3', fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{t('now {time}', { time: homeNow })}</Text> : null}
-          </View>
-        ) : homeNow ? (
-          // landing at home (Warsaw to London): the time there now, as the phone may still be on the other clock
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('NOW AT HOME')}</Text>
-            <Text style={{ color: '#FFB38F', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{homeNow}</Text>
-          </View>
-        ) : sameZone && lt.durationLabel && stage === 'before' ? (
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ color: '#C9BFB3', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 }}>{t('FLIGHT')}</Text>
-            <Text style={{ color: '#FFB38F', fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{lt.durationLabel}</Text>
-          </View>
-        ) : null}
-      </View>
-      {/* flight day: terminal, gate, seat and live status as tiles, like the Live Activity (Oliver 11 Dec) */}
-      {side ? null : tiled}
-      </View>
-      {side ? <View style={{ flex: 1, minWidth: 0, justifyContent: 'space-between', gap: 12 }}>{tiled}{foot}</View> : null}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setCardW((v) => (Math.abs(v - w) < 1 ? v : w)); if (fill) setBox((q) => (Math.abs(q.w - w) < 1 && Math.abs(q.h - h) < 1 ? q : { w, h })); }} />
+      <View style={{ flex: fill || beside ? 1 : undefined, minWidth: 0 }}>{photoBand}{board}</View>
       {beside ? (
-        <View style={{ flex: 1, minHeight: 200 }}>
-          <FlightMiniMap carrier={leg.carrier} fromCode={leg.fromCode} toCode={leg.toCode} stage={mapStage} part={part} now={now} delay={stage === 'before' || demo ? delay : landsLateBy(liveLt)} cancelled={cancelled} demo={demo} />
+        <View style={{ flex: 1, minHeight: 200, padding: 12 }}>
+          <FlightMiniMap carrier={leg.carrier} fromCode={leg.fromCode} toCode={leg.toCode} stage={st} part={part} now={now} delay={stage === 'before' || demo ? delay : landsLateBy(liveLt)} cancelled={cancelled} demo={demo} />
         </View>
       ) : null}
-      </View>
-      {/* row 3: the hotel it takes you to and its score, like the hotel line under the island, and Share (Oliver 11 Dec) */}
-      {side ? null : foot}
     </PressableBounce>
   );
 }

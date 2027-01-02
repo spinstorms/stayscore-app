@@ -42,6 +42,9 @@ import CompareMap from './CompareMap';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { FeatureTip } from './FeatureTip';
 import { Group, LineRow, ToolGrid } from './FullPage';
+import { PhotoTop } from './PhotoTop';
+import { FlightTop } from './flights/FlightTop';
+import { facePhoto } from '../lib/photoSharp';
 import { LaptopHotel, LaptopPhoto } from './LaptopTop';
 import { gapInfo, GapTag, ScorePlate } from './GapChip';
 import { openGuide } from './GuideSheet';
@@ -96,6 +99,8 @@ type Props = {
   onAsk: (q: string) => void;
   /** half folded like a laptop: the open tab's first picture stands in the top half (HomeFullTop) */
   lap?: boolean;
+  /** the score of the day is the photo at the top of the page already (HomeHero) */
+  hero?: boolean;
 };
 
 export function HomeFull(p: Props) {
@@ -131,13 +136,35 @@ export function SotdTop({ hotels, onOpen }: { hotels: Hotel[]; onOpen: (h: Hotel
   return <LaptopHotel h={sotd.h} line={[t('Score of the day'), sotd.h.location || sotd.h.country].filter(Boolean).join(' · ')} onPress={() => onOpen(sotd.h)} />;
 }
 
+/** The photo at the top of the full Home: the score of the day, like the trip's own photo on Trips (Oliver, 2 Jan 2027). */
+export function HomeHero({ hotels, trips, onOpen, ...at }: Pick<Props, 'hotels' | 'trips' | 'onOpen'> & Pick<React.ComponentProps<typeof PhotoTop>, 'top' | 'left' | 'right' | 'minHeight' | 'actions'>) {
+  const sotd = useSotdPick(hotels), face = sotd ? facePhoto(sotd.h) : null;
+  // came for the flights: where you fly next, never a hotel
+  const flights = useMainUse() === 'flights', best = useTripFlights(trips).best, alone = useLooseFlight();
+  const ofTrip = best && !best.demo ? best : null, soon = !ofTrip ? alone : !alone || ofTrip.at <= alone.at ? ofTrip : alone;
+  if (flights) return <FlightTop {...at} quick="home" leg={soon?.leg} onPress={soon ? () => toFlight(soon.leg) : undefined} onAdd={() => go({ pathname: '/flights', params: { add: '1' } } as never)} />;
+  return (
+    <PhotoTop
+      {...at}
+      quick="home"
+      photo={face?.source}
+      placeholder={face?.placeholder}
+      title={sotd?.h.name ?? 'StayOdds'}
+      sub={sotd ? [t('Score of the day'), sotd.h.location || sotd.h.country].filter(Boolean).join(', ') : undefined}
+      end={sotd ? <ScorePlate value={sotd.odds} size={28} /> : undefined}
+      onPress={sotd ? () => onOpen(sotd.h) : undefined}
+      label={sotd ? `${t('Score of the day')}: ${sotd.h.name}, ${sotd.odds}%` : undefined}
+    />
+  );
+}
+
 /** a flight opens its own page, never Trips: one added by its number is in no trip (Oliver, 30 Dec 2026) */
 const toFlight = (leg: NextFlight['leg']) => { lightImpact(); router.navigate(routes.flights(leg) as never); };
 
 function TodayTop({ hotels, trips, onOpen }: Pick<Props, 'hotels' | 'trips' | 'onOpen'>) {
   const flight = useFlightOnTop(trips, hotels);
   if (!flight) return <SotdTop hotels={hotels} onOpen={onOpen} />;
-  return <FlightIslandCard hotels={hotels} trip={flight.trip} next={flight.next} onOpen={() => toFlight(flight.next.leg)} fill hideRing marginBottom={0} />;
+  return <FlightIslandCard hotels={hotels} trip={flight.trip} next={flight.next} onOpen={() => toFlight(flight.next.leg)} fill marginBottom={0} />;
 }
 
 function NearTop({ hotels, top, onOpen }: Pick<Props, 'hotels' | 'top' | 'onOpen'>) {
@@ -261,95 +288,8 @@ function StartTrip({ hotels, avoid, stretch }: { hotels: Hotel[]; /** already on
 }
 
 /** The next flight: your plane, where and when. On the day it follows the flight like the Lock Screen (FlightIslandCard). */
-function FlightToday({ hotels, trip, next, onOpenTrips }: { hotels: Hotel[]; trip: TripCollection; next: NextFlight; onOpenTrips: () => void }) {
-  const { colors, isDark } = useThemeColors();
-  const homeZone = useHomeTimeZone();
-  const { leg, demo } = next;
-  const hold = useFlightHold(next, trip.name);
-  const planned = legTimes(leg, homeZone);
-  const live = useLiveFlight(demo ? undefined : leg.carrier, leg.date, planned.depart ?? undefined, planned.arrive && !planned.estimated ? planned.arrive : undefined, legEnds(leg));
-  const lt = applyLiveTimes(planned, live);
-  const demoOn = useDemoFlightState(demo);
-  const stay = useMemo(() => trip.hotelIds.map((id) => hotels.find((h) => h.id === id)).find((h): h is Hotel => Boolean(h)), [trip.hotelIds, hotels]);
-  const planes = planePhotos(leg.carrier, live?.aircraft ?? leg.aircraft);
-  const [failed, setFailed] = useState<string[]>([]);
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(id);
-  }, []);
-  const dep = lt.depart?.getTime();
-  if (demoOn || (!demo && dep != null && now > dep - 24 * 3600000)) return <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={() => toFlight(leg)} hideRing marginBottom={0} />;
-  const plane = planes.find((x) => !failed.includes(x.uri));
-  const photo = plane ? { uri: plane.uri } : stay ? resolveHotelPhotoSource(stay.id, stay.thumbnail) : undefined;
-  const place = lt.arrivePlace || leg.toCode || trip.name;
-  const days = calendarDaysUntil(leg.date);
-  const when = days != null && days >= 0 ? inTime(days) : '';
-  // "Bangkok in 6 months" reads as one line in English; other languages keep the two apart
-  const title = !when ? place : getLanguage() === 'en' ? `${place} ${when.charAt(0).toLowerCase()}${when.slice(1)}` : `${place} · ${when}`;
-  const [lands, ...later] = (lt.arriveLocal || leg.arriveTime || '').split(' ');
-  const plus = later.join(' ').replace(/d$/, '');
-  const leaves = (lt.departLocal || leg.departTime || '').split(' ')[0];
-  const soft = { fontSize: 15, lineHeight: 20, color: colors.inkSecondary } as const;
-  const big = { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: colors.inkPrimary, fontVariant: ['tabular-nums' as const] } as const;
-  const end = (name: string | undefined, code: string | undefined, time: string, more: string, right?: boolean) => (
-    <View style={{ flexShrink: 1, alignItems: right ? 'flex-end' : 'flex-start' }}>
-      <Text style={[soft, right ? { textAlign: 'right' } : null]} maxFontSizeMultiplier={1.4}>{[name, code].filter((x, i, a) => x && a.indexOf(x) === i).join(' ')}</Text>
-      {time ? (
-        <Text style={big} maxFontSizeMultiplier={1.3}>
-          {time}
-          {more ? <Text style={{ fontSize: 15, fontWeight: '800', color: colors.inkPrimary }}>{` ${more}`}</Text> : null}
-        </Text>
-      ) : null}
-    </View>
-  );
-  // drawn dot by dot: iOS turned one of two dotted borders into a solid line
-  const dots = <View style={{ flex: 1, height: 3, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', gap: 4 }}>{Array.from({ length: 60 }, (_, i) => <View key={i} style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: isDark ? '#5B5047' : '#CDBFAE' }} />)}</View>;
-  return (
-    <BoxIn style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: isDark ? '#1F1B18' : '#FFFFFF', ...photoBox }}>
-      {hold.sheet}
-      <PressableBounce
-        scaleTo={0.98}
-        {...hold.press}
-        onPress={() => toFlight(leg)}
-        accessibilityRole="button"
-        accessibilityLabel={`${title}. ${[leg.carrier, `${leg.fromCode ?? ''} ${leaves}`, `${leg.toCode ?? ''} ${lands}`].filter(Boolean).join(', ')}`}
-        accessibilityHint={t('Opens this flight in Flights')}
-      >
-        {/* the shape inside, the height limit outside: together on one box they made it narrower than the card on a tablet, with
-            a white strip beside the plane (28 Dec 2026) */}
-        <View style={{ maxHeight: 260, width: '100%', overflow: 'hidden', justifyContent: 'center', backgroundColor: '#8FB4D8' }}>
-          <View style={{ aspectRatio: 1.95, width: '100%', flexShrink: 0 }}>
-            {photo ? <Image source={photo} onError={plane ? () => setFailed((m) => [...m, plane.uri]) : undefined} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={plane ? { top: '28%', left: '50%' } : 'center'} cachePolicy="memory-disk" /> : null}
-          </View>
-          {demo ? <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: 'rgba(20,17,15,0.78)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 }}><Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }} maxFontSizeMultiplier={1.3}>{t('Demo trip')}</Text></View> : null}
-        </View>
-        <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={{ flex: 1, fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4, color: colors.inkPrimary }} maxFontSizeMultiplier={1.4}>{title}</Text>
-            <AirlineBadge carrier={leg.carrier} height={34} orCode />
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-            {end(lt.departPlace, leg.fromCode, leaves, '')}
-            <View style={{ flex: 1, minWidth: 40, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 9 }}>
-              {dots}
-              <Ionicons name="airplane" size={19} color="#E8501A" />
-              {dots}
-            </View>
-            {end(lt.arrivePlace, leg.toCode, lands, plus, true)}
-          </View>
-          {live?.flightStatus === 'cancelled' ? <Text style={{ fontSize: 16, fontWeight: '800', color: isDark ? '#FCA5A5' : '#B91C1C' }}>{t('Cancelled')}</Text> : null}
-        </View>
-      </PressableBounce>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 16, paddingBottom: 14 }}>
-        <Pressable onPress={() => { lightImpact(); onOpenTrips(); }} hitSlop={12} accessibilityRole="button" accessibilityHint={t('Opens this trip in the trip planner')} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Text style={{ flexShrink: 1, fontSize: 16, lineHeight: 21, fontWeight: '700', color: isDark ? '#FF8B5E' : '#C2410C' }} maxFontSizeMultiplier={1.4}>{[leg.carrier, trip.name].filter(Boolean).join(' · ')}</Text>
-          <Ionicons name="chevron-forward" size={15} color={isDark ? '#FF8B5E' : '#C2410C'} />
-        </Pressable>
-        <ShareFlightChip leg={leg} stayHotel={stay ?? null} demo={demo} />
-      </View>
-    </BoxIn>
-  );
+function FlightToday({ hotels, trip, next, onOpenTrips, plane }: { hotels: Hotel[]; trip: TripCollection; next: NextFlight; onOpenTrips: () => void; plane?: boolean }) {
+  return <FlightIslandCard hotels={hotels} trip={trip} next={next} onOpen={() => toFlight(next.leg)} onTrip={onOpenTrips} plane={plane} marginBottom={0} />;
 }
 
 /** The example trip's flight: one small line. A big card with a plane is only for a flight of your own (Oliver, 28 Dec 2026). */
@@ -375,16 +315,16 @@ function ExampleFlightRow({ next }: { next: NextFlight }) {
 const stripH = (w: number) => Math.round(Math.min(290, Math.max(210, w * 0.21)));
 
 /** The weather finder as a photo of its own: it was one line far down Discover (Oliver, 29 Dec 2026: "should be a tile and not hidden away. It's useful") */
-function WeatherTile({ height }: { height: number }) {
+function WeatherTile({ height, grow }: { height: number; /** takes the room the cards beside it leave */ grow?: boolean }) {
   const face = useWeatherFace();
   return (
-    <View style={{ height, flexDirection: 'row' }}>
+    <View style={{ minHeight: height, height: grow ? undefined : height, flexGrow: grow ? 1 : 0, flexDirection: 'row' }}>
       <Choice title={t('Find a place by its weather')} {...face} dim fromTop onPress={() => router.push('/by-weather' as never)} />
     </View>
   );
 }
 
-function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen, onAsk, lap }: Props & { w: number }) {
+function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen, onAsk, lap, hero }: Props & { w: number }) {
   const flying = useFlightOnTop(trips, hotels);
   const { isDark, colors } = useThemeColors();
   const two = w >= 600;
@@ -421,7 +361,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
   const best = scout.res.results?.[0];
   const perks = best?.perks;
   const lines: React.ReactNode[] = [];
-  if (sotd && !two && !example) {
+  if (sotd && !two && !example && !hero) {
     const g = gapInfo(sotd.h);
     lines.push(
       <LineRow
@@ -468,22 +408,23 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
     lines.push(<LineRow key={watchKey(x)} lead={<Thumb h={h} />} title={h.name} sub={`${t('Price you are watching')} · ${t('{0} to {1}', { 0: shortDate(x.checkIn), 1: shortDate(x.checkOut) })}`} end={price(x.lastTotal, x.currency)} onPress={() => onOpen(h)} />);
   }
   if (example && next) lines.push(<ExampleFlightRow key="example-flight" next={next} />);
-  const flightOfTrip = example || (lap && flying && flying.trip.id === trip?.id) ? null : trip && next ? <FlightToday key={trip.id} hotels={hotels} trip={trip} next={next} onOpenTrips={() => (trip.id && trip.hotelIds.length ? go({ pathname: '/my-trips', params: { trip: trip.id } }) : toFlight(next.leg))} /> : trip ? (
+  const ofTrip = flights.best && !flights.best.demo ? flights.best : null;
+  const flightOfTrip = example || (lap && flying && flying.trip.id === trip?.id) ? null : trip && next ? <FlightToday key={trip.id} plane={hero && flightsFirst} hotels={hotels} trip={trip} next={next} onOpenTrips={() => (trip.id && trip.hotelIds.length ? go({ pathname: '/my-trips', params: { trip: trip.id } }) : toFlight(next.leg))} /> : trip ? (
     // without a flight this photo is all there is in its column, so it stands as tall as the column beside it
     <BoxIn style={{ flexDirection: 'row', flexGrow: two ? 1 : 0 }}><TripPhotoTile hotels={hotels} trips={trips} tripId={trip.id} onOpenTrips={openTrip} height={two ? 280 : 230} stretch={two} /></BoxIn>
+  ) : ofTrip ? (
+    // a flight in a trip with no hotel yet: the same board as every other flight
+    <FlightIslandCard hotels={hotels} trip={trips.find((x) => x.id === ofTrip.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={ofTrip} plane={hero && flightsFirst} onOpen={() => toFlight(ofTrip.leg)} onTrip={openTrip} marginBottom={0} />
   ) : <NextFlightCard hotels={hotels} trips={trips} onOpen={openTrip} />;
   // a flight added by its number is in no trip, and this page only knew the trips' flights
   // (a trip with no hotel yet is not in the list above either, so its flight is looked at here too)
-  const ofTrip = flights.best && !flights.best.demo ? flights.best : null;
   const soonest = !ofTrip ? alone : !alone || ofTrip.at <= alone.at ? ofTrip : alone;
   const own = flightsFirst && soonest && (!next || next.demo || soonest.at < next.at) ? soonest : null;
-  // eslint-disable-next-line react-hooks/purity
-  const ownToday = own && own.at - Date.now() < 24 * 3600000;
   // nothing coming up: one big way to add the first one
   const none = flightsFirst && !own && (!next || next.demo);
-  const flight = none ? <AddFlightBig /> : !own ? flightOfTrip : ownToday ? (
-    <FlightIslandCard hotels={hotels} trip={trips.find((x) => x.id === own.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={own} onOpen={() => toFlight(own.leg)} hideRing marginBottom={0} />
-  ) : <View style={{ height: 230 }}><NextFlightChoice f={own} big lands /></View>;
+  const flight = none ? <AddFlightBig /> : !own ? flightOfTrip : own ? (
+    <FlightIslandCard hotels={hotels} trip={trips.find((x) => x.id === own.tripId) ?? ({ id: '', name: '', hotelIds: [] } as unknown as TripCollection)} next={own} plane={hero} onOpen={() => toFlight(own.leg)} marginBottom={0} />
+  ) : null;
   const coming = flightsFirst ? <ComingFlights list={mine} lead={own?.leg ?? (next?.demo ? undefined : next?.leg)} /> : null;
   // without a flight the photo above is the hotel already
   const checkIn = trip && next && trip.hotelIds.length ? <CheckInCard hotels={hotels} trips={trips} tripId={trip.id} onOpen={openTrip} fill={two} marginBottom={0} /> : null;
@@ -509,7 +450,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
       <View>
         {top}
         <View style={{ gap: GAP }}>
-          {example && sotd && !flightsFirst ? <BoxIn style={{ flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={300} /></BoxIn> : flight}
+          {example && sotd && !flightsFirst ? hero ? null : <BoxIn style={{ flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={300} /></BoxIn> : flight}
           {/* the highlight of a flights-first Home, straight under your flight (Oliver, 2 Jan 2027) */}
           {flightsFirst ? <RoutesCard height={350} /> : null}
           {coming}
@@ -545,8 +486,8 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
             {/* takes the height the cards beside it leave, so both sides end level */}
             {flightsFirst ? <FlightTiles two gap={GAP} none={none} /> : null}
             {flightsFirst ? <FlyingCard list={mine} grow /> : null}
-            {flightsFirst || (lap && !flying) || moved ? null : <BoxIn style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></BoxIn>}
-            {moved ? <WeatherTile height={176} /> : null}
+            {hero || flightsFirst || (lap && !flying) || moved ? null : <BoxIn style={{ flexGrow: 1, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={280} stretch /></BoxIn>}
+            {moved || (hero && !flightsFirst) ? <WeatherTile height={176} grow={Boolean(hero) && !moved} /> : null}
             {flightsFirst ? null : group}
             {flightsFirst ? null : <InsightBox page="home" />}
           </View>
@@ -558,7 +499,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
             <View style={{ width: half, gap, justifyContent: 'center' }}>{group}<InsightBox page="home" fill={!group} style={group ? undefined : { flex: 1 }} /></View>
           </View>
         ) : null}
-        {moved ? null : <WeatherTile height={stripH(w)} />}
+        {moved || (hero && !flightsFirst) ? null : <WeatherTile height={stripH(w)} />}
         {trip && list.length ? <HomeTripMap w={w} hotels={hotels} trips={trips} list={list} idx={at} onPick={setSel} onOpenTrip={openTrip} onOpenHotel={onOpen} /> : null}
         {/* the same two columns as above: the prices over the packing, both as tall as Ask StayOdds beside them */}
         <View style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>
