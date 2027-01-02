@@ -16,10 +16,12 @@ import { PAGE, PICKED, TAP } from '../../lib/palette';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Text, TextInput } from '../../lib/TText';
 import { useThemeColors } from '../../lib/theme';
+import { boardInsights } from '../../lib/flightInsights';
 import { AirlineBadge } from '../AirlineBadge';
 import { LaptopTop } from '../LaptopTop';
 import { PressableBounce } from '../Motion';
 import { SmoothShade } from '../SmoothShade';
+import { InsightTiles } from './FlightInsights';
 
 type Way = 'D' | 'A';
 /** a picture of the city itself where the country's one shows another place (the Eiffel Tower is not in Lyon) */
@@ -97,6 +99,9 @@ function OneBoard({ code, mine }: { code: string; mine?: string }) {
       <TextInput value={typed} onChangeText={setTyped} placeholder={t('City or flight number')} placeholderTextColor={c.soft} autoCorrect={false} autoCapitalize="none" returnKeyType="done" clearButtonMode="while-editing" style={{ flex: 1, height: 46, paddingVertical: 0, color: c.ink, fontSize: 16.5, fontWeight: '600' }} />
     </View>
   );
+  // what is interesting about this board; a tap shows those flights
+  const facts = useMemo(() => (b ? boardInsights(code, b[both ? 'D' : way]) : []), [b, code, both, way]);
+  const tiles = facts.length > 1 && !typed ? <InsightTiles list={facts} across={facts.length} height={both ? 96 : 104} onPress={(i) => { if (i.at) setTyped(airportTown(i.at)); }} /> : null;
   const list = (w: Way, top?: React.ReactElement) => (
     <List key={w} rows={b?.[w] ?? []} way={w} zone={b?.zone} typed={typed} mine={mine} dark={isDark} state={state} ask={ask} top={top} />
   );
@@ -119,6 +124,7 @@ function OneBoard({ code, mine }: { code: string; mine?: string }) {
         {both ? (
           <View style={{ flex: 1, width: '100%', maxWidth: 1400, alignSelf: 'center', paddingHorizontal: 14, paddingTop: 10, gap: 12 }}>
             {lap.on ? null : head}
+            {tiles}
             {search}
             <View style={{ flex: 1, flexDirection: 'row', gap: 14 }}>
               {(['D', 'A'] as const).map((w) => (
@@ -129,7 +135,7 @@ function OneBoard({ code, mine }: { code: string; mine?: string }) {
               ))}
             </View>
           </View>
-        ) : list(way, <View style={{ gap: 12, paddingBottom: 12 }}>{lap.on ? null : head}{pick}{search}</View>)}
+        ) : list(way, <View style={{ gap: 12, paddingBottom: 12 }}>{lap.on ? null : head}{pick}{tiles}{search}</View>)}
       </View>
       <LaptopTop lap={lap}>{head}</LaptopTop>
     </View>

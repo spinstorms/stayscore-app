@@ -46,7 +46,7 @@ import { LaptopHotel, LaptopPhoto } from './LaptopTop';
 import { gapInfo, GapTag, ScorePlate } from './GapChip';
 import { openGuide } from './GuideSheet';
 import { InsightBox } from './InsightBox';
-import { ComingFlights, FlyingCard, useMyFlights } from './FlightsAtHome';
+import { RoutesCard, ComingFlights, FlyingCard, useMyFlights } from './FlightsAtHome';
 import { AddFlightBig, Choice, FlightTiles, NextFlightChoice, useLooseFlight, useWeatherFace } from './SimpleHome';
 import { BoxIn, PressableBounce } from './Motion';
 import { PackingCard } from './PackingCard';
@@ -512,6 +512,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
           {example && sotd && !flightsFirst ? <BoxIn style={{ flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={300} /></BoxIn> : flight}
           {coming}
           {flightsFirst ? <FlightTiles gap={GAP} none={none} /> : null}
+          {flightsFirst ? <RoutesCard height={320} /> : null}
           {flightsFirst ? <FlyingCard list={mine} /> : null}
           {flightsFirst ? null : group}
           {flightsFirst ? null : <InsightBox page="home" />}
@@ -549,6 +550,7 @@ function Today({ w, hotels, trips, recentIds, focused, tentTip, foldGap, onOpen,
             {flightsFirst ? null : <InsightBox page="home" />}
           </View>
         </View>
+        {flightsFirst ? <RoutesCard height={380} /> : null}
         {flightsFirst ? (
           <View style={{ flexDirection: 'row', gap, alignItems: 'stretch' }}>
             <BoxIn style={{ width: half, flexDirection: 'row' }}><SotdPhotoTile hotels={hotels} onOpenHotel={onOpen} height={230} stretch /></BoxIn>
