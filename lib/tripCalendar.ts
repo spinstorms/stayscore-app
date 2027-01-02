@@ -10,7 +10,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { airportByCode } from './airports';
-import { legTimes } from './homeTime';
+import { homeLanding, legTimes } from './homeTime';
 import { t } from './i18n';
 import { optionalPackage } from './nativeOptional';
 import { legFlights, type ScheduledStop, type TransportLeg, type TripPlanMeta } from './tripExport';
@@ -80,6 +80,7 @@ function legItem(key: string, leg: TransportLeg | undefined, homeZone: string): 
   const name = leg.carrier?.trim() || t(MODE_NAME[mode] || 'Flight');
   const from = airportByCode(leg.fromCode);
   const bits = [
+    lt.arriveLocal ? [t('Lands {time}', { time: lt.arriveLocal }), homeLanding(lt) ? t('{time} at home', { time: homeLanding(lt)! }) : ''].filter(Boolean).join(' · ') : '',
     leg.terminal ? `${t('Terminal')} ${leg.terminal}` : '',
     leg.seat ? `${t('Seat')} ${leg.seat}` : '',
     leg.bookingRef ? `${t('Booking reference')} ${leg.bookingRef}` : '',

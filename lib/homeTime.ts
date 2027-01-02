@@ -273,6 +273,13 @@ export function legTimes(leg: LegLike | undefined | null, homeZone: string): Leg
   return out;
 }
 
+/** "09:00": what the clock says at home when this flight lands, for beside EVERY landing time in the app; null when home shares that clock.
+ *  Oliver, 2 Jan 2027: "Every flight arrival time should say that local time when you arrive. That's very, very important to me." */
+export function homeLanding(lt: Pick<LegTimes, 'arriveHome' | 'arriveLocal' | 'diffLabel'> | null | undefined): string | null {
+  if (!lt?.arriveHome || lt.diffLabel === 'same time' || lt.arriveHome === lt.arriveLocal) return null;
+  return lt.arriveHome.split(' ')[0] || null;
+}
+
 /** One line for a leg: "lands 17:00 +1d Singapore · 09:00 +1d UK". */
 export function legTimesLine(lt: LegTimes): string | null {
   if (!lt.arriveLocal && !lt.arriveHome) return null;

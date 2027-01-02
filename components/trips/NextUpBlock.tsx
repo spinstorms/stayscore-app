@@ -16,7 +16,7 @@ import { legOnlyDue } from '../../lib/planePosition';
 import { applyLiveTimes, heldOnGroundByData, manualDelayOf, manualLandingOf, setManualDelay, setManualLanding, useLiveFlight, legEnds } from '../../lib/flightStatus';
 import { useThemeColors } from '../../lib/theme';
 import { lightImpact } from '../../lib/haptics';
-import { awayFromHome, legTimes, type LegTimes, useHomeNow, useHomeTimeZone } from '../../lib/homeTime';
+import { awayFromHome, homeLanding, legTimes, type LegTimes, useHomeNow, useHomeTimeZone } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
 import type { OwnStay } from '../../lib/ownStays';
 import { tripSpan } from '../../lib/tripSpan';
@@ -181,9 +181,10 @@ export function NextUpBlock({
     const tileBlock = tiles ? (
       <View style={{ alignItems: 'flex-end', marginTop: compact ? 12 : 0 }}>
         <Tiles text={tiles} big={!compact} mid={compact} />
-        <Text style={[sub, { marginTop: 5, color: flightStatusColor(lateForColour(lt, inAir), lt.cancelled), fontSize: 11.5 }]} numberOfLines={1}>
+        <Text style={[sub, { marginTop: 5, color: flightStatusColor(lateForColour(lt, inAir), lt.cancelled), fontSize: 11.5 }]} numberOfLines={inAir ? 2 : 1}>
           {due ? t('Due to land {time}', { time: landClock }) : inAir ? `${t('Lands')} ${landClock} ${t('local')}` : countdown}
-          {homeNow ? ` · ${t('now {time}', { time: `${planned.homeName} ${homeNow}` })}` : ''}
+          {inAir && homeLanding(lt) ? ` · ${t('{time} at home', { time: homeLanding(lt)! })}` : ''}
+          {homeNow && !inAir ? ` · ${t('now {time}', { time: `${planned.homeName} ${homeNow}` })}` : ''}
         </Text>
       </View>
     ) : null;

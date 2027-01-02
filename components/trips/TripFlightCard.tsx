@@ -17,7 +17,7 @@ import { applyLiveTimes, useLiveFlight, legEnds } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { legOnlyDue } from '../../lib/planePosition';
 import { t } from '../../lib/i18n';
-import { legTimes } from '../../lib/homeTime';
+import { homeLanding, legTimes } from '../../lib/homeTime';
 import { Text } from '../../lib/TText';
 import type { TransportLeg } from '../../lib/tripExport';
 import type { TripCardColors } from './tripCardColors';
@@ -49,6 +49,7 @@ export function TripFlightCard({
   const route = leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : leg.fromCode || leg.toCode || '';
   const label = [leg.carrier?.trim(), route].filter(Boolean).join(' · ');
   const landsAt = lt.arriveHHMM || (lt.arriveLocal || '').split(' ')[0];
+  const atHome = homeLanding(lt) ? ` · ${t('{time} at home', { time: homeLanding(lt)! })}` : '';
   const departsAt = (lt.departLocal || leg.departTime || '').split(' ')[0];
   const gate = live?.depart.gate || leg.gate;
   const landed = live?.flightStatus === 'landed' || (arr != null && now >= arr);
@@ -57,15 +58,15 @@ export function TripFlightCard({
   const status = cancelled
     ? t('Cancelled')
     : landed
-      ? landsAt ? t('Landed {time} local time', { time: landsAt }) : t('Landed')
+      ? landsAt ? t('Landed {time} local time', { time: landsAt }) + atHome : t('Landed')
       : inAir
         // no news since it was due to leave: the card's and the widgets' words, not "In the air" by the clock alone
-        ? legOnlyDue(live, leg, dep, arr, now) ? (landsAt ? t('Due to land {time}', { time: landsAt }) : t('Scheduled'))
-        : landsAt ? `${t('In the air')} · ${t('lands {time}', { time: landsAt })}` : t('In the air')
+        ? legOnlyDue(live, leg, dep, arr, now) ? (landsAt ? t('Due to land {time}', { time: landsAt }) + atHome : t('Scheduled'))
+        : landsAt ? `${t('In the air')} · ${t('lands {time}', { time: landsAt })}${atHome}` : t('In the air')
         : [
             departsAt ? (delay >= 5 ? t('Departs {time} · {n} min late', { time: departsAt, n: delay }) : t('Departs {time}', { time: departsAt })) : leg.date || '',
             gate ? `${t('Gate')} ${gate}` : null,
-            landsAt ? t('lands {time}', { time: landsAt }) : null,
+            landsAt ? t('lands {time}', { time: landsAt }) + atHome : null,
           ].filter(Boolean).join(' · ');
   return (
     <PressableBounce scaleTo={0.97} wrapStyle={style}

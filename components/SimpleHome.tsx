@@ -13,7 +13,7 @@ import { lightImpact } from '../lib/haptics';
 import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
 import { askAddFlight } from '../lib/addFlightAsk';
 import { walkRef, type WalkSpot } from '../lib/homeWalk';
-import { legTimes, useHomeTimeZone } from '../lib/homeTime';
+import { homeLanding, legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { t } from '../lib/i18n';
 import { airportTown } from '../lib/legSlots';
 import { flightNow } from '../lib/flightNow';
@@ -249,7 +249,7 @@ export function NextFlightChoice({ f, big, lands, onPress }: { f: NextFlight; bi
   return (
     <Choice
       title={`${airportTown(f.leg.fromCode)} → ${airportTown(f.leg.toCode)}`}
-      sub={[[day, time, f.leg.carrier].filter(Boolean).join(' · '), lands && lt.arriveLocal ? t('Lands {time}', { time: lt.arriveLocal }) : ''].filter(Boolean).join('\n')}
+      sub={[[day, time, f.leg.carrier].filter(Boolean).join(' · '), lands && lt.arriveLocal ? [t('Lands {time}', { time: lt.arriveLocal }), homeLanding(lt) ? t('{time} at home', { time: homeLanding(lt)! }) : ''].filter(Boolean).join(' · ') : ''].filter(Boolean).join('\n')}
       big={big}
       top={big ? undefined : t('Next flight')}
       dim={big}

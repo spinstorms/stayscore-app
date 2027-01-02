@@ -14,6 +14,7 @@ import { airlineCode } from '../../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { airportByCode, airportCountry, airportTimeZone } from '../../lib/airports';
 import { calendarDaysUntil, inTime, timeAgo, timeLength } from '../../lib/countdown';
+import { homeLanding } from '../../lib/homeTime';
 import { applyLiveTimes, cachedLiveFlight, legEnds } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { getLanguage, t } from '../../lib/i18n';
@@ -48,7 +49,7 @@ const soonWords = (f: FlightItem) => {
 /** words on the teal: a late flight stays amber or red there, pale enough to read */
 export const onTeal = (delay: number, cancelled?: boolean) => (cancelled || delay >= 45 ? '#FFC2B5' : delay >= 15 ? '#FFD27A' : '#FFFFFF');
 
-function BigTime({ place, code, time, color, end }: { place: string; code?: string; time: string; color: string; end?: boolean }) {
+function BigTime({ place, code, time, home, color, end }: { place: string; code?: string; time: string; /** the clock at home then */ home?: string | null; color: string; end?: boolean }) {
   // "15:00 +1d": the day beside the time, small
   const m = time.match(/^(.*?)\s*\+(\d)d?$/);
   return (
@@ -57,6 +58,7 @@ function BigTime({ place, code, time, color, end }: { place: string; code?: stri
         <Text style={{ color, fontSize: 30, lineHeight: 36, fontWeight: '900', letterSpacing: -0.9, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.25}>{m ? m[1] : time}</Text>
         {m ? <Text style={{ color, fontSize: 14, lineHeight: 26, fontWeight: '800', marginStart: 2 }} maxFontSizeMultiplier={1.2}>{`+${m[2]}`}</Text> : null}
       </View>
+      {home ? <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 20, fontWeight: '800', textAlign: end ? 'right' : 'left' }} maxFontSizeMultiplier={1.3}>{t('{time} at home', { time: home })}</Text> : null}
       <Text style={{ color: '#FFFFFF', fontSize: 15.5, lineHeight: 20, fontWeight: '700', textAlign: end ? 'right' : 'left' }} maxFontSizeMultiplier={1.4}>{place === code ? code : `${place} ${code ?? ''}`}</Text>
     </View>
   );
@@ -96,7 +98,7 @@ export function NextFlightCard({ f, now, width, onPress }: { f: FlightItem; now:
           <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.45)' }} />
         </View>
       </View>
-      <BigTime place={to} code={f.leg.toCode} time={lands} color={ink} end />
+      <BigTime place={to} code={f.leg.toCode} time={lands} home={f.noTimes ? null : homeLanding(lt)} color={ink} end />
     </View>
   );
   return (

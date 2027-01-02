@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '../lib/TText';
+import { t } from '../lib/i18n';
 import { Tiles } from './FlipClock';
 
-export type BoardCell = { k: string; label: string; value: string; /** "+1" */ more?: string; /** under it, small */ note?: string; color?: string };
+export type BoardCell = { k: string; label: string; value: string; /** "+1" */ more?: string; /** "09:00": the clock at home at that moment, always under a landing */ home?: string | null; /** under it, small */ note?: string; color?: string };
 export const BOARD = '#0B0A09';
 const LATE = '#FFB547', VERY = '#FF8A7A';
 /** late on the board: amber from 15 minutes, red from 45, like everywhere else (lib/flightColors.ts) */
@@ -25,12 +26,13 @@ export function BoardTimes({ cells, big }: { cells: BoardCell[]; big?: boolean }
       {shown.map((c, i) => {
         const end = i > 0 && i === shown.length - 1;
         return (
-          <View key={c.k} accessible accessibilityLabel={`${c.label} ${c.value} ${c.more ?? ''} ${c.note ?? ''}`.trim()} style={{ flexShrink: 1, minWidth: 0, gap: 5, alignItems: end ? 'flex-end' : 'flex-start' }}>
+          <View key={c.k} accessible accessibilityLabel={`${c.label} ${c.value} ${c.more ?? ''} ${c.home ? t('{time} at home', { time: c.home }) : ''} ${c.note ?? ''}`.trim()} style={{ flexShrink: 1, minWidth: 0, gap: 5, alignItems: end ? 'flex-end' : 'flex-start' }}>
             <Text numberOfLines={2} style={{ color: c.color ?? '#D5CCC0', fontSize: 14, lineHeight: 18, fontWeight: '700', textAlign: end ? 'right' : 'left' }} maxFontSizeMultiplier={1.3}>{c.label}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4, direction: 'ltr' }}>
               {flaps(c) ? <Tiles text={c.value.toUpperCase()} big={size === 'big'} mid={size === 'mid'} color={c.color} /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: c.color ?? '#FFFFFF', fontSize: size === 'big' ? 24 : 19, fontWeight: '900' }}>{c.value}</Text>}
               {c.more ? <Text style={{ color: c.color ?? '#D5CCC0', fontSize: 14, fontWeight: '800' }} maxFontSizeMultiplier={1.2}>{c.more}</Text> : null}
             </View>
+            {c.home ? <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 20, fontWeight: '800', fontVariant: ['tabular-nums'], textAlign: end ? 'right' : 'left' }} maxFontSizeMultiplier={1.3}>{t('{time} at home', { time: c.home })}</Text> : null}
             {c.note ? <Text numberOfLines={1} style={{ color: '#D5CCC0', fontSize: 13, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{c.note}</Text> : null}
           </View>
         );

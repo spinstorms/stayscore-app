@@ -47,7 +47,7 @@ import { PageCovered } from './SimplePageBar';
 import { clearLine, SKY_NAMES, skyLine, useAirportWeather, type SkyKind } from '../lib/airportWeather';
 import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteTimes, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight, legEnds } from '../lib/flightStatus';
-import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
+import { awayFromHome, homeLanding, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { readFlightLink, type FlightLink } from '../lib/flightLink';
 import { calendarDaysUntil, farOff, flightCountdown, leftWords, timeAgo, timeLength } from '../lib/countdown';
 import { lightImpact } from '../lib/haptics';
@@ -469,6 +469,7 @@ function useFlightActions(f: FlightItem, now: number, live: LiveFlight | null) {
         toCode: f.leg.toCode,
         departTime: lt.departLocal,
         arriveTime: lt.arriveLocal?.split(' ')[0],
+        homeArrive: homeLanding(lt) ? `${homeLanding(lt)} at home` : undefined,
         departAtMs: dep,
         arriveAtMs: arr,
         toCity: lt.arrivePlace,
@@ -713,7 +714,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
   // no news since it was due to leave: the same words as the Lock Screen card and the widgets, with the time left under them
   const due = !cancelled && dueOf(item, stage, now, live);
   const bigWord = due ? t('Due to land {time}', { time: clock(arr, f.leg.toCode) }) : stage === 'air' ? t('Lands in') : stage === 'landed' || stage === 'past' ? t('Landed') : cancelled ? t('Cancelled') : now >= dep ? t('Waiting to take off') : t('Departs in');
-  const bigNow = stage === 'past' || stage === 'landed' ? (f.noTimes ? '' : clock(arr, f.leg.toCode)) : cancelled || (stage !== 'air' && now >= dep) ? '' : farDays ? timeLength(farDays) : goal - now >= 1440 * MIN ? span(goal - now) : leftWords(Math.max(MIN, goal - now));
+  const bigNow = stage === 'past' || stage === 'landed' ? (f.noTimes ? '' : clock(arr, f.leg.toCode)) : cancelled || (stage !== 'air' && now >= dep) ? '' : farDays ? timeLength(farDays) : stage === 'upcoming' && dayCount != null && dayCount >= 7 ? timeLength(dayCount) : goal - now >= 1440 * MIN ? span(goal - now) : leftWords(Math.max(MIN, goal - now));
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
   const arrDay = new Date(arr);
   const arrIso = `${arrDay.getFullYear()}-${String(arrDay.getMonth() + 1).padStart(2, '0')}-${String(arrDay.getDate()).padStart(2, '0')}`;
@@ -773,7 +774,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
           <View style={{ backgroundColor: BOARD, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, borderRadius: signGate || signBelt ? 22 : 0 }}>
             <BoardTimes big cells={[
               { k: 'out', label: t(stage === 'upcoming' || stage === 'boarding' || due ? 'Leaves {place}' : 'Left {place}', { place: placeName(lt.departPlace, from?.name, f.leg.fromCode) }), value: (lt.departLocal || clock(dep, f.leg.fromCode)).split(' ')[0], color: boardInk(depDiff, cancelled) },
-              { k: 'in', label: stage === 'landed' || stage === 'past' ? t('Landed') : t('Lands {place}', { place: placeName(lt.arrivePlace, to?.name, f.leg.toCode) }), value: (lt.arriveLocal || clock(arr, f.leg.toCode)).split(' ')[0], more: /\+\d/.exec(lt.arriveLocal || '')?.[0], color: boardInk(arrDiff, cancelled) },
+              { k: 'in', label: stage === 'landed' || stage === 'past' ? t('Landed') : t('Lands {place}', { place: placeName(lt.arrivePlace, to?.name, f.leg.toCode) }), value: (lt.arriveLocal || clock(arr, f.leg.toCode)).split(' ')[0], more: /\+\d/.exec(lt.arriveLocal || '')?.[0], home: homeLanding(lt), color: boardInk(arrDiff, cancelled) },
             ]} />
           </View>
         )}
@@ -797,7 +798,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
             code: f.leg.toCode || '', place: to?.name || lt.arrivePlace || '', color: known ? flightInk(arrColor, !!p.dark) : p.INK,
             time: f.noTimes || !WEB ? '' : lt.arriveLocal || clock(arr, f.leg.toCode), was: Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null,
             note: [Math.abs(arrDiff) >= 5 ? offsetNote(arrDiff) : null, stage === 'landed' || (stage === 'past' && !old) ? ago(now - arr) : null].filter(Boolean).join('\n') || null,
-            badge: belt && !signBelt ? { k: 'Belt', v: belt } : live?.arrive.gate ? { k: 'Gate', v: live.arrive.gate } : live?.arrive.terminal ? { k: 'Terminal', v: live.arrive.terminal } : null, wait: false, home: lt.diffLabel !== 'same time' ? lt.arriveHome : null,
+            badge: belt && !signBelt ? { k: 'Belt', v: belt } : live?.arrive.gate ? { k: 'Gate', v: live.arrive.gate } : live?.arrive.terminal ? { k: 'Terminal', v: live.arrive.terminal } : null, wait: false, /* on the flap board just above, so never twice */ home: WEB ? (homeLanding(lt) ? lt.arriveHome : null) : null,
             more: [live?.arrive.terminal && ((belt && !signBelt) || live.arrive.gate) ? `${t('Terminal')} ${live.arrive.terminal}` : null, belt && live?.arrive.gate ? `${t('Gate')} ${live.arrive.gate}` : null].filter((x): x is string => !!x),
           }}
         />
@@ -1308,6 +1309,7 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
             <Ionicons name="arrow-down-circle" size={15} color={arrC} />
             <Text style={s.chipCode}>{f.leg.toCode}</Text>
             <Text style={[s.chipTime, { color: arrC }]}>{f.noTimes ? '' : rlt.arriveLocal || clock(f.arr, f.leg.toCode)}</Text>
+            {!f.noTimes && homeLanding(rlt) ? <Text style={[s.chipTime, { color: p.INK }]}>{t('{time} at home', { time: homeLanding(rlt)! })}</Text> : null}
           </View>
         </View>
         {/* the weather where it lands, like the stays in the trip planner (Oliver 20 Dec) */}
@@ -3142,7 +3144,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>
             <BoardTimes big cells={[
               { k: 'out', label: t('Leaves {place}', { place: headTown(big.leg.fromCode, headLt.departPlace) }), value: (headLt.departLocal || clock(big.dep, big.leg.fromCode)).split(' ')[0], color: boardInk(delayOf(headLive), headOff) },
-              { k: 'in', label: t('Lands {place}', { place: headTown(big.leg.toCode, headLt.arrivePlace) }), value: (headLt.arriveLocal || clock(big.arr, big.leg.toCode)).split(' ')[0], more: /\+\d/.exec(headLt.arriveLocal || '')?.[0], color: boardInk(landsLateBy(headLt), headOff) },
+              { k: 'in', label: t('Lands {place}', { place: headTown(big.leg.toCode, headLt.arrivePlace) }), value: (headLt.arriveLocal || clock(big.arr, big.leg.toCode)).split(' ')[0], more: /\+\d/.exec(headLt.arriveLocal || '')?.[0], home: homeLanding(headLt), color: boardInk(landsLateBy(headLt), headOff) },
             ]} />
           </View>
           ) : undefined}

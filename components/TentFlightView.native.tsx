@@ -39,7 +39,7 @@ import { in180 } from '../lib/dateLimits';
 import { alongRoute, distKm, flightLine, smoothFlightPath } from '../lib/flightPath';
 import { applyLiveTimes, useLiveFlight, legEnds } from '../lib/flightStatus';
 import { lightImpact } from '../lib/haptics';
-import { legTimes, useHomeTimeZone } from '../lib/homeTime';
+import { homeLanding, legTimes, useHomeTimeZone } from '../lib/homeTime';
 import { useLiveHinge, useFoldablePosture, useRailInsets, hingeIsShut } from '../lib/layout';
 import { useScreenReader } from '../lib/screenReader';
 import { boardFlight, onBoardFlight, onFlightBoard, onFlightBoardPreview, onTryBoardFeature, setBoardCovers, setFlightBoardOpen, setTravelBoardsOpen } from '../lib/flightBoard';
@@ -1336,6 +1336,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
   const demoLate = active.demo?.delayMinutes || 0;
   const depClock = (demoLeg ? addClk(demoLeg.departTime, demoLate) : undefined) ?? (lt.departLocal || '').split(' ')[0];
   const arrClock = (demoLeg ? addClk(demoLeg.arriveTime, demoLate) : undefined) ?? (lt.arriveLocal || '').split(' ')[0];
+  const arrHome = demoLate ? addClk(homeLanding(planned) ?? undefined, demoLate) : homeLanding(demoLeg ? planned : lt);
   const departWas = demoLeg ? (demoLate ? demoLeg.departTime : undefined) : lt.departWas;
   const tiles = (
     stage === 'landed'
@@ -1657,6 +1658,7 @@ function TentFlightBoard({ active, homeZone, onHide, onAside, switchRow: rowIn }
           <View style={{ minWidth: 80, alignItems: 'flex-end' }}>
             <Text style={{ color: '#FFFFFF', fontSize: codeSize, fontWeight: '800', letterSpacing: -0.5 }}>{leg.toCode || ''}</Text>
             <Text style={{ fontSize: timeSize, fontWeight: '700', fontVariant: ['tabular-nums'], color: flightColor }}>{arrClock || '--:--'}</Text>
+            {arrHome ? <Text style={{ fontSize: Math.max(13, timeSize * 0.62), fontWeight: '800', fontVariant: ['tabular-nums'], color: '#FFFFFF' }}>{t('{time} at home', { time: arrHome })}</Text> : null}
           </View>
         </View>
         <View style={{ marginLeft: sidePad, marginRight: sidePadR, marginTop: short ? 4 : 10, marginBottom: short ? 6 : 14 }} pointerEvents="none">

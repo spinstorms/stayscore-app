@@ -14,7 +14,7 @@ import { applyLiveTimes, useLiveFlight, legEnds } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { planePhotos } from '../../lib/planePhotos';
 import { legOnlyDue } from '../../lib/planePosition';
-import { awayFromHome, legTimes, useHomeNow } from '../../lib/homeTime';
+import { awayFromHome, homeLanding, legTimes, useHomeNow } from '../../lib/homeTime';
 import { t } from '../../lib/i18n';
 import { Text } from '../../lib/TText';
 import { Colors } from '../../lib/theme';
@@ -136,7 +136,7 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
         </View>
         {/* the flap board, as on Home and Flights (Oliver, 2 Jan 2027) */}
         <View style={{ backgroundColor: BOARD, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13 }}>
-          <BoardTimes cells={cells.map((x, i) => ({ k: x.k, label: x.k, value: x.v, more: i === 1 ? /\+\d/.exec(landsDay)?.[0] : undefined, note: x.s?.replace(/^\+\d+d?( · )?/, '') || undefined, color: i === 0 ? boardInk(delay, cancelled) : i === 1 ? boardInk(landsLateBy(lt), cancelled) : undefined }))} big={boxW >= 320 && cells.length < 3} />
+          <BoardTimes cells={cells.map((x, i) => ({ k: x.k, label: x.k, value: x.v, more: i === 1 ? /\+\d/.exec(landsDay)?.[0] : undefined, home: i === 1 ? homeLanding(lt) : undefined, note: x.s?.replace(/^\+\d+d?( · )?/, '') || undefined, color: i === 0 ? boardInk(delay, cancelled) : i === 1 ? boardInk(landsLateBy(lt), cancelled) : undefined }))} big={boxW >= 320 && cells.length < 3} />
         </View>
         </View>
         </View>

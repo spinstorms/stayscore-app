@@ -565,9 +565,9 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, fill = false, mar
   const [leaves] = (newDepart || (stage === 'before' ? leg.departTime : liveLt.departLocal || leg.departTime) || '').split(' ');
   const plus = /\+\d/.exec(liveLt.arriveLocal || '')?.[0];
   const outCell: BoardCell = { k: 'out', label: st !== 'before' && !neverHeard ? t('Left {place}', { place: fromTown }) : lateOut >= 5 && !cancelled ? t('Leaves, {n} min late', { n: lateOut }) : t('Leaves {place}', { place: fromTown }), value: leaves, color: boardInk(lateOut, cancelled) };
-  const inCell: BoardCell = { k: 'in', label: st === 'landed' ? t('Landed') : t('Lands {place}', { place: town }), value: landLocal, more: plus, color: boardInk(lateIn, cancelled) };
+  const inCell: BoardCell = { k: 'in', label: st === 'landed' ? t('Landed') : t('Lands {place}', { place: town }), value: landLocal, more: plus, home: homeTime || null, color: boardInk(lateIn, cancelled) };
   const belt = live?.arrive.baggage || '';
-  const homeCell: BoardCell = { k: 'home', label: homeTime ? t('At home') : t('Now at home'), value: homeTime || homeNow || '', note: homeTime && homeNow ? t('now {time}', { time: homeNow }) : undefined };
+  const homeCell: BoardCell = { k: 'home', label: t('Now at home'), value: homeNow || '' };
   const first = st === 'landed' ? [inCell, { k: 'belt', label: t('Belt'), value: belt }, ...(belt ? [] : [homeCell])] : [outCell, inCell];
   const second: BoardCell[] = [
     ...(st === 'landed' && !belt ? [] : [homeCell]),
