@@ -2,7 +2,7 @@ import { addFlightOpened, addFlightWaiting, onAddFlightAsked } from '../lib/addF
 import { PICKED } from '../lib/palette';
 import { FitRow } from './FitRow';
 import { topPhotoHeight } from './PhotoTop';
-import { boardInk, BoardTimes } from './BoardTimes';
+import { BOARD, boardInk, BoardTimes } from './BoardTimes';
 import { FlightTop } from './flights/FlightTop';
 import { FoldRow, FullTop, Group, LineRow, PageTabs, type PageTab } from './FullPage';
 import { LoyaltyRow, useLoyaltySheets } from './Loyalty';
@@ -49,7 +49,7 @@ import { FLIGHT_COLORS, flightStatusColor } from '../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, flightPlusKey, heldOnGroundByData, holdLine, fetchRouteTimes, routeMissText, useLiveFlight, type LiveFlight, type RouteFlight, legEnds } from '../lib/flightStatus';
 import { awayFromHome, legTimes, useHomeTimeZone, type LegTimes } from '../lib/homeTime';
 import { readFlightLink, type FlightLink } from '../lib/flightLink';
-import { calendarDaysUntil, farOff, flightCountdown, timeAgo, timeLength } from '../lib/countdown';
+import { calendarDaysUntil, farOff, flightCountdown, leftWords, timeAgo, timeLength } from '../lib/countdown';
 import { lightImpact } from '../lib/haptics';
 import { buildPointsMapLayout } from '../lib/staticRouteMap';
 import { Text } from '../lib/TText';
@@ -620,7 +620,7 @@ function LiveLook({ f, onLive }: { f: FlightItem; onLive: (v: { key: string; liv
   return null;
 }
 
-type HeroCardProps = { /** bring the live figures, further down, into view */ onLive?: (at: React.ComponentRef<typeof View>) => void; /** what LiveLook heard */ live: LiveFlight | null; /** another flight's card is open over this one: this one's plane is not asked after */ still?: boolean; /** the photo runs on under the Duo's buttons, wider than the text */ photoW?: number; /** where the card has no Share of its own floating over it */ onShare?: () => void; f: FlightItem; /** a flight was removed, or changed (then its new key) */ onRemoved?: (key?: string) => void; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean };
+type HeroCardProps = { /** the page opens with a photo of where it lands: this card never shows it again */ placeAbove?: boolean; /** bring the live figures, further down, into view */ onLive?: (at: React.ComponentRef<typeof View>) => void; /** what LiveLook heard */ live: LiveFlight | null; /** another flight's card is open over this one: this one's plane is not asked after */ still?: boolean; /** the photo runs on under the Duo's buttons, wider than the text */ photoW?: number; /** where the card has no Share of its own floating over it */ onShare?: () => void; f: FlightItem; /** a flight was removed, or changed (then its new key) */ onRemoved?: (key?: string) => void; width: number; mapH?: number; now: number; noActions?: boolean; /** the card's own close button (Oliver 14 Dec: the X belongs to the card, not the globe) */ onClose?: () => void; /** the map is drawn behind the card, across the screen */ noMap?: boolean; /** inside a panel that already has the corners and edge */ flat?: boolean };
 
 /** the whole flight slides left for Delete, like the lines under it (Oliver, 1 Jan 2027: a flight in the air, and the page it
  *  opens on, had Delete only behind Edit) */
@@ -634,7 +634,7 @@ function HeroCard(x: HeroCardProps) {
   );
 }
 
-function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, noMap, flat, onClose, photoW, onRemoved, onShare }: HeroCardProps) {
+function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, noMap, flat, onClose, photoW, onRemoved, onShare, placeAbove }: HeroCardProps) {
   const { s, p } = useFS();
   const lt = applyLiveTimes(f.lt, live);
   const dep = lt.depart?.getTime() ?? f.dep;
@@ -675,7 +675,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
   // green means "on time", so nothing is green until live data has said so
   const known = !!live || f.logId != null;
   const planeName = live?.aircraft || f.leg.aircraft ? aircraftName(live?.aircraft || f.leg.aircraft) : null;
-  const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(f.leg.toCode), f.leg.toCode);
+  const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(placeAbove ? f.leg.fromCode : f.leg.toCode), placeAbove ? f.leg.fromCode : f.leg.toCode);
   // "Fri 9 Jul", in the phone's language and the airport's own day
   const day = new Intl.DateTimeFormat(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: airportTimeZone(f.leg.fromCode) || undefined }).format(new Date(dep)).replace(',', '');
   const timeChange = flightTimeChange(f.leg.fromCode, f.leg.toCode, f.leg.date);
@@ -713,7 +713,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
   // no news since it was due to leave: the same words as the Lock Screen card and the widgets, with the time left under them
   const due = !cancelled && dueOf(item, stage, now, live);
   const bigWord = due ? t('Due to land {time}', { time: clock(arr, f.leg.toCode) }) : stage === 'air' ? t('Lands in') : stage === 'landed' || stage === 'past' ? t('Landed') : cancelled ? t('Cancelled') : now >= dep ? t('Waiting to take off') : t('Departs in');
-  const bigNow = stage === 'past' || stage === 'landed' ? (f.noTimes ? '' : clock(arr, f.leg.toCode)) : cancelled || (stage !== 'air' && now >= dep) ? '' : farDays ? timeLength(farDays) : span(Math.max(stage === 'air' ? MIN : 0, goal - now));
+  const bigNow = stage === 'past' || stage === 'landed' ? (f.noTimes ? '' : clock(arr, f.leg.toCode)) : cancelled || (stage !== 'air' && now >= dep) ? '' : farDays ? timeLength(farDays) : goal - now >= 1440 * MIN ? span(goal - now) : leftWords(Math.max(MIN, goal - now));
   // the weather where you land, that day: forecast when it's close, else what that date is usually like (Oliver 14 Dec)
   const arrDay = new Date(arr);
   const arrIso = `${arrDay.getFullYear()}-${String(arrDay.getMonth() + 1).padStart(2, '0')}-${String(arrDay.getDate()).padStart(2, '0')}`;
@@ -752,7 +752,8 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
             chose it on 30 Dec 2026). No gate or belt: the countdown, or the landing time, stays the big thing */}
         {signGate ? <AirportSign word={t('Gate')} big={signGate} care={!!gateWas} /> : signBelt ? <AirportSign word={t('Bags on belt')} big={signBelt} /> : null}
         {/* the one big thing on teal, the colour of getting there (Oliver chose it on 2 Jan 2027); beside a gate or belt sign it stays quiet */}
-        <View accessible style={signGate || signBelt ? { alignItems: 'center' } : { alignItems: 'center', borderRadius: 22, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 14, backgroundColor: '#0B6E73' }}>
+        <View style={signGate || signBelt ? { gap: 10 } : { borderRadius: 22, overflow: 'hidden' }}>
+        <View accessible style={signGate || signBelt ? { alignItems: 'center' } : { alignItems: 'center', paddingHorizontal: 16, paddingTop: 13, paddingBottom: 14, backgroundColor: '#0B6E73' }}>
           {signGate || signBelt ? (
             <Text style={{ color: ink, fontSize: 21, lineHeight: 27, fontWeight: '900', textAlign: 'center' }}>{signBelt ? t('Landed {time}', { time: clock(arr, f.leg.toCode) }) : `${bigWord} ${bigNow}`}</Text>
           ) : (
@@ -767,6 +768,16 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
             {homeNow && !old && !(f.leg.usualTimes && !live) ? `${due ? '' : ' · '}${t('now {time}', { time: homeNow })}` : ''}
           </Text>
         </View>
+        {/* both times on the flap board, on the day too (Oliver, 2 Jan 2027: "keep the flight board with the flippy downy design") */}
+        {WEB || f.noTimes ? null : (
+          <View style={{ backgroundColor: BOARD, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, borderRadius: signGate || signBelt ? 22 : 0 }}>
+            <BoardTimes big cells={[
+              { k: 'out', label: t(stage === 'upcoming' || stage === 'boarding' || due ? 'Leaves {place}' : 'Left {place}', { place: placeName(lt.departPlace, from?.name, f.leg.fromCode) }), value: (lt.departLocal || clock(dep, f.leg.fromCode)).split(' ')[0], color: boardInk(depDiff, cancelled) },
+              { k: 'in', label: stage === 'landed' || stage === 'past' ? t('Landed') : t('Lands {place}', { place: placeName(lt.arrivePlace, to?.name, f.leg.toCode) }), value: (lt.arriveLocal || clock(arr, f.leg.toCode)).split(' ')[0], more: /\+\d/.exec(lt.arriveLocal || '')?.[0], color: boardInk(arrDiff, cancelled) },
+            ]} />
+          </View>
+        )}
+        </View>
         {pos && onLive && isLive(pos.at, now) ? <LivePill pos={pos} onPress={() => { lightImpact(); if (liveAt.current) onLive(liveAt.current); }} /> : null}
         {stage === 'air' ? <WayFlown part={progress ?? 0} pos={pos} color={color} /> : null}
 
@@ -777,14 +788,14 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
           length={lt.durationLabel} miles={miles ? (usesMiles() ? `${fmtNum(miles)} mi` : `${fmtNum(Math.round(miles * 1.609344))} km`) : null} progress={progress} noLine={stage === 'air'}
           from={{
             code: f.leg.fromCode || '', place: from?.name || lt.departPlace || '', color: known ? flightInk(depColor, !!p.dark) : p.INK,
-            time: f.noTimes ? '' : lt.departLocal || clock(dep, f.leg.fromCode), was: Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null,
+            time: f.noTimes || !WEB ? '' : lt.departLocal || clock(dep, f.leg.fromCode), was: Math.abs(depDiff) >= 5 && f.leg.departTime ? f.leg.departTime : null,
             note: [Math.abs(depDiff) >= 5 ? offsetNote(depDiff) : null, stage === 'upcoming' || stage === 'boarding' ? null : ago(now - dep)].filter(Boolean).join('\n') || null,
             badge: gate && !signGate ? { k: 'Gate', v: gate } : terminal ? { k: 'Terminal', v: terminal } : null, wait: stage === 'upcoming' || stage === 'boarding',
             more: [gate && !signGate && terminal ? `${t('Terminal')} ${terminal}` : null, lt.departHome ? t('{time} at home', { time: lt.departHome.split(' ')[0] }) : null, live?.depart.desks && stage !== 'air' && stage !== 'landed' && stage !== 'past' ? t('Check-in desks {n}', { n: live.depart.desks }) : null].filter((x): x is string => !!x),
           }}
           to={{
             code: f.leg.toCode || '', place: to?.name || lt.arrivePlace || '', color: known ? flightInk(arrColor, !!p.dark) : p.INK,
-            time: f.noTimes ? '' : lt.arriveLocal || clock(arr, f.leg.toCode), was: Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null,
+            time: f.noTimes || !WEB ? '' : lt.arriveLocal || clock(arr, f.leg.toCode), was: Math.abs(arrDiff) >= 5 && f.leg.arriveTime ? f.leg.arriveTime : null,
             note: [Math.abs(arrDiff) >= 5 ? offsetNote(arrDiff) : null, stage === 'landed' || (stage === 'past' && !old) ? ago(now - arr) : null].filter(Boolean).join('\n') || null,
             badge: belt && !signBelt ? { k: 'Belt', v: belt } : live?.arrive.gate ? { k: 'Gate', v: live.arrive.gate } : live?.arrive.terminal ? { k: 'Terminal', v: live.arrive.terminal } : null, wait: false, home: lt.diffLabel !== 'same time' ? lt.arriveHome : null,
             more: [live?.arrive.terminal && ((belt && !signBelt) || live.arrive.gate) ? `${t('Terminal')} ${live.arrive.terminal}` : null, belt && live?.arrive.gate ? `${t('Gate')} ${live.arrive.gate}` : null].filter((x): x is string => !!x),
@@ -3226,7 +3237,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <BoxIn key={big.key}>
             {bigLive ? (
               <View style={{ gap: 10 }}>
-                <HeroCard onLive={(at) => toLive(pageScroll, at)} key={big.key} f={big} live={liveOf(big)} still={cardOpen && hero?.key !== big.key} onRemoved={flightChanged} onShare={() => { lightImpact(); setSharing(big); }} width={bigW} mapH={Math.round(rightW * 0.55)} now={now} noMap={!WEB} onClose={tappedOne && !(bigNear && big === live[0]) ? () => showCard(false) : undefined} />
+                <HeroCard placeAbove={photoHead} onLive={(at) => toLive(pageScroll, at)} key={big.key} f={big} live={liveOf(big)} still={cardOpen && hero?.key !== big.key} onRemoved={flightChanged} onShare={() => { lightImpact(); setSharing(big); }} width={bigW} mapH={Math.round(rightW * 0.55)} now={now} noMap={!WEB} onClose={tappedOne && !(bigNear && big === live[0]) ? () => showCard(false) : undefined} />
                 {WEB || wide ? null : <Group><LineRow icon="map-outline" title={t('See it on the map')} onPress={() => pickFlight(big.key)} /></Group>}
               </View>
             ) : topHas ? null : (

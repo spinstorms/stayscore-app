@@ -1193,3 +1193,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2 Jan 11:30 the globe fills the screen on open folds and opens nearer, airport pages scroll in one piece, the page beside the globe on open Android folds
 2 Jan 2027 11:45 "Worth it?" on Compare: what a night really costs with breakfast, your status and what you paid; flight prices by month on routes and places
 2 Jan 2027 12:21 one look for Home, Trips and Flights: our logo, a photo in a box, the flap board for every flight; the globe's cards pull up
+2 Jan 2027 12:31 the flap board on the live flight card, time left in words, 35 more city photos

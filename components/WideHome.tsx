@@ -1,5 +1,5 @@
 import { landsLateBy } from '../lib/lateColour';
-import { calendarDaysUntil, inTime, timeLength, upper } from '../lib/countdown';
+import { calendarDaysUntil, inTime, leftWords, timeLength, upper } from '../lib/countdown';
 import { plannedStart } from '../lib/pastTrips';
 import { ScorePlate } from './GapChip';
 import { tripLeaves } from '../lib/pastTrips';
@@ -517,10 +517,6 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, fill = false, mar
   const onlyDue = stage === 'air' && legOnlyDue(live, leg, depMs, arrMs, now);
   // and after landing: nobody ever said it took off
   const neverHeard = onlyDue || (stage === 'landed' && arrMs != null && legOnlyDue(live, leg, depMs, arrMs, arrMs - 1));
-  const hm = (ms: number) => {
-    const m = Math.max(0, Math.round(ms / 60000));
-    return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
-  };
   const hhmm = (iso: string | null | undefined) => (iso && iso.length >= 16 ? iso.slice(11, 16) : null);
   const delay = live?.depart.delay && live.depart.delay >= 5 ? live.depart.delay : 0;
   const cancelled = live?.flightStatus === 'cancelled';
@@ -561,8 +557,8 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, fill = false, mar
   // the big words on the photo, and the quiet ones at their end
   const [big, quiet] = cancelled ? [t('Cancelled'), t('to {place}', { place: town })]
     : st === 'landed' ? [`${t('Welcome to')} ${town}`, '']
-      : st === 'air' ? (demo ? [t('In the air'), t('to {place}', { place: town })] : left < 60000 ? [t('Landing now'), ''] : [hm(left), onlyDue && landLocal ? t('Due to land {time}', { time: landLocal }) : t('left in the air')])
-        : dayOf || (demo && demoSt) ? [out < 60000 ? t('Now') : hm(out), t('to {place}', { place: town })]
+      : st === 'air' ? (demo ? [t('In the air'), t('to {place}', { place: town })] : left < 60000 ? [t('Landing now'), ''] : [leftWords(left), onlyDue && landLocal ? t('Due to land {time}', { time: landLocal }) : t('left in the air')])
+        : dayOf || (demo && demoSt) ? [out < 60000 ? t('Now') : leftWords(out), t('to {place}', { place: town })]
           : [days == null || days < 0 ? town : days < 2 ? inTime(days) : timeLength(days), days == null || days < 0 ? '' : t('to {place}', { place: town })];
   const lateOut = demo ? demoLate : live?.depart.delay ?? 0, lateIn = demo ? demoLate : landsLateBy(liveLt);
   const fromTown = airportTown(leg.fromCode) || lt.departPlace || leg.fromCode || '';

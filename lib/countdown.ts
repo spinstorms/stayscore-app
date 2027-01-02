@@ -62,6 +62,13 @@ export function inTime(days: number): string {
   return days <= 0 ? t('Today') : days === 1 ? t('Tomorrow') : span(days, 'in');
 }
 
+/** Time left in the last day, in words: "8 minutes", "2 hr 05 min", never "8m" (Oliver, 1 Jan 2027). */
+export function leftWords(ms: number): string {
+  const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60);
+  if (m < 60) return m === 1 ? t('1 minute') : t('{n} minutes', { n: m });
+  return m % 60 ? t('{h} hr {m} min', { h, m: m % 60 }) : t('{h} hr', { h });
+}
+
 /** "Flight in 6 months", "Flight in 45 days", "Flight tomorrow", "Flight today" (null once the day has gone). */
 export function flightCountdown(days: number | null | undefined): string | null {
   if (days == null || days < 0) return null;
