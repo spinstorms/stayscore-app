@@ -1,14 +1,18 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, Image as RNImage, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { airlineColour, warmColour } from '../../lib/airlineBrand';
 import { hasBoard, boardAirports } from '../../lib/airportBoard';
 import { airportMapList } from '../../lib/airportMaps';
 import type { Pin } from '../../lib/airportPins';
 import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { AIRLINES, airlineNow, ALLIANCES, another, inAlliance, placesOf, routesOf, type AllianceName, type BigAirline } from '../../lib/airlineRoutes';
-import { airportByCode } from '../../lib/airports';
+import { airportByCode, airportCountry, estimateFlightMinutes } from '../../lib/airports';
+import { arrivalPhoto } from '../../lib/arrivalPhotos';
 import { BIG_AIRPORTS, RANKED } from '../../lib/bigAirports';
 import { airlineInsights, airportFacts, worldInsights, type Insight } from '../../lib/flightInsights';
+import { cityPhoto } from '../../lib/countryPhotos';
+import { hoursText } from '../../lib/flightLengths';
 import { distKm } from '../../lib/flightPath';
 import { floatBox } from '../../lib/floatBox';
 import { fmtNum } from '../../lib/format';
@@ -18,9 +22,12 @@ import { t } from '../../lib/i18n';
 import { useLaptop } from '../../lib/laptop';
 import { useRailInsets } from '../../lib/layout';
 import { airportTown } from '../../lib/legSlots';
-import { PAGE } from '../../lib/palette';
+import { PAGE, PICKED } from '../../lib/palette';
+import { placeAt, placeFacts, usePlaceNow, usePlacePhoto } from '../../lib/placeGuide';
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { Ionicons } from '../../lib/SystemIcon';
+import { showTemp } from '../../lib/temperature';
+import { FLAG_IMAGES } from '../../lib/flagImages';
 import { Text } from '../../lib/TText';
 import { useThemeColors } from '../../lib/theme';
 import { setMapBottomInset, setMapLeadingInset } from '../../lib/widgetSync';
@@ -30,12 +37,16 @@ import { PressableBounce } from '../Motion';
 import { Image } from '../SafeImage';
 import { flownBy, planeFacts } from '../../lib/planeTypes';
 import { planePhotos, typePhotos } from '../../lib/planePhotos';
+import { NumberBlock, PhotoTile } from './Blocks';
+import { SmoothShade } from '../SmoothShade';
 import { InsightTiles, ownPlane, PlanePic } from './FlightInsights';
 import WorldAirportsMap, { type Way } from './WorldAirportsMap';
 
 const IOS = Platform.OS === 'ios';
 /** how far down the folded Duo's clock and the Back button under it reach */
 const COLUMN = 232, ROUND = 30;
+/** "A350-1000" says it all beside a photo of it */
+const shortPlane = (n: string) => n.replace(/^(Airbus|Boeing) /, '');
 type Show = 'near' | 'line' | 'group' | 'facts' | 'big' | 'board' | 'map';
 const RANK = new Map(BIG_AIRPORTS.map(([c], i) => [c, i]));
 const rank = (c: string) => RANK.get(c) ?? 999;
@@ -113,7 +124,7 @@ export default function WorldAirportsScreen() {
     return { pins: pinsOf([...codes].sort((a, b) => rank(a) - rank(b))), ways: [] };
   }, [show, line, group, maps, picked, focus, only]);
   const words = useMemo(() => BIG_WORDS(), []);
-  const place = BIG_AIRPORTS.findIndex(([x]) => x === focus), [, people, year] = place >= 0 ? BIG_AIRPORTS[place] : [null, null, null];
+  const ranked = BIG_AIRPORTS.findIndex(([x]) => x === focus), [, people, year] = ranked >= 0 ? BIG_AIRPORTS[ranked] : [null, null, null];
   const town = focus ? airportTown(focus) : '';
   const at = useMemo(() => (focus ? airportFacts(focus) : null), [focus]);
   const soft = isDark ? '#3A342F' : '#F1EBDF';
@@ -130,6 +141,7 @@ export default function WorldAirportsScreen() {
     </PressableBounce>
   );
   const title = (s: string) => <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ fontSize: 26, lineHeight: 32, fontWeight: '900', letterSpacing: -0.6, color: c.ink }} maxFontSizeMultiplier={1.25}>{s}</Text>;
+  const small = (s: string) => <Text style={{ fontSize: 17, lineHeight: 21, fontWeight: '800', color: c.ink }} accessibilityRole="header" maxFontSizeMultiplier={1.25}>{s}</Text>;
   const figure = (n: string, s: string) => (
     <View style={{ flexShrink: 1, minWidth: 0 }}>
       <Text style={{ fontSize: 32, lineHeight: 37, fontWeight: '900', letterSpacing: -0.9, color: c.ink }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>{n}</Text>
@@ -137,47 +149,89 @@ export default function WorldAirportsScreen() {
     </View>
   );
   const tall = beside ? Math.max(200, height - insets.top - insets.bottom - 170) : Math.min(330, Math.round(height * 0.36), Math.max(160, height - COLUMN - 190));
+  // beside the globe a page fills its column from top to bottom (Oliver, 2 Jan 2027, on the open Duo: "consider the space"); under it, it stops short of the globe
+  const left = Math.max(12, insets.left + 8), right = Math.max(12, insets.right + 8);
+  const [foot, setFoot] = useState(0), [told, setTold] = useState(false);
+  // the folded Duo's clock column ends well above the sheet, so the sheet's words take the whole width under it, unless it grows as tall (large text)
+  const column = Math.max(insets.left, insets.right) > 40;
+  const [free, setUnder] = useState(true), under = !column || free;
+  // a phone: a sheet from edge to edge, down to the foot, with the globe over all the rest. An iPad held upright has room for a card over the globe
+  const sheet = !lap.on && !beside && width < 700, card = !lap.on && !beside && !sheet, base = Math.max(14, insets.bottom);
+  const padX = sheet ? [under ? 18 : left + 6, under ? 18 : right + 6] : [16, 16];
+  const bleed = (sheet || card) && !home ? { marginTop: sheet ? -18 : -16, marginLeft: -padX[0], marginRight: -padX[1], borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND } : { borderRadius: 22 };
+  const own = show === 'line' && !list && !picked && !only, paint = airlineColour(line.code), ground = own ? paint : c.box;
+  const [lastBig, setLastBig] = useState(-1);
+  // the globe keeps at least half of every screen: on a closed Duo it had less than a third (Oliver, 2 Jan 2027: "the map should be bigger"). What does not fit scrolls
+  const half = Math.round(height * 0.5), short = height < 760;
+  const fits = (h: number) => (beside ? { flex: 1 } : sheet || card ? { flexGrow: 0, flexShrink: 1 } : { maxHeight: h });
   const logo = (a: BigAirline, h: number) => (AIRLINE_LOGO_ASSETS[a.code] ? <AirlineBadge carrier={a.code} height={h} /> : null);
 
   const pick = (a: BigAirline) => { setLine(a); setChosen(true); setShow('line'); setPicked(null); setOnly(null); setList(null); };
+  // the place the panel is about: the airport tapped, or where one route lands
+  const place = useMemo(() => placeAt(only ? only[1] : focus), [only, focus]), now = usePlaceNow(place), { photo: view } = usePlacePhoto(place), known = place ? placeFacts(place.iso) : null;
+  const open = (code: string) => router.push({ pathname: '/place', params: { code } } as never);
+  // a photo from edge to edge at the top of the sheet, with the big words on it
+  const head = (photo: unknown, big: string, small: string, high: number, shut?: () => void, pic?: React.ReactNode) => (
+    <View style={[bleed, { height: high, overflow: 'hidden', justifyContent: 'flex-end', padding: 16, backgroundColor: '#14506B' }]}>
+      {pic ?? (photo ? <Image source={photo as never} style={StyleSheet.absoluteFill} contentFit="cover" /> : null)}
+      <SmoothShade stops={[[0, 0], [0.35, 0], [0.85, 0.66], [1, 0.74]]} />
+      <Text style={{ color: '#FFFFFF', fontSize: big.length > 4 ? 30 : 46, lineHeight: big.length > 4 ? 35 : 50, fontWeight: '900', letterSpacing: -1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header" maxFontSizeMultiplier={1.15}>{big}</Text>
+      {small ? <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '800' }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{small}</Text> : null}
+      {shut ? <View style={{ position: 'absolute', top: 12, right: 12 }}>{close(shut)}</View> : null}
+    </View>
+  );
+  const weather = now ? <NumberBlock onSheet tone="sun" icon={now.icon as never} n={showTemp(now.tempC)} word={t('now')} onPress={place ? () => open(place.code) : undefined} /> : null;
+  // towns with a photo of their own that you reach nonstop: the near ones, or from a far corner of the world any
+  const trips = useMemo(() => {
+    if (!focus || !at) return { near: false, list: [] as { code: string; min: number; photo: unknown }[] };
+    const all = at.ways.flatMap(({ to }) => { const a = airportByCode(to), photo = a ? cityPhoto(to) ?? arrivalPhoto(a.lat, a.lng)?.photo.source : null, min = estimateFlightMinutes(focus, to); return photo && min ? [{ code: to, min, photo: photo as unknown }] : []; });
+    const seen = new Set<string>([airportTown(focus)]), one = all.sort((x, y) => rank(x.code) - rank(y.code)).filter((x) => { const n = airportTown(x.code); if (seen.has(n)) return false; seen.add(n); return true; });
+    const near = one.filter((x) => x.min <= 180);
+    return near.length >= 3 ? { near: true, list: near.slice(0, 3) } : { near: false, list: one.slice(0, 3) };
+  }, [focus, at]);
   const airport = focus ? (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>{title(town && town !== focus ? `${town} ${focus}` : focus)}</View>
-        {home ? null : close(() => { setPicked(null); setOnly(null); })}
-      </View>
-      {people != null ? figure(millions(people), [t('passengers in {year}', { year: year! }), place < RANKED ? t('Number {n} in the world', { n: place + 1 }) : null].filter(Boolean).join(' · ')) : null}
-      {at && at.places ? (
-        <View style={{ flexDirection: 'row', gap: 20 }}>
-          {figure(fmtNum(at.places), t('places nonstop'))}
-          {figure(fmtNum(at.airlines), t('big airlines'))}
-          {at.far ? figure(t('{n} miles', { n: fmtNum(at.far.miles) }), t('to {name}, the farthest', { name: airportTown(at.far.to) })) : null}
-        </View>
-      ) : null}
-      {/* who flies from here, in the colours on the globe: a tap shows that airline alone */}
-      {at && at.who.length > 1 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {at.who.slice(0, 4).map((a) => (
-            <PressableBounce key={a.code} scaleTo={0.95} wrapStyle={{ flexGrow: 1, flexBasis: '45%' }} onPress={() => { lightImpact(); pick(a); }} accessibilityRole="button" accessibilityLabel={a.name} style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: soft }}>
-              <View style={{ width: 16, height: 5, borderRadius: 3, backgroundColor: a.line }} />
-              <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '700', color: c.ink }} maxFontSizeMultiplier={1.2}>{a.name}</Text>
-            </PressableBounce>
-          ))}
-        </View>
-      ) : null}
-      {hasBoard(focus) || maps.includes(focus) ? (
+      {head(view, focus, [town === focus ? '' : town, place?.country ? t(place.country) : ''].filter(Boolean).join(', '), beside ? 200 : short ? 78 : home ? 112 : 136, home ? undefined : () => { setPicked(null); setOnly(null); })}
+      <ScrollView style={fits(tall + 30)} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {hasBoard(focus) ? button('list', t('Live board'), () => router.push({ pathname: '/airport-board', params: { code: focus } } as never), true) : null}
-          {maps.includes(focus) ? button('map', t('Airport map'), () => router.push({ pathname: '/airport-map', params: { code: focus } } as never), !hasBoard(focus)) : null}
+          {people != null ? <NumberBlock onSheet tone="flights" grow={1.5} n={millions(people)} word={ranked < RANKED ? t('people a year, no. {n}', { n: ranked + 1 }) : t('passengers in {year}', { year: year! })} /> : null}
+          {at?.places ? <NumberBlock onSheet tone={people != null ? 'plain' : 'flights'} n={fmtNum(at.places)} word={t('places nonstop')} style={people != null && !isDark ? { backgroundColor: soft } : undefined} /> : null}
+          {weather}
         </View>
-      ) : null}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {button('compass', t('About {place}', { place: town || focus }), () => open(focus), true)}
+          {hasBoard(focus) ? button('list', t('Live board'), () => router.push({ pathname: '/airport-board', params: { code: focus } } as never)) : maps.includes(focus) ? button('map', t('Airport map'), () => router.push({ pathname: '/airport-map', params: { code: focus } } as never)) : null}
+        </View>
+        {trips.list.length > 1 ? (
+          <View style={{ gap: 8 }}>
+            {small(trips.near ? t('Within 3 hours') : t('Nonstop from here'))}
+            <View style={{ flexDirection: 'row', gap: 8 }}>{trips.list.map((x) => <PhotoTile key={x.code} photo={x.photo} name={airportTown(x.code)} sub={hoursText(x.min * 60000)} height={88} onPress={() => { setPicked(x.code); setList(null); setOnly(null); }} />)}</View>
+          </View>
+        ) : null}
+        {/* who flies from here, in the colours on the globe: a tap shows that airline alone */}
+        {at && at.who.length > 1 ? (
+          <View style={{ gap: 8 }}>
+            {small(t('{n} big airlines', { n: fmtNum(at.airlines) }))}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {at.who.slice(0, 4).map((a) => (
+                <PressableBounce key={a.code} scaleTo={0.95} wrapStyle={{ flexGrow: 1, flexBasis: '45%' }} onPress={() => { lightImpact(); pick(a); }} accessibilityRole="button" accessibilityLabel={a.name} style={{ minHeight: 42, borderRadius: 21, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: soft }}>
+                  <View style={{ width: 16, height: 5, borderRadius: 3, backgroundColor: a.line }} />
+                  <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '700', color: c.ink }} maxFontSizeMultiplier={1.2}>{a.name}</Text>
+                </PressableBounce>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {at?.far ? <NumberBlock onSheet n={t('{n} miles', { n: fmtNum(at.far.miles) })} word={t('to {name}, the farthest', { name: airportTown(at.far.to) })} style={isDark ? undefined : { backgroundColor: soft }} onPress={() => { const far = at.far!.to; setOnly([focus, far]); setPicked(null); }} /> : null}
+        {hasBoard(focus) && maps.includes(focus) ? <View style={{ flexDirection: 'row' }}>{button('map', t('Airport map'), () => router.push({ pathname: '/airport-map', params: { code: focus } } as never))}</View> : null}
+      </ScrollView>
     </>
   ) : null;
 
   const chooser = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}>{title(t('Airlines'))}</View>{close(() => setList(null))}</View>
-      <ScrollView style={{ maxHeight: tall }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} showsVerticalScrollIndicator>
+      <ScrollView style={fits(tall)} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} showsVerticalScrollIndicator>
         {AIRLINES.map((a) => (
           <PressableBounce key={a.code} scaleTo={0.95} wrapStyle={{ flexGrow: 1, flexBasis: '45%' }} onPress={() => { lightImpact(); pick(a); }} accessibilityRole="button" accessibilityLabel={a.name} accessibilityState={{ selected: a.code === line.code }}
             style={{ height: 58, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: a.code === line.code ? '#E8501A' : isDark ? '#FFFFFF' : '#EADDCD', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 10 }}>
@@ -191,18 +245,20 @@ export default function WorldAirportsScreen() {
   // its own plane first, then the same type in its maker's colours, then in plain white: never an empty place
   const shot = (name: string) => { const own = ownPlane(line.code, name); return own.length ? own : [...typePhotos(name), ...planePhotos(null, name).map((p) => p.uri)]; };
   const about = type ? planeFacts(type) : {}, flown = type ? flownBy(type) : [], all = flown.reduce((n, x) => n + x.n, 0);
+  const quiet = isDark ? undefined : { backgroundColor: soft };
   const plane = (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}>{title(type)}</View>{close(() => setList('planes'))}</View>
-      <ScrollView style={{ maxHeight: tall + 40 }} contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>
-        <View style={{ width: '100%', aspectRatio: 16 / 9, maxHeight: 220, borderRadius: 20, overflow: 'hidden', backgroundColor: '#14506B' }}><PlanePic key={line.code + type} uris={shot(type)} style={StyleSheet.absoluteFill as never} /></View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 10 }}>
-          {about.seats ? figure(fmtNum(about.seats), t('seats')) : null}
-          {about.km ? figure(t('{n} miles', { n: fmtNum(Math.round((about.km * 0.621371) / 10) * 10) }), t('Range')) : null}
-          {about.since ? figure(String(about.since), t('In service since')) : null}
-          {about.kmh ? figure(`${fmtNum(Math.round((about.kmh * 0.621371) / 5) * 5)} mph`, t('Speed')) : null}
-          {about.m ? figure(`${fmtNum(Math.round(about.m))} m`, t('Length')) : null}
-        </View>
+      {head(null, type, '', beside ? 240 : short ? 120 : 172, () => setList('planes'), <PlanePic key={line.code + type} uris={shot(type)} style={StyleSheet.absoluteFill as never} />)}
+      <ScrollView style={fits(tall + 10)} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
+        {about.seats || about.kmh ? <View style={{ flexDirection: 'row', gap: 10 }}>
+          {about.seats ? <NumberBlock onSheet tone="flights" big n={fmtNum(about.seats)} word={t('seats')} /> : null}
+          {about.kmh ? <NumberBlock onSheet tone="flights" big n={fmtNum(Math.round((about.kmh * 0.621371) / 5) * 5)} word={t('miles an hour')} /> : null}
+        </View> : null}
+        {about.m || about.since || about.km ? <View style={{ flexDirection: 'row', gap: 10 }}>
+          {about.m ? <NumberBlock onSheet n={`${fmtNum(Math.round(about.m))} m`} word={about.m >= 24 ? t('as long as {n} buses', { n: Math.round(about.m / 11.2) }) : t('Length')} style={quiet} /> : null}
+          {about.since ? <NumberBlock onSheet n={String(about.since)} word={t('In service since')} style={quiet} /> : null}
+          {about.km ? <NumberBlock onSheet n={fmtNum(Math.round((about.km * 0.621371) / 10) * 10)} word={t('miles without stopping')} style={quiet} /> : null}
+        </View> : null}
         {flown.length ? (
           <View style={{ gap: 8 }}>
             <Text style={{ fontSize: 17, fontWeight: '800', color: c.ink }} maxFontSizeMultiplier={1.25}>{all ? `${t('Flown by')} · ${t('{n} planes', { n: fmtNum(all) })}` : t('on order')}</Text>
@@ -224,7 +280,7 @@ export default function WorldAirportsScreen() {
   const planes = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}>{title(line.name)}</View>{close(() => setList(null))}</View>
-      <ScrollView style={{ maxHeight: tall }} showsVerticalScrollIndicator>
+      <ScrollView style={fits(tall)} showsVerticalScrollIndicator>
         {(line.fleet ?? []).map(([name, , n, more], i) => {
           const photo = shot(name);
           return (
@@ -243,26 +299,80 @@ export default function WorldAirportsScreen() {
       </ScrollView>
     </>
   );
+  const go = (i: Insight) => {
+    setList(null);
+    if (i.way) { setPicked(null); setOnly(i.way); if (i.airline) { const a = AIRLINES.find((x) => x.code === i.airline); if (a) { setLine(a); setChosen(true); setShow('line'); } } return; }
+    setOnly(null);
+    if (i.at) { setPicked(i.at); return; }
+    const a = AIRLINES.find((x) => x.code === i.airline);
+    if (a) pick(a);
+  };
+  const fleet = [...(line.fleet ?? [])].filter((x) => x[2]).sort((x, y) => y[2] - x[2]), white = { color: '#FFFFFF' } as const;
+  const onBrand = (name: string, run: () => void, main?: boolean) => { const hot = main && !warmColour(paint), bg = hot ? '#E8501A' : main ? '#FFFFFF' : 'rgba(255,255,255,0.2)', ink = main && !hot ? '#0F2B33' : '#FFFFFF'; return (
+    <PressableBounce key={name} scaleTo={0.96} wrapStyle={{ flexGrow: 1, flexBasis: 0 }} onPress={() => { lightImpact(); run(); }} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 25, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: bg }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 16.5, fontWeight: '800', color: ink }} maxFontSizeMultiplier={1.25}>{name}</Text>
+    </PressableBounce>
+  ); };
+  // the airline in its own colour: how far it goes, and its own planes (Oliver chose it on 2 Jan 2027)
+  const tight = short && !beside && !lap.on;
   const one = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 6, alignSelf: 'stretch', borderRadius: 3, backgroundColor: line.line }} />
-        {/* the logo says the name already */}
-        <View style={{ flex: 1, minWidth: 0 }}>{logo(line, 42) ?? title(line.name)}</View>
-        <PressableBounce scaleTo={0.94} onPress={() => { lightImpact(); setLine(another(line.code)); }} accessibilityRole="button" accessibilityLabel={t('Another airline')} style={{ width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: soft }}>
-          <Ionicons name="shuffle" size={21} color={c.ink} />
+        <View style={{ flex: 1, minWidth: 0, flexDirection: 'row' }}>{logo(line, tight ? 32 : 40) ?? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[white, { fontSize: 26, lineHeight: 32, fontWeight: '900', letterSpacing: -0.6 }]} maxFontSizeMultiplier={1.25}>{line.name}</Text>}</View>
+        <PressableBounce scaleTo={0.94} onPress={() => { lightImpact(); setLine(another(line.code)); }} accessibilityRole="button" accessibilityLabel={t('Another airline')} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' }}>
+          <Ionicons name="shuffle" size={21} color="#FFFFFF" />
         </PressableBounce>
       </View>
-      <View style={{ flexDirection: 'row', gap: 20 }}>
-        {figure(placesWords(line), t('places'))}
-        {line.planes ? figure(fmtNum(line.planes), t('planes')) : null}
-        {line.order ? figure(fmtNum(line.order), t('on order')) : null}
-      </View>
+      {/* a closed Duo: the number and its words on one line, so the planes under them are seen whole */}
+      {tight ? (
+        <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+          <Text style={[white, { fontSize: 38, lineHeight: 42, fontWeight: '900', letterSpacing: -1.4 }]} maxFontSizeMultiplier={1.1}>{placesWords(line)}</Text>
+          <Text style={[white, { flex: 1, minWidth: 0, fontSize: 18, lineHeight: 22, fontWeight: '800' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15}>{t('places you can fly to')}</Text>
+        </View>
+      ) : <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={[white, { fontSize: 62, lineHeight: 66, fontWeight: '900', letterSpacing: -2.4 }]} maxFontSizeMultiplier={1.1}>{placesWords(line)}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[white, { fontSize: 19, lineHeight: 23, fontWeight: '800' }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{t('places you can fly to')}</Text>
+          {line.planes ? <Text style={[white, { fontSize: 15.5, lineHeight: 20, fontWeight: '700' }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{[t('{n} planes', { n: fmtNum(line.planes) }), line.order ? t('{n} more on order', { n: fmtNum(line.order) }) : null].filter(Boolean).join(', ')}</Text> : null}
+        </View>
+      </View>}
+      <ScrollView horizontal={tight} style={tight ? { flexGrow: 0 } : fits(Math.min(tall, 232))} contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+        <View style={{ flexDirection: 'row', flexWrap: tight ? 'nowrap' : 'wrap', gap: 8 }}>
+          {(beside ? fleet : fleet.slice(0, 4)).map(([name, , n]) => (
+            <PhotoTile key={name} style={tight ? { width: 168, flexGrow: 0, flexBasis: 168 } : { flexBasis: '45%' }} height={beside ? 108 : tight ? 84 : 92} name={shortPlane(name)} sub={t('{n} planes', { n: fmtNum(n) })} onPress={() => { setType(name); setList('plane'); }}><PlanePic key={line.code + name} uris={shot(name)} style={StyleSheet.absoluteFill as never} /></PhotoTile>
+          ))}
+        </View>
+        {beside || !fleet.length ? <InsightTiles list={airlineInsights(line)} airline={line.code} onPress={go} height={112} /> : null}
+      </ScrollView>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {button('list', t('All {n}', { n: AIRLINES.length }), () => setList('airlines'), true)}
-        {button('sparkles', t('Insights'), () => setList('facts'))}
-        {line.fleet ? button('airplane', t('Planes'), () => setList('planes')) : null}
+        {onBrand(t('All {n}', { n: AIRLINES.length }), () => setList('airlines'), true)}
+        {beside ? null : onBrand(t('Insights'), () => setList('facts'))}
+        {line.fleet ? onBrand(t('Planes'), () => setList('planes')) : null}
       </View>
+    </>
+  );
+  // the busiest airports in order, each with a bar to measure it by (Oliver, 2 Jan 2027: "when you click on busiest airports, I feel like it should list them as well")
+  const most = BIG_AIRPORTS[0][1];
+  const ranking = (
+    <>
+      {small(t('Passengers in {year}', { year: BIG_AIRPORTS[0][2] }))}
+      <FlatList
+        style={fits(tall)} data={BIG_AIRPORTS as unknown as [string, number, number][]} keyExtractor={(x) => x[0]} initialScrollIndex={Math.max(0, Math.min(BIG_AIRPORTS.length - 4, lastBig))} getItemLayout={(_, i) => ({ length: 58, offset: 58 * i, index: i })} initialNumToRender={12}
+        renderItem={({ item: [x, n], index: i }) => {
+          const iso = airportCountry(x), on = i === lastBig, name = airportTown(x) || x;
+          return (
+            <PressableBounce scaleTo={0.98} onPress={() => { lightImpact(); setLastBig(i); setPicked(x); setOnly(null); }} accessibilityRole="button" accessibilityLabel={`${i + 1}, ${name} ${x}, ${millions(n)}`} style={{ height: 58, borderRadius: 16, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: on ? PICKED[isDark ? 'dark' : 'light'].bg : 'transparent' }}>
+              <Text style={{ width: 30, textAlign: 'center', fontSize: 18, fontWeight: '900', color: c.ink }} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>{i + 1}</Text>
+              {iso && FLAG_IMAGES[iso] ? <RNImage source={{ uri: FLAG_IMAGES[iso] }} style={{ width: 30, height: 30, borderRadius: 15 }} /> : null}
+              <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+                <Text numberOfLines={1} style={{ fontSize: 17, lineHeight: 20, fontWeight: '800', color: c.ink }} maxFontSizeMultiplier={1.15}>{name} <Text style={{ fontWeight: '600', color: c.soft }}>{x}</Text></Text>
+                <View style={{ height: 7, borderRadius: 4, width: `${Math.max(6, Math.round((n / most) * 100))}%`, backgroundColor: isDark ? '#2FA3A8' : '#0B6E73' }} />
+              </View>
+              <Text style={{ minWidth: 62, textAlign: 'right', fontSize: 18, fontWeight: '900', color: c.ink }} numberOfLines={1} maxFontSizeMultiplier={1.15}>{millions(n)}</Text>
+            </PressableBounce>
+          );
+        }}
+      />
     </>
   );
   const together = (
@@ -275,7 +385,7 @@ export default function WorldAirportsScreen() {
         ))}
       </View>
       {/* which colour is whose: a tap shows that airline alone */}
-      <ScrollView style={{ maxHeight: Math.round(tall * 0.6) }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <ScrollView style={fits(Math.round(tall * 0.6))} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {inAlliance(group).map((a) => (
           <PressableBounce key={a.code} scaleTo={0.95} onPress={() => { lightImpact(); setLine(a); setShow('line'); }} accessibilityRole="button" accessibilityLabel={a.name} style={{ minHeight: 38, borderRadius: 19, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: soft }}>
             <View style={{ width: 16, height: 5, borderRadius: 3, backgroundColor: groupColor(a) }} />
@@ -285,43 +395,32 @@ export default function WorldAirportsScreen() {
       </ScrollView>
     </>
   );
-  const go = (i: Insight) => {
-    setList(null);
-    if (i.way) { setPicked(null); setOnly(i.way); if (i.airline) { const a = AIRLINES.find((x) => x.code === i.airline); if (a) { setLine(a); setChosen(true); setShow('line'); } } return; }
-    setOnly(null);
-    if (i.at) { setPicked(i.at); return; }
-    const a = AIRLINES.find((x) => x.code === i.airline);
-    if (a) pick(a);
-  };
   const world = show === 'facts';
   const facts = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}>{title(world ? t('Insights') : line.name)}</View>{close(() => setList(null))}</View>
-      <ScrollView style={{ maxHeight: tall }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={fits(tall)} showsVerticalScrollIndicator={false}>
         <InsightTiles list={world ? worldInsights() : airlineInsights(line)} airline={world ? undefined : line.code} onPress={go} />
         <Text style={{ fontSize: 13.5, lineHeight: 18, color: c.soft, paddingTop: 10 }} maxFontSizeMultiplier={1.25}>{t('From the routes of {n} big airlines', { n: AIRLINES.length })} · Wikipedia, CC BY-SA 4.0</Text>
       </ScrollView>
     </>
   );
   const alone = only ? (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>{logo(line, 30)}{title(t('{from} to {to}', { from: airportTown(only[0]), to: airportTown(only[1]) }))}{pins.length === 2 ? <Text style={{ fontSize: 17, fontWeight: '700', color: c.soft }} maxFontSizeMultiplier={1.25}>{t('{n} miles', { n: fmtNum(Math.round(distKm(pins[0], pins[1]) * 0.621371)) })}</Text> : null}</View>
-      {close(() => setOnly(null))}
-    </View>
+    <>
+      {head(view, t('{from} to {to}', { from: airportTown(only[0]), to: airportTown(only[1]) }), [pins.length === 2 ? t('{n} miles', { n: fmtNum(Math.round(distKm(pins[0], pins[1]) * 0.621371)) }) : null, hoursText((estimateFlightMinutes(only[0], only[1]) ?? 0) * 60000), show === 'line' ? line.name : null].filter(Boolean).join(' · '), beside ? 220 : short ? 112 : 150, () => setOnly(null))}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {weather}
+        {known ? <NumberBlock onSheet n={known.hello ?? known.languages[0]} word={known.hello ? known.languages[0] : t('Language')} style={quiet} grow={1.4} onPress={() => open(only[1])} /> : null}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 10 }}>{button('compass', t('About {place}', { place: airportTown(only[1]) }), () => open(only[1]), true)}</View>
+    </>
   ) : null;
-  const body = list === 'airlines' ? chooser : list === 'planes' ? planes : list === 'plane' ? plane : list === 'facts' ? facts : alone ?? (airport ?? (show === 'line' ? one : show === 'group' ? together : (
+  const body = list === 'airlines' ? chooser : list === 'planes' ? planes : list === 'plane' ? plane : list === 'facts' ? facts : alone ?? (airport ?? (show === 'line' ? one : show === 'group' ? together : show === 'big' ? ranking : (
     <Text style={{ fontSize: 20, lineHeight: 26, fontWeight: '800', color: c.ink, textAlign: 'center' }} maxFontSizeMultiplier={1.3}>{t('Tap an airport')}</Text>
   )));
   const chips = <ChipRow inOrder items={[{ k: 'near' as Show, name: t('Near you') }, { k: 'line' as Show, name: t('Airlines') }, { k: 'group' as Show, name: t('Alliances') }, { k: 'facts' as Show, name: t('Insights') }, { k: 'big' as Show, name: t('Busiest airports') }, { k: 'board' as Show, name: t('Live boards') }, { k: 'map' as Show, name: t('Airport maps') }]} value={show} onPick={(k) => { if (k === 'line' && !chosen) { const a = here ? airportFacts(here).who[0] : null; if (a) setLine(a); setChosen(true); } setShow(k); setPicked(null); setList(k === 'facts' ? 'facts' : null); setOnly(null); }} />;
   // the lower half of a laptop fold has room for the insights as well
-  const panel = <>{list ? null : chips}{body}{lap.on && show === 'line' && !list && !picked ? <InsightTiles list={airlineInsights(line)} airline={line.code} onPress={go} across={4} height={130} /> : null}</>;
-  const left = Math.max(12, insets.left + 8), right = Math.max(12, insets.right + 8);
-  const [foot, setFoot] = useState(0), [told, setTold] = useState(false);
-  // the folded Duo's clock column ends well above the sheet, so the sheet's words take the whole width under it, unless it grows as tall (large text)
-  const column = Math.max(insets.left, insets.right) > 40;
-  const [free, setUnder] = useState(true), under = !column || free;
-  // a phone: a sheet from edge to edge, down to the foot, with the globe over all the rest. An iPad held upright has room for a card over the globe
-  const sheet = !lap.on && !beside && width < 700, card = !lap.on && !beside && !sheet, base = Math.max(14, insets.bottom);
+  const panel = <>{list || ((picked || only) && !beside && !lap.on) ? null : chips}{body}{lap.on && show === 'line' && !list && !picked ? <InsightTiles list={airlineInsights(line)} airline={line.code} onPress={go} across={4} height={130} /> : null}</>;
   const edge = Math.max(left, rail + 12), side = beside ? edge + panelW + 16 : 0, low = sheet ? foot : card && foot ? foot + base : 0;
   // what the map is told to keep clear: Apple's mark stands over the sheet's round corners
   const clear = sheet || card ? ROUND + 4 : 0, clearSide = beside ? ROUND + 4 : 0;
@@ -332,7 +431,7 @@ export default function WorldAirportsScreen() {
     // only now the map
     if (beside || lap.on || foot) setTold(true);
     return undefined;
-  }, [clear, clearSide, foot, beside, lap.on]));
+  }, [clear, clearSide, foot, beside, lap.on, setTold]));
   useFocusEffect(useCallback(() => () => { if (IOS) { setMapBottomInset(0); setMapLeadingInset(0); } }, []));
   return (
     <>
@@ -348,15 +447,15 @@ export default function WorldAirportsScreen() {
           )}
         </View>
         {lap.on ? (
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: lap.fold, backgroundColor: c.page, paddingLeft: left, paddingRight: right, paddingTop: 30, gap: 16 }}>{panel}</View>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: lap.fold, backgroundColor: own ? ground : c.page, paddingLeft: left, paddingRight: right, paddingTop: 30, gap: 16 }}>{panel}</View>
         ) : beside ? (
-          <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: side, paddingLeft: edge, paddingRight: 16, paddingTop: Math.max(14, column ? insets.top : insets.top + 56), paddingBottom: base, justifyContent: 'center', gap: 14, backgroundColor: c.box, borderTopRightRadius: ROUND, borderBottomRightRadius: ROUND }}>{panel}</View>
+          <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: side, paddingLeft: edge, paddingRight: 16, paddingTop: Math.max(14, column ? insets.top : insets.top + 56), paddingBottom: base, gap: 14, backgroundColor: ground, borderTopRightRadius: ROUND, borderBottomRightRadius: ROUND }}>{panel}</View>
         ) : sheet ? (
           <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setFoot(h); if (column && h > height - COLUMN) setUnder(false); }}
-            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 18, paddingLeft: under ? 18 : left + 6, paddingRight: under ? 18 : right + 6, paddingBottom: base + 4, gap: 14, backgroundColor: c.box, borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND }}>{panel}</View>
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: half, paddingTop: 18, paddingLeft: under ? 18 : left + 6, paddingRight: under ? 18 : right + 6, paddingBottom: base + 4, gap: 14, backgroundColor: ground, overflow: 'hidden', borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND }}>{panel}</View>
         ) : (
           <View pointerEvents="box-none" style={{ position: 'absolute', left, right, bottom: base, alignItems: 'center' }}>
-            <View onLayout={(e) => setFoot(Math.round(e.nativeEvent.layout.height))} style={{ width: '100%', maxWidth: 560, padding: 16, gap: 14, backgroundColor: c.box, ...floatBox }}>{panel}</View>
+            <View onLayout={(e) => setFoot(Math.round(e.nativeEvent.layout.height))} style={{ width: '100%', maxWidth: 560, maxHeight: half, padding: 16, gap: 14, backgroundColor: ground, ...floatBox }}>{panel}</View>
           </View>
         )}
       </View>

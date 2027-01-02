@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { airportCountry } from '../../lib/airports';
-import { facing } from '../../lib/globeFace';
+import { bold, facing, OUTLINED } from '../../lib/globeFace';
 import { selectionTick } from '../../lib/haptics';
 import { flagEmoji } from '../../lib/regionFlags';
 import { globePage } from './globePage';
@@ -29,7 +29,7 @@ export default function SpinGlobe({ pins, ways, tell, picked, hubs, still, cover
   const routes = useMemo(() => {
     const at = new Map(pins.map((p, i) => [p.code, i])), colors: string[] = [], seen = new Map<string, number>();
     const list = (ways ?? []).map((w) => { let k = seen.get(w.color); if (k === undefined) { k = colors.push(w.color) - 1; seen.set(w.color, k); } return [at.get(w.a.code) ?? -1, at.get(w.b.code) ?? -1, k]; });
-    return { id: next(), pins: pins.map((p) => { const iso = airportCountry(p.code); return [p.code, p.lat, p.lng, iso ? flagEmoji(iso) : '', tell?.[p.code] ?? '']; }), ways: list, colors: colors.map(rgb) };
+    return { id: next(), pins: pins.map((p) => { const iso = airportCountry(p.code); return [p.code, p.lat, p.lng, iso ? flagEmoji(iso) : '', tell?.[p.code] ?? '']; }), ways: list, colors: colors.map((x) => rgb(list.length <= 400 ? bold(x, list.length > OUTLINED).core : x)) };
   }, [pins, ways, tell]);
   const face = useMemo(() => {
     const p = pins.find((x) => x.code === (picked ?? hubs?.[0])), f = facing(p, pins, true);

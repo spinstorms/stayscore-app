@@ -1,4 +1,10 @@
-import { PICKED } from '../../lib/palette';
+import { PICKED, SUBJECT } from '../../lib/palette';
+import { router } from 'expo-router';
+import { AIRLINES } from '../../lib/airlineRoutes';
+import { cityPhoto } from '../../lib/countryPhotos';
+import { showTemp } from '../../lib/temperature';
+import { SmoothShade } from '../SmoothShade';
+import { NumberBlock, PhotoTile } from './Blocks';
 import { flightYear } from '../../lib/flightYear';
 import { Image as ExpoImage } from 'expo-image';
 import { photoBox } from '../../lib/floatBox';
@@ -8,7 +14,6 @@ import { airlineCode } from '../../lib/aircraft';
 import { AIRLINE_LOGO_ASSETS } from '../../lib/airlineLogoAssets';
 import { airportByCode, airportCountry, airportTimeZone } from '../../lib/airports';
 import { calendarDaysUntil, inTime, timeAgo, timeLength } from '../../lib/countdown';
-import { flightStatusColor } from '../../lib/flightColors';
 import { applyLiveTimes, cachedLiveFlight, legEnds } from '../../lib/flightStatus';
 import { lightImpact } from '../../lib/haptics';
 import { getLanguage, t } from '../../lib/i18n';
@@ -18,7 +23,7 @@ import { AirlineBadge } from '../AirlineBadge';
 import { clock, delayOf, landedNote, placeName, stageOf, statusLabel, useFS, type FlightItem } from '../FlightsScreen';
 import { PressableBounce } from '../Motion';
 import { StayWeatherLine, useStayWeather } from '../StayWeather';
-import { flightInk, useFlightPhoto } from './FlightCard';
+import { useFlightPhoto } from './FlightCard';
 
 /** the Flights page's quiet parts (Oliver, 27 Dec 2026, from the drawing he approved: "Next flight big, the rest as a list") */
 
@@ -40,77 +45,99 @@ const soonWords = (f: FlightItem) => {
   return s.charAt(0).toLocaleLowerCase() + s.slice(1);
 };
 
+/** words on the teal: a late flight stays amber or red there, pale enough to read */
+export const onTeal = (delay: number, cancelled?: boolean) => (cancelled || delay >= 45 ? '#FFC2B5' : delay >= 15 ? '#FFD27A' : '#FFFFFF');
+
 function BigTime({ place, code, time, color, end }: { place: string; code?: string; time: string; color: string; end?: boolean }) {
-  const { p } = useFS();
   // "15:00 +1d": the day beside the time, small
   const m = time.match(/^(.*?)\s*\+(\d)d?$/);
   return (
     <View style={{ flexShrink: 1, alignItems: end ? 'flex-end' : 'flex-start' }}>
-      <Text style={{ color: p.SUB, fontSize: 14.5, lineHeight: 19, textAlign: end ? 'right' : 'left' }} maxFontSizeMultiplier={1.5}>{place === code ? code : `${place} ${code ?? ''}`}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', direction: 'ltr' }}>
-        <Text style={{ color, fontSize: 30, lineHeight: 37, fontWeight: '800', letterSpacing: -0.8, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>{m ? m[1] : time}</Text>
+        <Text style={{ color, fontSize: 30, lineHeight: 36, fontWeight: '900', letterSpacing: -0.9, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.25}>{m ? m[1] : time}</Text>
         {m ? <Text style={{ color, fontSize: 14, lineHeight: 26, fontWeight: '800', marginStart: 2 }} maxFontSizeMultiplier={1.2}>{`+${m[2]}`}</Text> : null}
       </View>
+      <Text style={{ color: '#FFFFFF', fontSize: 15.5, lineHeight: 20, fontWeight: '700', textAlign: end ? 'right' : 'left' }} maxFontSizeMultiplier={1.4}>{place === code ? code : `${place} ${code ?? ''}`}</Text>
     </View>
   );
 }
 
-/** The next flight while it is still a day or more away. From the day before, the whole live card takes its place. */
+/** The next flight while it is still a day or more away: where you are going, the days left in huge numbers, and both times on teal (Oliver chose it
+ *  on 2 Jan 2027). From the day before, the whole live card takes its place. */
 export function NextFlightCard({ f, now, width, onPress }: { f: FlightItem; now: number; width: number; onPress: () => void }) {
-  const { p } = useFS();
   const live = cachedLiveFlight(f.leg.carrier, f.leg.date, legEnds(f.leg));
   const lt = applyLiveTimes(f.lt, live);
   const cancelled = live?.flightStatus === 'cancelled';
   const delay = delayOf(live);
-  const ink = live ? flightInk(flightStatusColor(delay, cancelled), p.dark) : p.INK;
   const status = statusLabel(stageOf(f, now, live), delay, cancelled, !!live, f.leg.usualTimes);
   const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(f.leg.toCode), f.leg.toCode);
-  const wx = useLandingWeather(f, true);
   const [from, to] = towns(f);
   const leaves = f.noTimes ? '' : lt.departLocal || clock(f.dep, f.leg.fromCode);
   const lands = f.noTimes ? '' : lt.arriveLocal || clock(f.arr, f.leg.toCode);
   const flightNo = (f.leg.carrier || '').toUpperCase() || t('Flight');
-  const title = `${to} ${soonWords(f)}`;
+  const days = Math.max(0, calendarDaysUntil(f.leg.date) ?? 0), big = days < 2 ? inTime(days) : timeLength(days), ink = onTeal(delay, cancelled);
   // enough width: the photo beside the words, so neither is stretched
   const side = width >= 560;
-  const line = { flex: 1, height: 2, borderRadius: 1, backgroundColor: p.LINE } as const;
+  const words = (
+    <View style={{ gap: 1 }}>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ color: '#FFFFFF', fontSize: 62, lineHeight: 68, fontWeight: '900', letterSpacing: -2.4 }} maxFontSizeMultiplier={1.1}>{big}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: '#FFFFFF', fontSize: 23, lineHeight: 28, fontWeight: '800' }} maxFontSizeMultiplier={1.25}>{t('to {place}', { place: to })}</Text>
+      <Text numberOfLines={2} style={{ color: '#FFFFFF', fontSize: 15.5, lineHeight: 20, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{[f.who, dayOf(f, { weekday: 'short' }), t(status)].filter(Boolean).join(' · ')}</Text>
+    </View>
+  );
+  const times = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <BigTime place={from} code={f.leg.fromCode} time={leaves} color={ink} />
+      <View style={{ flex: 1, minWidth: 34, alignItems: 'center', gap: 4 }}>
+        {lt.durationLabel && !f.noTimes ? <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }} maxFontSizeMultiplier={1.2}>{lt.durationLabel}</Text> : null}
+        <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.45)' }} />
+          <View style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}><RoutePlane size={18} color="#FFFFFF" turn={0} /></View>
+          <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.45)' }} />
+        </View>
+      </View>
+      <BigTime place={to} code={f.leg.toCode} time={lands} color={ink} end />
+    </View>
+  );
   return (
     <PressableBounce
       scaleTo={0.98}
       onPress={() => { lightImpact(); onPress(); }}
       accessibilityRole="button"
-      accessibilityLabel={[f.who, title, `${from} ${leaves}, ${to} ${lands}`, flightNo, dayOf(f), t(status)].filter(Boolean).join('. ')}
-      style={{ borderRadius: 24, overflow: 'hidden', flexDirection: side ? 'row' : 'column', backgroundColor: p.CARD, ...photoBox }}
+      accessibilityLabel={[f.who, `${to} ${soonWords(f)}`, `${from} ${leaves}, ${to} ${lands}`, flightNo, dayOf(f), t(status)].filter(Boolean).join('. ')}
+      style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: SUBJECT.travel.bg, ...photoBox }}
     >
-      <View style={[side ? { width: '44%', minHeight: 210 } : { height: Math.round(Math.max(150, Math.min(240, width * 0.4))) }, { backgroundColor: '#6FA0D2' }]}>
+      <View style={{ height: side ? 250 : Math.round(Math.max(236, Math.min(290, width * 0.68))), backgroundColor: '#6FA0D2', justifyContent: 'space-between' }}>
         {photo.shown ? (
           <ExpoImage key={photo.shown.key} source={photo.shown.source} onError={photo.onError} cachePolicy="disk" transition={220} contentFit="cover" contentPosition={photo.shown.plane ? { top: '40%', left: '50%' } : 'center'} accessible={false} style={StyleSheet.absoluteFill} />
         ) : null}
-      </View>
-      <View style={{ flex: side ? 1 : undefined, padding: 16, gap: 10, justifyContent: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 6 }}>
-          <Text style={{ flexGrow: 1, flexShrink: 1, color: p.INK, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 }} maxFontSizeMultiplier={1.4}>{title}</Text>
-          <AirlineBadge carrier={f.leg.carrier} height={30} />
+        <SmoothShade stops={[[0, 0], [0.3, 0], [0.8, 0.7], [1, 0.78]]} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 14 }}>
+          <AirlineBadge carrier={f.leg.carrier} height={34} />
+          <View style={{ minHeight: 34, borderRadius: 17, paddingHorizontal: 13, justifyContent: 'center', backgroundColor: 'rgba(12,20,26,0.72)' }}><Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }} maxFontSizeMultiplier={1.25}>{flightNo}</Text></View>
         </View>
-        <Text style={{ color: p.SUB, fontSize: 15, lineHeight: 20 }}>
-          {[f.who, flightNo, dayOf(f, { weekday: 'short' })].filter(Boolean).join(' · ')}
-          {' · '}
-          <Text style={{ color: live ? ink : p.SUB, fontWeight: '700' }}>{t(status)}</Text>
-        </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-          <BigTime place={from} code={f.leg.fromCode} time={leaves} color={ink} />
-          <View style={{ flex: 1, minWidth: 34, height: 37, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <View style={line} />
-            <View style={{ transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] }}><RoutePlane size={18} color="#E8501A" turn={0} /></View>
-            <View style={line} />
-          </View>
-          <BigTime place={to} code={f.leg.toCode} time={lands} color={ink} end />
-        </View>
-        <StayWeatherLine wx={wx} ink={p.INK} sub={p.SUB} size={15} />
+        <View style={{ paddingHorizontal: 18, paddingBottom: 13 }}>{words}</View>
       </View>
+      {f.noTimes ? null : <View style={{ paddingHorizontal: 18, paddingVertical: 13 }}>{times}</View>}
     </PressableBounce>
   );
 }
+
+const WORLD = require('../../assets/plane-photos-native/EK-airbus-a380.webp') as number;
+/** Under the next flight, four ways on, each in its own colour: the weather where you land, the airlines, the live boards and your Passport */
+export function FlightTiles({ f, flown, onWeather, onPassport }: { f?: FlightItem | null; flown: number; onWeather?: () => void; onPassport: () => void }) {
+  const wx = useLandingWeather(f ?? NOBODY, !!f), day = f && wx?.days.length ? wx.days[0] : null, high = 104, pair = { flexDirection: 'row', gap: 10 } as const;
+  const airlines = <PhotoTile photo={WORLD} name={t('Airlines')} sub={t('{n} on a globe', { n: AIRLINES.length })} height={high} onPress={() => router.push('/airports' as never)} />;
+  const boards = <PhotoTile photo={cityPhoto('AMS')} name={t('Airports')} sub={t('Live boards')} height={high} onPress={() => router.push('/airport-board' as never)} />;
+  const pass = <NumberBlock tone="flights" n={flown ? String(flown) : t('Passport')} word={flown ? (flown === 1 ? t('flight in your Passport') : t('flights in your Passport')) : t('Your flights so far')} onPress={onPassport} style={{ minHeight: high }} />;
+  return f && day ? (
+    <View style={{ gap: 10 }}>
+      <View style={pair}><NumberBlock tone="sun" big n={showTemp(day.max)} word={t(wx!.typical ? 'usually in {place}' : 'in {place}', { place: towns(f)[1] })} onPress={onWeather} style={{ minHeight: high }} />{airlines}</View>
+      <View style={pair}>{boards}{pass}</View>
+    </View>
+  ) : <View style={{ gap: 10 }}><View style={pair}>{airlines}{boards}</View><View style={pair}>{pass}</View></View>;
+}
+const NOBODY = { leg: {}, arr: 0, dep: 0 } as unknown as FlightItem;
 
 /** One quiet line for a later flight, or one already flown. */
 export function FlightLine({ f, now, past, selected, onPress }: { f: FlightItem; now: number; past?: boolean; selected?: boolean; onPress: () => void }) {

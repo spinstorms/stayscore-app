@@ -145,7 +145,7 @@ function Head({ code, town, b, height }: { code: string; town: string; b: Board 
   const iso = airportCountry(code) || isoOf(code), pct = b?.left ? Math.round((100 * b.left[1]) / b.left[0]) : null;
   const credit = t('Flight data from {name}', { name: '|' }).split('|');
   const wide = useWindowDimensions().width >= 600; // a phone gives the name its own line, clear of the plate
-  const name = <Text style={{ color: '#FFFFFF', fontSize: 36, lineHeight: 41, fontWeight: '900', letterSpacing: -0.9 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} accessibilityRole="header">{town === code ? code : `${town} ${code}`}</Text>;
+  const name = <Text style={{ color: '#FFFFFF', fontSize: 48, lineHeight: 53, fontWeight: '900', letterSpacing: -1.4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} accessibilityRole="header">{code}{town === code ? '' : <Text style={{ fontSize: 22, letterSpacing: -0.4 }}>{`  ${town}`}</Text>}</Text>;
   return (
     <View style={[{ borderRadius: height ? 26 : 0, overflow: 'hidden', justifyContent: 'flex-end', padding: 16, backgroundColor: '#1D3557' }, height ? { height } : { flex: 1 }]}>
       {iso ? <ExpoImage source={boardPhoto(code, iso)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="disk" transition={200} /> : null}
@@ -212,9 +212,11 @@ function List({ rows, way, zone, typed, mine, dark, state, ask, top }: { rows: B
   );
 }
 
+/** the list is a departure board, black by day too; at night a step lighter than the page so it does not sink into it */
+const BOARD = { light: { box: '#15110F', line: '#3A332D' }, dark: { box: '#26211D', line: '#4A4038' } } as const;
 const Row = React.memo(function Row({ r, way, dark, mine, first, last, tomorrow }: { r: BoardRow; way: Way; dark: boolean; mine: boolean; first: boolean; last: boolean; tomorrow: boolean }) {
   const router = useRouter();
-  const c = dark ? PAGE.dark : PAGE.light, late = lateBy(r), k = dark ? 'dark' : 'light';
+  const c = PAGE.dark, late = lateBy(r), k = 'dark', board = BOARD[dark ? 'dark' : 'light'];
   const color = r.x || late >= VERY_LATE_MIN ? RED[k] : late >= LATE_MIN ? AMBER[k] : null;
   const now = r.d ?? r.e, moved = !!now && !!color && !r.x;
   const town = airportTown(r.to), box = way === 'D' ? r.g : r.b ?? r.g;
@@ -228,8 +230,8 @@ const Row = React.memo(function Row({ r, way, dark, mine, first, last, tomorrow 
       accessibilityLabel={[hm(now && (moved || r.d) ? now : r.s), town, flightNo(r.f), gone, r.x ? null : moved ? t('{n} min late', { n: late }) : null, box ? `${boxName} ${box}` : null, mine ? t('Your flight') : null].filter(Boolean).join(', ')}
       accessibilityHint={t('Adds this flight to yours')}
       style={({ pressed }) => ({
-        flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: mine ? (dark ? PICKED.dark.bg : PICKED.light.bg) : c.box, opacity: pressed ? 0.7 : 1,
-        borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderColor: dark ? '#3A332D' : '#E9E0D2',
+        flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: mine ? PICKED.dark.bg : board.box, opacity: pressed ? 0.7 : 1,
+        borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderColor: board.line,
         borderTopLeftRadius: first ? 24 : 0, borderTopRightRadius: first ? 24 : 0, borderBottomLeftRadius: last ? 24 : 0, borderBottomRightRadius: last ? 24 : 0,
       })}
     >
@@ -246,9 +248,9 @@ const Row = React.memo(function Row({ r, way, dark, mine, first, last, tomorrow 
         </View>
       </View>
       {box ? (
-        <View style={{ minWidth: 54, maxWidth: 92, borderRadius: 13, paddingHorizontal: 9, paddingTop: 5, paddingBottom: 6, alignItems: 'center', backgroundColor: dark ? '#F5F2EC' : '#0F2B33' }}>
-          <Text style={{ fontSize: 11.5, lineHeight: 14, fontWeight: '700', color: dark ? '#4A443C' : '#C9D6DA' }} maxFontSizeMultiplier={1.1}>{boxName}</Text>
-          <Text style={{ fontSize: 18, lineHeight: 22, fontWeight: '900', color: dark ? '#0F2B33' : '#FFFFFF' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.1}>{box}</Text>
+        <View style={{ minWidth: 54, maxWidth: 92, borderRadius: 13, paddingHorizontal: 9, paddingTop: 5, paddingBottom: 6, alignItems: 'center', backgroundColor: '#0B6E73' }}>
+          <Text style={{ fontSize: 11.5, lineHeight: 14, fontWeight: '700', color: '#FFFFFF' }} maxFontSizeMultiplier={1.1}>{boxName}</Text>
+          <Text style={{ fontSize: 18, lineHeight: 22, fontWeight: '900', color: '#FFFFFF' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.1}>{box}</Text>
         </View>
       ) : null}
     </Pressable>

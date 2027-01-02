@@ -29,7 +29,7 @@ PE=prog('const vec2 q[3]=vec2[3](vec2(-1,-1),vec2(3,-1),vec2(-1,3));void main(){
 'float z=sqrt(max(0.,1.-d*d));vec3 w=vec3(p,z)*m;vec2 uv=vec2(atan(w.y,w.x)/6.2831853+.5,.5-asin(clamp(w.z,-1.,1.))/3.1415927);'+
 'vec3 k=textureLod(t,uv,lod).rgb;k=k*.88*mix(.55,1.,smoothstep(0.,.75,z));k=mix(k,air,.5*pow(1.-z,3.2));o=vec4(mix(sky,k,smoothstep(1.+e,1.-e,d)),1);}');
 PL=prog('layout(location=0)in vec3 P;layout(location=1)in vec3 T;layout(location=2)in float s;layout(location=3)in vec3 k;uniform mat3 m;uniform vec2 c,v;uniform float r,w;out vec3 K;out float z,S;void main(){vec3 q=m*P;vec2 t=(m*T).xy;float l=length(t);vec2 n=l>1e-5?vec2(-t.y,t.x)/l:vec2(0.,1.);vec2 g=c+q.xy*r*1.001+n*s*(w*.5+1.);gl_Position=vec4(g/v*2.-1.,0,1);K=k;z=q.z;S=s*(w*.5+1.);}',
-'in vec3 K;in float z,S;uniform float w,a;out vec4 o;void main(){if(z<0.)discard;o=vec4(K,a*(1.-smoothstep(w*.5-.6,w*.5+.6,abs(S)))*smoothstep(0.,.12,z));}');
+'in vec3 K;in float z,S;uniform float w,a,y;out vec4 o;void main(){if(z<0.)discard;vec3 E=dot(K,vec3(.3,.59,.11))>.62?vec3(.04,.13,.2):vec3(1);o=vec4(y>.5?E:K,a*(1.-smoothstep(w*.5-.6,w*.5+.6,abs(S)))*smoothstep(0.,.12,z));}');
 PD=prog('layout(location=0)in vec3 P;uniform mat3 m;uniform vec2 c,v;uniform float r,w;out float z;void main(){vec3 q=m*P;z=q.z;gl_Position=vec4((c+q.xy*r)/v*2.-1.,0,1);gl_PointSize=w;}',
 'in float z;uniform float w;out vec4 o;void main(){if(z<0.)discard;float d=length(gl_PointCoord-.5)*w;float e=w*.5;o=vec4(mix(vec3(1),vec3(.04,.23,.36),smoothstep(e*.6,e*.6+1.,d)),1.-smoothstep(e-1.,e,d));}');
 }catch(e){say({k:'no'});return}
@@ -72,8 +72,9 @@ e.addEventListener('click',function(){if(!moved&&!D.still)say({k:'tap',code:p[0]
 function draw(){
 var M=mat(),G=room(),r=G.r*zoom,m=[M[0][0],M[1][0],M[2][0],M[0][1],M[1][1],M[2][1],M[0][2],M[1][2],M[2][2]],c=[G.x*dpr,(H-G.y)*dpr],v=[W*dpr,H*dpr],many=D.ways.length;
 gl.viewport(0,0,cv.width,cv.height);gl.useProgram(PE);gl.bindVertexArray(VE);gl.uniform2fv(u(PE,'c'),c);gl.uniform1f(u(PE,'r'),r*dpr);gl.uniform1f(u(PE,'lod'),Math.max(0,Math.log2(4096/(6.2831853*r*dpr))));gl.uniformMatrix3fv(u(PE,'m'),false,m);gl.bindTexture(gl.TEXTURE_2D,TX);gl.drawArrays(gl.TRIANGLES,0,3);
-var wid=(many>1500?.8:many>400?.95:many>150?1.15:many>1?1.5:3)*(zoom>2?1.4:1),al=many>1500?.42:many>400?.55:many>150?.75:.95;
-if(nL){gl.useProgram(PL);gl.bindVertexArray(VL);gl.uniformMatrix3fv(u(PL,'m'),false,m);gl.uniform2fv(u(PL,'c'),c);gl.uniform2fv(u(PL,'v'),v);gl.uniform1f(u(PL,'r'),r*dpr);gl.uniform1f(u(PL,'w'),wid*dpr);gl.uniform1f(u(PL,'a'),al);gl.drawElements(gl.TRIANGLES,nL,gl.UNSIGNED_INT,0)}
+var lit=many<=60,wid=(many>1500?.8:many>400?1.05:many>150?2:many>1?2.3:3.4)*(zoom>2?1.3:1),al=many>1500?.5:many>400?.75:1;
+if(nL){gl.useProgram(PL);gl.bindVertexArray(VL);gl.uniformMatrix3fv(u(PL,'m'),false,m);gl.uniform2fv(u(PL,'c'),c);gl.uniform2fv(u(PL,'v'),v);gl.uniform1f(u(PL,'r'),r*dpr);
+(lit?[[wid+1.6,.9,1],[wid,1,0]]:[[wid,al,0]]).forEach(function(q){gl.uniform1f(u(PL,'w'),q[0]*dpr);gl.uniform1f(u(PL,'a'),q[1]);gl.uniform1f(u(PL,'y'),q[2]);gl.drawElements(gl.TRIANGLES,nL,gl.UNSIGNED_INT,0)})}
 if(nD){gl.useProgram(PD);gl.bindVertexArray(VD);gl.uniformMatrix3fv(u(PD,'m'),false,m);gl.uniform2fv(u(PD,'c'),c);gl.uniform2fv(u(PD,'v'),v);gl.uniform1f(u(PD,'r'),r*dpr);gl.uniform1f(u(PD,'w'),(nD===2?9:nD>700&&zoom<2?2.8:nD>250&&zoom<2?4:5)*dpr*Math.min(1.5,Math.sqrt(zoom)));gl.drawArrays(gl.POINTS,0,nD)}
 gl.bindVertexArray(null);plates(M,G,r)}
 function size(){var w=innerWidth,h=innerHeight;if(!w||!h)return;W=w;H=h;dpr=Math.min(D&&D.still?2:3,devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);nextPick=0;dirty=true}

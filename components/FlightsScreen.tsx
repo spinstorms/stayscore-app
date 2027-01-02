@@ -81,7 +81,7 @@ import { LiveDot, LivePill, isLive } from './flights/LivePanel';
 import LateBefore from './flights/LateBefore';
 import PlaneBefore from './flights/PlaneBefore';
 import type { MapSpots } from '../lib/mapCorner';
-import { FlightLine, NextFlightCard, RouteStrip } from './flights/ComingUp';
+import { FlightLine, FlightTiles, NextFlightCard, onTeal, RouteStrip } from './flights/ComingUp';
 import { FlightHistorySheet } from './flights/FlightHistorySheet';
 import { addPastFlights, changePastFlight, loadPastFlights, onPastFlights } from '../lib/pastFlights';
 import PassportGlobe from './PassportGlobe';
@@ -110,7 +110,6 @@ import { tripCardColors } from './trips/tripCardColors';
 import type { Hotel } from '../lib/types';
 import { StayWeatherLine, useStayWeather, weatherLine } from './StayWeather';
 import { TripWeatherTeaser } from './weather/TripWeatherScreen';
-import { AirlinesPhoto } from './flights/AirlinesPhoto';
 import { BoxIn, PressableBounce } from './Motion';
 import { HotelPassport } from './flights/HotelPassport';
 import { PassportBook } from './flights/PassportBook';
@@ -695,6 +694,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
   const depColor = cancelled ? FLIGHT_COLORS.veryLate : flightStatusColor(Math.max(0, depDiff));
   const arrColor = cancelled ? FLIGHT_COLORS.veryLate : flightStatusColor(Math.max(0, arrDiff));
   const ink = known ? flightInk(color, !!p.dark) : p.INK;
+  const teal = known ? onTeal(lateNow(live, stage, delay, lt.delayMin), cancelled) : '#FFFFFF';
   // your home clock is always on show (Oliver 19 Dec: "the local time where you are from showing at all times ... during
   // the flight and everywhere"): beside each end's time, and now, in the status line
   const homeZone = useHomeTimeZone();
@@ -747,16 +747,17 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
         {/* one big thing first (the countdown, the gate, the belt), then the flight and its times, then everything else (Oliver
             chose it on 30 Dec 2026). No gate or belt: the countdown, or the landing time, stays the big thing */}
         {signGate ? <AirportSign word={t('Gate')} big={signGate} care={!!gateWas} /> : signBelt ? <AirportSign word={t('Bags on belt')} big={signBelt} /> : null}
-        <View accessible style={{ alignItems: 'center' }}>
+        {/* the one big thing on teal, the colour of getting there (Oliver chose it on 2 Jan 2027); beside a gate or belt sign it stays quiet */}
+        <View accessible style={signGate || signBelt ? { alignItems: 'center' } : { alignItems: 'center', borderRadius: 22, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 14, backgroundColor: '#0B6E73' }}>
           {signGate || signBelt ? (
             <Text style={{ color: ink, fontSize: 21, lineHeight: 27, fontWeight: '900', textAlign: 'center' }}>{signBelt ? t('Landed {time}', { time: clock(arr, f.leg.toCode) }) : `${bigWord} ${bigNow}`}</Text>
           ) : (
             <>
-              <Text style={[s.bannerTitle, { color: ink, textAlign: 'center' }]}>{bigWord}</Text>
-              {bigNow ? <Text style={{ alignSelf: 'stretch', textAlign: 'center', color: ink, fontSize: 56, lineHeight: 64, fontWeight: '900', letterSpacing: -1.2, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.2}>{bigNow}</Text> : null}
+              <Text style={[s.bannerTitle, { color: teal, textAlign: 'center' }]}>{bigWord}</Text>
+              {bigNow ? <Text style={{ alignSelf: 'stretch', textAlign: 'center', color: teal, fontSize: 56, lineHeight: 64, fontWeight: '900', letterSpacing: -1.2, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.2}>{bigNow}</Text> : null}
             </>
           )}
-          <Text style={[s.bannerSub, { textAlign: 'center' }]} numberOfLines={3}>
+          <Text style={[s.bannerSub, { textAlign: 'center' }, signGate || signBelt ? null : { color: '#FFFFFF', fontWeight: '600' }]} numberOfLines={3}>
             {stage === 'landed' && live ? offsetNote(arrDiff) : stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : f.leg.usualTimes && !live && !cancelled && stage === 'upcoming' ? t('Usual times. We check them again nearer the day.') : stage === 'boarding' && now >= dep && !cancelled ? (planeSays(f.leg.carrier, dep, now) === 'ground' ? t('Still on the ground') : t('No take-off seen yet')) : due ? /* the big words above say it */ '' : statusLabel(stage, delay, cancelled, !!live)}
             {gateWas && signGate ? ` · ${t('was {n}', { n: gateWas })}` : ''}
             {homeNow && !old && !(f.leg.usualTimes && !live) ? `${due ? '' : ' · '}${t('now {time}', { time: homeNow })}` : ''}
@@ -2674,10 +2675,11 @@ function YearChips({ years, year, onPick }: { years: number[]; year: number | 'a
 }
 
 type FlightsTab = 'flights' | 'map' | 'family' | 'passport';
-/** 'boards' opens the airports' own page (Oliver, 31 Dec 2026: "how would you find it?") */
-const FLIGHT_TABS: readonly PageTab<FlightsTab | 'boards'>[] = [
+/** these open a page of their own: the airports' boards (Oliver, 31 Dec 2026: "how would you find it?") and the globe of airlines and places (2 Jan 2027: "there should be a tab under flights as well ... for everyone") */
+type FlightsPage = 'boards' | 'airlines';
+const FLIGHT_TABS: readonly PageTab<FlightsTab | FlightsPage>[] = [
   { k: 'flights', n: 'Coming up' },
-  ...(WEB ? [] : [{ k: 'map' as const, n: 'Map' }, { k: 'boards' as const, n: 'Boards' }]),
+  ...(WEB ? [] : [{ k: 'map' as const, n: 'Map' }, { k: 'airlines' as const, n: 'Airlines' }, { k: 'boards' as const, n: 'Boards' }]),
   { k: 'family', n: 'Family' },
   { k: 'passport', n: 'Passport' },
 ];
@@ -3071,7 +3073,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
   // the big card is at the top of the list: bring it into view
   useEffect(() => { if (beside && pick) pageScroll.current?.scrollTo({ y: 0, animated: true }); }, [beside, pick]);
 
-  const chooseTab = (k: FlightsTab | 'boards') => {
+  const chooseTab = (k: FlightsTab | FlightsPage) => {
+    if (k === 'airlines') { router.push('/airports' as never); return; }
     if (k === 'boards') { router.push('/airport-board' as never); return; }
     if (cardOpen) showCard(false);
     setOver(false);
@@ -3192,7 +3195,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
         ) : null}
         {rows.length ? <Group>{rows.map(lineOf)}</Group> : null}
         {/* the globe of every airline's routes, by name (Oliver, 2 Jan 2027: "I can't see them on my iPhone") */}
-        {tab === 'flights' && !WEB ? <BoxIn style={{ height: Math.round(132 * Math.max(1, Math.min(PixelRatio.getFontScale(), 1.4))) }}><AirlinesPhoto /></BoxIn> : null}
+        {tab === 'flights' && !WEB ? <BoxIn><FlightTiles f={withBig && !bigLive ? big : null} flown={flown.length} onWeather={big ? () => open(big) : undefined} onPassport={() => chooseTab('passport')} /></BoxIn> : null}
           <Group>
             {flown.length ? (
               // open by itself when there is nothing else to see

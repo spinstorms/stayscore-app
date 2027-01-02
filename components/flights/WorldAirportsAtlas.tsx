@@ -3,7 +3,7 @@ import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { nameSpan, roomFor } from '../../lib/airportPins';
 import { airportCountry } from '../../lib/airports';
 import { useReducedMotion } from 'react-native-reanimated';
-import { apart, between, facing, overTop, spanOf, thin } from '../../lib/globeFace';
+import { apart, between, bold, facing, OUTLINED, overTop, spanOf, thin } from '../../lib/globeFace';
 import { selectionTick } from '../../lib/haptics';
 import { useLogoPinIcons } from '../LogoPinIcons';
 import ApplePinMap from '../map/ApplePinMap';
@@ -73,8 +73,12 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
     });
     return [...full, ...[...by].map(([id, r]) => ({ id, ...r }))];
   }, [drawn]);
-  const thick = (many > 400 ? 0.7 : many > 150 ? 0.9 : many > 1 ? 1.3 : 2.6) * (many <= 60 && near >= (IOS ? 3 : 3.5) ? 1.7 : 1);
-  const lines = useMemo(() => runs.map((w) => ({ id: `wa:way:${w.id}`, coordinates: w.pts, color: `${w.color}${many > 400 ? 'A6' : 'D9'}`, width: IOS ? thick : thick * PixelRatio.get(), ...(IOS ? { contourStyle: 'GEODESIC' as never } : { geodesic: true }) })), [runs, thick, many]);
+  const outline = many > 0 && many <= OUTLINED, thick = (many > 400 ? 0.9 : many > 150 ? 2 : many > 1 ? 2.3 : 3.4) * (box.w >= 700 && !still ? 1.35 : 1) * (many <= 60 && near >= (IOS ? 3 : 3.5) ? 1.5 : 1);
+  // every outline first and every colour over them, so where the routes meet the colour wins
+  const lines = useMemo(() => {
+    const one = (w: (typeof runs)[number], k: string, color: string, t: number) => ({ id: `wa:${k}:${w.id}`, coordinates: w.pts, color, width: IOS ? t : t * PixelRatio.get(), ...(IOS ? { contourStyle: 'GEODESIC' as never } : { geodesic: true }) });
+    return [...(outline ? runs.map((w) => one(w, 'edge', `${bold(w.color).edge}E6`, thick + 1.6)) : []), ...runs.map((w) => one(w, 'way', outline ? bold(w.color).core : many <= 400 ? bold(w.color, true).core : `${w.color}E6`, thick))];
+  }, [runs, thick, outline, many]);
   const map = useRef<{ setCameraPosition: (c: object) => Promise<void> } | null>(null);
   const last = useRef<{ coordinates: { latitude: number; longitude: number }; zoom: number } | null>(null);
   // Apple answers with a wider view than the one it was given, and from a view that wide the globe shows its other side: so what it says first after

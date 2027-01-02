@@ -112,6 +112,14 @@ export async function placesAround(here: LatLng, limit = 12): Promise<AroundPlac
 /** what is worth going to see, by Wikipedia's own short description (or the name) */
 const SEE = /\b(islands?|isles?|islets?|beach|temple|shrine|pagoda|museum|galler(y|ies)|palace|castle|fort|fortress|citadel|park|gardens?|lake|lagoon|mountain|volcano|peak|waterfalls?|canyon|gorge|cave|hot springs?|glacier|reef|marine reserve|nature reserve|church|cathedral|basilica|abbey|monastery|mosque|market|bazaar|souk|square|plaza|tower|bridge|monument|memorial|statue|lighthouse|ruins|archaeological|amphitheatre|theme park|amusement park|zoo|aquarium|opera house|concert hall|vineyard|viewpoint|pier|promenade|landmark|observation|skyscraper|bay|cape|national park|world heritage|tourist attraction|historic)\b/i;
 const NOT_SEE = /\b(atoll|airport|air base|station|school|university|college|hospital|hotel|resort|accident|crash|battle|bombing|earthquake|company|bank|embassy|consulate|council|district|province|regency|subdistrict|parish|constituency|municipality|diocese|archdiocese|stadium|football|railway|road|motorway|prison|headquarters|ministry|department|agency|organi[sz]ation|society|newspaper|television|radio|shipwreck|language|people|sea|ocean|gulf|strait|continent|peninsula|archipelago of|country|state in|capital)\b/i;
+/** round a whole city the best known articles are its districts and companies, and New York and Tokyo had no sights at all: so only pages that speak of these */
+const WORTH = ' (landmark OR museum OR temple OR palace OR castle OR cathedral OR mosque OR beach OR "tourist attraction" OR monument OR garden)';
+/** in a list that should make you want to go */
+const DULL = /\b(camp|informal settlement|suburb|neighbou?rhood|naval|military|barracks|cemetery|mall|shopping|residential|office|apartment|under construction|proposed|demolished|destroyed|former)\b/i;
+/** never a night picture, a satellite one or a drawing (Oliver: "light and airy", never night shots): London's came at dusk. The file's own name tells */
+const DARK = /night|noche|nacht|nuit|notte|noite|dusk|evening|sunset|sunrise|twilight|illuminat|blue[ _]hour|landsat|satellite|sentinel|iss0|locator|_map|logo|coat_of|black[ _]and[ _]white|\.svg|\b1[89]\d\d\b/i;
+/** taken after dark though nothing in the file's name says so (seen on 2 Jan 2027) */
+const AFTER_DARK = ['Westminster Cathedral', 'Universal Studios Singapore', '3Arena'];
 const SIGHTS_KEY = 'stayodds_known_sights_v4';
 /** maps, flags and crests are not photos of a place ("Alif_Alif_Atoll.jpg" is a chart), and a museum's old black and white picture says little about a trip */
 const DRAWING = /\.svg|\.gif|\.png$|map|locat|flag|coat|logo|seal_of|emblem|diagram|plan_of|atoll\.jpe?g|tropenmuseum|kitlv|bundesarchiv|(?:^|[^0-9])1[89]\d\d(?:[^0-9]|$)/i;
@@ -133,8 +141,8 @@ async function commonsPhoto(name: string, ua: string): Promise<string> {
  * wild (Oliver, 27 Dec 2026: "the Gili Islands were nearby, so you need to do a bit more research into what is around the
  * hotels"). Wikipedia, free and without a key, asked from the phone when a hotel is opened and kept for 30 days.
  */
-export async function knownSights(here: LatLng, limit = 8): Promise<AroundPlace[]> {
-  const cell = `${here.lat.toFixed(2)},${here.lng.toFixed(2)}`;
+export async function knownSights(here: LatLng, limit = 8, /** from an airport: the whole town and round it at once, not the fields beside the runway */ wide = false): Promise<AroundPlace[]> {
+  const cell = `${here.lat.toFixed(2)},${here.lng.toFixed(2)}${wide ? 'w4' : ''}`;
   const keep = 30 * 24 * 3600 * 1000;
   try {
     const c = JSON.parse((await AsyncStorage.getItem(SIGHTS_KEY)) || '{}') as Record<string, { at: number; list: AroundPlace[] }>;
@@ -146,7 +154,7 @@ export async function knownSights(here: LatLng, limit = 8): Promise<AroundPlace[
   const ask = async (metres: number): Promise<AroundPlace[]> => {
     const r = await fetch(
       'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search' +
-        `&gsrsearch=${encodeURIComponent(`nearcoord:${metres}m,${here.lat.toFixed(4)},${here.lng.toFixed(4)}`)}&gsrsort=incoming_links_desc&gsrlimit=50&gsrnamespace=0` +
+        `&gsrsearch=${encodeURIComponent(`nearcoord:${metres}m,${here.lat.toFixed(4)},${here.lng.toFixed(4)}${wide ? WORTH : ''}`)}&gsrsort=incoming_links_desc&gsrlimit=50&gsrnamespace=0` +
         '&prop=pageimages%7Ccoordinates%7Cdescription%7Cinfo&inprop=url&piprop=thumbnail&pithumbsize=640&pilimit=max&colimit=max',
       { headers: { Accept: 'application/json', 'Api-User-Agent': ua, ...(Platform.OS === 'android' ? { 'User-Agent': ua } : null) } },
     );
@@ -170,11 +178,12 @@ export async function knownSights(here: LatLng, limit = 8): Promise<AroundPlace[
       })
       .filter((p) => p.km <= (metres / 1000) * 1.05 && p.km > 0.15);
   };
-  let list = await ask(4000);
-  if (list.length < 5) {
+  let list = await ask(wide ? 30000 : 4000);
+  if (!wide && list.length < 5) {
     const far = await ask(30000);
     list = [...list, ...far.filter((x) => !list.some((y) => y.id === x.id))];
   }
+  if (wide) list = list.filter((x) => x.photo && !AFTER_DARK.includes(x.name) && !DARK.test(decodeURIComponent(x.photo).replace(/_/g, ' ').replace(/^.*\//, '') + decodeURIComponent(x.photo).replace(/^.*\//, '')) && !DULL.test(`${x.about ?? ''} ${x.name}`));
   list = list.slice(0, 12);
   for (const p of list.filter((x) => !x.photo).slice(0, 3)) p.photo = await commonsPhoto(p.name, ua).catch(() => '');
   try {

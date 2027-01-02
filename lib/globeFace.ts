@@ -61,3 +61,15 @@ export function between(a: Look, b: Look, t: number): Look {
   const out = Math.max(0, Math.min(a.zoom, b.zoom) - 1.9) * Math.min(1, d / 50);
   return { ...p, zoom: a.zoom + (b.zoom - a.zoom) * k - out * Math.sin(Math.PI * k) };
 }
+
+/** a route's colour at full strength, and the outline that lifts it off the sea and the land: white, or navy round a pale one (Oliver, 2 Jan 2027: "it
+ *  doesn't look like it's very confident, those lines") */
+export function bold(hex: string, /** with no outline: bright enough to stand on the dark sea by itself */ bare = false): { core: string; edge: string } {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2;
+  if (d < 0.08) return { core: hex, edge: l > 0.6 ? '#0B2233' : '#FFFFFF' };
+  const h = (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60, L = bare ? Math.max(0.58, Math.min(l, 0.62)) : Math.min(l, 0.5), S = Math.max(bare ? 1 : 0.85, Math.min(1, d / (1 - Math.abs(2 * l - 1))));
+  const f = (n: number) => { const k = (n + h / 30) % 12; return L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }, c = [f(0), f(8), f(4)];
+  return { core: `#${c.map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('')}`, edge: 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] > 0.62 ? '#0B2233' : '#FFFFFF' };
+}
+/** with more routes than this, no outline: on British Airways (204 places) it took 60 to 90 MB more memory and up to four times the work to open (measured 2 Jan 2027) */
+export const OUTLINED = 60;

@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { AIRLINES } from '../../lib/airlineRoutes';
-import { airportByCode } from '../../lib/airports';
+import { airportByCode, airportCountry } from '../../lib/airports';
+import { cityPhoto, countryPhoto } from '../../lib/countryPhotos';
 import { aroundPhoto, arrivalPhoto } from '../../lib/arrivalPhotos';
 import { worldInsights, type Insight } from '../../lib/flightInsights';
 import { fmtNum } from '../../lib/format';
@@ -54,7 +55,9 @@ function pictureOf(i: Insight, hotels: Hotels, airline?: string, fresh: (p: unkn
   if (i.k === 'hour') return undefined;
   const at = airportByCode(i.at ?? i.way?.[1]), who = i.airline ?? airline, a = AIRLINES.find((x) => x.code === who);
   const plane = () => (i.plane ? [ownPlane(who, i.plane)] : (a?.fleet ?? []).map((f) => ownPlane(who, f[0]))).find((u) => u.length && fresh({ uri: u[u.length - 1] }));
-  return (at ? fresh(arrivalPhoto(at.lat, at.lng)?.photo.source) : undefined) ?? plane() ?? (at ? fresh(aroundPhoto(hotels, { lat: at.lat, lng: at.lng })) : undefined)
+  return (at ? fresh(arrivalPhoto(at.lat, at.lng)?.photo.source) : undefined) ?? (at ? fresh(cityPhoto(at.code)) : undefined) ?? plane()
+    // the country before a hotel: Bergen had a hotel bedroom over its name (2 Jan 2027)
+    ?? (at ? fresh(countryPhoto(airportCountry(at.code) ?? '')) ?? fresh(aroundPhoto(hotels, { lat: at.lat, lng: at.lng })) : undefined)
     // no photo of its own planes: the same kind of plane in plain white, as on the flight card
     ?? (a?.fleet ?? []).map((f) => planePhotos(who, f[0]).map((p) => p.uri)).find((u) => u.length && fresh({ uri: u[u.length - 1] }))
     // never a plain box: one of its home cities

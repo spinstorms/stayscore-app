@@ -430,6 +430,9 @@ const PLUGS: Record<string, string> = {
   CV: 'CF', MG: 'CDEJK', RE: 'E', MQ: 'CDE', GP: 'CDE', YT: 'CE', TG: 'C', CI: 'CE', CM: 'CE', GA: 'C',
 };
 
+/** "C, L", as on a travel adapter; nothing for a country we do not know */
+export const plugsIn = (iso: string): string | null => (PLUGS[iso] ? [...PLUGS[iso]].join(', ') : null);
+
 /** Countries on the trip whose sockets don't take a plug from home, with their socket types. */
 export function adaptersNeeded(homeIso: string, isos: (string | undefined)[]): { iso: string; types: string }[] {
   const home = PLUGS[homeIso] || 'G';
