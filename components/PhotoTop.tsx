@@ -10,6 +10,7 @@ import { Text } from '../lib/TText';
 import { BOARD } from './BoardTimes';
 import { QuickLink } from './FullPage';
 import { FullWalk } from './HomeWalk';
+import { BoxIn } from './Motion';
 import { Image } from './SafeImage';
 import { PageCovered } from './SimplePageBar';
 import { SmoothShade } from './SmoothShade';
@@ -88,7 +89,7 @@ export function PhotoTop({ photo, placeholder, onError, title, sub, note, lead, 
   return (
     <View style={{ paddingTop: topRoom(top), paddingLeft: left, paddingRight: right }}>
       <LogoLine top={top} left={left} right={right} lead={lead} actions={actions} />
-      <View style={[topBox, { backgroundColor: foot ? BOARD : '#C2410C' }]}>
+      <BoxIn style={[topBox, { backgroundColor: foot ? BOARD : '#C2410C' }]}>
       <View style={{ minHeight, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 13, justifyContent: 'flex-end', backgroundColor: '#C2410C', overflow: 'hidden' }}>
       {shown ? <Image source={photo} placeholder={placeholder} placeholderContentFit="cover" onError={() => { setLost(key); onError?.(); }} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={position} cachePolicy="memory-disk" transition={150} /> : null}
       {shown ? <SmoothShade stops={[[0, 0.12], [0.3, 0], [0.5, 0.12], [1, 0.95]]} /> : null}
@@ -109,7 +110,7 @@ export function PhotoTop({ photo, placeholder, onError, title, sub, note, lead, 
       {quick ? <FullWalk ready={walk} /> : null}
       </View>
       {foot}
-      </View>
+      </BoxIn>
     </View>
   );
 }

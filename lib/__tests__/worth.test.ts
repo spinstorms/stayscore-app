@@ -5,13 +5,13 @@ const w = await load('worthMath') as typeof import('../worthMath'), f = await lo
 const vana = { name: 'Vana Belle, a Luxury Collection Resort, Koh Samui', brand: 'The Luxury Collection (Marriott)', country: 'Thailand', region: 'Asia' };
 const usd = (g: number) => g * 1.32;
 
-test('Platinum picks breakfast at a Luxury Collection hotel, and the points gift is not counted as well', () => {
+test('Platinum picks breakfast at a Luxury Collection hotel, and the points never make the night cheaper', () => {
   const b = w.benefitOf('marriott', 'Platinum Elite', vana)!;
   assert.equal(b.f, 'choice');
   const p = w.pointsOf('marriott', b, vana, 620, usd)!;
   assert.equal(Math.round(p.points), 12276);
   const r = w.worthOf({ room: 620, out: 12, benefit: b, points: p });
-  assert.deepEqual([r.breakfast, r.free, r.real], [0, 'status', 559]);
+  assert.deepEqual([r.breakfast, r.free, r.real], [0, 'status', 620]);
 });
 test('no breakfast choice at Ritz-Carlton or EDITION', () => {
   for (const name of ['The Ritz-Carlton, Koh Samui', 'The Sanya EDITION']) assert.ok(!['choice', 'always'].includes(w.benefitOf('marriott', 'Platinum Elite', { ...vana, name, brand: name.includes('Ritz') ? 'The Ritz-Carlton' : 'EDITION' })!.f!), name);

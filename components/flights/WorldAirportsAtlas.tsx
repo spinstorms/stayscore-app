@@ -29,13 +29,18 @@ function FlownMap({ pilotRef, map, cameraPosition, ...rest }: Omit<React.Compone
  * The world's airports on a live satellite globe (Oliver, 2 Jan 2027: "the map showing the biggest international airports on it").
  * Every airport is a dot; as many as there is room for have the same white plate as our hotels (flag, code, and how many people use it), the busiest first, and more as you come closer.
  */
-export default function WorldAirportsAtlas({ pins, picked, onPick, still, covered = 0, tell, ways, hubs }: WorldAirportsMapProps) {
-  const [box, setBox] = useState({ w: 0, h: 0 });
+export default function WorldAirportsAtlas({ pins, picked, onPick, still, covered = 0, past, tell, ways, hubs }: WorldAirportsMapProps) {
+  const [whole0, setBox] = useState({ w: 0, h: 0 });
+  // what is open of it: on an iPhone the map reaches past the screen, as far as the page over it covers
+  const px = IOS ? past ?? 0 : 0, box = useMemo(() => (whole0.w ? { w: Math.max(200, whole0.w - 2 * px), h: whole0.h } : whole0), [whole0, px]);
+  // Apple puts a place in the middle of what is clear of the page and its mark, half the page's width right of the globe's own middle. So it is asked for a place as far east as that
+  const east = (z: number) => { if (!px) return 0; const half = Math.min(whole0.w, whole0.h) / 2, d = Math.min(90, 180 / Math.pow(2, z)), R = half / Math.sin((d * Math.PI) / 180); return (Math.asin(Math.min(0.9, px / 2 / R)) * 180) / Math.PI; };
+  const turn = (lng: number, by: number) => ((lng + by + 540) % 360) - 180;
   // the whole globe, Europe and Asia on its face, where most of them are
   const [first] = useState(() => pins.find((p) => p.code === (picked ?? hubs?.[0])));
   const [face0] = useState(() => facing(first, pins));
   // with a card over its foot Apple still draws the globe in the middle of the whole box, and bigger: so far enough away to stand clear of the card
-  const far = IOS && !still && box.h && covered ? Math.log2(box.h / Math.max(120, box.h - covered)) + 0.3 : 0;
+  const far = IOS && !still && box.h && covered ? Math.log2(box.h / Math.max(120, box.h - covered)) + 0.3 : IOS && box.w ? Math.log2(Math.min(whole0.w, whole0.h) / Math.min(box.w, box.h)) : 0;
   const whole = IOS ? Math.log2(360 / (box.h > box.w * 1.15 ? 122 : 104)) - far : Math.max(0, Math.log2((Math.max(box.w, box.h) * PixelRatio.get()) / 256));
   // one route alone and a short one: as near as shows both its ends
   const fit = (p: typeof pins) => { const d = IOS ? spanOf(p) : null; return d ? Math.log2(360 / d) - far : p.length === 2 ? (IOS && box.w < 700 ? Math.log2(360 / 130) - far : whole) : whole + (still ? 0 : Math.log2(NEARER)); };
@@ -48,7 +53,7 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
   // where the map opens, once. A new one whenever the panel changed its height threw the globe back to the first airport while it was turning to the
   // route just tapped (Oliver, 2 Jan 2027: "it zooms onto another part of the world and not the actual route")
   const [opens, setOpens] = useState<{ at: { coordinates: { latitude: number; longitude: number }; zoom: number } } | null>(null);
-  if (box.w && !opens) setOpens({ at: { coordinates: facing(pins.find((p) => p.code === (picked ?? hubs?.[0])) ?? first, pins, false, cap, lean), zoom: fit(pins) } });
+  if (box.w && !opens) { const c = facing(pins.find((p) => p.code === (picked ?? hubs?.[0])) ?? first, pins, false, cap, lean), z = fit(pins); setOpens({ at: { coordinates: { latitude: c.latitude, longitude: turn(c.longitude, east(z)) }, zoom: z } }); }
   const [zoom, setZoom] = useState<number | null>(null);
   const near = (zoom ?? start.zoom) + far;
   const [face, setFace] = useState<{ lat: number; lng: number } | null>(null);
@@ -96,7 +101,7 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
   const fly = (lat: number, lng: number, close: number) => {
     if (flying.current !== null) cancelAnimationFrame(flying.current);
     flying.current = null;
-    const from = last.current ?? opens?.at, to = { lat, lng, zoom: close - far };
+    const from = last.current ?? opens?.at, to = { lat, lng: turn(lng, east(close - far)), zoom: close - far };
     if (!IOS || slow || !from) { map.current?.setCameraPosition({ coordinates: { latitude: lat, longitude: lng }, zoom: to.zoom, duration: 900 }).catch(() => undefined); return; }
     const a = { lat: from.coordinates.latitude, lng: from.coordinates.longitude, zoom: Math.max(1.1, from.zoom) }, time = Math.min(1900, 900 + apart(a, to) * 9);
     let t0 = 0, was = 0;
@@ -159,7 +164,7 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
       last.current = { coordinates: { latitude: la, longitude: lo }, zoom: (put.current ?? e.zoom) + e.zoom - heard.current };
     }
     if (!IOS || la == null || lo == null) return;
-    const q = { lat: Math.round(la / 10) * 10, lng: Math.round(lo / 10) * 10 };
+    const q = { lat: Math.round(la / 10) * 10, lng: Math.round(turn(lo, typeof e?.zoom === 'number' ? -east(e.zoom) : 0) / 10) * 10 };
     setFace((o) => (o && o.lat === q.lat && o.lng === q.lng ? o : q));
   };
   const tap = (id?: string) => { const code = /^wa:([A-Z]{3})/.exec(id ?? '')?.[1]; if (code) { selectionTick(); onPick?.(code); } };

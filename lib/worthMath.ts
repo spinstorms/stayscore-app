@@ -73,6 +73,7 @@ export function worthOf(x: { room: number; included?: boolean; out: number; bene
   const b = x.benefit, given = b && !b.maybe && !b.one && (b.f === 'always' || b.f === 'choice' || b.f === 'guests');
   const credit = !x.included && !given && b?.f === 'credit' ? x.nightCredit ?? 0 : 0;
   const breakfast = x.included || given ? 0 : Math.max(0, x.out - credit);
-  const real = x.room + breakfast - (x.points?.gbp ?? 0);
+  // points are for a later stay, so they never make this one cheaper (Oliver, 2 Jan 2027: "you don't get that £60 back")
+  const real = x.room + breakfast;
   return { room: x.room, breakfast, free: x.included ? 'rate' : given ? 'status' : credit ? 'credit' : null, points: x.points, credit, real: Math.round(real) };
 }

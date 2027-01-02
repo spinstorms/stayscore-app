@@ -5,7 +5,6 @@ import { ActivityIndicator, AppState, FlatList, Linking, Platform, Pressable, Sc
 import { useOnline } from '../../lib/network';
 import { askBoard, askBoardAirports, boardAirports, boardKept, dayThere, flightNo, hasBoard, hm, lateBy, matches, type Board, type BoardRow } from '../../lib/airportBoard';
 import { airportByCode, airportCountry } from '../../lib/airports';
-import { cityPhoto, countryPhoto } from '../../lib/countryPhotos';
 import { FLIGHT_COLORS, LATE_MIN, VERY_LATE_MIN } from '../../lib/flightColors';
 import { lightImpact, selectionTick } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -19,12 +18,12 @@ import { useThemeColors } from '../../lib/theme';
 import { boardInsights } from '../../lib/flightInsights';
 import { AirlineBadge } from '../AirlineBadge';
 import { LaptopTop } from '../LaptopTop';
-import { PressableBounce } from '../Motion';
+import { BoxIn, PressableBounce } from '../Motion';
+import { TownPhoto } from '../TownPhoto';
 import { SmoothShade } from '../SmoothShade';
 import { InsightTiles } from './FlightInsights';
 
 type Way = 'D' | 'A';
-const boardPhoto = (code: string, iso: string) => cityPhoto(code) ?? countryPhoto(iso);
 /** some airports write easyJet by its three letters; tickets and flight searches use the two */
 const SOLD_AS: Record<string, string> = { EZY: 'U2', EJU: 'EC', EZS: 'DS' };
 /** one company under several codes: the same logo */
@@ -148,7 +147,7 @@ function Head({ code, town, b, height }: { code: string; town: string; b: Board 
   const name = <Text style={{ color: '#FFFFFF', fontSize: 48, lineHeight: 53, fontWeight: '900', letterSpacing: -1.4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} accessibilityRole="header">{code}{town === code ? '' : <Text style={{ fontSize: 22, letterSpacing: -0.4 }}>{`  ${town}`}</Text>}</Text>;
   return (
     <View style={[{ borderRadius: height ? 26 : 0, overflow: 'hidden', justifyContent: 'flex-end', padding: 16, backgroundColor: '#1D3557' }, height ? { height } : { flex: 1 }]}>
-      {iso ? <ExpoImage source={boardPhoto(code, iso)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="disk" transition={200} /> : null}
+      {iso ? <TownPhoto code={code} iso={iso} /> : null}
       <SmoothShade stops={[[0, 0], [0.4, 0.05], [0.8, 0.62], [1, 0.72]]} />
       {wide ? null : name}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
@@ -289,12 +288,14 @@ function Airports() {
         </View>
         <View onLayout={(e) => setRoom(Math.floor(e.nativeEvent.layout.width))} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {tiles.map(({ country, code }, i) => { const tw = i < over ? wideW : w; return (
-            <PressableBounce key={code} scaleTo={0.97} wrapStyle={{ width: tw }} onPress={() => open(code)} accessibilityRole="button" accessibilityLabel={`${nameOf(code)} ${code}`} style={{ width: tw, height: high, borderRadius: 24, overflow: 'hidden', justifyContent: 'flex-end', padding: 13, backgroundColor: '#1D3557' }}>
-              <ExpoImage source={boardPhoto(code, ISO[country])} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="disk" transition={200} />
+            <BoxIn key={code}>
+            <PressableBounce scaleTo={0.97} wrapStyle={{ width: tw }} onPress={() => open(code)} accessibilityRole="button" accessibilityLabel={`${nameOf(code)} ${code}`} style={{ width: tw, height: high, borderRadius: 24, overflow: 'hidden', justifyContent: 'flex-end', padding: 13, backgroundColor: '#1D3557' }}>
+              <TownPhoto code={code} iso={ISO[country]} />
               <SmoothShade stops={[[0, 0], [0.42, 0], [0.85, 0.62], [1, 0.66]]} />
               <Text style={{ color: '#FFFFFF', fontSize: 22, lineHeight: 26, fontWeight: '900', letterSpacing: -0.4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>{nameOf(code)}</Text>
               <Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '600' }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(country)}</Text>
             </PressableBounce>
+            </BoxIn>
           ); })}
         </View>
         {all.map(({ country, codes }) => {
@@ -317,7 +318,7 @@ function Airports() {
       </ScrollView>
       <LaptopTop lap={lap}>
         <Pressable disabled={!top} onPress={() => { if (top) open(top.code); }} accessibilityRole="button" accessibilityLabel={top ? `${nameOf(top.code)} ${top.code}` : t('Airport boards')} style={{ flex: 1, justifyContent: 'flex-end', padding: 18 }}>
-          <ExpoImage source={top ? boardPhoto(top.code, ISO[top.country]) : countryPhoto('NO')} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="disk" />
+          <TownPhoto code={top?.code ?? 'OSL'} iso={top ? ISO[top.country] : 'NO'} />
           {top ? (
             <>
               <SmoothShade stops={[[0, 0], [0.5, 0], [0.88, 0.62], [1, 0.66]]} />

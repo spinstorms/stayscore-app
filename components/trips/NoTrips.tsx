@@ -9,7 +9,7 @@ import { REGIONAL_PHOTO_ASSETS } from '../../lib/regionalPhotoAssets';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 import { lightImpact } from '../../lib/haptics';
-import { PressableBounce } from '../Motion';
+import { BoxIn, PressableBounce } from '../Motion';
 import { Image } from '../SafeImage';
 import { SmoothShade } from '../SmoothShade';
 
@@ -36,7 +36,7 @@ export function NoTrips({ starters, hasSaved, minHeight, onSaved, onExample, onS
   );
   return (
     <View style={{ gap: GAP, marginTop: GAP }} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}>
-      <View style={[st.box, { minHeight: wide ? minHeight - low - GAP : 280 }]}>
+      <BoxIn style={[st.box, { minHeight: wide ? minHeight - low - GAP : 280 }]}>
         <Image source={REGIONAL_PHOTO_ASSETS['french-polynesia']} style={StyleSheet.absoluteFill} contentFit="cover" />
         <SmoothShade stops={[[0, 0], [0.3, 0.05], [1, 0.9]]} />
         <View style={{ padding: 20, gap: 6 }}>
@@ -48,10 +48,11 @@ export function NoTrips({ starters, hasSaved, minHeight, onSaved, onExample, onS
             {hasSaved ? btn('heart', `${t('Saved')} (${hasSaved})`, () => { lightImpact(); onSaved(); }) : null}
           </View>
         </View>
-      </View>
+      </BoxIn>
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: GAP }}>
         {starters.map((x, i) => (
-          <PressableBounce key={x.name} scaleTo={0.97} wrapStyle={wide ? { flex: 1 } : undefined} onPress={() => onStarter(i)} accessibilityRole="button" accessibilityLabel={`${t(x.name)}, ${t(x.subtitle)}`} style={[st.box, { minHeight: wide ? low : 150 }]}>
+          <BoxIn key={x.name} style={wide ? { flex: 1 } : undefined}>
+          <PressableBounce scaleTo={0.97} onPress={() => onStarter(i)} accessibilityRole="button" accessibilityLabel={`${t(x.name)}, ${t(x.subtitle)}`} style={[st.box, { minHeight: wide ? low : 150 }]}>
             <Image source={REGIONAL_PHOTO_ASSETS[x.query as keyof typeof REGIONAL_PHOTO_ASSETS]} style={StyleSheet.absoluteFill} contentFit="cover" />
             <SmoothShade stops={[[0, 0], [0.35, 0.05], [1, 0.9]]} />
             <View style={{ padding: 15, gap: 2 }}>
@@ -59,6 +60,7 @@ export function NoTrips({ starters, hasSaved, minHeight, onSaved, onExample, onS
               <Text style={{ color: '#FFFFFF', fontSize: 15.5, lineHeight: 20, fontWeight: '600' }} maxFontSizeMultiplier={1.3}>{t(x.subtitle)}</Text>
             </View>
           </PressableBounce>
+          </BoxIn>
         ))}
       </View>
     </View>

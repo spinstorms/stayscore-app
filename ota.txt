@@ -1195,3 +1195,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2 Jan 2027 12:21 one look for Home, Trips and Flights: our logo, a photo in a box, the flap board for every flight; the globe's cards pull up
 2 Jan 2027 12:31 the flap board on the live flight card, time left in words, 35 more city photos
 2 Jan 2027 12:45 flight prices ask for one city at a time, 12 more city photos
+2 Jan 2027 13:33 the StayOdds top back on Home (Duo), flight windows float over the globe, Worth it explains itself, boxes bounce in, no more missing city photos

@@ -227,14 +227,17 @@ export function TripHome() {
   const [openTop, setPageTop] = useState(0);
   // half folded like a laptop the page begins under the fold, so it rests at 0
   const lap = useLaptop({ off: !homeView || !hotels.length });
-  const pageTop = lap.on ? 0 : openTop;
+  // the full page makes its own room for the clock and our logo, as Trips and Flights do. Left to the phone, a Duo made the room and then put the page
+  // above it without a word, and only the photo showed (Oliver, 2 Jan 2027: "The top bar is not shown ... I had to pull it down")
+  const ownRoom = Platform.OS === 'ios' && Boolean(homeView) && !simple && !lap.on;
+  const pageTop = lap.on || ownRoom ? 0 : openTop;
   const [cards, setCards] = useState({ y: 0, w: 0 });
   const androidBar = useAndroidBarSpace();
   const simpleBottom = Math.max(insets.bottom, androidBar) + 10;
   const lapOn = useRef(false);
   const scrollY = useRef(0);
   const barRef = useRef(0);
-  useEffect(() => { barRef.current = openTop || safe.top; }, [openTop, safe.top]);
+  useEffect(() => { barRef.current = simple ? openTop || safe.top : 0; }, [openTop, safe.top, simple]);
   useLayoutEffect(() => {
     if (lapOn.current === lap.on) return undefined;
     lapOn.current = lap.on;
@@ -260,7 +263,7 @@ export function TripHome() {
   useScreenStatusBar(isDark ? 'light' : 'dark');
   const measureTop = () => {
     // the full Home may be scrolled: only its first resting place counts
-    if (dragged.current || lapOn.current || scrollY.current > 4) return;
+    if (ownRoom || dragged.current || lapOn.current || scrollY.current > 4) return;
     headRef.current?.measureInWindow((_x, y) => setPageTop((was) => (Math.abs(was - y) > 1 ? Math.round(y) : was)));
   };
   useEffect(() => { if (homeOnScreen) { measureTop(); const id = setTimeout(measureTop, 500); return () => clearTimeout(id); } return undefined; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [homeOnScreen]);
@@ -303,7 +306,7 @@ export function TripHome() {
     const y = layoutY.current.wrap + layoutY.current.body + (headerSearch ? layoutY.current.section : layoutY.current.pill) - 8;
     // (on an iPhone the page rests above 0)
     // clear of the bar at the top, with the search box in full above its results
-    const under = Platform.OS === 'ios' ? pageTop : safe.top;
+    const under = Platform.OS === 'ios' ? pageTop || heroTop : safe.top;
     setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(Platform.OS === 'ios' ? -pageTop : 0, y - under), animated: true }), 60);
   };
   const open = (h: Hotel) => {
@@ -405,6 +408,8 @@ export function TripHome() {
   );
   return (
     <View style={{ flex: 1 }}>
+    {/* not the first thing in the tab: the phone gives its own room to a page that is, whatever that page asks for */}
+    <View collapsable={false} style={{ height: 0 }} />
     <ScrollView
       ref={scrollRef}
       // iOS: back to its resting place, which is above 0
@@ -412,17 +417,17 @@ export function TripHome() {
       onScroll={(e) => {
         scrollY.current = e.nativeEvent.contentOffset.y;
         // the phone makes the room for its bar when it likes, also long after this page was drawn: at rest, where the page lies says how much
-        if (Platform.OS === 'ios' && !dragged.current && scrollY.current < -20 && !lapOn.current) { const rest = Math.round(-scrollY.current); setPageTop((was) => (Math.abs(was - rest) > 1 ? rest : was)); }
+        if (Platform.OS === 'ios' && !ownRoom && !dragged.current && scrollY.current < -20 && !lapOn.current) { const rest = Math.round(-scrollY.current); setPageTop((was) => (Math.abs(was - rest) > 1 ? rest : was)); }
       }}
       scrollEventThrottle={32}
       onScrollBeginDrag={() => { if (!simple) dragged.current = true; }}
       style={[styles.screen, { backgroundColor: colors.sand }, lap.body]}
       // iOS adds the menu bar's height to this page by itself, so counting it here too left a third of the screen empty
       // under the last card (29 Dec 2026); the simple page is built to its own height
-      contentContainerStyle={{ paddingBottom: simple && !query ? simpleBottom : Platform.OS === 'ios' ? 14 : simpleBottom + 14 }}
+      contentContainerStyle={{ paddingBottom: simple && !query ? simpleBottom : ownRoom ? insets.bottom + 64 : Platform.OS === 'ios' ? 14 : simpleBottom + 14 }}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
-      contentInsetAdjustmentBehavior="never"
+      contentInsetAdjustmentBehavior={Platform.OS === 'ios' && !ownRoom ? 'automatic' : 'never'}
       automaticallyAdjustContentInsets={false}
       automaticallyAdjustsScrollIndicatorInsets={false}
     >
@@ -691,7 +696,7 @@ export function TripHome() {
           <SwipeAway key={query} onGone={closeSearch} style={styles.section}>
             {flightLike(query) ? (
               <View onLayout={(e) => setPeekW(Math.floor(e.nativeEvent.layout.width))}>
-                {peekW ? <FlightPeek key={query} text={query} width={peekW} scroll={scrollRef} under={Platform.OS === 'ios' ? pageTop : safe.top} /> : null}
+                {peekW ? <FlightPeek key={query} text={query} width={peekW} scroll={scrollRef} under={Platform.OS === 'ios' ? pageTop || heroTop : safe.top} /> : null}
               </View>
             ) : (
             <>

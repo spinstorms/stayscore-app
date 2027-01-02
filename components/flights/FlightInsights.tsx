@@ -15,7 +15,7 @@ import { useStayOdds } from '../../lib/store';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 import { useThemeColors } from '../../lib/theme';
-import { FloatIn, PressableBounce } from '../Motion';
+import { BoxIn, FloatIn, PressableBounce } from '../Motion';
 import { Image } from '../SafeImage';
 import { SmoothShade } from '../SmoothShade';
 
@@ -107,14 +107,16 @@ export function InsightTiles({ list, airline, onPress, across = 2, height = 132 
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {tiles.map(({ i, words: [n, what, where], photo }, at) => (
-        <PressableBounce key={`${i.k}${i.n}`} disabled={!onPress || i.k === 'hour'} scaleTo={0.97} wrapStyle={{ flexGrow: 1, flexBasis: `${Math.floor(100 / across) - 4}%` }} onPress={() => { lightImpact(); onPress?.(i); }} accessibilityRole={onPress && i.k !== 'hour' ? 'button' : 'text'} accessibilityLabel={[n, what, where].filter(Boolean).join(', ')}
-          style={{ minHeight: height, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end', padding: 12, backgroundColor: at % 2 ? '#1D3557' : '#14506B' }}>
+        <BoxIn key={`${i.k}${i.n}`} style={{ flexGrow: 1, flexBasis: `${Math.floor(100 / across) - 4}%` }}>
+        <PressableBounce disabled={!onPress || i.k === 'hour'} scaleTo={0.97} wrapStyle={{ flexGrow: 1 }} onPress={() => { lightImpact(); onPress?.(i); }} accessibilityRole={onPress && i.k !== 'hour' ? 'button' : 'text'} accessibilityLabel={[n, what, where].filter(Boolean).join(', ')}
+          style={{ flexGrow: 1, minHeight: height, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end', padding: 12, backgroundColor: at % 2 ? '#1D3557' : '#14506B' }}>
           <Picture of={photo} style={StyleSheet.absoluteFill as ImageStyle} />
           {photo ? <SmoothShade stops={height < 120 ? [[0, 0.5], [0.1, 0.5], [0.7, 0.8], [1, 0.85]] : [[0, 0.2], [0.15, 0.2], [0.7, 0.8], [1, 0.88]]} /> : null}
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: '#FFFFFF', fontSize: small ? 21 : 27, lineHeight: small ? 26 : 32, fontWeight: '900', letterSpacing: -0.7 }} maxFontSizeMultiplier={1.15}>{n}</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: '#FFFFFF', fontSize: 15.5, lineHeight: 20, fontWeight: '800' }} maxFontSizeMultiplier={1.15}>{what}</Text>
           {where ? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: '#FFFFFF', fontSize: 14.5, lineHeight: 19, fontWeight: '600' }} maxFontSizeMultiplier={1.15}>{where}</Text> : null}
         </PressableBounce>
+        </BoxIn>
       ))}
     </View>
   );

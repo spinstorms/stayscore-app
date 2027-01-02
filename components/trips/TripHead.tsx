@@ -6,6 +6,7 @@ import { t } from '../../lib/i18n';
 import { Ionicons } from '../../lib/SystemIcon';
 import { Text } from '../../lib/TText';
 import { QuickLink } from '../FullPage';
+import { BoxIn } from '../Motion';
 import { Image } from '../SafeImage';
 import { LogoLine, topBox, topRoom } from '../PhotoTop';
 import { useThemeColors } from '../../lib/theme';
@@ -53,7 +54,7 @@ export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, mi
         ) : undefined}
         actions={Platform.OS === 'android' ? <FlightsRound tab page="trips" /> : undefined}
       />
-    <View style={{ ...topBox, minHeight, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 13, justifyContent: 'flex-end', backgroundColor: '#C2410C' }}>
+    <BoxIn style={{ ...topBox, minHeight, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 13, justifyContent: 'flex-end', backgroundColor: '#C2410C' }}>
       {photo ? <Image source={photo} placeholder={placeholder} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} /> : null}
       <SmoothShade stops={[[0, 0.12], [0.3, 0], [0.5, 0.12], [1, 0.95]]} />
       {onCover ? <Pressable style={StyleSheet.absoluteFill} onPress={() => { lightImpact(); onCover(); }} accessibilityRole="button" accessibilityLabel={`${name}. ${t('Open the trip cover')}`} /> : null}
@@ -89,7 +90,7 @@ export function TripHead({ photo, placeholder, name, meta, odds, demo, quick, mi
           </View>
         </View>
       </View>
-    </View>
+    </BoxIn>
     </View>
   );
 }

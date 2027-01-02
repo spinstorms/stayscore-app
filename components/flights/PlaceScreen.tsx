@@ -76,7 +76,7 @@ export default function PlaceScreen() {
   if (!p) return <View style={{ flex: 1, backgroundColor: c.page }} />;
   const big = BIG_AIRPORTS.findIndex(([x]) => x === p.code), people = big >= 0 ? BIG_AIRPORTS[big] : null, plugs = plugsIn(p.iso);
   const head = (
-    <View style={[{ overflow: 'hidden', justifyContent: 'flex-end', padding: 18, backgroundColor: '#1D3557' }, lap.on ? { flex: 1 } : { height: wide ? 300 : 236, borderRadius: 26 }]}>
+    <BoxIn style={[{ overflow: 'hidden', justifyContent: 'flex-end', padding: 18, backgroundColor: '#1D3557' }, lap.on ? { flex: 1 } : { height: wide ? 300 : 236, borderRadius: 26 }]}>
       {top.photo ? <Image source={top.photo as never} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
       <SmoothShade stops={[[0, 0], [0.4, 0], [0.85, 0.66], [1, 0.74]]} />
       <Text style={{ color: '#FFFFFF', fontSize: 44, lineHeight: 49, fontWeight: '900', letterSpacing: -1.4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header" maxFontSizeMultiplier={1.15}>{p.town}</Text>
@@ -84,10 +84,10 @@ export default function PlaceScreen() {
         {FLAG_IMAGES[p.iso] ? <RNImage source={{ uri: FLAG_IMAGES[p.iso] }} style={{ width: 24, height: 24, borderRadius: 12 }} /> : null}
         <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800', flexShrink: 1 }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{t(p.country)}</Text>
       </View>
-    </View>
+    </BoxIn>
   );
   const title = (s: string, more?: { word: string; run: () => void }) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
+    <BoxIn style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
       <Text style={{ flex: 1, fontSize: 23, lineHeight: 28, fontWeight: '900', letterSpacing: -0.5, color: c.ink }} accessibilityRole="header" maxFontSizeMultiplier={1.3}>{s}</Text>
       {more ? (
         <PressableBounce scaleTo={0.95} hitSlop={8} onPress={() => { lightImpact(); more.run(); }} accessibilityRole="button" style={{ minHeight: 42, borderRadius: 21, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.box }}>
@@ -95,7 +95,7 @@ export default function PlaceScreen() {
           <Text style={{ fontSize: 15.5, fontWeight: '800', color: c.ink }} maxFontSizeMultiplier={1.2}>{more.word}</Text>
         </PressableBounce>
       ) : null}
-    </View>
+    </BoxIn>
   );
   const onMap = () => openMapFrom(navigation as never, { bounds: [p.lat - 0.25, p.lat + 0.25, p.lng - 0.25, p.lng + 0.25].map((x) => x.toFixed(4)).join(',') }, `/place?code=${p.code}`);
   const row = (kids: React.ReactNode, key?: string) => <View key={key} style={{ flexDirection: 'row', gap: 10 }}>{kids}</View>;
@@ -125,7 +125,7 @@ export default function PlaceScreen() {
         {know.length ? title(t('Good to know')) : null}
         {facts?.hello && !wide ? <NumberBlock tone="flights" big n={facts.hello} word={`${t('Hello')} · ${facts.languages[0]}`} /> : null}
         {know.length ? (
-          <View style={{ borderRadius: 24, backgroundColor: c.box, paddingHorizontal: 16, flexDirection: wide ? 'row' : 'column', flexWrap: wide ? 'wrap' : 'nowrap' }}>
+          <BoxIn style={{ borderRadius: 24, backgroundColor: c.box, paddingHorizontal: 16, flexDirection: wide ? 'row' : 'column', flexWrap: wide ? 'wrap' : 'nowrap' }}>
             {know.map(([icon, k, v], i) => (
               <View key={k} accessible style={{ width: wide ? '50%' : '100%', flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 58, paddingVertical: 9, borderTopWidth: i >= (wide ? 2 : 1) ? StyleSheet.hairlineWidth : 0, borderColor: isDark ? '#4A4038' : '#E9E0D2' }}>
                 <Ionicons name={icon} size={22} color={c.ink} />
@@ -135,7 +135,7 @@ export default function PlaceScreen() {
                 </View>
               </View>
             ))}
-          </View>
+          </BoxIn>
         ) : null}
         {title(t('The airport'))}
         <Text style={{ marginTop: -8, fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.soft }} maxFontSizeMultiplier={1.3}>{`${p.airport} · ${p.code}`}</Text>
@@ -147,9 +147,11 @@ export default function PlaceScreen() {
         {at?.far ? <NumberBlock n={t('{n} miles', { n: fmtNum(at.far.miles) })} word={t('to {name}, the farthest', { name: airportTown(at.far.to) })} /> : null}
         <AirportInside code={p.code} />
         {hasBoard(p.code) ? (
+          <BoxIn>
           <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); router.push({ pathname: '/airport-board', params: { code: p.code } } as never); }} accessibilityRole="button" style={{ minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8501A' }}>
             <Text style={{ fontSize: 17.5, fontWeight: '800', color: '#FFFFFF' }} maxFontSizeMultiplier={1.3}>{t('Live board')}</Text>
           </PressableBounce>
+          </BoxIn>
         ) : null}
         {stays.length ? title(t('Where to stay')) : null}
         {lines(stays.slice(0, wide ? 3 : 2), per).map((l, i) => row(<>{l.map(({ h, s }) => (
@@ -159,9 +161,11 @@ export default function PlaceScreen() {
           </View>
         ))}</>, `h${i}`))}
         {stays.length > 2 ? (
+          <BoxIn>
           <PressableBounce scaleTo={0.97} onPress={() => { lightImpact(); router.push({ pathname: '/explore', params: { q: p.town } } as never); }} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: c.box }}>
             <Text style={{ fontSize: 16.5, fontWeight: '800', color: c.ink }} maxFontSizeMultiplier={1.3}>{t('All {n} hotels', { n: stays.length })}</Text>
           </PressableBounce>
+          </BoxIn>
         ) : null}
         {seen.length ? <Text style={{ fontSize: 13.5, lineHeight: 18, color: c.soft }} maxFontSizeMultiplier={1.25}>{t('Sights from {name}', { name: 'Wikipedia' })}, CC BY-SA 4.0</Text> : null}
       </ScrollView>
