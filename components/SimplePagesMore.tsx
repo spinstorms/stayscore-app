@@ -156,7 +156,7 @@ export function SimpleFlights() {
   return (
     <>
       {inTab ? null : <PushedHead />}
-      <SimplePage page="flights" pushed={!inTab} noWatch question={next ? t('Your next flight') : t('Where are you flying?')} hero={({ w }) => (soon ? <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000000' }}>{card(false, w)}</View> : card(true, w))} below={(wide) => (
+      <SimplePage page="flights" pushed={!inTab} noWatch question={next ? t('Your next flight') : t('Where are you flying?')} lapQuestion={t('Your flights')} hero={({ w }) => (soon ? <View style={{ flex: 1, justifyContent: 'center', backgroundColor: '#000000' }}>{card(false, w)}</View> : card(true, w))} below={(wide) => (
         // only the next flight stands here, and one on its own is not under Trips: the others are one tap away (1 Jan 2027)
         <FootPair wide={wide} first={coming > 1 ? <SeeAllButton icon="list" title={t('See all {0} flights', { 0: coming })} onPress={() => open({ tab: 'list' })} /> : null}><BigButton icon="add" title={t('Add a flight')} onPress={add} /></FootPair>
       )}>

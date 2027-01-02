@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { airportCountry } from '../lib/airports';
-import { countryPhoto } from '../lib/countryPhotos';
+import { cityPhoto, countryPhoto } from '../lib/countryPhotos';
 import { readTripMeta, SHOWCASE_ID } from '../lib/demoTrip';
 import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
 import { tripHoldsMore } from '../lib/tripHolds';
@@ -113,7 +113,7 @@ export function MoveFlightSheet({ leg, tripId, onClose, onMoved, ask }: { /** st
               </ScrollView>
               {/* always in view, however many trips there are; not for a flight that is already a trip of its own (1 Jan 2027) */}
               {(ownTrip && trips.length) || (ask && choosing) ? null : <View style={{ paddingLeft: padL, paddingRight: padR, gap: 10, paddingTop: trips.length && choosing ? 10 : 0 }}>
-                {row('new', t('Make a new trip'), `${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`, land && !trips.length ? countryPhoto(land) : null, true, () => void move(null))}
+                {row('new', t('Make a new trip'), `${airportTown(leg.fromCode)} ${t('to')} ${airportTown(leg.toCode)}`, land && !trips.length ? cityPhoto(leg.toCode) ?? countryPhoto(land) : null, true, () => void move(null))}
                 {ask && trips.length ? row('have', t('Add to a trip I have'), trips.length === 1 ? trips[0].name : '', photos.get(trips[0].id) ?? null, false, () => (trips.length === 1 ? void move(trips[0]) : setChoosing(true))) : null}
               </View>}
               {ask ? (

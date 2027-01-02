@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
+import { townName } from './townName';
 import {
   airportByCode,
   airportTimeZone,
@@ -161,9 +162,9 @@ function placeForAirport(code: string | undefined, zone: string): string {
   const a = code ? airportByCode(code) : null;
   // the time zone's city is only the right name when the airport is in it: Trat, Koh Samui and Phuket share
   // Bangkok's zone (Oliver 14 Dec: a Trat flight read "Bangkok to Bangkok"), Lombok shares "Bali"'s
-  // only for zones named after a city: "UK" and "LA" stand for a country or a region, where the title works out the
-  // city itself ("London", not "London Heathrow")
-  if (a?.name && zoneName.length > 3 && !a.name.toLowerCase().includes(zoneName.toLowerCase())) return a.name;
+  // "UK" and "LA" stand for a country or a region: there the airport's own town ("Welcome to Edinburgh", never "Welcome to UK")
+  if (a?.name && zoneName.length <= 3) return townName(a.name);
+  if (a?.name && !a.name.toLowerCase().includes(zoneName.toLowerCase())) return a.name;
   return zoneName;
 }
 

@@ -158,7 +158,7 @@ function TabHead({ page }: { page: SimplePageKey }) {
  *  times a second, and Android loads both photos anew each time (Oliver's Pixel, 29 Dec 2026: Compare flickered to black). */
 const steady = (v: number) => (was: number) => (Math.abs(was - v) > 1 ? v : was);
 
-export function SimplePage({ page, question, back, own, pushed, noWatch, noFull, about, above, extra, below: foot, hero, children }: { /** the card that stands in the top half while the phone is folded like a laptop */ hero?: React.ComponentProps<typeof LaptopTop>['children']; /** one wide button of its own line over the others */ extra?: React.ReactNode; /** the place the page is about: its fact is about there too */ about?: { location?: string | null; country?: string | null }; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode | ((wide: boolean) => React.ReactNode); children: (s: Size) => React.ReactNode }) {
+export function SimplePage({ page, question, lapQuestion, back, own, pushed, noWatch, noFull, about, above, extra, below: foot, hero, children }: { /** the card that stands in the top half while the phone is folded like a laptop */ hero?: React.ComponentProps<typeof LaptopTop>['children']; /** one wide button of its own line over the others */ extra?: React.ReactNode; /** the place the page is about: its fact is about there too */ about?: { location?: string | null; country?: string | null }; /** a page with no longer version of itself */ noFull?: boolean; page: SimplePageKey; /** the heading while the first card stands in the top half of a phone folded like a laptop: it must name what is under it */ lapQuestion?: string; question: string; back?: () => void; /** opened over the tabs: its Back is in the header, and no tab bar covers its foot */ pushed?: boolean; /** Watch is in the header, or this is Watch */ noWatch?: boolean; /** the page has no side room of its own (Trips) */ own?: boolean; above?: React.ReactNode; below?: React.ReactNode | ((wide: boolean) => React.ReactNode); children: (s: Size) => React.ReactNode }) {
   const { colors, isDark } = useThemeColors();
   const insets = useSafeAreaInsets();
   const side = useTabSideInsetStyle();
@@ -236,7 +236,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
                   <Ionicons name="chevron-back" size={20} color={colors.inkPrimary} />
                 </PressableBounce>
               ) : null}
-              <Text style={{ flex: 1, fontSize: w >= 600 ? 34 : 28, lineHeight: w >= 600 ? 40 : 33, fontWeight: '900', letterSpacing: -0.6, color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{question}</Text>
+              <Text style={{ flex: 1, fontSize: w >= 600 ? 34 : 28, lineHeight: w >= 600 ? 40 : 33, fontWeight: '900', letterSpacing: -0.6, color: colors.inkPrimary }} maxFontSizeMultiplier={1.3} accessibilityRole="header">{(lap.on && lapQuestion) || question}</Text>
               {noWatch ? null : <>{pushed && !planeBelongs(page) ? null : <FlightsRound tab={!pushed} page={page} />}{watchBelongs(page) ? <WatchPill /> : null}</>}
             </View>
             {above}
@@ -496,6 +496,7 @@ export function SimpleTrips() {
       page="trips"
       own
       question={t('Your next trip')}
+      lapQuestion={t('Your trips')}
       hero={trip}
       about={stop}
       below={(wide) => (

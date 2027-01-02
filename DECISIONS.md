@@ -49,6 +49,9 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 | 2 Jan, 04:00. Android draws its own turning globe (NASA's picture of the Earth, components/flights/globePage.ts) instead of Google's flat map, which could not show both ends of a long route and kept old lines on screen. Google's map only if a phone cannot draw ours | "one design on every device" | Apple's globe, unchanged. It shows one end only of a route over the pole (Singapore to New York) | - | yes (emulator), not yet on a real phone | - |
 | 2 Jan, 02:53. Insights for airlines, airports and boards as photo tiles; a tap shows it on the map | "make some insights for these airlines ... insights about the airports and everything, and the boards" | yes (simulators) | - | yes (emulator, also largest text) | - |
 | 2 Jan. oneworld has 15 members; Hawaiian is shown as part of Alaska, as on oneworld's own page. Asiana left Star Alliance on 17 Dec 2026, ITA joined 1 Apr 2026 | "Just make sure all of the alliances are correct" | done | - | done | - |
+| 2 Jan, 04:20. Flights and boards show the city you fly to where the country's photo is of another city (Edinburgh, Lyon, Geneva, Hamburg, Tel Aviv); one list in lib/countryPhotos.ts | found in a check: Big Ben over a flight to Edinburgh | yes (simulators) | - | yes (emulator) | - |
+| 2 Jan, 04:20. "Welcome to Edinburgh", never "Welcome to UK"; the first minute after landing is "1m ago", never "0m ago"; folded like a laptop the lower half says "Your flights" or "Your trips" | found in a check | yes (simulators) | - | yes (emulator) | - |
+| 2 Jan, 04:20. Android with large text: the flight's status has its own line in the list and the weather wraps, never shrinks to a speck | found in a check | not needed | - | yes (emulator, German, largest text) | - |
 
 ## Every widget change
 

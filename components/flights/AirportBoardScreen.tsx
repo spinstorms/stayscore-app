@@ -5,7 +5,7 @@ import { ActivityIndicator, AppState, FlatList, Linking, Platform, Pressable, Sc
 import { useOnline } from '../../lib/network';
 import { askBoard, askBoardAirports, boardAirports, boardKept, dayThere, flightNo, hasBoard, hm, lateBy, matches, type Board, type BoardRow } from '../../lib/airportBoard';
 import { airportByCode, airportCountry } from '../../lib/airports';
-import { countryPhoto } from '../../lib/countryPhotos';
+import { cityPhoto, countryPhoto } from '../../lib/countryPhotos';
 import { FLIGHT_COLORS, LATE_MIN, VERY_LATE_MIN } from '../../lib/flightColors';
 import { lightImpact, selectionTick } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -24,9 +24,7 @@ import { SmoothShade } from '../SmoothShade';
 import { InsightTiles } from './FlightInsights';
 
 type Way = 'D' | 'A';
-/** a picture of the city itself where the country's one shows another place (the Eiffel Tower is not in Lyon) */
-const CITY: Record<string, string> = { LYS: 'lyon', HAM: 'hamburg', GVA: 'geneva', TLV: 'tel-aviv' };
-const boardPhoto = (code: string, iso: string) => (CITY[code] ? { uri: `https://stayodds.com/assets/places/${CITY[code]}.webp` } : countryPhoto(iso));
+const boardPhoto = (code: string, iso: string) => cityPhoto(code) ?? countryPhoto(iso);
 /** some airports write easyJet by its three letters; tickets and flight searches use the two */
 const SOLD_AS: Record<string, string> = { EZY: 'U2', EJU: 'EC', EZS: 'DS' };
 /** one company under several codes: the same logo */

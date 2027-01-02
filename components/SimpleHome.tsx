@@ -8,7 +8,7 @@ import type { ImageSource } from 'expo-image';
 import { airportCountry } from '../lib/airports';
 import { sharpPhotoUri } from '../lib/collections';
 import { calendarDaysUntil, inTime } from '../lib/countdown';
-import { countryPhoto, countryPhotoOnline } from '../lib/countryPhotos';
+import { cityPhoto, countryPhoto, countryPhotoOnline } from '../lib/countryPhotos';
 import { lightImpact } from '../lib/haptics';
 import { HOME_HOTEL_PHOTOS, HOME_TINY } from '../lib/homePhotos';
 import { askAddFlight } from '../lib/addFlightAsk';
@@ -235,7 +235,8 @@ export function NextFlightChoice({ f, big, lands, onPress }: { f: NextFlight; bi
   const { allCollections: trips } = useStayOdds();
   const iso = airportCountry((f.leg.toCode || '').toUpperCase());
   const [noFile, setNoFile] = useState(false);
-  const own = iso ? (noFile ? countryPhotoOnline(iso) : countryPhoto(iso)) : undefined;
+  const city = cityPhoto(f.leg.toCode);
+  const own = city && !noFile ? city : iso ? (noFile && !city ? countryPhotoOnline(iso) : countryPhoto(iso)) : undefined;
   const hold = useFlightHold(f, trips.find((x) => x.id === f.tripId)?.name ?? '');
   const lt = legTimes(f.leg, home);
   const time = (lt.departLocal || f.leg.departTime || '').split(' ')[0];

@@ -52,6 +52,24 @@ export function countryPhoto(iso: string): number | { uri: string } {
   return k && REGIONAL_PHOTO_ASSETS[k] ? REGIONAL_PHOTO_ASSETS[k] : builtIn(iso) ?? countryPhotoOnline(iso);
 }
 
+/** the city itself, where the country's photo shows another one: Big Ben is not in Edinburgh, the Eiffel Tower not in Lyon */
+// prettier-ignore
+const CITIES: Record<string, Credit & { file: string }> = {
+  LYS: { file: 'lyon', author: "Herbert Frank from Wien (Vienna), AT", licence: 'CC BY 2.0', page: 'https://commons.wikimedia.org/wiki/File:Lyon,_an_der_Sa%C3%B4ne,_Cath%C3%A9drale_Saint-Jean-Baptiste_(12.),_hinten_Notre-Dame_de_Fourvi%C3%A8re_(19.)_(41976210304).jpg' },
+  HAM: { file: 'hamburg', author: "Dietmar Rabich", licence: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Hamburg,_Schwedische_Gustaf-Adolfs-Kirche_(und_Elbphilharmonie)_--_2016_--_3171.jpg' },
+  GVA: { file: 'geneva', author: "Terragio67", licence: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Arc-en-ciel_sur_le_jet_d%27eau_de_Gen%C3%A8ve_-_GT_2025.jpg' },
+  TLV: { file: 'tel-aviv', author: "israeltourism from Israel", licence: 'CC BY-SA 2.0', page: 'https://commons.wikimedia.org/wiki/File:Tel_Aviv_Promenade_panoramics.jpg' },
+  EDI: { file: 'edinburgh', author: "Saffron Blaze", licence: 'CC BY-SA 3.0', page: 'https://commons.wikimedia.org/wiki/File:Edinburgh_Castle_Rock.jpg' },
+};
+export function cityPhoto(code?: string | null): { uri: string } | null {
+  const c = CITIES[(code || '').toUpperCase()];
+  return c ? { uri: `https://stayodds.com/assets/places/${c.file}.webp` } : null;
+}
+export function cityPhotoCredit(code?: string | null): { text: string; page?: string } | null {
+  const c = CITIES[(code || '').toUpperCase()];
+  return c ? { text: [c.author, c.licence].filter(Boolean).join(', '), page: c.page } : null;
+}
+
 /** who took it and the licence, with the page it came from */
 export function countryPhotoCredit(iso: string): { text: string; page?: string } | null {
   const k = BUNDLED[iso];

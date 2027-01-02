@@ -79844,5 +79844,18 @@
   "fa": "بیشترین سفارش",
   "zh-Hans": "订购最多",
   "ko": "최다 주문"
+ },
+ "Your trips": {
+  "es": "Tus viajes",
+  "pt-BR": "Suas viagens",
+  "fr": "Vos voyages",
+  "de": "Deine Reisen",
+  "it": "I tuoi viaggi",
+  "ar": "رحلاتك",
+  "ja": "あなたの旅行",
+  "id": "Perjalanan Anda",
+  "fa": "سفرهای شما",
+  "zh-Hans": "你的旅行",
+  "ko": "내 여행"
  }
 }

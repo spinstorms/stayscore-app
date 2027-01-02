@@ -36,7 +36,7 @@ import { TripRouteMap } from './TripRouteMap';
 import { aircraftName } from '../lib/aircraft';
 import { airportByCode, airportCountry } from '../lib/airports';
 import { airportTown, tripNameFor } from '../lib/legSlots';
-import { countryPhoto } from '../lib/countryPhotos';
+import { cityPhoto, countryPhoto } from '../lib/countryPhotos';
 import { planePhotos } from '../lib/planePhotos';
 import { AirlineBadge } from './AirlineBadge';
 import { canMapFlight, FlightMiniMap } from './FlightMiniMap';
@@ -572,9 +572,10 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
   const plane = planes.find((x) => !failed.includes(x));
   // no photo of that plane: the place you fly to, from inside the app. Asked for online, Mexico, the US, the UK and nine
   // more had none there, and the card was a big black box (Oliver's Duo, 29 Dec 2026: LHR to MEX); never black: the globe
-  const wide = plane ? { uri: plane } : land && !failed.includes(land) ? countryPhoto(land) : GLOBE;
+  const city = cityPhoto(leg.toCode);
+  const wide = plane ? { uri: plane } : city && !failed.includes(city.uri) ? city : land && !failed.includes(land) ? countryPhoto(land) : GLOBE;
   // under it until it has come (or without internet, in the air): the place you fly to, from inside the app, never black
-  const under = (land ? countryPhoto(land) : null) ?? GLOBE;
+  const under = city ? GLOBE : (land ? countryPhoto(land) : null) ?? GLOBE;
   // a wide card (open phone, tablet) was half empty: the route on a map stands beside the times, and the flight's own
   // facts fill the rest (Oliver, 28 Dec 2026: "not very efficient use of space")
   const { width: winW } = useWindowDimensions();
@@ -650,7 +651,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
         <View style={{ flex: 1, minHeight: 0, marginHorizontal: -16, marginTop: -14, marginBottom: room ? 0 : -12 }} onLayout={(e) => { const { height: h } = e.nativeEvent.layout; setRoom((r) => h >= (r ? 74 : 90)); }}>
           {room ? (
             <>
-              <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
+              <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? (city && !failed.includes(city.uri) ? city.uri : land); if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
               <View style={{ position: 'absolute', left: 14, bottom: 10 }}><AirlineBadge carrier={leg.carrier} height={28} /></View>
             </>
           ) : null}
@@ -658,7 +659,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       ) : null}
       {strip ? (
         <View style={{ height: 132, marginHorizontal: -16, marginTop: -14 }}>
-          <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? land; if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
+          <ExpoImage source={wide} placeholder={under} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} onError={() => { const gone = plane ?? (city && !failed.includes(city.uri) ? city.uri : land); if (gone) setFailed((x) => (x.includes(gone) ? x : [...x, gone])); }} />
           <View style={{ position: 'absolute', left: 14, bottom: 10 }}><AirlineBadge carrier={leg.carrier} height={28} /></View>
         </View>
       ) : null}

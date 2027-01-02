@@ -1179,3 +1179,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2 Jan 01:50 New flight on Trips opens Add a flight every time: the press is kept until the window has really opened
 2 Jan 2027: Home puts flights first when you choose flights; new Passport pages (laps of the world, this year and last, home airport, longest and shortest, best hotels); with no news a flight says Due to land, never In the air; a changed landing time shows on the trip page too
 2 Jan 2027 04:05 A globe with every route of 69 big airlines, the three alliances, the busiest airports and live boards, with insights; Android has its own turning globe
+2 Jan 2027 04:25 Flights to Edinburgh show Edinburgh, Welcome to Edinburgh instead of Welcome to UK, never 0m ago, Android list readable with large text, right heading when folded like a laptop

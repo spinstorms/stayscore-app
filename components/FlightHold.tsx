@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { airportCountry } from '../lib/airports';
-import { countryPhoto } from '../lib/countryPhotos';
+import { cityPhoto, countryPhoto } from '../lib/countryPhotos';
 import { readTripMeta } from '../lib/demoTrip';
 import { removeFamilyFlight } from '../lib/familyFlights';
 import { isOnlyThisFlight } from '../lib/flightOnlyTrip';
@@ -109,7 +109,7 @@ function HoldSheet({ leg, inTrip, onArchive, onMove, onDelete, onClose }: { leg:
   // the plane the airline really sends (the trip may name another), else the place it flies to, from inside the app
   const plane = bad ? undefined : planePhotos(leg.carrier, cachedLiveFlight(leg.carrier, leg.date, legEnds(leg))?.aircraft ?? leg.aircraft)[0];
   const land = airportCountry((leg.toCode || '').toUpperCase());
-  const photo = plane ? { uri: plane.uri } : land ? countryPhoto(land) : null;
+  const photo = plane ? { uri: plane.uri } : land ? cityPhoto(leg.toCode) ?? countryPhoto(land) : null;
   const red = isDark ? '#FF9A8A' : '#B3261E';
   const padL = 16 + (insets.left > 40 && width < 700 ? insets.left : 0);
   const padR = 16 + (insets.right > 40 && width < 700 ? insets.right : 0);

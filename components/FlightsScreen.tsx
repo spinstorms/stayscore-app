@@ -666,7 +666,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
   // green means "on time", so nothing is green until live data has said so
   const known = !!live || f.logId != null;
   const planeName = live?.aircraft || f.leg.aircraft ? aircraftName(live?.aircraft || f.leg.aircraft) : null;
-  const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(f.leg.toCode));
+  const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(f.leg.toCode), f.leg.toCode);
   // "Fri 9 Jul", in the phone's language and the airport's own day
   const day = new Intl.DateTimeFormat(getLanguage() === 'en' ? 'en-GB' : getLanguage(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: airportTimeZone(f.leg.fromCode) || undefined }).format(new Date(dep)).replace(',', '');
   const timeChange = flightTimeChange(f.leg.fromCode, f.leg.toCode, f.leg.date);
@@ -695,7 +695,7 @@ function HeroCardInside({ onLive, f, live, still, width, mapH, now, noActions, n
   // the clock at home whenever any part of this flight is on another clock (it was only when landing abroad, so WAW to
   // LHR showed no home time while you sat in Warsaw; Oliver 20 Dec: home time at all times)
   const homeNow = homeZone && awayFromHome(f.leg.fromCode, f.leg.toCode, homeZone) ? `${lt.homeName} ${formatInZone(new Date(now), homeZone).split(' ')[0]}` : null;
-  const ago = (ms: number) => (ms >= 7 * 86400000 ? timeAgo(Math.floor(ms / 86400000)) : t('{n} ago', { n: span(ms) }));
+  const ago = (ms: number) => (ms >= 7 * 86400000 ? timeAgo(Math.floor(ms / 86400000)) : t('{n} ago', { n: span(Math.max(MIN, ms)) })); // never "0m ago"
   // the gate as an airport sign from the day of the flight until take-off, the belt as one once it has landed
   const gateWas = useGateWas(`${flightNo}:${f.leg.date}`, f.demo ? null : gate);
   const signGate = gate && !cancelled && (stage === 'upcoming' || stage === 'boarding') && dep - now < 86400000 ? gate : null;
@@ -1245,6 +1245,8 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
   // line in half (23 Dec, Pixel Fold), so ask for the room it needs outright
   const { fontScale } = useWindowDimensions();
   const rowMin = Math.round(38 + 78 * Math.max(1, Math.min(fontScale, 1.6)));
+  // with large text on Android the status took the room of the flight number beside it: there it has its own line
+  const big = !IOS && fontScale > 1.3;
   return (
     <PressableBounce scaleTo={0.975} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.row, bare && { backgroundColor: 'transparent', borderBottomWidth: 0 }, rowWx ? { minHeight: rowMin } : null, selected && { backgroundColor: bare ? 'transparent' : PICKED[p.dark ? 'dark' : 'light'].bg, borderRadius: bare ? 0 : 14, borderBottomColor: 'transparent' }, pressed && { opacity: 0.75 }, stage === 'past' && { opacity: 0.75 }]}>
       <View style={s.until}>
@@ -1254,7 +1256,7 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
         <Text style={s.untilU}>{u.unit}</Text>
       </View>
       <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
-        <View style={s.rowBetween}>
+        <View style={[s.rowBetween, big && { flexDirection: 'column', alignItems: 'flex-start', gap: 3 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8, flexWrap: IOS ? 'nowrap' : 'wrap', flexShrink: 1 }}>
             <AirlineBadge carrier={f.leg.carrier} height={18} />
             {/* Android shrinks to a speck with large text on (it ignores the smallest size), so there it takes a second line */}
@@ -1263,7 +1265,7 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
               {[(f.leg.carrier || 'Flight').toUpperCase(), `${!IOS && stage === 'past' ? '' : `${d.wk.slice(0, 3)} `}${d.day}${!IOS && stage === 'past' ? '\u00A0' : ' '}${d.mon}${stage === 'past' && flightYear(f) !== new Date(now).getFullYear() ? ` ${flightYear(f)}` : ''}`].join(' · ')}
             </Text>
           </View>
-          <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: 8 }]} numberOfLines={1}>
+          <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: big ? 0 : 8 }]} numberOfLines={1}>
             {stage === 'landed' || stage === 'past' ? landedNote(live, delay, f) : /* "IN AIR" is on the left already */ stage === 'air' && !cancelled && delay < 5 && !due ? '' : statusLabel(stage, delay, cancelled, !!live, f.leg.usualTimes, due ? clock(withLive(f, live).arr, f.leg.toCode) : null)}
           </Text>
         </View>

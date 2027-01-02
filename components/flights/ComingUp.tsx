@@ -64,7 +64,7 @@ export function NextFlightCard({ f, now, width, onPress }: { f: FlightItem; now:
   const delay = delayOf(live);
   const ink = live ? flightInk(flightStatusColor(delay, cancelled), p.dark) : p.INK;
   const status = statusLabel(stageOf(f, now, live), delay, cancelled, !!live, f.leg.usualTimes);
-  const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(f.leg.toCode));
+  const photo = useFlightPhoto(f.leg.carrier, live?.aircraft || f.leg.aircraft, airportCountry(f.leg.toCode), f.leg.toCode);
   const wx = useLandingWeather(f, true);
   const [from, to] = towns(f);
   const leaves = f.noTimes ? '' : lt.departLocal || clock(f.dep, f.leg.fromCode);

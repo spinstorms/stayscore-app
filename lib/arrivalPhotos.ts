@@ -21,6 +21,7 @@ const PLACES: { lat: number; lng: number; km: number; photo: Photo; credit: stri
     photo: { source: { uri: 'https://stayodds.com/assets/places/bangkok.webp' } },
     credit: 'Wat Arun. Photo: กสิณธร ราชโอรส, CC BY-SA 4.0, Wikimedia Commons',
   },
+  { lat: 55.95, lng: -3.28, km: 20, photo: { source: { uri: 'https://stayodds.com/assets/places/edinburgh.webp' } }, credit: 'Edinburgh Castle. Photo: Saffron Blaze, CC BY-SA 3.0, Wikimedia Commons' },
   { lat: -8.55, lng: 115.17, km: 70, photo: { source: REGIONAL_PHOTO_ASSETS.indonesia }, credit: 'Rice terraces, Bali. Photo: Vyacheslav Argenberg, CC BY 4.0, Wikimedia Commons' },
   // looked at one by one: each shows the city itself. The circles stop short of Johor Bahru, Batam, Shenzhen and Zhuhai
   { lat: 1.32, lng: 103.87, km: 19, photo: { source: REGIONAL_PHOTO_ASSETS.singapore }, credit: 'Marina Bay Sands. Photo: dronepicr, CC BY 2.0, Wikimedia Commons' },

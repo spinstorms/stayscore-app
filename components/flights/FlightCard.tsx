@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Image as ExpoImage } from 'expo-image';
 import React, { useState } from 'react';
 import { I18nManager, Linking, Pressable, useWindowDimensions, View } from 'react-native';
-import { countryPhoto, countryPhotoCredit, countryPhotoOnline } from '../../lib/countryPhotos';
+import { cityPhoto, cityPhotoCredit, countryPhoto, countryPhotoCredit, countryPhotoOnline } from '../../lib/countryPhotos';
 import { FLIGHT_COLORS } from '../../lib/flightColors';
 import { lightImpact } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
@@ -24,11 +24,13 @@ export function flightInk(color: string, dark: boolean): string {
 const fade = (g: string) => ({ backgroundImage: g, experimental_backgroundImage: g }) as never;
 
 /** the photo to show: the plane, a plain white one, or the place; the next is tried when one can't be fetched */
-export function useFlightPhoto(carrier: string | undefined, aircraft: string | null | undefined, toIso: string | null | undefined) {
+export function useFlightPhoto(carrier: string | undefined, aircraft: string | null | undefined, toIso: string | null | undefined, toCode?: string | null) {
   const planes = planePhotos(carrier, aircraft);
   const place = toIso ? countryPhotoCredit(toIso) : null;
+  const city = cityPhoto(toCode);
   const all = [
     ...planes.map((x) => ({ key: x.uri, source: { uri: x.uri } as number | { uri: string }, credit: t('Plane photo: {by}', { by: x.credit }), page: x.page as string | undefined, plane: true })),
+    ...(city ? [{ key: city.uri, source: city as number | { uri: string }, credit: t('Photo: {by}', { by: cityPhotoCredit(toCode)?.text ?? '' }), page: cityPhotoCredit(toCode)?.page, plane: false }] : []),
     ...(toIso && place ? [
       { key: `in-${toIso}`, source: countryPhoto(toIso), credit: t('Photo: {by}', { by: place.text }), page: place.page, plane: false },
       { key: `on-${toIso}`, source: countryPhotoOnline(toIso) as number | { uri: string }, credit: t('Photo: {by}', { by: place.text }), page: place.page, plane: false },
