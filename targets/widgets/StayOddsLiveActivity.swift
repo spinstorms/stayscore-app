@@ -1496,23 +1496,25 @@ private struct JRoute: View {
           // pushes every 5) the bar stops at the plane and the plane moves with each push; once updates stop (no Wi-Fi)
           // the card goes stale and Apple's moving bar takes over with no plane left behind.
           let inAir = !m.beforeDeparture && m.depart != nil && m.arrive != nil && m.arrive! > m.depart! && m.arrive! > m.now
-          // N375 (Oliver, 2 Jan 2027): in the air the line is always Apple's own, so it goes on moving when the phone loses internet; the plane
-          // sits where it was at the last update. Before, a heard flight's whole line stood still until the landing
-          if inAir && (!fresh || m.phase == "air" || m.phase == "due"), let d = m.depart, let r = m.arrive {
+          // N375 (Oliver, 2 Jan 2027): in the air the line is always Apple's own, so it goes on moving when the phone loses internet, and the plane
+          // stands at the far end, where the line is going. Before, a heard flight's whole line stood still until the landing; with the plane where
+          // it was last heard, a long flight with no internet left it behind near home while the line went on without it
+          let moves = inAir && (!fresh || m.phase == "air" || m.phase == "due")
+          if moves, let d = m.depart, let r = m.arrive {
             ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-              .progressViewStyle(.linear).tint(m.statusColor).frame(height: 3)
+              .progressViewStyle(.linear).tint(m.statusColor).frame(width: max(0, g.size.width - 25), height: 3)
           } else {
             // the flown line stops short of the plane's badge, so the plane is an icon at its end, not drawn into it
             // (Oliver 20 Dec: "separate it so it's not part of the line but an icon at the end")
             Capsule().fill(m.statusColor).frame(width: max(0, min(g.size.width - 20, g.size.width * p - 10) - 3), height: 3)
           }
-          if !inAir || fresh {
+          if !inAir || fresh || moves {
             ZStack {
               Circle().fill(Color.black).frame(width: 22, height: 22)
               Circle().fill(m.badgeColor).frame(width: 18, height: 18)
               Image(systemName: "airplane").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
             }
-            .offset(x: min(g.size.width - 22, max(0, g.size.width * p - 11)))
+            .offset(x: moves ? g.size.width - 22 : min(g.size.width - 22, max(0, g.size.width * p - 11)))
           }
         }
         .frame(height: 22).frame(maxHeight: .infinity, alignment: .center)
@@ -2774,12 +2776,13 @@ private struct WatchSmallCard: View {
   @ViewBuilder private var bar: some View {
     if m.fresh {
       GeometryReader { g in
-        let x = min(g.size.width - 6, max(6, g.size.width * m.progress))
-        Capsule().fill(Color.white.opacity(0.4)).frame(height: 4).position(x: g.size.width / 2, y: g.size.height / 2)
-        // N375: the line itself is Apple's and moves without internet too; the plane is where it was at the last update
-        if m.phase == "air" || m.phase == "due", let d = m.depart, let r = m.arrive, r > d {
+        // N375: the line itself is Apple's and moves without internet too, so the plane stands at the far end, as on the iPhone's card
+        let moves = (m.phase == "air" || m.phase == "due") && m.depart != nil && m.arrive != nil && m.arrive! > m.depart!
+        let x = moves ? g.size.width - 6 : min(g.size.width - 6, max(6, g.size.width * m.progress)), line = max(0, g.size.width - (moves ? 15 : 0))
+        Capsule().fill(Color.white.opacity(0.4)).frame(width: line, height: 4).position(x: line / 2, y: g.size.height / 2)
+        if moves, let d = m.depart, let r = m.arrive {
           ProgressView(timerInterval: d...r, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-            .progressViewStyle(.linear).tint(m.statusColor).frame(width: g.size.width, height: 4).position(x: g.size.width / 2, y: g.size.height / 2)
+            .progressViewStyle(.linear).tint(m.statusColor).frame(width: line, height: 4).position(x: line / 2, y: g.size.height / 2)
         } else {
           Capsule().fill(m.statusColor).frame(width: x, height: 4).position(x: x / 2, y: g.size.height / 2)
         }
