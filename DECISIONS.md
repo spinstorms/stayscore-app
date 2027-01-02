@@ -60,6 +60,7 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 
 | Since | What |
 |---|---|
+| 2 Jan, 03:20 | iPhone Lock Screen card: a plane that was heard in the air stays where it was last drawn if the phone then loses internet, while the time left carries on, until the one redraw at landing. Online it moves every 5 minutes. Cause read in the code (PlaneBar and the small bar use `m.progress`), not yet seen on a phone. The bar that moves by itself is already used when nobody has heard the plane. Needs a build and a before/after picture first; no covers over the card |
 | 1 Jan, 21:45 | Photos and signs on the iPhone and Android phone widgets |
 | 1 Jan, 19:38 | Award logos on hotel photos |
 | 1 Jan, 23:10 | Store banner D with a real cloudy sky ("I want to see the sky, not just a plain blank blue background"): sent, a yes before it goes to a store |
