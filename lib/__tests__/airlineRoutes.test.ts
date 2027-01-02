@@ -47,7 +47,7 @@ test('insights come out of the routes', () => {
   assert.deepEqual(airlineInsights(LIST.find((a) => a.code === 'QF')!)[0].way, ['PER', 'LHR']);
   const lhr = airportFacts('LHR');
   assert.ok(lhr.airlines > 40 && lhr.places > 150 && lhr.far!.to === 'PER');
-  assert.deepEqual(airportFacts('ZZZ'), { places: 0, airlines: 0, far: null, ways: [] });
+  assert.deepEqual(airportFacts('ZZZ'), { places: 0, airlines: 0, far: null, ways: [], who: [] });
   const row = (to: string, h: string) => ({ f: 'X1', to, s: `2027-01-02T${h}:00` });
   assert.deepEqual(boardInsights('OSL', ['07', '07', '07', '09'].flatMap((h) => [row('ARN', h), row('CPH', h)]).concat(row('BKK', '10'))).map((i) => [i.k, i.at ?? i.n]), [['farthest', 'BKK'], ['most', 'ARN'], ['hour', '07:00']]);
   assert.deepEqual(boardInsights('OSL', []), []);

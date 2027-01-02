@@ -1187,3 +1187,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2 Jan 2027 07:32 No airport stands behind the words on the globe card, folded Duo and small tablets too
 2 Jan 2027 07:38 City photos for 46 more places
 2 Jan 2027 08:20 A daylight photo for Rosewood Hong Kong and the World's 50 Best card
+2 Jan 2027 08:55 The airline globe is light and opens on the routes from your nearest airport; the longest flight shows its own route; a plane opens its own page

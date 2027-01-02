@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { nameSpan, roomFor } from '../../lib/airportPins';
 import { airportCountry } from '../../lib/airports';
-import { facing } from '../../lib/globeFace';
+import { apart, facing, overTop, spanOf, thin } from '../../lib/globeFace';
 import { selectionTick } from '../../lib/haptics';
 import { useLogoPinIcons } from '../LogoPinIcons';
 import ApplePinMap from '../map/ApplePinMap';
@@ -10,6 +10,10 @@ import { GoogleMapView } from '../map/GoogleMap';
 import type { WorldAirportsMapProps } from './WorldAirportsMap';
 
 const IOS = Platform.OS === 'ios';
+/** as many lines and dots as Apple's map turns smoothly */
+const MOST = 600, DOTS = 260;
+const LOOK = { mapType: 'IMAGERY', elevation: 'REALISTIC', pointsOfInterest: { including: [] }, polylineTapThreshold: 0 } as never;
+const PLAIN = { compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never;
 const NAVY = '#0B3B5C', ORANGE = '#E8501A';
 
 /**
@@ -24,41 +28,55 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
   const [face0] = useState(() => facing(first, pins));
   // with a card over its foot Apple still draws the globe in the middle of the whole box, and bigger: so far enough away to stand clear of the card
   const far = IOS && !still && box.h && covered ? Math.log2(box.h / Math.max(120, box.h - covered)) + 0.3 : 0;
-  const start = useMemo(() => ({
-    coordinates: face0,
-    zoom: IOS ? Math.log2(360 / (wide ? 104 : 100)) - far : Math.max(0, Math.log2((Math.max(box.w, box.h) * PixelRatio.get()) / 256)),
-  }), [wide, box.w, box.h, face0, far]);
+  const whole = IOS ? Math.log2(360 / (box.h > box.w * 1.15 ? 122 : 104)) - far : Math.max(0, Math.log2((Math.max(box.w, box.h) * PixelRatio.get()) / 256));
+  // one route alone and a short one: as near as shows both its ends
+  const fit = (p: typeof pins) => { const d = IOS ? spanOf(p) : null; return d ? Math.log2(360 / d) - far : p.length === 2 && IOS && box.w < 700 ? Math.log2(360 / 130) - far : whole; };
+  // on a phone the globe cannot be drawn whole from as far north as on an iPad
+  const cap = box.w < 700 ? 38 : 45;
+  // Apple comes closer the taller the map is, so over the Pole a tall phone lost one end of the route: there the map is a little lower
+  const low = IOS && !still && pins.length === 2 && box.w < 700 && box.h > box.w * 1.3 && overTop(pins[0], pins[1]).length ? Math.round(box.w * 1.4) : 0;
+  const start = { coordinates: face0, zoom: whole };
+  // where the map opens, once. A new one whenever the panel changed its height threw the globe back to the first airport while it was turning to the
+  // route just tapped (Oliver, 2 Jan 2027: "it zooms onto another part of the world and not the actual route")
+  const [opens, setOpens] = useState<{ wide: boolean; at: { coordinates: { latitude: number; longitude: number }; zoom: number } } | null>(null);
+  if (box.w && opens?.wide !== wide) setOpens({ wide, at: { coordinates: facing(pins.find((p) => p.code === (picked ?? hubs?.[0])) ?? first, pins, false, cap), zoom: fit(pins) } });
   const [zoom, setZoom] = useState<number | null>(null);
   const near = (zoom ?? start.zoom) + far;
   const [face, setFace] = useState<{ lat: number; lng: number } | null>(null);
-  const middle = useMemo(() => (IOS && near < 2.4 ? face ?? { lat: start.coordinates.latitude, lng: start.coordinates.longitude } : null), [near, face, start]);
+  const middle = useMemo(() => (IOS && near < 2.4 ? face ?? { lat: start.coordinates.latitude, lng: start.coordinates.longitude } : null), [near, face, start.coordinates.latitude, start.coordinates.longitude]);
   // the number goes on the plate once you are near enough for it, and always on the one you tapped
   const close = !!tell && !still && near >= (IOS ? 3 : 3.5);
   // Apple fits its span to the shorter side
-  const shown = useMemo(() => roomFor(pins, nameSpan(IOS, near, Math.min(box.w, box.h) || 360, close ? 150 : 84), picked, middle), [pins, near, box.w, box.h, picked, middle, close]);
+  const shown = useMemo(() => pins.length === 2 ? pins : roomFor(pins, nameSpan(IOS, near, Math.min(box.w, box.h) || 360, close ? 150 : 84), picked, middle), [pins, near, box.w, box.h, picked, middle, close]);
   const items = useMemo(() => shown.map((p) => ({ id: `wa:${p.code}`, name: p.code, showName: true, compact: true, badge: airportCountry(p.code), price: close || p.code === picked ? tell?.[p.code] ?? null : null, selected: p.code === picked })), [shown, picked, close, tell]);
   const { icons, factory } = useLogoPinIcons(items);
-  const marks = shown.flatMap((p) => { const ic = icons[`wa:${p.code}`]; return ic ? [{ id: `wa:${p.code}`, coordinates: { latitude: p.lat, longitude: p.lng }, icon: ic.ref, anchor: ic.anchor }] : []; });
+  const marks = useMemo(() => shown.flatMap((p) => { const ic = icons[`wa:${p.code}`]; return ic ? [{ id: `wa:${p.code}`, text: '', coordinates: { latitude: p.lat, longitude: p.lng }, icon: ic.ref, anchor: ic.anchor }] : []; }), [shown, icons]);
   // thinner when there are hundreds, so each can still be followed
-  const many = ways?.length ?? 0;
+  const drawn = useMemo(() => thin(ways ?? [], MOST), [ways]), many = drawn.length;
   // thousands of routes as a few long lines: out to one place and back, then to the next. One line each made the map slow
   const runs = useMemo(() => {
     const by = new Map<string, { color: string; pts: { latitude: number; longitude: number }[] }>(), full: { id: string; color: string; pts: { latitude: number; longitude: number }[] }[] = [];
-    (ways ?? []).forEach((w) => {
+    drawn.forEach((w) => {
       const k = `${w.a.code}${w.color}`, hub = { latitude: w.a.lat, longitude: w.a.lng }, r = by.get(k) ?? { color: w.color, pts: [hub] };
-      r.pts.push({ latitude: w.b.lat, longitude: w.b.lng }, hub);
+      const over = IOS ? overTop(w.a, w.b).map((p) => ({ latitude: p.lat, longitude: p.lng })) : [];
+      r.pts.push(...over, { latitude: w.b.lat, longitude: w.b.lng }, ...[...over].reverse(), hub);
       by.set(k, r);
       if (r.pts.length > 80) { full.push({ id: `${k}${full.length}`, ...r }); by.delete(k); }
     });
     return [...full, ...[...by].map(([id, r]) => ({ id, ...r }))];
-  }, [ways]);
-  const thick = (many > 1500 ? 0.5 : many > 400 ? 0.7 : many > 150 ? 0.9 : 1.3) * (near >= (IOS ? 3 : 3.5) ? (many > 60 ? 1.15 : 1.7) : 1);
-  const lines = useMemo(() => runs.map((w) => ({ id: `wa:way:${w.id}`, coordinates: w.pts, color: `${w.color}${many > 1500 ? '80' : many > 400 ? 'A6' : 'D9'}`, width: IOS ? thick : thick * PixelRatio.get() })), [runs, thick, many]);
+  }, [drawn]);
+  const thick = (many > 400 ? 0.7 : many > 150 ? 0.9 : many > 1 ? 1.3 : 2.6) * (many <= 60 && near >= (IOS ? 3 : 3.5) ? 1.7 : 1);
+  const lines = useMemo(() => runs.map((w) => ({ id: `wa:way:${w.id}`, coordinates: w.pts, color: `${w.color}${many > 400 ? 'A6' : 'D9'}`, width: IOS ? thick : thick * PixelRatio.get(), ...(IOS ? { contourStyle: 'GEODESIC' as never } : { geodesic: true }) })), [runs, thick, many]);
   const map = useRef<{ setCameraPosition: (c: object) => Promise<void> } | null>(null);
+  // where it is turning to now
+  const aim = useRef<{ t: number; coordinates: { latitude: number; longitude: number }; near: number } | null>(null);
+  useEffect(() => { if (opens) aim.current = { t: Date.now(), coordinates: opens.at.coordinates, near: opens.at.zoom + far }; // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opens]);
   const at = pins.find((p) => p.code === picked);
   useEffect(() => {
     if (!at || still || (at === first && zoom === null)) return;
     const z = Math.max(near, IOS ? 3.2 : 4);
+    aim.current = { t: Date.now(), coordinates: { latitude: at.lat, longitude: at.lng }, near: z };
     map.current?.setCameraPosition({ coordinates: { latitude: at.lat, longitude: at.lng }, zoom: z - far, duration: 800 }).catch(() => undefined);
     // only when another airport is chosen
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -69,16 +87,21 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
     if (!hub || turned.current === key) return;
     turned.current = key;
     const h = pins.find((p) => p.code === hub);
-    if (h) map.current?.setCameraPosition({ coordinates: facing(h, pins), zoom: start.zoom, duration: 900 }).catch(() => undefined);
-  }, [hub, key, pins, start.zoom]);
+    if (!h) return;
+    const to = facing(h, pins, false, cap), z = fit(pins);
+    aim.current = { t: Date.now(), coordinates: to, near: z + far };
+    map.current?.setCameraPosition({ coordinates: to, zoom: z, duration: 900 }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hub, key, pins]);
   // the panel grew or shrank: the same place again, in the middle of what is open now
   const last = useRef<{ coordinates: { latitude: number; longitude: number }; zoom: number } | null>(null), room = covered, was = useRef(room);
   useEffect(() => {
     if (!IOS || still || was.current === room) return undefined;
     was.current = room;
-    // an airport just tapped moves the map by itself
-    const c = last.current, id = setTimeout(() => { if (c) map.current?.setCameraPosition({ ...c, duration: 400 }).catch(() => undefined); }, 60);
+    // on its way to a place just chosen: there, not back to where it was
+    const a = aim.current, c = a && Date.now() - a.t < 1500 ? { coordinates: a.coordinates, zoom: a.near - far } : last.current, id = setTimeout(() => { if (c) map.current?.setCameraPosition({ ...c, duration: 400 }).catch(() => undefined); }, 60);
     return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room, still]);
   // half steps: the names change as you come closer, not on every move
   const moved = (e: { zoom?: number; coordinates?: { latitude?: number; longitude?: number } }) => {
@@ -90,39 +113,48 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
     setFace((o) => (o && o.lat === q.lat && o.lng === q.lng ? o : q));
   };
   const tap = (id?: string) => { const code = /^wa:([A-Z]{3})/.exec(id ?? '')?.[1]; if (code) { selectionTick(); onPick?.(code); } };
-  const dot = (many ? 26000 : 60000) / Math.pow(2, Math.max(0, near - (IOS ? 1.6 : 1.5)));
-  // the smallest places are dots only once you come closer, when there are more than a thousand
-  const circles = (pins.length > 700 && near < (IOS ? 2.6 : 3) ? pins.slice(0, 700) : pins).map((p) => ({ id: `wa:${p.code}:dot`, center: { latitude: p.lat, longitude: p.lng }, radius: dot, color: p.code === picked ? ORANGE : '#FFFFFF', lineColor: many ? '#FFFFFF' : NAVY, lineWidth: many ? (IOS ? 1 : 0) : IOS ? 1.5 : 1.5 * PixelRatio.get() }));
+  // circles and lines together kept Apple's map painting for ever, and the phone hot (2 Jan 2027): with routes on the globe their ends and the plates
+  // say where the places are, and a tap anywhere finds the nearest one
+  const nearest = (e: { coordinates?: { latitude?: number; longitude?: number } }) => {
+    const lat = e?.coordinates?.latitude, lng = e?.coordinates?.longitude;
+    if (lat == null || lng == null || !many) return;
+    const p = pins.map((x) => ({ x, d: apart(x, { lat, lng }) })).reduce((x, y) => (y.d < x.d ? y : x));
+    // as far as a fingertip covers
+    if (p.d < (360 / Math.pow(2, near)) * 0.06) { selectionTick(); onPick?.(p.x.code); }
+  };
+  const step = Math.floor(Math.max(0, near - (IOS ? 1.6 : 1.5)));
+  const circles = useMemo(() => (IOS && many ? [] : step < 2 ? pins.slice(0, DOTS) : pins.slice(0, DOTS * 2)).map((p) => ({ id: `wa:${p.code}:dot`, center: { latitude: p.lat, longitude: p.lng }, radius: (many ? 26000 : 60000) / Math.pow(2, step), color: p.code === picked ? ORANGE : '#FFFFFF', lineColor: many ? '#FFFFFF' : NAVY, lineWidth: many ? (IOS ? 1 : 0) : IOS ? 1.5 : 1.5 * PixelRatio.get() })), [pins, step, many, picked]);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={still ? 'none' : 'auto'} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setBox((o) => (Math.abs(o.w - width) < 2 && Math.abs(o.h - height) < 2 ? o : { w: width, h: height })); }}>
       {factory}
-      {!box.w ? null : IOS ? (
+      {!box.w || !opens ? null : IOS ? (
         <ApplePinMap
           ref={map as never}
           key={wide ? 'wide' : 'tall'}
-          style={StyleSheet.absoluteFill}
-          cameraPosition={start}
+          style={low ? { position: 'absolute', left: 0, right: 0, bottom: 0, height: low } : StyleSheet.absoluteFill}
+          cameraPosition={opens.at}
           colorScheme={'DARK' as never}
           onAnnotationClick={(a) => tap(a.id)}
           onCircleClick={((c: { id?: string }) => tap(c.id)) as never}
+          onMapClick={nearest as never}
           onCameraMove={moved as never}
-          annotations={marks.map((m) => ({ ...m, text: '' })) as never}
-          polylines={lines.map((w) => ({ ...w, contourStyle: 'GEODESIC' as never }))}
+          annotations={marks as never}
+          polylines={lines}
           circles={circles}
-          properties={{ mapType: 'IMAGERY', elevation: 'REALISTIC', pointsOfInterest: { including: [] } } as never}
-          uiSettings={{ compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never}
+          properties={LOOK}
+          uiSettings={PLAIN}
         />
       ) : (
         <GoogleMapView
           ref={map as never}
           key={`${box.w}`}
           style={StyleSheet.absoluteFill}
-          cameraPosition={start}
+          cameraPosition={opens.at}
           onMarkerClick={(m) => tap(m.id)}
           onCameraMove={moved as never}
           properties={{ mapType: 'SATELLITE' } as never}
           markers={marks.map((m) => ({ ...m, title: '', showCallout: false }))}
-          polylines={lines.map((w) => ({ ...w, geodesic: true }))}
+          polylines={lines}
           circles={circles}
           contentPadding={covered ? { bottom: covered } : undefined}
           uiSettings={{ compassEnabled: false, myLocationButtonEnabled: false, mapToolbarEnabled: false, zoomControlsEnabled: false, rotationGesturesEnabled: false, tiltGesturesEnabled: false } as never}

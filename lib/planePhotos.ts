@@ -62,3 +62,9 @@ export function planePhotos(carrier?: string | null, aircraft?: string | null): 
     uri, credit: `${PHOTOS[k].by}, ${PHOTOS[k].lic}`, page: PHOTOS[k].url, white: k.startsWith('white-'),
   })));
 }
+
+/** the plane itself when the airline has none yet: one in its maker's colours, or another operator's (the globe's list of planes, never a flight card) */
+export function typePhotos(aircraft: string): string[] {
+  const slug = slugOf(aircraftName(aircraft));
+  return PHOTOS[`type-${slug}`] ? [`https://stayodds.com/assets/planes/type-${slug}.webp`] : [];
+}

@@ -1,6 +1,7 @@
 import type { BoardRow } from './airportBoard';
 import { AIRLINES, placesOf, routesOf, type BigAirline } from './airlineRoutes';
 import { airportByCode, airportCountry } from './airports';
+import { BIG_AIRPORTS } from './bigAirports';
 import { distKm } from './flightPath';
 
 /**
@@ -47,11 +48,19 @@ export function airlineInsights(a: BigAirline): Insight[] {
 }
 
 /** what the airlines on our map do at this airport */
-export function airportFacts(code: string): { places: number; airlines: number; far: { to: string; miles: number } | null; ways: { to: string; airline: BigAirline }[] } {
+export function airportFacts(code: string): { places: number; airlines: number; far: { to: string; miles: number } | null; ways: { to: string; airline: BigAirline }[]; /** who flies from there, most places first */ who: BigAirline[] } {
   const s = sums(), runs = s.runs.filter((r) => r.from === code || r.to === code), far = runs[0];
-  const seen = new Map<string, BigAirline>();
+  const seen = new Map<string, BigAirline>(), count = new Map<BigAirline, number>();
+  for (const r of runs) count.set(r.a, (count.get(r.a) ?? 0) + 1);
   for (const r of runs) { const o = r.from === code ? r.to : r.from; if (!seen.has(o)) seen.set(o, r.a); }
-  return { places: s.to.get(code)?.size ?? 0, airlines: s.by.get(code)?.size ?? 0, far: far ? { to: far.from === code ? far.to : far.from, miles: far.mi } : null, ways: [...seen].map(([to, airline]) => ({ to, airline })) };
+  return { places: s.to.get(code)?.size ?? 0, airlines: s.by.get(code)?.size ?? 0, far: far ? { to: far.from === code ? far.to : far.from, miles: far.mi } : null, ways: [...seen].map(([to, airline]) => ({ to, airline })), who: [...count].sort((x, y) => y[1] - x[1]).map(([a]) => a) };
+}
+/** the main airport for somebody here: the busiest within an hour or so, else the nearest one with a few routes */
+export function airportNear(at: { lat: number; lng: number }): string | null {
+  const big = new Map(BIG_AIRPORTS.map(([c, n]) => [c, n]));
+  const all = [...sums().to].flatMap(([code, to]) => { const a = to.size >= 8 ? airportByCode(code) : null; return a ? [{ code, n: (big.get(code) ?? 0) * 1000 + to.size, km: distKm(at, a) }] : []; });
+  const close = all.filter((x) => x.km < 100);
+  return (close.length ? close.reduce((x, y) => (y.n > x.n ? y : x)) : all.length ? all.reduce((x, y) => (y.km < x.km ? y : x)) : null)?.code ?? null;
 }
 
 /** new planes on their way, read on 2 Jan 2027; one past its day is not shown */

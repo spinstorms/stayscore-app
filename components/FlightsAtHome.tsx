@@ -2,9 +2,9 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { fmtNum } from '../lib/format';
-import { airlineNow } from '../lib/airlineRoutes';
 import { airportTown } from '../lib/legSlots';
 import { lightImpact } from '../lib/haptics';
+import { useHereAirport } from '../lib/hereAirport';
 import { useHomeTimeZone } from '../lib/homeTime';
 import { t } from '../lib/i18n';
 import { routes } from '../lib/nav';
@@ -16,7 +16,7 @@ import { AirlineBadge } from './AirlineBadge';
 import { flightMiles, loadAllFlights, type FlightItem } from './FlightsScreen';
 import { Group, LineRow } from './FullPage';
 import WorldAirportsMap from './flights/WorldAirportsMap';
-import { airlineMap, placesWords } from './flights/WorldAirportsScreen';
+import { airportRoutes } from './flights/WorldAirportsScreen';
 import { BoxIn, PressableBounce } from './Motion';
 import { Image } from './SafeImage';
 import { SmoothShade } from './SmoothShade';
@@ -112,25 +112,23 @@ export function FlyingCard({ list, grow }: { list: FlightItem[]; grow?: boolean 
   );
 }
 
-/** one of the biggest airlines and everywhere it flies, another one each time the app opens; a tap opens the whole map of airlines and
- *  airports (Oliver, 2 Jan 2027: "an interactive route map ... just choosing one randomly") */
+/** everywhere you can fly nonstop from the airport nearest you (Oliver, 2 Jan 2027: "if I'm in london show flights from Heathrow initially");
+ *  a tap opens the whole map of airlines and airports */
 export function RoutesCard({ height }: { /** left out, it fills its share of the column */ height?: number }) {
-  const [a] = useState(airlineNow);
-  const m = useMemo(() => airlineMap(a), [a]);
-  const words = t('{n} places', { n: placesWords(a) }), { width } = useWindowDimensions();
+  const here = useHereAirport(), m = useMemo(() => (here ? airportRoutes(here) : null), [here]), hubs = useMemo(() => (here ? [here] : []), [here]);
+  const town = here ? airportTown(here) || here : '', words = m ? `${fmtNum(m.pins.length - 1)} ${t('places nonstop')}` : '', { width } = useWindowDimensions();
   return (
     <BoxIn style={{ ...(height ? { height } : { flex: 1 }), borderRadius: 24, overflow: 'hidden', backgroundColor: '#000000' }}>
-      <PressableBounce scaleTo={0.98} wrapStyle={{ flex: 1 }} style={{ flex: 1 }} onPress={() => { lightImpact(); router.push({ pathname: '/airports', params: { airline: a.code } } as never); }} accessibilityRole="button" accessibilityLabel={`${t('Where they fly')}. ${a.name}, ${words}`}>
+      <PressableBounce scaleTo={0.98} wrapStyle={{ flex: 1 }} style={{ flex: 1 }} onPress={() => { lightImpact(); router.push('/airports' as never); }} accessibilityRole="button" accessibilityLabel={`${t('Where they fly')}. ${town}, ${words}`}>
         {/* on a phone the globe stands below the name, so no airport's plate shows through the words */}
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: width < 820 ? 78 : 0 }}>
-          <WorldAirportsMap pins={m.pins} ways={m.ways} hubs={Object.keys(a.hubs)} still />
+          {m ? <WorldAirportsMap pins={m.pins} ways={m.ways} hubs={hubs} still /> : null}
         </View>
         {/* the words at the top: the map's own name stands at the foot */}
         <SmoothShade stops={[[0, 0.9], [0.45, 0], [1, 0]]} />
         <View style={{ padding: 20, paddingTop: 16, gap: 2 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 27, lineHeight: 32, fontWeight: '900', letterSpacing: -0.5 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3}>{a.name}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 27, lineHeight: 32, fontWeight: '900', letterSpacing: -0.5 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.3}>{t('From {place}', { place: town })}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 20, height: 5, borderRadius: 3, backgroundColor: a.line }} />
             <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }} maxFontSizeMultiplier={1.3}>{words}</Text>
           </View>
         </View>
