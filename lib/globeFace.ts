@@ -51,3 +51,13 @@ export function thin<W extends { a: Pin; b: Pin }>(ways: readonly W[], most: num
   for (const { w } of all) { if (met.has(w.a.code) && met.has(w.b.code)) rest.push(w); else { met.add(w.a.code); met.add(w.b.code); first.push(w); } }
   return [...first, ...rest].slice(0, most);
 }
+
+export interface Look { lat: number; lng: number; zoom: number }
+/** The way from one view of the globe to another, as a camera would fly it: round the globe, out a little in the middle of a long way, in at the end.
+ *  `t` from 0 to 1, slow at both ends */
+export function between(a: Look, b: Look, t: number): Look {
+  const k = t * t * (3 - 2 * t), d = apart(a, b), p = d > 0.5 && d < 179 ? alongGC(a, b, k) : { lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + ((((b.lng - a.lng + 540) % 360) - 180) * k) };
+  // never further out than the whole globe, or the nearer of the two views
+  const out = Math.max(0, Math.min(a.zoom, b.zoom) - 1.9) * Math.min(1, d / 50);
+  return { ...p, zoom: a.zoom + (b.zoom - a.zoom) * k - out * Math.sin(Math.PI * k) };
+}

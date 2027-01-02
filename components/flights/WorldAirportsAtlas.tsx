@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { nameSpan, roomFor } from '../../lib/airportPins';
 import { airportCountry } from '../../lib/airports';
-import { apart, facing, overTop, spanOf, thin } from '../../lib/globeFace';
+import { useReducedMotion } from 'react-native-reanimated';
+import { apart, between, facing, overTop, spanOf, thin } from '../../lib/globeFace';
 import { selectionTick } from '../../lib/haptics';
 import { useLogoPinIcons } from '../LogoPinIcons';
 import ApplePinMap from '../map/ApplePinMap';
@@ -16,6 +17,14 @@ const LOOK = { mapType: 'IMAGERY', elevation: 'REALISTIC', pointsOfInterest: { i
 const PLAIN = { compassEnabled: false, scaleBarEnabled: false, myLocationButtonEnabled: false, togglePitchEnabled: false } as never;
 const NAVY = '#0B3B5C', ORANGE = '#E8501A';
 
+type Look3 = { coordinates: { latitude: number; longitude: number }; zoom: number };
+type Pilot = (at: Look3) => void;
+/** Apple's map, which can be put somewhere straight away. On its own, so that only the map is drawn again for each picture of the flight */
+function FlownMap({ pilotRef, map, cameraPosition, ...rest }: Omit<React.ComponentProps<typeof ApplePinMap>, 'ref'> & { pilotRef: React.RefObject<Pilot | null>; map: never; cameraPosition: Look3 }) {
+  const [at, setAt] = useState(cameraPosition);
+  useEffect(() => { pilotRef.current = setAt; return () => { pilotRef.current = null; }; }, [pilotRef]);
+  return <ApplePinMap ref={map} {...rest} cameraPosition={at} />;
+}
 /**
  * The world's airports on a live satellite globe (Oliver, 2 Jan 2027: "the map showing the biggest international airports on it").
  * Every airport is a dot; as many as there is room for have the same white plate as our hotels (flag, code, and how many people use it), the busiest first, and more as you come closer.
@@ -23,7 +32,6 @@ const NAVY = '#0B3B5C', ORANGE = '#E8501A';
 export default function WorldAirportsAtlas({ pins, picked, onPick, still, covered = 0, tell, ways, hubs }: WorldAirportsMapProps) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   // the whole globe, Europe and Asia on its face, where most of them are
-  const wide = box.w > box.h;
   const [first] = useState(() => pins.find((p) => p.code === (picked ?? hubs?.[0])));
   const [face0] = useState(() => facing(first, pins));
   // with a card over its foot Apple still draws the globe in the middle of the whole box, and bigger: so far enough away to stand clear of the card
@@ -38,8 +46,8 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
   const start = { coordinates: face0, zoom: whole };
   // where the map opens, once. A new one whenever the panel changed its height threw the globe back to the first airport while it was turning to the
   // route just tapped (Oliver, 2 Jan 2027: "it zooms onto another part of the world and not the actual route")
-  const [opens, setOpens] = useState<{ wide: boolean; at: { coordinates: { latitude: number; longitude: number }; zoom: number } } | null>(null);
-  if (box.w && opens?.wide !== wide) setOpens({ wide, at: { coordinates: facing(pins.find((p) => p.code === (picked ?? hubs?.[0])) ?? first, pins, false, cap), zoom: fit(pins) } });
+  const [opens, setOpens] = useState<{ at: { coordinates: { latitude: number; longitude: number }; zoom: number } } | null>(null);
+  if (box.w && !opens) setOpens({ at: { coordinates: facing(pins.find((p) => p.code === (picked ?? hubs?.[0])) ?? first, pins, false, cap), zoom: fit(pins) } });
   const [zoom, setZoom] = useState<number | null>(null);
   const near = (zoom ?? start.zoom) + far;
   const [face, setFace] = useState<{ lat: number; lng: number } | null>(null);
@@ -68,6 +76,39 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
   const thick = (many > 400 ? 0.7 : many > 150 ? 0.9 : many > 1 ? 1.3 : 2.6) * (many <= 60 && near >= (IOS ? 3 : 3.5) ? 1.7 : 1);
   const lines = useMemo(() => runs.map((w) => ({ id: `wa:way:${w.id}`, coordinates: w.pts, color: `${w.color}${many > 400 ? 'A6' : 'D9'}`, width: IOS ? thick : thick * PixelRatio.get(), ...(IOS ? { contourStyle: 'GEODESIC' as never } : { geodesic: true }) })), [runs, thick, many]);
   const map = useRef<{ setCameraPosition: (c: object) => Promise<void> } | null>(null);
+  const last = useRef<{ coordinates: { latitude: number; longitude: number }; zoom: number } | null>(null);
+  // Apple answers with a wider view than the one it was given, and from a view that wide the globe shows its other side: so what it says first after
+  // we put it somewhere counts as that
+  const put = useRef<number | null>(null), heard = useRef<number | null>(null);
+  // Apple's map goes to a new place in under half a second however far it is, and it looked like a jump (Oliver, 2 Jan 2027: "It doesn't smoothly zoom").
+  // So it is flown there, each picture put in its place. setCameraPosition cannot do that: it starts Apple's own movement again at every step, and the
+  // globe stood still until the steps were over
+  const pilot = useRef<Pilot | null>(null), flying = useRef<number | null>(null), slow = useReducedMotion();
+  useEffect(() => () => { if (flying.current !== null) cancelAnimationFrame(flying.current); }, []);
+  // how far back the card over the globe's foot needs it, as it is now: the card changes its height while the globe is on its way
+  const back = useRef(far);
+  useEffect(() => { back.current = far; });
+  const fly = (lat: number, lng: number, close: number) => {
+    if (flying.current !== null) cancelAnimationFrame(flying.current);
+    flying.current = null;
+    const from = last.current ?? opens?.at, to = { lat, lng, zoom: close - far };
+    if (!IOS || slow || !from) { map.current?.setCameraPosition({ coordinates: { latitude: lat, longitude: lng }, zoom: to.zoom, duration: 900 }).catch(() => undefined); return; }
+    const a = { lat: from.coordinates.latitude, lng: from.coordinates.longitude, zoom: Math.max(1.1, from.zoom) }, time = Math.min(1900, 900 + apart(a, to) * 9);
+    let t0 = 0, was = 0;
+    const step = (now: number) => {
+      if (!t0) t0 = now;
+      const t = Math.min(1, (now - t0) / time);
+      if (t >= 1 || now - was >= 30) {
+        was = now;
+        const v = between(a, { ...to, zoom: close - back.current }, t);
+        last.current = { coordinates: { latitude: v.lat, longitude: v.lng }, zoom: v.zoom };
+        pilot.current?.(last.current);
+        put.current = v.zoom; heard.current = null;
+      }
+      flying.current = t < 1 ? requestAnimationFrame(step) : null;
+    };
+    flying.current = requestAnimationFrame(step);
+  };
   // where it is turning to now
   const aim = useRef<{ t: number; coordinates: { latitude: number; longitude: number }; near: number } | null>(null);
   useEffect(() => { if (opens) aim.current = { t: Date.now(), coordinates: opens.at.coordinates, near: opens.at.zoom + far }; // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -75,9 +116,9 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
   const at = pins.find((p) => p.code === picked);
   useEffect(() => {
     if (!at || still || (at === first && zoom === null)) return;
-    const z = Math.max(near, IOS ? 3.2 : 4);
+    const z = Math.max(near, IOS ? 2.5 : 4);
     aim.current = { t: Date.now(), coordinates: { latitude: at.lat, longitude: at.lng }, near: z };
-    map.current?.setCameraPosition({ coordinates: { latitude: at.lat, longitude: at.lng }, zoom: z - far, duration: 800 }).catch(() => undefined);
+    fly(at.lat, at.lng, z);
     // only when another airport is chosen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked]);
@@ -90,14 +131,15 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
     if (!h) return;
     const to = facing(h, pins, false, cap), z = fit(pins);
     aim.current = { t: Date.now(), coordinates: to, near: z + far };
-    map.current?.setCameraPosition({ coordinates: to, zoom: z, duration: 900 }).catch(() => undefined);
+    fly(to.latitude, to.longitude, z + far);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hub, key, pins]);
   // the panel grew or shrank: the same place again, in the middle of what is open now
-  const last = useRef<{ coordinates: { latitude: number; longitude: number }; zoom: number } | null>(null), room = covered, was = useRef(room);
+  const room = covered, was = useRef(room);
   useEffect(() => {
     if (!IOS || still || was.current === room) return undefined;
     was.current = room;
+    if (flying.current !== null) return undefined;
     // on its way to a place just chosen: there, not back to where it was
     const a = aim.current, c = a && Date.now() - a.t < 1500 ? { coordinates: a.coordinates, zoom: a.near - far } : last.current, id = setTimeout(() => { if (c) map.current?.setCameraPosition({ ...c, duration: 400 }).catch(() => undefined); }, 60);
     return () => clearTimeout(id);
@@ -107,7 +149,10 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
   const moved = (e: { zoom?: number; coordinates?: { latitude?: number; longitude?: number } }) => {
     if (typeof e?.zoom === 'number') { const z = Math.round(e.zoom * 2) / 2; if (z !== zoom) setZoom(z); }
     const la = e?.coordinates?.latitude, lo = e?.coordinates?.longitude;
-    if (typeof e?.zoom === 'number' && la != null && lo != null) last.current = { coordinates: { latitude: la, longitude: lo }, zoom: e.zoom };
+    if (flying.current === null && typeof e?.zoom === 'number' && la != null && lo != null) {
+      if (heard.current === null) { heard.current = e.zoom; put.current ??= opens?.at.zoom ?? e.zoom; }
+      last.current = { coordinates: { latitude: la, longitude: lo }, zoom: (put.current ?? e.zoom) + e.zoom - heard.current };
+    }
     if (!IOS || la == null || lo == null) return;
     const q = { lat: Math.round(la / 10) * 10, lng: Math.round(lo / 10) * 10 };
     setFace((o) => (o && o.lat === q.lat && o.lng === q.lng ? o : q));
@@ -128,9 +173,9 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
     <View style={StyleSheet.absoluteFill} pointerEvents={still ? 'none' : 'auto'} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setBox((o) => (Math.abs(o.w - width) < 2 && Math.abs(o.h - height) < 2 ? o : { w: width, h: height })); }}>
       {factory}
       {!box.w || !opens ? null : IOS ? (
-        <ApplePinMap
-          ref={map as never}
-          key={wide ? 'wide' : 'tall'}
+        <FlownMap
+          pilotRef={pilot}
+          map={map as never}
           style={low ? { position: 'absolute', left: 0, right: 0, bottom: 0, height: low } : StyleSheet.absoluteFill}
           cameraPosition={opens.at}
           colorScheme={'DARK' as never}

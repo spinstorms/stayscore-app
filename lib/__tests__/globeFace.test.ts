@@ -40,3 +40,17 @@ test('the routes shown first are from the main airport around the phone', async 
   const { airportNear } = await load('flightInsights');
   for (const [lat, lng, code] of [[51.5, -0.12, 'LHR'], [40.7, -74, 'JFK'], [48.85, 2.35, 'CDG'], [13.75, 100.5, 'BKK'], [53.48, -2.24, 'MAN'], [35.68, 139.7, 'HND']] as const) assert.equal(airportNear({ lat, lng }), code);
 });
+
+test('the globe flies from place to place without a jump, the short way round', async () => {
+  const { between, apart } = await load('globeFace');
+  const a = { lat: 51.5, lng: -0.5, zoom: 2.5 };
+  for (const b of [{ lat: 35.5, lng: 139.8, zoom: 2.5 }, { lat: -23.4, lng: -46.5, zoom: 2.5 }, { lat: 51.5, lng: -0.5, zoom: 1.2 }]) {
+    let was = a;
+    for (let i = 1; i <= 34; i++) {
+      const v = between(a, b, i / 34);
+      assert.ok(apart(was, v) < 9 && Math.abs(v.zoom - was.zoom) < 0.2, `step ${i}`);
+      was = v;
+    }
+    assert.ok(apart(was, b) < 0.01 && Math.abs(was.zoom - b.zoom) < 1e-9);
+  }
+});
