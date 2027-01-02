@@ -972,7 +972,7 @@ struct NextLegComplicationView: View {
     case .hotel(let stop, let place): LandedHotelComplication(stop: stop, place: place) // tap: the taxi card (link() above)
     case .way(let leg, let d, let a):
       let lands = leg.arriveLocal?.split(separator: " ").first.map(String.init) ?? ""
-      InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "", lands: lands, home: homeLanding(leg, local: lands), delay: leg.delayMinutes,
+      InAirComplication(code: leg.flightCode, logoKey: leg.airlineLogoKey, fromCode: leg.fromCode ?? "", toCode: leg.toCode ?? "", lands: lands, home: homeLanding(leg, local: lands), delay: leg.arrivePlan == nil ? leg.delayMinutes : LandsLate.by(was: leg.arrivePlan, lands: lands, known: true, delay: leg.delayMinutes),
                         homeTz: leg.homeZoneIfAway, homeName: leg.homeName ?? "Home", depart: d, arrive: a, symbol: leg.symbolName, at: entry.date, plane: leg.plane, stage: a.timeIntervalSince(entry.date) <= 61 ? .landingNow : .air, ticks: true)
     case .far(let leg): beforeView(leg: leg, left: countdown(to: leg?.departureDate, from: entry.date, clock: leg?.isFlight == true ? leg?.departTime : nil))
     }
@@ -1610,13 +1610,13 @@ private struct BoardStatus {
     }
     switch stage {
     case .landed, .over:
-      words = b.baggage.map { "Landed · Belt \($0)" } ?? "Landed"; color = boardGreen; symbol = "airplane.arrival"
+      words = b.baggage.map { "Landed · Belt \($0)" } ?? "Landed"; color = flightStatusTint(delay: b.lateNow(.landed)); symbol = "airplane.arrival"
     case .air:
-      words = "In the air"; color = boardGreen; symbol = "airplane"
+      words = "In the air"; color = flightStatusTint(delay: b.lateNow(stage)); symbol = "airplane"
     case .waiting:
       words = "Waiting to take off"; color = .white; symbol = "airplane.departure"
     case .landingNow:
-      words = "Landing now"; color = boardGreen; symbol = "airplane.arrival"
+      words = "Landing now"; color = flightStatusTint(delay: b.lateNow(stage)); symbol = "airplane.arrival"
     case .due:
       words = b.arriveUnknown == true ? "No news yet" : "Due \(b.arriveTime ?? "to land")"; color = .white; symbol = "airplane"
     case .boarding:
@@ -1671,7 +1671,7 @@ struct FlightBoardComplicationView: View {
     if Self.up(b, stage) {
       // the same as Next leg in the air (Oliver 19 Dec)
       InAirComplication(code: b.flightCode, logoKey: b.airlineLogoKey, fromCode: b.fromCode, toCode: b.toCode,
-                        lands: b.arriveTime ?? "", home: home, delay: b.delayMinutes, homeTz: leg?.homeZoneIfAway, homeName: leg?.homeName ?? "Home",
+                        lands: b.arriveTime ?? "", home: home, delay: b.lateNow(stage), homeTz: leg?.homeZoneIfAway, homeName: leg?.homeName ?? "Home",
                         depart: b.departDate, arrive: b.arriveDate, at: entry.date, plane: b.plane, stage: stage, unknown: b.arriveUnknown == true, known: b.liveKnown == true || (b.delayMinutes ?? 0) >= 5)
     } else {
       boardBody(b, status: status, stage: stage, home: home, leg: leg)
@@ -1696,7 +1696,7 @@ struct FlightBoardComplicationView: View {
         let guess = b.assumed(at: entry.date), home = guess ? nil : home, beside = b.baggage == nil && b.hotelName == nil ? home : nil
         FlightFace(line: b.baggage == nil ? [b.hotelName ?? route, beside] : ["Bags", b.hotelName ?? route],
                    more: [beside == nil ? home : nil, b.arriveTerminal.map { terminalShort($0) }, b.hotelName == nil ? nil : route, b.flightCode], tz: guess ? leg?.homeZoneIfAway : nil, home: leg?.homeName ?? "Home", trimLast: b.baggage != nil && b.hotelName != nil) { size in
-          if let belt = b.baggage { big(belt, size + 4) } else { big(status.words, size).foregroundStyle(boardGreen) }
+          if let belt = b.baggage { big(belt, size + 4) } else { big(status.words, size).foregroundStyle(status.color) }
         } side: { size in
           if b.baggage != nil { Text(b.isFlight ? "Landed" : "Arrived") } else { AirlineMark(key: b.airlineLogoKey, symbol: b.symbolName) }
           if let at = b.arriveTime { Text(at).font(.system(size: size + 3, weight: .black, design: .rounded)) }

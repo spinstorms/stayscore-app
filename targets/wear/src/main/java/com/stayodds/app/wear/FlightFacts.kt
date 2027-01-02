@@ -137,3 +137,16 @@ object LateRule {
     fun leaving(time: Long, was: List<Long>, by: Long): Long =
         if (was.any { same(it, time) }) by else was.minOrNull()?.let { (it + by - time).takeIf { left -> left in 1 until by } } ?: 0L
 }
+
+/** how late it LANDS, for the colour once the plane is up (FR 9887, 1 Jan 2027: left on time, 19 minutes late at the other end) */
+object LandsLate {
+    private val CLOCK = Regex("(\\d{1,2}):(\\d{2})")
+    private fun minutes(s: String?): Int? = s?.let { CLOCK.find(it) }?.destructured?.let { (h, m) -> h.toInt() * 60 + m.toInt() }
+
+    /** minutes from the timetable's landing to the one expected, the short way round midnight; below 0 when early. [same]: the phone's own
+     *  board gives the old time only when the landing moved, so without one it lands on time. Nothing to go by: how late it left */
+    fun by(was: String?, lands: String?, same: Boolean, delay: Int?): Int {
+        val a = minutes(was); val b = minutes(lands)
+        return if (a != null && b != null) Math.floorMod(b - a + 720, 1440) - 720 else if (same && b != null) 0 else delay ?: 0
+    }
+}

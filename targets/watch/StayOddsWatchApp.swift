@@ -1150,6 +1150,8 @@ struct WatchFlight {
   var belt: String? { board?.baggage.flatMap { $0.isEmpty ? nil : $0 } }
   var seat: String? { leg.seat ?? board?.seat }
   var lateBy: Int { max(leg.delayMinutes ?? 0, board?.delayMinutes ?? 0) }
+  /// how late it lands, for the colour once it is up; `lateBy` is how late it left and is what "Running late?" counts with
+  var landsLate: Int { board.map { $0.lateNow(.air) } ?? (leg.arrivePlan == nil ? lateBy : LandsLate.by(was: leg.arrivePlan, lands: leg.arriveLocal, known: true, delay: lateBy)) }
   /// only the timetable so far (N254): never "on time" until live data has said so
   var timetableOnly: Bool { lateBy < 5 && leg.liveKnown != true && board?.liveKnown != true }
   var plane: PlaneHeard? { leg.plane ?? board?.plane }
@@ -1313,7 +1315,7 @@ private struct FlightFront: View {
   }
 
   private func air(_ b: CGFloat) -> some View {
-    let tint = flight.timetableOnly || (stage == .due && flight.arr == nil) ? Color.white : Ink.flight(late: flight.lateBy)
+    let tint = flight.timetableOnly || (stage == .due && flight.arr == nil) ? Color.white : Ink.flight(late: flight.landsLate)
     // due: the landing time already stands big above, never twice
     let here = stage == .due ? nil : flight.leg.arriveLocal?.timeAndDay, home = flight.homeLands
     return VStack(spacing: 4 * scr) {

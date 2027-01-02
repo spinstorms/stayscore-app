@@ -4,6 +4,7 @@
  * area and in Your bags (Oliver 19 Dec in Warsaw: "I really like this design for the flight information in the baggage
  * area... we should have that as the design for showing all flights").
  */
+import { landsLateBy } from '../../lib/lateColour';
 import { Ionicons } from '../../lib/SystemIcon';
 import { router } from 'expo-router';
 import React from 'react';
@@ -43,7 +44,6 @@ export function TripFlightCard({
   const arr = lt.arrive?.getTime();
   const delay = Math.round(Math.max(live?.depart.delay ?? 0, lt.delayMin ?? 0));
   const cancelled = live?.flightStatus === 'cancelled' || !!lt.cancelled;
-  const color = flightStatusColor(delay, cancelled);
   const airline = AIRLINE_LOGO_ASSETS[airlineCode(leg.carrier)];
   const route = leg.fromCode && leg.toCode ? `${leg.fromCode} → ${leg.toCode}` : leg.fromCode || leg.toCode || '';
   const label = [leg.carrier?.trim(), route].filter(Boolean).join(' · ');
@@ -52,6 +52,7 @@ export function TripFlightCard({
   const gate = live?.depart.gate || leg.gate;
   const landed = live?.flightStatus === 'landed' || (arr != null && now >= arr);
   const inAir = !landed && dep != null && now >= dep;
+  const color = flightStatusColor(landed || inAir ? landsLateBy(lt) : delay, cancelled);
   const status = cancelled
     ? t('Cancelled')
     : landed

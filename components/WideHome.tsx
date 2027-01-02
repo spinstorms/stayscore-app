@@ -1,3 +1,4 @@
+import { landsLateBy } from '../lib/lateColour';
 import { calendarDaysUntil, inTime, upper } from '../lib/countdown';
 import { plannedStart } from '../lib/pastTrips';
 import { ScorePlate } from './GapChip';
@@ -730,7 +731,7 @@ export function FlightIslandCard({ hotels, trip, next, onOpen, compact = false, 
       {side ? <View style={{ flex: 1, minWidth: 0, justifyContent: 'space-between', gap: 12 }}>{tiled}{foot}</View> : null}
       {beside ? (
         <View style={{ flex: 1, minHeight: 200 }}>
-          <FlightMiniMap carrier={leg.carrier} fromCode={leg.fromCode} toCode={leg.toCode} stage={mapStage} part={part} now={now} delay={delay} cancelled={cancelled} demo={demo} />
+          <FlightMiniMap carrier={leg.carrier} fromCode={leg.fromCode} toCode={leg.toCode} stage={mapStage} part={part} now={now} delay={stage === 'before' || demo ? delay : landsLateBy(liveLt)} cancelled={cancelled} demo={demo} />
         </View>
       ) : null}
       </View>

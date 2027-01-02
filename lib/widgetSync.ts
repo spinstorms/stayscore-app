@@ -314,6 +314,7 @@ export interface WidgetFlightSnapshot {
   /** "09:00" landing at home, no day marker, for the landing alert */
   arriveHomeHHMM?: string;
   /** N170: minutes late already in these times (live data or a delay entered on the phone) */
+  arrivePlan?: string;
   delayMinutes?: number;
   /** live data has said how this flight is doing (N254): without it, no "On time" and no flight colour */
   liveKnown?: boolean;
@@ -461,6 +462,8 @@ function toLegSnapshot(id: string, leg: RawLeg, fallbackRoute: string, homeZone?
     departureEpochMs: lt?.depart ? lt.depart.getTime() : legEpoch(leg.date, leg.departTime),
     // an estimated landing (no flight time entered) is marked ≈ so it's never mistaken for the schedule
     arriveLocal: lt?.arriveLocal ? `${lt.estimated ? '≈' : ''}${lt.arriveLocal}` : undefined,
+    // the timetable's landing, so the watch's colour in the air follows how late it lands
+    arrivePlan: (lt as { liveKnown?: boolean } | null)?.liveKnown && !lt?.estimated ? ((lt as { arriveWas?: string }).arriveWas ?? lt?.arriveLocal)?.split(' ')[0] : undefined,
     arriveHome: lt?.arriveHome ? `${lt.estimated ? '≈' : ''}${lt.arriveHome}` : undefined,
     homeName: lt?.homeName,
     zoneDiff: lt?.diffLabel,

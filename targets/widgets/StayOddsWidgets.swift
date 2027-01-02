@@ -3112,7 +3112,7 @@ private enum BoardInk {
     if stage == .cancelled { return bad }
     if stage == .diverted { return late }
     if b.onlyScheduled(stage) { return plain }
-    let d = b.delayMinutes ?? 0
+    let d = b.lateNow(stage)
     return d >= 45 ? bad : d >= 15 ? late : onTime
   }
 }
@@ -3140,6 +3140,9 @@ private extension WidgetFlightBoard {
 
   /// N254: before take-off with nothing from live data yet: "Scheduled", in no flight colour (Oliver: no guesses ever)
   func onlyScheduled(_ stage: FlightStage) -> Bool { (stage == .before || stage == .due) && !(isFlight && liveKnown == true) && (delayMinutes ?? 0) < 5 }
+
+  /// after it is heard to have landed: how late it landed, never "On time" because it left on time
+  var onTimeText: String { let m = lateNow(.landed); return m >= 5 ? "Delayed \(m)m" : "On time" }
 
   /// "Scheduled", "On time", "Delayed 25m", "Boarding · Gate B32", "In the air", "Landed · Belt 7"
   func statusText(_ stage: FlightStage) -> String {
@@ -3429,7 +3432,7 @@ struct FlightBoardView: View {
           Circle().fill(ink).frame(width: 7, height: 7)
           // N135: after landing the big word says Landed and the belt has its own tile, so the pill says how on time
           // (nothing from live data: just Landed, no guess at how on time)
-          let pill = stage == .landed && b.isFlight && b.heardDown && (b.liveKnown == true || (b.delayMinutes ?? 0) >= 5) ? b.statusText(.before) : b.statusText(stage)
+          let pill = stage == .landed && b.isFlight && b.heardDown && (b.liveKnown == true || (b.delayMinutes ?? 0) >= 5) ? b.onTimeText : b.statusText(stage)
           // a small phone has no room for "Boarding · Gate B42" and lost the number: there it is just the gate
           if b.demo != true, stage == .boarding, b.isFlight, let g = b.gate, !g.isEmpty {
             ViewThatFits(in: .horizontal) {

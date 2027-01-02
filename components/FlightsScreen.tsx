@@ -1214,7 +1214,7 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
   const delay = delayOf(live);
   const cancelled = live?.flightStatus === 'cancelled';
   // the readable green and amber of the big card, not the map's bright ones
-  const color = stage === 'past' || !live ? p.SUB : flightInk(flightStatusColor(delay, cancelled), !!p.dark);
+  const color = stage === 'past' || !live ? p.SUB : flightInk(flightStatusColor(lateNow(live, stage, delay, rlt.delayMin), cancelled), !!p.dark);
   // each end in its own colour, as on the card (left early green, landing late amber)
   const ends = endDiffs(live, delay, rlt.delayMin);
   const depC = stage === 'past' || cancelled || !live ? color : flightInk(flightStatusColor(Math.max(0, ends.depDiff)), !!p.dark);
@@ -3466,6 +3466,8 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
     // whole screen, and London to Bangkok ran off both sides). A short route's flat map still fills the screen
     const globeTop = Math.round(insets.top * 0.7) + (IOS ? 20 : 0);
     const globeH = IOS && span >= 40 && !heroPlane ? Math.round(winH * 0.5) + 6 - globeTop : winH;
+    // the far airport's code stands above its flag, so the whole of it stays below the Trip and Weather buttons (FR 9887, 1 Jan 2027: Weather lay on LPL)
+    const clear = ownRail ? 62 : IOS && !sideCol ? 128 : 84;
     duoPushRef.current = winH - cardBottom - 18 - (duoButtons * RAIL_ROW + 8) - (listTop + 16) - 25;
     return (
       <>
@@ -3473,7 +3475,7 @@ export default function FlightsScreen({ openAdd, openNumber, openHotels, openCar
           <>
             {globeH < winH ? <StarField w={winW} h={winH} /> : null}
             <View style={{ position: 'absolute', left: 0, top: globeH < winH ? globeTop : 0, width: winW, height: globeH }}>
-              {mapFull ? null : <FlightCardMap onTap={openFull} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={heroPlane ? /* below the Trip and Weather buttons, which lay over the plane */ { x: 24, y: top + 62, w: winW - 88, h: Math.max(130, listTop - top - 74) } : { x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={cardOpen && span < 40} north={globeH < winH ? 0 : 14} underButtons />}
+              {mapFull ? null : <FlightCardMap onTap={openFull} from={heroA} to={heroB} codes={heroCodes} dark={!!p.dark} width={winW} height={globeH} progress={heroProgress} plane={heroPlane} color={heroColor} box={heroPlane ? { x: 24, y: top + clear, w: winW - 88, h: Math.max(130, listTop - top - clear - 12) } : { x: 24, y: top + 12, w: winW - 88, h: Math.max(160, listTop - top - 40) }} open={cardOpen && span < 40} north={globeH < winH ? 0 : 14} underButtons />}
             </View>
           </>
         ) : <StarField w={winW} h={winH} />}

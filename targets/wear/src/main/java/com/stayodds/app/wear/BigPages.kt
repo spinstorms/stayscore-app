@@ -440,7 +440,7 @@ private fun InAir(f: Flying, now: Long) {
     val arr = f.arrMs; val dep = f.depMs
     val stage = f.stage(now); val due = stage == Stage.DUE
     val lands = f.here?.first.takeIf { arr != null }
-    val tint = if (due) Color(f.board?.let { airTint(it, now) } ?: 0xFFFFFFFF) else if (f.timetableOnly || stage == Stage.WAITING) Color.White else f.tint
+    val tint = if (due) Color(f.board?.let { airTint(it, now) } ?: 0xFFFFFFFF) else if (f.timetableOnly || stage == Stage.WAITING) Color.White else f.board?.let { Color(airTint(it, now)) } ?: f.tint
     RoundPage(gap = 2.dp) { k ->
         when {
             // a word for what is known, never a countdown nobody heard (N367)

@@ -125,4 +125,15 @@ class FlightFactsTest {
         var was = FlightFacts.shown(two, at(6))
         for (m in 1..(14 * 60)) { val t = at(6) + m * FlightFacts.MIN; val s = FlightFacts.shown(two, t); if (s != was) assertTrue("shown at $m", turns.any { it in (t - FlightFacts.MIN + 1)..t }); was = s }
     }
+
+    /** FR 9887, 1 Jan 2027: left on time at 22:15, due 00:05, landing 00:24: amber, not the green of its take-off */
+    @Test fun `the colour in the air follows the landing, not the take-off`() {
+        assertEquals(19, LandsLate.by("00:05", "00:24", true, 0)); assertEquals(AMBER, flightTint(LandsLate.by("00:05", "00:24", true, 0))); assertEquals(GREEN, flightTint(0))
+        // over midnight, both ways; the day after a clock makes no difference
+        assertEquals(19, LandsLate.by("23:55", "00:14", true, 0)); assertEquals(-10, LandsLate.by("00:05", "23:55", true, 30)); assertEquals(19, LandsLate.by("23:55", "00:14 +1d", true, 0))
+        // 14, 15, 44 and 45 minutes
+        assertEquals(listOf(GREEN, AMBER, AMBER, RED), listOf("10:14", "10:15", "10:44", "10:45").map { flightTint(LandsLate.by("10:00", it, true, 0)) })
+        // left 50 late and made it up; only the timetable or the trip's own leg to go by; nothing, or nonsense
+        assertEquals(0, LandsLate.by(null, "10:00", true, 50)); assertEquals(50, LandsLate.by(null, "10:00", false, 50)); assertEquals(0, LandsLate.by(null, null, true, null)); assertEquals(20, LandsLate.by("", "soon", true, 20))
+    }
 }

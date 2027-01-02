@@ -235,7 +235,7 @@ fun boardSpec(b: Board, snap: Snapshot, now: Long): Spec {
                 long = if (line != null) plain(line) else countdown(b.arriveMs, airLine(b.toCode, lands ?: "", home)),
                 longTitle = if (line != null) countdown(b.arriveMs, airTitle(b.toCode, lands, home)) else homeNowTitle(b.flightCode.ifBlank { t(R.string.st_in_air) }, leg),
                 description = listOfNotNull(b.flightCode, t(R.string.st_in_air), lands?.let { t(R.string.lands_x, it) }, line).joinToString(", "), icon = b.part(now)?.icon?.takeIf { it != R.drawable.ic_plane } ?: R.drawable.ic_takeoff, pic = pic,
-                ring = flown(flightTint(b.delayMinutes, b.cancelled)), ringText = left(),
+                ring = flown(airTint(b, now)), ringText = left(),
             )
         } else if (b.arriveUnknown) Spec(
             short = plain(t(R.string.short_now)), shortTitle = plain(FitWords.code(b.flightCode, t(R.string.c_next))),
@@ -256,7 +256,7 @@ fun boardSpec(b: Board, snap: Snapshot, now: Long): Spec {
                 long = plain(FitWords.facts(listOf(b.arriveTerminal?.let { terminalShort(it) }, b.hotelName?.let { FitWords.within(it, 22) }), FitWords.LINE).ifBlank { FitWords.within(way, FitWords.LINE) ?: b.toCode }),
                 longTitle = if (assumed) homeNowTitle(st.words, leg, FitWords.TITLE) ?: title(b.flightCode, st.words) else if (belt != null) title("${t(R.string.fl_belt)} $belt", b.flightCode) else if (at == null || !b.isFlight) title(b.flightCode, st.words) else title(t(R.string.fl_landed_x, at), homeAt ?: b.flightCode),
                 description = "${b.flightCode} ${st.words}", icon = st.icon, pic = pic,
-                ring = full(GREEN), ringText = plain(belt ?: "✓"),
+                ring = full(if (b.isFlight) flightTint(b.lateNow(now)) else GREEN), ringText = plain(belt ?: "✓"),
             )
         }
         else -> {

@@ -421,6 +421,8 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
   public var aircraftLogoKey: String? = nil
   public var aircraft: String? = nil
   /// N170: minutes late already in these times (the phone's live data or its "We're delayed")
+  /// the timetable's landing on the clock there, so the colour in the air can follow how late it lands (an older iPhone app leaves it out)
+  public var arrivePlan: String? = nil
   public var delayMinutes: Int? = nil
   /// N254: live data has said how this flight is doing; until then it is "Scheduled", never "On time"
   public var liveKnown: Bool? = nil
@@ -503,6 +505,21 @@ public struct WidgetFlightSnapshot: Codable, Identifiable, Hashable {
 /// 1.3.5 Flight board widget: the next or current flight as the tent board shows it (lib/flightBoardWidget.ts).
 /// The app sends the live-adjusted times, gate, delay and belt; the widget works out the stage from the times, so it
 /// moves from boarding to in the air to landed with the app closed.
+/// Minutes from the timetable's landing to the one expected, the short way round midnight; below 0 when early. The same as LandsLate in
+/// the Android code. The app gives the old time only when the landing moved, so with live data and no old time it lands on time
+public enum LandsLate {
+  static func clock(_ t: String?) -> Int? {
+    guard let t else { return nil }
+    let c = t.drop(while: { !$0.isNumber }).prefix(5).split(separator: ":").compactMap { Int($0) }
+    return c.count == 2 ? c[0] * 60 + c[1] : nil
+  }
+  public static func by(was: String?, lands: String?, known: Bool, delay: Int?) -> Int {
+    guard let new = clock(lands) else { return delay ?? 0 }
+    guard let old = clock(was) else { return known ? 0 : delay ?? 0 }
+    return ((new - old + 720) % 1440 + 1440) % 1440 - 720
+  }
+}
+
 public struct WidgetFlightBoard: Codable, Hashable {
   public enum Stage { case before, boarding, air, landed }
 
@@ -519,6 +536,10 @@ public struct WidgetFlightBoard: Codable, Hashable {
   public var departWas: String? = nil
   public var arriveTime: String? = nil
   public var arriveWas: String? = nil
+  /// how late it was to land, for the colour, once the landing time is taken off (`said`)
+  var keptLate: Int? = nil
+  /// only on a board made from a leg: the timetable's landing, empty when the leg did not say
+  public var arrivePlan: String? = nil
   public var departEpochMs: Double
   public var arriveEpochMs: Double
   /// N266: no arrival time was entered (a boat, a car): "On the way", never a countdown to a guess
@@ -573,8 +594,18 @@ public struct WidgetFlightBoard: Codable, Hashable {
   public func said(at now: Date) -> WidgetFlightBoard {
     // (an iPhone app from before 1.9.4 never says when it heard something, but a belt only comes with a landing it heard)
     guard assumed(at: now) else { return self }
-    var b = self; b.arriveTime = nil; b.arriveWas = nil; b.baggage = nil
+    var b = self; b.keptLate = lateNow(.landed); b.arriveTime = nil; b.arriveWas = nil; b.baggage = nil
     return b
+  }
+
+  /// How late it is, for the flight colour only: once it is up how late it LANDS, before that how late it leaves (Oliver's one colour rule
+  /// of 11 Dec; FR 9887 on 1 Jan 2027 left on time, landed 19 minutes late and stayed green). `delayMinutes` itself never changes here:
+  /// "Running late?" counts with it
+  public func lateNow(_ stage: FlightStage) -> Int {
+    guard isFlight, [.air, .due, .landingNow, .landed, .over].contains(stage) else { return delayMinutes ?? 0 }
+    if let keptLate { return keptLate }
+    if arrivePlan == "" { return delayMinutes ?? 0 }
+    return LandsLate.by(was: arriveWas ?? arrivePlan, lands: arriveTime, known: liveKnown == true, delay: delayMinutes)
   }
 
   /// one of your own flights as a board of its own, for when the saved board is about another
@@ -587,6 +618,7 @@ public struct WidgetFlightBoard: Codable, Hashable {
     airlineLogoKey = l.airlineLogoKey; toCity = l.arrivePlace
     departTime = l.departTime; arriveTime = l.arriveLocal?.split(separator: " ").first.map(String.init)
     homeTz = l.arriveHome != nil && l.arriveHome != l.arriveLocal ? l.homeTz : nil; homeName = l.homeName
+    arrivePlan = l.arrivePlan ?? ""
     terminal = l.terminal; seat = l.seat; delayMinutes = l.delayMinutes; liveKnown = l.liveKnown; cancelled = l.cancelled
     regionKey = l.regionKey; driveMinutes = l.driveMinutes; plane = l.plane; downAt = l.downAt
     leftAt = l.leftAt; landedAt = l.landedAt; diverted = l.diverted; divertedTo = l.divertedTo; heardAt = l.heardAt

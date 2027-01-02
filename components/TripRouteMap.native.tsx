@@ -1,3 +1,4 @@
+import { lateForColour } from '../lib/lateColour';
 import { GoogleMapView } from './map/GoogleMap';
 import { calendarDaysUntil, flightCountdown as flightCountdownLabel, flightInHours } from '../lib/countdown';
 import { useReduceMotion } from '../lib/reduceMotion';
@@ -397,7 +398,7 @@ const up = live.flightStatus !== 'landed' && !lt.cancelled && dep != null && arr
       // (past its landing time with nobody saying it is down: it waits just short of the airport, as the card says "in the air")
       const at = up && now < arr ? (now - dep) / (arr - dep) : up && live.flightStatus === 'active' && now < arr + 2 * 3600000 ? 0.985 : dep == null || arr == null ? j.progress : undefined;
       // the same colour as the trip's own flight card beside the map
-      out.set(j.id, { at, color: flightStatusColor(lt.delayMin, lt.cancelled) });
+      out.set(j.id, { at, color: flightStatusColor(lateForColour(lt, live.flightStatus === 'active' || live.flightStatus === 'landed' || !!up), lt.cancelled) });
     }
     return out;
   }, [journeys, warm]);

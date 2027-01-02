@@ -260,7 +260,7 @@ fun flightFace(ctx: Context, snap: Snapshot?, now: Long): TileFace {
         belt != null -> sign(Ground.TEAL, t(R.string.fl_belt), belt, 78f, b.landedTime(now)?.let { t(R.string.fl_landed_x, it) }, b.hotelName?.let { t(R.string.next_x, it) })
         stage == Stage.LANDED || stage == Stage.OVER -> sign(Ground.BLACK, if (landed == null) "" else t(if (b.isFlight) R.string.st_landed else R.string.st_arrived), landed ?: t(if (b.isFlight) R.string.st_landed else R.string.st_arrived), if (landed != null) 52f else 38f, f.place, f.homeAt(now) ?: b.hotelName?.let { t(R.string.next_x, it) }, SOFT, last = b.hotelName?.takeIf { f.homeAt(now) != null }?.let { t(R.string.next_x, it) })
         stage != Stage.BEFORE && stage != Stage.BOARDING -> {
-            val tint = if (stage == Stage.DUE) airTint(b, now).let { if (it == PLAIN) INK else it } else if (f.timetableOnly || stage == Stage.WAITING) INK else flightTint(b.delayMinutes)
+            val tint = if (stage == Stage.DUE) airTint(b, now).let { if (it == PLAIN) INK else it } else if (f.timetableOnly || stage == Stage.WAITING) INK else airTint(b, now)
             val left = b.arriveMs - now
             val counts = stage == Stage.AIR && !b.arriveUnknown
             val due = stage == Stage.DUE && time != null

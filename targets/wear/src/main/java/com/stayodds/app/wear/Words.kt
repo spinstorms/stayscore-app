@@ -205,7 +205,7 @@ fun flightTint(delay: Int?, cancelled: Boolean = false): Long = when {
 }
 
 /** in the air, or should be: the rule above, and plain while nobody has heard it (N254, N367) */
-fun airTint(b: Board, now: Long): Long = if (b.stage(now) == Stage.DUE && (!b.liveKnown || b.arriveUnknown) && (b.delayMinutes ?: 0) < 15) PLAIN else flightTint(b.delayMinutes, b.cancelled)
+fun airTint(b: Board, now: Long): Long = if (b.stage(now) == Stage.DUE && (!b.liveKnown || b.arriveUnknown) && b.lateNow(now) < 15) PLAIN else flightTint(b.lateNow(now), b.cancelled)
 
 /** "Due to land 20:40", true whoever has or has not been heard; with no landing time known, "No news yet", as on the Apple Watch */
 fun dueWords(b: Board): String = clock24(b.arriveTime)?.substringBefore(" ")?.ifBlank { null }?.takeIf { !b.arriveUnknown }?.let { t(R.string.due_to_land_x, it) } ?: t(R.string.no_news)
@@ -234,12 +234,12 @@ fun boardStatus(b: Board, now: Long): BoardStatus {
         else -> BoardStatus(t(R.string.st_on_time), GREEN, modeIcon(b.mode))
     }
     return when (stage) {
-        Stage.LANDED, Stage.OVER -> BoardStatus(b.belt(now)?.let { t(R.string.st_landed_belt, it) } ?: t(R.string.st_landed), GREEN, R.drawable.ic_landing)
+        Stage.LANDED, Stage.OVER -> BoardStatus(b.belt(now)?.let { t(R.string.st_landed_belt, it) } ?: t(R.string.st_landed), flightTint(b.lateNow(now)), R.drawable.ic_landing)
         Stage.WAITING -> BoardStatus(t(R.string.st_waiting), flightTint(b.delayMinutes), R.drawable.ic_takeoff)
-        Stage.LANDING -> BoardStatus(t(R.string.st_landing_now), flightTint(b.delayMinutes), R.drawable.ic_landing)
+        Stage.LANDING -> BoardStatus(t(R.string.st_landing_now), airTint(b, now), R.drawable.ic_landing)
         Stage.DUE -> BoardStatus(dueWords(b), airTint(b, now), R.drawable.ic_plane)
         // in the flight colour: amber once the landing is 15+ min late (Oliver 19 Dec, same as the Apple Watch)
-        Stage.AIR -> BoardStatus(t(R.string.st_in_air), flightTint(b.delayMinutes, b.cancelled), R.drawable.ic_plane)
+        Stage.AIR -> BoardStatus(t(R.string.st_in_air), airTint(b, now), R.drawable.ic_plane)
         Stage.BOARDING -> BoardStatus(t(R.string.st_boarding), APRICOT, R.drawable.ic_walk)
         else -> {
             val d = b.delayMinutes

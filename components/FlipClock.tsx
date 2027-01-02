@@ -1,3 +1,4 @@
+import { lateForColour } from '../lib/lateColour';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { flightStatusColor } from '../lib/flightColors';
 import { Ionicons } from '../lib/SystemIcon';
@@ -279,7 +280,7 @@ export function FlipClock({
         </View>
         {inAir ? (
           <View style={styles.track}>
-            <View style={[styles.trackFill, { width: `${Math.round(pct * 100)}%` as `${number}%`, backgroundColor: flightStatusColor((lt as { delayMin?: number | null }).delayMin, Boolean((lt as { cancelled?: boolean }).cancelled)) }]} />
+            <View style={[styles.trackFill, { width: `${Math.round(pct * 100)}%` as `${number}%`, backgroundColor: flightStatusColor(lateForColour(lt, true), Boolean((lt as { cancelled?: boolean }).cancelled)) }]} />
           </View>
         ) : (
           <Text style={styles.sub}>

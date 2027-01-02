@@ -1,3 +1,4 @@
+import { lateForColour } from '../../lib/lateColour';
 import { Ionicons } from '../../lib/SystemIcon';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -176,7 +177,7 @@ export function NextUpBlock({
     const tileBlock = tiles ? (
       <View style={{ alignItems: 'flex-end', marginTop: compact ? 12 : 0 }}>
         <Tiles text={tiles} big={!compact} mid={compact} />
-        <Text style={[sub, { marginTop: 5, color: flightStatusColor(lt.delayMin, lt.cancelled), fontSize: 11.5 }]} numberOfLines={1}>
+        <Text style={[sub, { marginTop: 5, color: flightStatusColor(lateForColour(lt, inAir), lt.cancelled), fontSize: 11.5 }]} numberOfLines={1}>
           {inAir ? `${t('Lands')} ${(lt.arriveLocal || '').split(' ')[0]} ${t('local')}` : countdown}
           {homeNow ? ` · ${t('now {time}', { time: `${planned.homeName} ${homeNow}` })}` : ''}
         </Text>
@@ -195,7 +196,7 @@ export function NextUpBlock({
         </Text>
         {inAir ? (
           <View style={{ height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.14)', marginTop: 8, overflow: 'hidden' }}>
-            <View style={{ height: 5, width: `${Math.round(pct * 100)}%` as `${number}%`, backgroundColor: flightStatusColor(lt.delayMin, lt.cancelled) }} />
+            <View style={{ height: 5, width: `${Math.round(pct * 100)}%` as `${number}%`, backgroundColor: flightStatusColor(lateForColour(lt, inAir), lt.cancelled) }} />
           </View>
         ) : (
           <Text style={sub} numberOfLines={2}>

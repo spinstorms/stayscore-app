@@ -313,6 +313,8 @@ data class Board(
     val arriveUnknown: Boolean = false,
     /** N367: what was heard of it and when */
     val said: Said = Said(),
+    /** made from the trip's own leg, which never says what the landing time was before */
+    val fromLeg: Boolean = false,
 ) {
     val isFlight get() = mode == null || mode == "flight"
 
@@ -339,6 +341,9 @@ data class Board(
 
     /** minutes between the landing that was heard and the landing time on show, below 0 when early */
     val landedEarly: Int get() = said.landedAt?.let { Math.round((it - arriveMs) / 60_000.0).toInt() }?.takeIf { Math.abs(it) < 6 * 60 } ?: 0
+
+    /** how late it is, for the colour only: up in the air how late it lands, before that how late it leaves */
+    fun lateNow(now: Long): Int = if (isFlight && stage(now) in setOf(Stage.AIR, Stage.DUE, Stage.LANDING, Stage.LANDED, Stage.OVER)) LandsLate.by(arriveWas, arriveTime, liveKnown && !fromLeg, delayMinutes) else delayMinutes ?: 0
 
     /** the belt, once it was heard to have landed: a landing by the clock names none */
     fun belt(now: Long): String? = baggage?.takeIf { it.isNotBlank() && stage(now) == Stage.LANDED && !facts.assumed(now) }
@@ -532,7 +537,7 @@ data class Snapshot(
             departMs = dep, arriveMs = l.arriveMs ?: (dep + 3_600_000L), terminal = l.terminal, gate = l.gate, seat = l.seat,
             arriveTerminal = l.arriveTerminal, baggage = l.baggage, delayMinutes = l.delayMinutes, liveKnown = l.liveKnown, cancelled = l.cancelled,
             hotelName = stop?.name, hotelLogoKey = stop?.logoKey, stayOdds = stop?.stayOdds, pic = Pic(null, null, l.regionKey), demo = false, heard = l.heard,
-            gateWas = l.gateWas, arriveUnknown = l.arriveMs == null, said = l.said,
+            gateWas = l.gateWas, arriveUnknown = l.arriveMs == null, said = l.said, fromLeg = true,
         )
     }
 

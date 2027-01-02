@@ -1,3 +1,4 @@
+import { landsLateBy } from '../../lib/lateColour';
 import { Ionicons } from '../../lib/SystemIcon';
 import { photoBox } from '../../lib/floatBox';
 import { router } from 'expo-router';
@@ -142,7 +143,7 @@ export function FlightBox({ leg, c: card, homeZone, slotName, landing, onWeather
         </View>
         {status ? (
           <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 9 }, line]}>
-            <View style={{ width: 13, height: 13, borderRadius: 6.5, backgroundColor: flightStatusColor(delay, cancelled), borderWidth: 1.5, borderColor: '#FFFFFF' }} />
+            <View style={{ width: 13, height: 13, borderRadius: 6.5, backgroundColor: flightStatusColor(landed || inAir ? landsLateBy(lt) : delay, cancelled), borderWidth: 1.5, borderColor: '#FFFFFF' }} />
             <Text style={{ flex: 1, color: c.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' }} numberOfLines={2} maxFontSizeMultiplier={1.3}>{status}</Text>
           </View>
         ) : null}
