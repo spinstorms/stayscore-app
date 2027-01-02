@@ -1181,3 +1181,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2 Jan 2027 04:05 A globe with every route of 69 big airlines, the three alliances, the busiest airports and live boards, with insights; Android has its own turning globe
 2 Jan 2027 04:25 Flights to Edinburgh show Edinburgh, Welcome to Edinburgh instead of Welcome to UK, never 0m ago, Android list readable with large text, right heading when folded like a laptop
 2 Jan 2027 04:45 Weather no longer says 0 degrees two weeks ahead; flight list dates in the app's language; photo buttons grow with large text
+2 Jan 2027 05:00 A flight to Bangkok shows Bangkok, not a beach; with the weather, date and large text fixes

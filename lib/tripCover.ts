@@ -4,6 +4,7 @@ import { facePhoto, isSharp } from './photoSharp';
 import type { ImageSource } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { resolveHotelPhotoSource } from './bundledMedia';
+import { cityPhoto } from './countryPhotos';
 import { REGIONAL_COUNTRY_KEYS, REGIONAL_PHOTO_ASSETS } from './regionalPhotoAssets';
 import { placePhoto, type TripPlace } from './tripPlace';
 import type { Hotel } from './types';
@@ -90,7 +91,11 @@ export function tripCover(choice: string | undefined, hotels: Hotel[], skip?: Se
   }
   // the same picture can have two names, 'place:MX' (a trip with only its flight) and 'country:mexico' (one with a hotel)
   const used = new Set([...(skip ?? [])].map((k) => fromKey(k, [])?.source).filter((x) => typeof x === 'number'));
-  if (place?.iso && !skip?.has(`place:${place.iso}`) && !used.has(placePhoto(place) as never)) return { k: `place:${place.iso}`, source: placePhoto(place) };
+  if (place?.iso && !skip?.has(`place:${place.iso}`) && !used.has(placePhoto(place) as never)) {
+    // the city it flies to when we have its photo (Bangkok is not a Phi Phi beach, 2 Jan 2027); the country's shows until it has come
+    const city = cityPhoto(place.code);
+    return { k: `place:${place.iso}`, source: city ?? placePhoto(place), ...(city ? { placeholder: placePhoto(place) } : null) };
+  }
   const first = hotels[0];
   const c = countryKey(first);
   if (c && REGIONAL_PHOTO_ASSETS[c] && !skip?.has(`country:${c}`) && !used.has(REGIONAL_PHOTO_ASSETS[c] as never)) return { k: `country:${c}`, source: REGIONAL_PHOTO_ASSETS[c] };
