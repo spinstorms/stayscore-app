@@ -180,6 +180,19 @@ const CITIES: Record<string, Credit & { file: string }> = {
   ACC: { file: 'accra', author: "Matti Blume", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:Independence_Square,_Korle-Klottey_(IMG_20230201_124359_1).jpg" },
   MAA: { file: 'chennai', author: "This Image was created by User:PlaneMad. If you are using the image under the creative commons share alike license please credit the photo CC-by-sa PlaneMad/Wikimedia and include a link to this page. No explicit permission is needed from me, but id appreciate an email if my work has been of help to you. If you dont want to release your work under a creative commons license, please mail me at arun.planemad@gmail.com or catch me at my Website to negotiate a custom license as per your needs.", licence: 'CC BY-SA 2.5', page: "https://commons.wikimedia.org/wiki/File:Ripon_Building_panorama.jpg" },
   LIM: { file: 'lima', author: "Gatodemichi", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:Catedral_de_Limaa1.jpg" },
+  LOS: { file: 'lagos', author: "Reginald Bassey", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:Ikoyi_and_Beyond.jpg" },
+  HYD: { file: 'hyderabad', author: "Kavali Chandrakanth KCK", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:Charminar_at_Hyderabad_Telangana_India.jpg" },
+  CPT: { file: 'cape-town', author: "SkyPixels", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:Boe-Kaap_(cropped_3).jpg" },
+  AMM: { file: 'amman', author: "Berthold Werner", licence: 'CC BY-SA 3.0', page: "https://commons.wikimedia.org/wiki/File:Amman_BW_1.JPG" },
+  TFU: { file: 'chengdu', author: "Charlie fong冯成", licence: 'Public domain', page: "https://commons.wikimedia.org/wiki/File:Anshunlang_bridge_Chengdu.jpg" },
+  CTU: { file: 'chengdu', author: "Charlie fong冯成", licence: 'Public domain', page: "https://commons.wikimedia.org/wiki/File:Anshunlang_bridge_Chengdu.jpg" },
+  NBO: { file: 'nairobi', author: "Francis Akuka for the Wikimedia Foundation", licence: 'CC0', page: "https://commons.wikimedia.org/wiki/File:Kenyatta_International_Convention_Centre_02.jpg" },
+  HEL: { file: 'helsinki', author: "Alvesgaspar", licence: 'CC BY-SA 3.0', page: "https://commons.wikimedia.org/wiki/File:Helsinki_July_2013-27a.jpg" },
+  CMB: { file: 'colombo', author: "Charaka Ranasinghe", licence: 'CC BY 2.0', page: "https://commons.wikimedia.org/wiki/File:Independence_Commemoration_Hall.jpg" },
+  KEF: { file: 'reykjavik', author: "rheins", licence: 'Public domain', page: "https://commons.wikimedia.org/wiki/File:Church_Hallgr%C3%ADmskirkja_-_2013.08_-_panoramio.jpg" },
+  HNL: { file: 'honolulu', author: "Farragutful", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:2022_Views_from_Diamond_Head_02.jpg" },
+  MLA: { file: 'malta', author: "Spike28742", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:Fort_St._Angelo,_Birgu_Malta.jpg" },
+  SVQ: { file: 'seville', author: "Carlos Delgado", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a_(Sevilla)_-_01.jpg" },
 };
 export function cityPhoto(code?: string | null): { uri: string } | null {
   const c = CITIES[(code || '').toUpperCase()];

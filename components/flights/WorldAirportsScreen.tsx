@@ -28,7 +28,7 @@ import { placeAt, placeFacts, usePlaceNow, usePlacePhoto, usePlaceSights } from 
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { Ionicons } from '../../lib/SystemIcon';
 import { showTemp } from '../../lib/temperature';
-import { useFares } from '../../lib/flightPrices';
+import { useRouteFares } from '../../lib/flightPrices';
 import { FareBlock } from './FareBlock';
 import { TurnHint } from './TurnHint';
 import { FLAG_IMAGES } from '../../lib/flagImages';
@@ -415,10 +415,10 @@ export default function WorldAirportsScreen() {
     </>
   );
   // a route shown the other way round (Perth to London) has the prices from its own first town, or from the other where we have none
-  const there = useFares(only?.[0], only?.[1]), homeward = useFares(there ? null : only?.[1], only?.[0]), fares = there ?? homeward;
+  const { fares, turned } = useRouteFares(only?.[0], only?.[1]);
   const alone = only ? flow(tall + 200, <>
       {head(view, t('{from} to {to}', { from: airportTown(only[0]), to: airportTown(only[1]) }), [pins.length === 2 ? t('{n} miles', { n: fmtNum(Math.round(distKm(pins[0], pins[1]) * 0.621371)) }) : null, hoursText((estimateFlightMinutes(only[0], only[1]) ?? 0) * 60000), show === 'line' ? line.name : null].filter(Boolean).join(' · '), beside ? 220 : short ? 112 : 150)}
-      {fares ? <FareBlock onSheet fares={fares} home={there ? undefined : airportTown(only[1])} /> : null}
+      {fares ? <FareBlock onSheet fares={fares} home={turned ? airportTown(only[1]) : undefined} /> : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {weather}
         {known ? <NumberBlock onSheet n={known.hello ?? known.languages[0]} word={known.hello ? known.languages[0] : t('Language')} style={quiet} grow={1.4} onPress={() => open(only[1])} /> : null}

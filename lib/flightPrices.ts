@@ -40,3 +40,17 @@ export function useFares(from?: string | null, to?: string | null): Fares | null
   const file = city ? files.get(city) ?? null : null;
   return useMemo(() => (city && to ? faresIn(file, city, to) : null), [city, file, to]);
 }
+
+/** a route from its first town; only when that town's file is read and has no price for it, from the other end. One file at a time, as the phone keeps
+ *  just the last: asking for both pushed the home town's out */
+export function useRouteFares(a?: string | null, b?: string | null): { fares: Fares | null; /** the prices are from the far end */ turned: boolean } {
+  const there = useFares(a, b), [done, setDone] = useState<string | null>(null), way = a && b ? `${a}-${b}` : null;
+  useEffect(() => {
+    if (!way || !a) return undefined;
+    let on = true;
+    void (hasFares(a) ? load(cityOf(a)) : Promise.resolve()).then(() => { if (on) setDone(way); });
+    return () => { on = false; };
+  }, [way, a]);
+  const back = useFares(there || done !== way ? null : b, a);
+  return { fares: there ?? back, turned: !there && Boolean(back) };
+}
