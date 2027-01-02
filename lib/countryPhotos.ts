@@ -55,6 +55,22 @@ export function countryPhoto(iso: string): number | { uri: string } {
 /** the city itself, where the country's photo shows another one: Big Ben is not in Edinburgh, a Phi Phi beach not in Bangkok */
 // prettier-ignore
 const CITIES: Record<string, Credit & { file: string }> = {
+  PER: { file: 'perth', author: "Balou46", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:AU-perth-pano.jpg" },
+  MEL: { file: 'melbourne', author: "-wuppertaler", licence: 'CC BY 4.0', page: "https://commons.wikimedia.org/wiki/File:AUS_Melbourne,_Central_Business_District,_Flinders_Street_Station_005.jpg" },
+  NCE: { file: 'nice', author: "1001beach", licence: 'CC BY 4.0', page: "https://commons.wikimedia.org/wiki/File:Baie_des_Anges_and_Promenade_des_Anglais,_Nice.jpg" },
+  MAN: { file: 'manchester', author: "Julius (User:Juliux)", licence: 'CC BY-SA 3.0', page: "https://commons.wikimedia.org/wiki/File:Manchester_town_hall.jpg" },
+  GLA: { file: 'glasgow', author: "W. Bulach", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:00_104_0403_Glasgow_-_Rathaus.jpg" },
+  FCO: { file: 'rome', author: "Rabax63", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:PonteSantAngeloRom.jpg" },
+  CIA: { file: 'rome', author: "Rabax63", licence: 'CC BY-SA 4.0', page: "https://commons.wikimedia.org/wiki/File:PonteSantAngeloRom.jpg" },
+  BCN: { file: 'barcelona', author: "Felix König", licence: 'CC BY 3.0', page: "https://commons.wikimedia.org/wiki/File:Palau_Nacional_Barcelona_Pano_2013.jpg" },
+  MAD: { file: 'madrid', author: "Carlos Delgado", licence: 'CC BY-SA 3.0', page: "https://commons.wikimedia.org/wiki/File:Palacio_de_Comunicaciones_-_47.jpg" },
+  IST: { file: 'istanbul', author: "SegLig", licence: 'CC BY 4.0', page: "https://commons.wikimedia.org/wiki/File:Istanbul_skyline_03.jpg" },
+  SAW: { file: 'istanbul', author: "SegLig", licence: 'CC BY 4.0', page: "https://commons.wikimedia.org/wiki/File:Istanbul_skyline_03.jpg" },
+  HND: { file: 'tokyo', author: "Morio", licence: 'CC BY-SA 3.0', page: "https://commons.wikimedia.org/wiki/File:Skyscrapers_of_Shinjuku_2009_January.jpg" },
+  NRT: { file: 'tokyo', author: "Morio", licence: 'CC BY-SA 3.0', page: "https://commons.wikimedia.org/wiki/File:Skyscrapers_of_Shinjuku_2009_January.jpg" },
+  LAX: { file: 'los-angeles', author: "Nserrano", licence: 'CC BY-SA 3.0', page: "https://commons.wikimedia.org/wiki/File:LA_Skyline_Mountains2.jpg" },
+  MIA: { file: 'miami', author: "Mike McBey", licence: 'CC BY 2.0', page: "https://commons.wikimedia.org/wiki/File:Miami_(49471683943).jpg" },
+  MUC: { file: 'munich', author: "Diliff", licence: 'CC BY 2.5', page: "https://commons.wikimedia.org/wiki/File:Frauenkirche_Munich_-_View_from_Peterskirche_Tower2.jpg" },
   LYS: { file: 'lyon', author: "Herbert Frank from Wien (Vienna), AT", licence: 'CC BY 2.0', page: 'https://commons.wikimedia.org/wiki/File:Lyon,_an_der_Sa%C3%B4ne,_Cath%C3%A9drale_Saint-Jean-Baptiste_(12.),_hinten_Notre-Dame_de_Fourvi%C3%A8re_(19.)_(41976210304).jpg' },
   HAM: { file: 'hamburg', author: "Dietmar Rabich", licence: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Hamburg,_Schwedische_Gustaf-Adolfs-Kirche_(und_Elbphilharmonie)_--_2016_--_3171.jpg' },
   GVA: { file: 'geneva', author: "Terragio67", licence: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Arc-en-ciel_sur_le_jet_d%27eau_de_Gen%C3%A8ve_-_GT_2025.jpg' },

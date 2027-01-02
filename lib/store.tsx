@@ -271,7 +271,12 @@ export function StayOddsProvider({ children }: { children: React.ReactNode }) {
       .then((cached) => {
         if (cached && cached.data.hotels.length) {
           apply(cached.data);
-          if (cached.isFresh) return;
+          if (cached.isFresh) {
+            // a small look for anything newer, once the first page is up. It was only done on coming back to the app, so a
+            // restart kept old photos, pins and prices for up to 12 hours (2 Jan 2027)
+            if ((cached.ageMs ?? 0) > 30 * 60 * 1000) setTimeout(checkForNewerData, 4000);
+            return;
+          }
         } else {
           const snap = loadBundledSnapshot();
           if (snap) apply(snap);
