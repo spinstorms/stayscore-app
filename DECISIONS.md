@@ -51,7 +51,8 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 | 2 Jan. oneworld has 15 members; Hawaiian is shown as part of Alaska, as on oneworld's own page. Asiana left Star Alliance on 17 Dec 2026, ITA joined 1 Apr 2026 | "Just make sure all of the alliances are correct" | done | - | done | - |
 | 2 Jan, 04:20. Flights and boards show the city you fly to where the country's photo is of another city (Edinburgh, Lyon, Geneva, Hamburg, Tel Aviv); one list in lib/countryPhotos.ts | found in a check: Big Ben over a flight to Edinburgh | yes (simulators) | - | yes (emulator) | - |
 | 2 Jan, 04:20. "Welcome to Edinburgh", never "Welcome to UK"; the first minute after landing is "1m ago", never "0m ago"; folded like a laptop the lower half says "Your flights" or "Your trips" | found in a check | yes (simulators) | - | yes (emulator) | - |
-| 2 Jan, 04:20. Android with large text: the flight's status has its own line in the list and the weather wraps, never shrinks to a speck | found in a check | not needed | - | yes (emulator, German, largest text) | - |
+| 2 Jan, 04:20. Android with large text: the flight's status has its own line in the list and the weather wraps, never shrinks to a speck; the three photo buttons under Your next flight grow with the text; list dates are in the app's language ("Sa. 2. Jan.") | found in a check | not needed | - | yes (emulator, German, largest text) | - |
+| 2 Jan, 04:45. Weather: days the 16-day forecast leaves empty (its last two) show the usual weather for the date, never "0°/0°, dry"; also in widgets and on the weather page | found in a check: Edinburgh on 16 Jan | yes (simulator) | - | yes (same code) | 3 days only, never had it |
 
 ## Every widget change
 

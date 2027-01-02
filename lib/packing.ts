@@ -19,7 +19,7 @@ import type { Hotel } from './types';
  */
 
 const META_KEY = 'stayodds_trip_plan_meta_v2';
-const WX_KEY = 'stayodds_packing_wx_v2';
+const WX_KEY = 'stayodds_packing_wx_v3';
 /** past years averaged for dates past the forecast */
 const CLIMATE_YEARS = 10;
 const TICKS_KEY = 'stayodds_packing_ticks_v1';
@@ -230,6 +230,17 @@ function guessUv(lat: number, iso: string): number {
   return summer ? 4 : 1;
 }
 
+/** The days the forecast really knows. Its last one or two of the 16 come back empty, and they read as "0°/0°, dry" and sunny
+ *  (Edinburgh, 2 Jan 2027): those are left out, so the usual weather for the date takes their place. */
+export function forecastDays(d: { time?: string[]; [k: string]: unknown }): DayWx[] {
+  const at = (k: string, i: number) => (d[k] as (number | null)[] | undefined)?.[i];
+  return (d.time ?? []).flatMap((date, i) =>
+    typeof at('temperature_2m_max', i) !== 'number' || typeof at('temperature_2m_min', i) !== 'number'
+      ? []
+      : [{ date, max: num(at('temperature_2m_max', i)), min: num(at('temperature_2m_min', i)), rain: num(at('precipitation_probability_max', i)), uv: num(at('uv_index_max', i)), code: num(at('weather_code', i)) }],
+  );
+}
+
 /** The weather for a stay's dates at the hotel: forecast when it's close enough, else the same dates last year. */
 export async function stopWeather(lat: number, lng: number, checkIn: string, checkOut: string): Promise<StopWx | null> {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
@@ -255,21 +266,13 @@ export async function stopWeather(lat: number, lng: number, checkIn: string, che
       if (!res.ok) return null;
       const d = (await res.json())?.daily;
       if (d?.time?.length) {
-        (d.time as string[]).forEach((date, i) =>
-          days.push({
-            date,
-            max: num(d.temperature_2m_max?.[i]),
-            min: num(d.temperature_2m_min?.[i]),
-            rain: num(d.precipitation_probability_max?.[i]),
-            uv: num(d.uv_index_max?.[i]),
-            code: num(d.weather_code?.[i]),
-          })
-        );
+        days.push(...forecastDays(d));
       }
     }
     // 2. the rest of the stay: what those dates are usually like, from the last 10 years at the hotel (Oliver 14 Dec:
     // copying last year's weather wasn't a prediction). One small archive call per year, at most 14 days each.
-    const restFrom = from > forecastEnd ? from : addDaysIso(forecastEnd, 1);
+    const known = days[days.length - 1]?.date;
+    const restFrom = known ? addDaysIso(known, 1) : from;
     if (restFrom <= lastDay) {
       const restTo = daysBetween(restFrom, lastDay) > 13 ? addDaysIso(restFrom, 13) : lastDay;
       // the archive runs about a week behind, so the newest year used is the last one that has fully happened

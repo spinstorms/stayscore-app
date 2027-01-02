@@ -261,6 +261,8 @@ export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
           day.sunset = d.sunset?.[i] ?? undefined;
           day.daylight = num(d.daylight_duration?.[i], 0) || undefined;
           day.polar = polarOf(d.daylight_duration?.[i], day.sunrise, day.sunset);
+          // the forecast's last days come back empty: no wind of 0 and no "feels like 0°" for them (2 Jan 2027)
+          if (typeof d.apparent_temperature_max?.[i] !== 'number') return;
           day.wind = num(d.wind_speed_10m_max?.[i]);
           day.gusts = num(d.wind_gusts_10m_max?.[i]);
           day.windDir = num(d.wind_direction_10m_dominant?.[i]);
@@ -282,7 +284,7 @@ export async function stopDetail(s: WxStopInput): Promise<StopDetail | null> {
           wind: num(h.wind_speed_10m?.[i]),
           windDir: num(h.wind_direction_10m?.[i]),
           mm: num(h.precipitation?.[i]),
-        }));
+        })).filter((_, i) => typeof h.temperature_2m?.[i] === 'number');
         const c = j?.current;
         if (c && typeof c.temperature_2m === 'number') {
           now = {

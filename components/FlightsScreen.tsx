@@ -362,6 +362,12 @@ function countdown(ms: number): string {
   return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
+/** the locale for dates: the app's language, and English the British way */
+const dateLocale = () => (getLanguage() === 'en' ? 'en-GB' : getLanguage());
+/** "So. 3. Jan.": the day of a flight in the order that language writes it, at the airport it leaves from */
+const dayInWords = (f: FlightItem, o: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', timeZone: airportTimeZone(f.leg.fromCode) || undefined, ...o }).format(new Date(f.dep)).replace(',', '');
+
 function dayParts(f: FlightItem): { mon: string; day: string; wk: string } {
   const zone = airportTimeZone(f.leg.fromCode) || undefined;
   const d = new Date(f.dep);
@@ -1253,7 +1259,7 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
         <Text style={[s.untilN, (stage === 'air' || stage === 'landed') && { color }]} numberOfLines={1} adjustsFontSizeToFit>
           {u.n}
         </Text>
-        <Text style={s.untilU}>{u.unit}</Text>
+        <Text style={s.untilU} maxFontSizeMultiplier={1}>{u.unit}</Text>
       </View>
       <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
         <View style={[s.rowBetween, big && { flexDirection: 'column', alignItems: 'flex-start', gap: 3 }]}>
@@ -1262,7 +1268,7 @@ export function FlightRow({ f, now, selected, bare, onPress }: { /** inside a ca
             {/* Android shrinks to a speck with large text on (it ignores the smallest size), so there it takes a second line */}
             <Text style={[s.small, { flexShrink: 1 }]} numberOfLines={IOS ? 1 : 3} adjustsFontSizeToFit={IOS} minimumFontScale={0.75} maxFontSizeMultiplier={IOS ? undefined : 1.15}>
               {/* no weekday on a past flight there: next to a wide airline logo the month was cut ("WED 23 SE…") */}
-              {[(f.leg.carrier || 'Flight').toUpperCase(), `${!IOS && stage === 'past' ? '' : `${d.wk.slice(0, 3)} `}${d.day}${!IOS && stage === 'past' ? '\u00A0' : ' '}${d.mon}${stage === 'past' && flightYear(f) !== new Date(now).getFullYear() ? ` ${flightYear(f)}` : ''}`].join(' · ')}
+              {[(f.leg.carrier || 'Flight').toUpperCase(), getLanguage() !== 'en' ? dayInWords(f, { weekday: !IOS && stage === 'past' ? undefined : 'short', year: stage === 'past' && flightYear(f) !== new Date(now).getFullYear() ? 'numeric' : undefined }) : `${!IOS && stage === 'past' ? '' : `${d.wk.slice(0, 3)} `}${d.day}${!IOS && stage === 'past' ? '\u00A0' : ' '}${d.mon}${stage === 'past' && flightYear(f) !== new Date(now).getFullYear() ? ` ${flightYear(f)}` : ''}`].join(' · ')}
             </Text>
           </View>
           <Text style={[s.rowStatus, { color, flexShrink: 0, marginLeft: big ? 0 : 8 }]} numberOfLines={1}>
@@ -2033,7 +2039,7 @@ const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSta
 export function niceDate(iso: string | null): string {
   if (!iso) return '';
   const d = new Date(`${iso}T12:00:00`);
-  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+  return d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
 }
 /** The month calendar behind Another day. */
 function DateCalendar({ value, onChange, open, onOpen }: { value: string; onChange: (iso: string) => void; open: boolean; onOpen: (o: boolean) => void }) {
