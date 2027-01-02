@@ -97,7 +97,8 @@ func calendarDaysTo(_ goal: Date, from now: Date = Date()) -> Int {
 /// does: the short ones ("1 hr, 14 min") stood still on a real Lock Screen card, and showed dashes for numbers on the always-on screen.
 enum LeftWords {
   /// the last minute stays "1 minute": a minute that has begun counts as a whole one, so nothing reads 0 before the time has come
-  static func end(_ goal: Date, _ now: Date) -> Date { max(now, goal).addingTimeInterval(59.9) }
+  /// (and for 20 seconds more: Apple's redraw at that moment takes a few seconds, and "0 minutes" stood there meanwhile, FR 9887, 2 Jan 2027)
+  static func end(_ goal: Date, _ now: Date) -> Date { max(now, goal).addingTimeInterval(80) }
   /// "1 hour, 14 minutes", then "59 minutes"
   @available(iOS 18.0, *)
   static func text(_ goal: Date, _ now: Date, _ locale: Locale = .current) -> Text {
@@ -2074,7 +2075,7 @@ private struct HMTimer: View {
     else { HStack(alignment: .lastTextBaseline, spacing: 3) { part(range, shift: 23.6, width: 18.6); unit("min") } }
   }
   var body: some View {
-    let goal = flight ? max(goal, Date()).addingTimeInterval(59) : goal
+    let goal = flight ? max(goal, Date()).addingTimeInterval(80) : goal
     let left = goal.timeIntervalSinceNow
     let range = Date()...max(Date().addingTimeInterval(1), goal)
     if left > 24 * 3600 {

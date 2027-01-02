@@ -927,12 +927,16 @@ func liveParts(_ payload: [String: Any]) -> (StayOddsTripAttributes, StayOddsTri
 
 #if canImport(ActivityKit)
 /// When a card counts as out of date: Apple draws it once more then, by itself, with no internet and StayOdds closed.
-/// N367 (Oliver, 1 Jan 2027: "if the plane is scheduled to land and we lose internet, then say landed"): for a flight that is the landing
+/// N367 (Oliver, 1 Jan 2027: "if the plane is scheduled to land and we lose internet, then say landed"): for a flight in the air that is the landing
 /// time, the newest one known, and the card says "Landed". Once that has passed with the plane still up, five minutes after it was heard.
 @available(iOS 16.2, *)
 func liveStaleDate(_ st: StayOddsTripAttributes.ContentState) -> Date {
   let now = Date()
   guard let dep = st.departAt else { return min(st.targetDate.addingTimeInterval(3600), now.addingTimeInterval(15 * 60)) }
+  // N372 (Oliver, 2 Jan 2027: "if you don't have internet, it doesn't track the flight at all"): before it leaves, that one redraw is
+  // at take-off. The card then shows the flight under way (Apple's moving line, "Due to land 20:40") and not a countdown standing at 0.
+  // Any word after take-off, also StayOdds woken offline, moves it on to the landing time
+  if dep > now { return dep }
   let land = st.arriveAt ?? max(dep, now).addingTimeInterval(5 * 3600)
   if land > now { return land }
   return max(now.addingTimeInterval(60), (liveHeardUp(st) ?? land).addingTimeInterval(5 * 60))
