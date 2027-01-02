@@ -1185,3 +1185,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2 Jan 2027 06:40 City photos for 13 more places, a restart picks up corrected hotel photos straight away, four hotels show their own cover
 2027-01-02 07:28 the airline globe fills the screen on every device, Airline routes by name in every mode and the globe first for flights, dates in the app's language, large text fixes
 2 Jan 2027 07:32 No airport stands behind the words on the globe card, folded Duo and small tablets too
+2 Jan 2027 07:38 City photos for 46 more places
