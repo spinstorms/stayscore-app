@@ -23,7 +23,7 @@ import { useLaptop } from '../../lib/laptop';
 import { useRailInsets } from '../../lib/layout';
 import { airportTown } from '../../lib/legSlots';
 import { PAGE, PICKED } from '../../lib/palette';
-import { placeAt, placeFacts, usePlaceNow, usePlacePhoto } from '../../lib/placeGuide';
+import { placeAt, placeFacts, usePlaceNow, usePlacePhoto, usePlaceSights } from '../../lib/placeGuide';
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { Ionicons } from '../../lib/SystemIcon';
 import { showTemp } from '../../lib/temperature';
@@ -91,7 +91,8 @@ export default function WorldAirportsScreen() {
   const insets = useSafeAreaInsets(), { probe, measure, ...lap } = useLaptop(), { width, height } = useWindowDimensions();
   // the panel stands beside the globe wherever there is room, and never over it
   // (and on a folded Duo held sideways, where there is no height for it under the globe)
-  const beside = !lap.on && width > height && (width >= 700 || height < 520), panelW = Math.min(360, Math.round(width * 0.47));
+  // an open Android foldable is nearly square: the page beside the globe there too, or the globe is a third of the screen with nothing round it
+  const beside = !lap.on && ((width > height && (width >= 700 || height < 520)) || (width >= 800 && width > height * 0.9)), panelW = Math.min(360, Math.round(width * 0.47));
   const [show, setShow] = useState<Show>(code ? 'big' : alliance ? 'group' : airline || way ? 'line' : 'near');
   const [line, setLine] = useState<BigAirline>(() => AIRLINES.find((a) => a.code === airline?.toUpperCase()) ?? airlineNow());
   // the routes from where you are come first, and then the airline that flies most of them (Oliver, 2 Jan 2027)
@@ -168,7 +169,7 @@ export default function WorldAirportsScreen() {
 
   const pick = (a: BigAirline) => { setLine(a); setChosen(true); setShow('line'); setPicked(null); setOnly(null); setList(null); };
   // the place the panel is about: the airport tapped, or where one route lands
-  const place = useMemo(() => placeAt(only ? only[1] : focus), [only, focus]), now = usePlaceNow(place), { photo: view } = usePlacePhoto(place), known = place ? placeFacts(place.iso) : null;
+  const place = useMemo(() => placeAt(only ? only[1] : focus), [only, focus]), now = usePlaceNow(place), { photo: view, sight: overIt } = usePlacePhoto(place), sights = usePlaceSights(beside && only ? place : null), known = place ? placeFacts(place.iso) : null;
   const open = (code: string) => router.push({ pathname: '/place', params: { code } } as never);
   // a photo from edge to edge at the top of the sheet, with the big words on it
   const head = (photo: unknown, big: string, small: string, high: number, shut?: () => void, pic?: React.ReactNode) => (
@@ -413,6 +414,17 @@ export default function WorldAirportsScreen() {
         {known ? <NumberBlock onSheet n={known.hello ?? known.languages[0]} word={known.hello ? known.languages[0] : t('Language')} style={quiet} grow={1.4} onPress={() => open(only[1])} /> : null}
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>{button('compass', t('About {place}', { place: airportTown(only[1]) }), () => open(only[1]), true)}</View>
+      {/* beside the globe there is room for what you would see there (never a half empty page) */}
+      {beside && sights?.length ? (
+        <>
+          {small(t('What to see'))}
+          <ScrollView style={fits(tall)} showsVerticalScrollIndicator={false}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {sights.filter((x) => x.photo && x.id !== overIt).slice(0, 6).map((x) => <PhotoTile key={x.id} style={{ flexBasis: '45%' }} height={108} photo={{ uri: x.photo }} name={x.name} onPress={() => open(only[1])} />)}
+            </View>
+          </ScrollView>
+        </>
+      ) : null}
     </>
   ) : null;
   const body = list === 'airlines' ? chooser : list === 'planes' ? planes : list === 'plane' ? plane : list === 'facts' ? facts : alone ?? (airport ?? (show === 'line' ? one : show === 'group' ? together : show === 'big' ? ranking : (
@@ -449,7 +461,7 @@ export default function WorldAirportsScreen() {
         {lap.on ? (
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: lap.fold, backgroundColor: own ? ground : c.page, paddingLeft: left, paddingRight: right, paddingTop: 30, gap: 16 }}>{panel}</View>
         ) : beside ? (
-          <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: side, paddingLeft: edge, paddingRight: 16, paddingTop: Math.max(14, column ? insets.top : insets.top + 56), paddingBottom: base, gap: 14, backgroundColor: ground, borderTopRightRadius: ROUND, borderBottomRightRadius: ROUND }}>{panel}</View>
+          <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: side, paddingLeft: edge, paddingRight: 16, paddingTop: Platform.OS === 'android' ? 18 : Math.max(14, column ? insets.top : insets.top + 56), paddingBottom: base, gap: 14, backgroundColor: ground, borderTopRightRadius: ROUND, borderBottomRightRadius: ROUND }}>{panel}</View>
         ) : sheet ? (
           <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setFoot(h); if (column && h > height - COLUMN) setUnder(false); }}
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: half, paddingTop: 18, paddingLeft: under ? 18 : left + 6, paddingRight: under ? 18 : right + 6, paddingBottom: base + 4, gap: 14, backgroundColor: ground, overflow: 'hidden', borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND }}>{panel}</View>
