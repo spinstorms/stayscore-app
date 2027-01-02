@@ -4,11 +4,11 @@ New in 1.9.6 (replaces 1.9.5, sent but not released)
 - With no internet the Lock Screen flight card shows the flight under way from take-off.
 - The flight colour on widgets, the Lock Screen and the watch follows how late a flight lands.
 - Widgets and the watch work with no internet: time left, then "Landed", then they clear.
-- Fixes a crash when opening the hotel map.
+- Fixes a crash on the hotel map.
 - The first start asks: flights, hotels or both?
 - Settings, "Sync my devices": a button deletes your copy from our server.
 
-New in 1.9.3 (sent, not released)
+New in 1.9.3 (not released)
 - Fixes a crash when restarting into a downloaded update.
 - Adding a flight or a trip, and the trip tools, ask one question at a time.
 
@@ -37,8 +37,8 @@ Already in the app since 1.7.6
 - Flight Passport: Flights, then the Passport tab. It shows past flights on a globe with totals. Past flights can be brought in from a file exported by another app (Passport, "Bring your past flights").
 - Past trips from your photos (Passport tab) is optional and asks for photo access first. It reads only the date and place of photos, on the device. No photo is uploaded.
 - "Sync my devices" keeps trips on a person's own devices under a random private code. The Passport (past flights and photo trips) is kept on the device and, with that switch on, passes between the person's own Apple devices through their own iCloud. It is not saved on our server.
-- Live gate and delay information comes from a flight data provider and is shown where the provider has it. Otherwise the app shows the timetable and a countdown.
+- Live gate and delay information comes from a flight data provider and is shown where the provider has it. Otherwise the app shows the timetable.
 
-Purchases: only the three optional tips above. Everything else in the app is free. The code for a later optional subscription for automatic flight updates is in the app but switched off: no price or button for it is shown and nothing is locked. It would come with its own submission.
+Purchases: only the three optional tips above. Everything else in the app is free. The code for a later optional subscription for automatic flight updates is in the app but switched off: no price or button for it is shown and nothing is locked.
 
 Hotel scores come from public guest reviews, critics' lists and our own filmed stays. Booking links open partner sites and may be affiliate links.
