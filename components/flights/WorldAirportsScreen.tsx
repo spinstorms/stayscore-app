@@ -27,6 +27,7 @@ import { placeAt, placeFacts, usePlaceNow, usePlacePhoto, usePlaceSights } from 
 import { useSafeAreaInsets } from '../../lib/safeArea';
 import { Ionicons } from '../../lib/SystemIcon';
 import { showTemp } from '../../lib/temperature';
+import { TurnHint } from './TurnHint';
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { Text } from '../../lib/TText';
 import { useThemeColors } from '../../lib/theme';
@@ -159,7 +160,7 @@ export default function WorldAirportsScreen() {
   // a phone: a sheet from edge to edge, down to the foot, with the globe over all the rest. An iPad held upright has room for a card over the globe
   const sheet = !lap.on && !beside && width < 700, card = !lap.on && !beside && !sheet, base = Math.max(14, insets.bottom);
   const padX = sheet ? [under ? 18 : left + 6, under ? 18 : right + 6] : [16, 16];
-  const bleed = (sheet || card) && !home ? { marginTop: sheet ? -18 : -16, marginLeft: -padX[0], marginRight: -padX[1], borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND } : { borderRadius: 22 };
+  const bleed = (sheet || card) && !home ? { marginLeft: -padX[0], marginRight: -padX[1], borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND } : { borderRadius: 22 };
   const own = show === 'line' && !list && !picked && !only, paint = airlineColour(line.code), ground = own ? paint : c.box;
   const [lastBig, setLastBig] = useState(-1);
   // the globe keeps at least half of every screen: on a closed Duo it had less than a third (Oliver, 2 Jan 2027: "the map should be bigger"). What does not fit scrolls
@@ -171,14 +172,21 @@ export default function WorldAirportsScreen() {
   // the place the panel is about: the airport tapped, or where one route lands
   const place = useMemo(() => placeAt(only ? only[1] : focus), [only, focus]), now = usePlaceNow(place), { photo: view, sight: overIt } = usePlacePhoto(place), sights = usePlaceSights(beside && only ? place : null), known = place ? placeFacts(place.iso) : null;
   const open = (code: string) => router.push({ pathname: '/place', params: { code } } as never);
+  // everything under the chips moves together: the numbers used to slide away under the airport's name (Oliver's Fold, 2 Jan 2027). The cross stays
+  const wide = (sheet || card) && !home;
+  const flow = (h: number, all: React.ReactNode, shut?: () => void) => (
+    <View style={[fits(h), wide ? { marginTop: sheet ? -18 : -16, marginLeft: -padX[0], marginRight: -padX[1], borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND, overflow: 'hidden' } : { borderRadius: 22, overflow: 'hidden' }]}>
+      <ScrollView contentContainerStyle={[{ gap: 12 }, wide ? { paddingLeft: padX[0], paddingRight: padX[1] } : null]} showsVerticalScrollIndicator={false}>{all}</ScrollView>
+      {shut ? <View style={{ position: 'absolute', top: 12, right: 12 }}>{close(shut)}</View> : null}
+    </View>
+  );
   // a photo from edge to edge at the top of the sheet, with the big words on it
-  const head = (photo: unknown, big: string, small: string, high: number, shut?: () => void, pic?: React.ReactNode) => (
+  const head = (photo: unknown, big: string, small: string, high: number, pic?: React.ReactNode) => (
     <View style={[bleed, { height: high, overflow: 'hidden', justifyContent: 'flex-end', padding: 16, backgroundColor: '#14506B' }]}>
       {pic ?? (photo ? <Image source={photo as never} style={StyleSheet.absoluteFill} contentFit="cover" /> : null)}
       <SmoothShade stops={[[0, 0], [0.35, 0], [0.85, 0.66], [1, 0.74]]} />
       <Text style={{ color: '#FFFFFF', fontSize: big.length > 4 ? 30 : 46, lineHeight: big.length > 4 ? 35 : 50, fontWeight: '900', letterSpacing: -1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header" maxFontSizeMultiplier={1.15}>{big}</Text>
       {small ? <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 21, fontWeight: '800' }} numberOfLines={1} maxFontSizeMultiplier={1.2}>{small}</Text> : null}
-      {shut ? <View style={{ position: 'absolute', top: 12, right: 12 }}>{close(shut)}</View> : null}
     </View>
   );
   const weather = now ? <NumberBlock onSheet tone="sun" icon={now.icon as never} n={showTemp(now.tempC)} word={t('now')} onPress={place ? () => open(place.code) : undefined} /> : null;
@@ -190,12 +198,10 @@ export default function WorldAirportsScreen() {
     const near = one.filter((x) => x.min <= 180);
     return near.length >= 3 ? { near: true, list: near.slice(0, 3) } : { near: false, list: one.slice(0, 3) };
   }, [focus, at]);
-  const airport = focus ? (
-    <>
-      {head(view, focus, [town === focus ? '' : town, place?.country ? t(place.country) : ''].filter(Boolean).join(', '), beside ? 200 : short ? 78 : home ? 112 : 136, home ? undefined : () => { setPicked(null); setOnly(null); })}
-      <ScrollView style={fits(tall + 30)} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
+  const airport = focus ? flow(tall + 30 + 112, <>
+      {head(view, focus, [town === focus ? '' : town, place?.country ? t(place.country) : ''].filter(Boolean).join(', '), beside ? 200 : short ? 78 : home ? 112 : 136)}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {people != null ? <NumberBlock onSheet tone="flights" grow={1.5} n={millions(people)} word={ranked < RANKED ? t('people a year, no. {n}', { n: ranked + 1 }) : t('passengers in {year}', { year: year! })} /> : null}
+          {people != null ? <NumberBlock onSheet tone="flights" grow={1.5} n={millions(people)} word={ranked < RANKED ? t('people a year, no. {n}', { n: ranked + 1 }).replace(/ (\d+)$/, '\u00a0$1') : t('passengers in {year}', { year: year! })} /> : null}
           {at?.places ? <NumberBlock onSheet tone={people != null ? 'plain' : 'flights'} n={fmtNum(at.places)} word={t('places nonstop')} style={people != null && !isDark ? { backgroundColor: soft } : undefined} /> : null}
           {weather}
         </View>
@@ -225,9 +231,7 @@ export default function WorldAirportsScreen() {
         ) : null}
         {at?.far ? <NumberBlock onSheet n={t('{n} miles', { n: fmtNum(at.far.miles) })} word={t('to {name}, the farthest', { name: airportTown(at.far.to) })} style={isDark ? undefined : { backgroundColor: soft }} onPress={() => { const far = at.far!.to; setOnly([focus, far]); setPicked(null); }} /> : null}
         {hasBoard(focus) && maps.includes(focus) ? <View style={{ flexDirection: 'row' }}>{button('map', t('Airport map'), () => router.push({ pathname: '/airport-map', params: { code: focus } } as never))}</View> : null}
-      </ScrollView>
-    </>
-  ) : null;
+    </>, home ? undefined : () => { setPicked(null); setOnly(null); }) : null;
 
   const chooser = (
     <>
@@ -247,10 +251,8 @@ export default function WorldAirportsScreen() {
   const shot = (name: string) => { const own = ownPlane(line.code, name); return own.length ? own : [...typePhotos(name), ...planePhotos(null, name).map((p) => p.uri)]; };
   const about = type ? planeFacts(type) : {}, flown = type ? flownBy(type) : [], all = flown.reduce((n, x) => n + x.n, 0);
   const quiet = isDark ? undefined : { backgroundColor: soft };
-  const plane = (
-    <>
-      {head(null, type, '', beside ? 240 : short ? 120 : 172, () => setList('planes'), <PlanePic key={line.code + type} uris={shot(type)} style={StyleSheet.absoluteFill as never} />)}
-      <ScrollView style={fits(tall + 10)} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
+  const plane = flow(tall + 10 + 172, <>
+      {head(null, type, '', beside ? 240 : short ? 120 : 172, <PlanePic key={line.code + type} uris={shot(type)} style={StyleSheet.absoluteFill as never} />)}
         {about.seats || about.kmh ? <View style={{ flexDirection: 'row', gap: 10 }}>
           {about.seats ? <NumberBlock onSheet tone="flights" big n={fmtNum(about.seats)} word={t('seats')} /> : null}
           {about.kmh ? <NumberBlock onSheet tone="flights" big n={fmtNum(Math.round((about.kmh * 0.621371) / 5) * 5)} word={t('miles an hour')} /> : null}
@@ -275,9 +277,7 @@ export default function WorldAirportsScreen() {
           </View>
         ) : null}
         <Text style={{ fontSize: 13.5, lineHeight: 18, color: c.soft }} maxFontSizeMultiplier={1.25}>{t('From the {n} biggest airlines', { n: AIRLINES.filter((a) => a.fleet).length })} · Wikipedia, CC BY-SA 4.0</Text>
-      </ScrollView>
-    </>
-  );
+    </>, () => setList('planes'));
   const planes = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}>{title(line.name)}</View>{close(() => setList(null))}</View>
@@ -324,6 +324,7 @@ export default function WorldAirportsScreen() {
           <Ionicons name="shuffle" size={21} color="#FFFFFF" />
         </PressableBounce>
       </View>
+      <ScrollView style={fits(Math.min(tall, 232) + 66)} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
       {/* a closed Duo: the number and its words on one line, so the planes under them are seen whole */}
       {tight ? (
         <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
@@ -337,13 +338,14 @@ export default function WorldAirportsScreen() {
           {line.planes ? <Text style={[white, { fontSize: 15.5, lineHeight: 20, fontWeight: '700' }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{[t('{n} planes', { n: fmtNum(line.planes) }), line.order ? t('{n} more on order', { n: fmtNum(line.order) }) : null].filter(Boolean).join(', ')}</Text> : null}
         </View>
       </View>}
-      <ScrollView horizontal={tight} style={tight ? { flexGrow: 0 } : fits(Math.min(tall, 232))} contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+      <ScrollView horizontal={tight} scrollEnabled={tight} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
         <View style={{ flexDirection: 'row', flexWrap: tight ? 'nowrap' : 'wrap', gap: 8 }}>
           {(beside ? fleet : fleet.slice(0, 4)).map(([name, , n]) => (
             <PhotoTile key={name} style={tight ? { width: 168, flexGrow: 0, flexBasis: 168 } : { flexBasis: '45%' }} height={beside ? 108 : tight ? 84 : 92} name={shortPlane(name)} sub={t('{n} planes', { n: fmtNum(n) })} onPress={() => { setType(name); setList('plane'); }}><PlanePic key={line.code + name} uris={shot(name)} style={StyleSheet.absoluteFill as never} /></PhotoTile>
           ))}
         </View>
         {beside || !fleet.length ? <InsightTiles list={airlineInsights(line)} airline={line.code} onPress={go} height={112} /> : null}
+      </ScrollView>
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {onBrand(t('All {n}', { n: AIRLINES.length }), () => setList('airlines'), true)}
@@ -406,9 +408,8 @@ export default function WorldAirportsScreen() {
       </ScrollView>
     </>
   );
-  const alone = only ? (
-    <>
-      {head(view, t('{from} to {to}', { from: airportTown(only[0]), to: airportTown(only[1]) }), [pins.length === 2 ? t('{n} miles', { n: fmtNum(Math.round(distKm(pins[0], pins[1]) * 0.621371)) }) : null, hoursText((estimateFlightMinutes(only[0], only[1]) ?? 0) * 60000), show === 'line' ? line.name : null].filter(Boolean).join(' · '), beside ? 220 : short ? 112 : 150, () => setOnly(null))}
+  const alone = only ? flow(tall + 200, <>
+      {head(view, t('{from} to {to}', { from: airportTown(only[0]), to: airportTown(only[1]) }), [pins.length === 2 ? t('{n} miles', { n: fmtNum(Math.round(distKm(pins[0], pins[1]) * 0.621371)) }) : null, hoursText((estimateFlightMinutes(only[0], only[1]) ?? 0) * 60000), show === 'line' ? line.name : null].filter(Boolean).join(' · '), beside ? 220 : short ? 112 : 150)}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {weather}
         {known ? <NumberBlock onSheet n={known.hello ?? known.languages[0]} word={known.hello ? known.languages[0] : t('Language')} style={quiet} grow={1.4} onPress={() => open(only[1])} /> : null}
@@ -418,15 +419,12 @@ export default function WorldAirportsScreen() {
       {beside && sights?.length ? (
         <>
           {small(t('What to see'))}
-          <ScrollView style={fits(tall)} showsVerticalScrollIndicator={false}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {sights.filter((x) => x.photo && x.id !== overIt).slice(0, 6).map((x) => <PhotoTile key={x.id} style={{ flexBasis: '45%' }} height={108} photo={{ uri: x.photo }} name={x.name} onPress={() => open(only[1])} />)}
-            </View>
-          </ScrollView>
+          </View>
         </>
       ) : null}
-    </>
-  ) : null;
+    </>, () => setOnly(null)) : null;
   const body = list === 'airlines' ? chooser : list === 'planes' ? planes : list === 'plane' ? plane : list === 'facts' ? facts : alone ?? (airport ?? (show === 'line' ? one : show === 'group' ? together : show === 'big' ? ranking : (
     <Text style={{ fontSize: 20, lineHeight: 26, fontWeight: '800', color: c.ink, textAlign: 'center' }} maxFontSizeMultiplier={1.3}>{t('Tap an airport')}</Text>
   )));
@@ -447,7 +445,7 @@ export default function WorldAirportsScreen() {
   useFocusEffect(useCallback(() => () => { if (IOS) { setMapBottomInset(0); setMapLeadingInset(0); } }, []));
   return (
     <>
-      <Stack.Screen options={{ title: t('World airports'), headerTitle: '', headerTransparent: IOS, headerStyle: { backgroundColor: IOS ? 'transparent' : '#000000' }, headerTintColor: '#FFFFFF', headerShadowVisible: false, contentStyle: { backgroundColor: '#000000', paddingLeft: 0, paddingRight: 0, paddingBottom: 0 }, ...(IOS ? { scrollEdgeEffects: { top: 'hidden' as const } } : null) }} />
+      <Stack.Screen options={{ title: t('World airports'), headerTitle: '', headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, headerTintColor: !IOS && beside && !own && !isDark ? c.ink : '#FFFFFF', headerShadowVisible: false, contentStyle: { backgroundColor: '#000000', paddingLeft: 0, paddingRight: 0, paddingBottom: 0 }, ...(IOS ? { scrollEdgeEffects: { top: 'hidden' as const } } : null) }} />
       <View style={{ flex: 1, backgroundColor: '#000000' }}>
         {lap.on ? <View ref={probe} collapsable={false} pointerEvents="none" onLayout={measure} style={{ position: 'absolute', top: 0, left: 0, width: 1, height: 1 }} /> : null}
         {/* the globe has everything the panel leaves, and ends out of sight under the panel's round edge: cut off flat above a smaller card, it stood in
@@ -458,10 +456,11 @@ export default function WorldAirportsScreen() {
               covered={IOS ? 0 : low} beside={IOS ? 0 : side || rail} />
           )}
         </View>
+        {only || (show === 'near' && !here) ? null : <TurnHint left={side} bottom={lap.on ? height - lap.fold + 16 : beside ? 26 : low + 16} />}
         {lap.on ? (
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: lap.fold, backgroundColor: own ? ground : c.page, paddingLeft: left, paddingRight: right, paddingTop: 30, gap: 16 }}>{panel}</View>
         ) : beside ? (
-          <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: side, paddingLeft: edge, paddingRight: 16, paddingTop: Platform.OS === 'android' ? 18 : Math.max(14, column ? insets.top : insets.top + 56), paddingBottom: base, gap: 14, backgroundColor: ground, borderTopRightRadius: ROUND, borderBottomRightRadius: ROUND }}>{panel}</View>
+          <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: side, paddingLeft: edge, paddingRight: 16, paddingTop: Math.max(14, column ? insets.top : insets.top + 56), paddingBottom: base, gap: 14, backgroundColor: ground, borderTopRightRadius: ROUND, borderBottomRightRadius: ROUND }}>{panel}</View>
         ) : sheet ? (
           <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setFoot(h); if (column && h > height - COLUMN) setUnder(false); }}
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: half, paddingTop: 18, paddingLeft: under ? 18 : left + 6, paddingRight: under ? 18 : right + 6, paddingBottom: base + 4, gap: 14, backgroundColor: ground, overflow: 'hidden', borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND }}>{panel}</View>

@@ -80481,5 +80481,18 @@
   "fa": "نفر در سال، رتبه {n}",
   "zh-Hans": "人次/年，第{n}",
   "ko": "명 (연간), {n}위"
+ },
+ "Drag to turn": {
+  "es": "Arrastra para girar",
+  "pt-BR": "Arraste para girar",
+  "fr": "Glissez pour tourner",
+  "de": "Ziehen zum Drehen",
+  "it": "Trascina per girare",
+  "ar": "اسحب للتدوير",
+  "ja": "ドラッグで回す",
+  "id": "Geser untuk memutar",
+  "fa": "برای چرخاندن بکشید",
+  "zh-Hans": "拖动可转动",
+  "ko": "끌어서 돌리기"
  }
 }

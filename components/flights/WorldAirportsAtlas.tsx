@@ -3,7 +3,7 @@ import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { nameSpan, roomFor } from '../../lib/airportPins';
 import { airportCountry } from '../../lib/airports';
 import { useReducedMotion } from 'react-native-reanimated';
-import { apart, between, bold, facing, OUTLINED, overTop, spanOf, thin } from '../../lib/globeFace';
+import { apart, between, bold, facing, NEARER, OUTLINED, overTop, spanOf, thin } from '../../lib/globeFace';
 import { selectionTick } from '../../lib/haptics';
 import { useLogoPinIcons } from '../LogoPinIcons';
 import ApplePinMap from '../map/ApplePinMap';
@@ -38,7 +38,8 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
   const far = IOS && !still && box.h && covered ? Math.log2(box.h / Math.max(120, box.h - covered)) + 0.3 : 0;
   const whole = IOS ? Math.log2(360 / (box.h > box.w * 1.15 ? 122 : 104)) - far : Math.max(0, Math.log2((Math.max(box.w, box.h) * PixelRatio.get()) / 256));
   // one route alone and a short one: as near as shows both its ends
-  const fit = (p: typeof pins) => { const d = IOS ? spanOf(p) : null; return d ? Math.log2(360 / d) - far : p.length === 2 && IOS && box.w < 700 ? Math.log2(360 / 130) - far : whole; };
+  const fit = (p: typeof pins) => { const d = IOS ? spanOf(p) : null; return d ? Math.log2(360 / d) - far : p.length === 2 ? (IOS && box.w < 700 ? Math.log2(360 / 130) - far : whole) : whole + (still ? 0 : Math.log2(NEARER)); };
+  const lean = still ? 0.6 : 0.8;
   // on a phone the globe cannot be drawn whole from as far north as on an iPad
   const cap = box.w < 700 ? 38 : 45;
   // Apple comes closer the taller the map is, so over the Pole a tall phone lost one end of the route: there the map is a little lower
@@ -47,7 +48,7 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
   // where the map opens, once. A new one whenever the panel changed its height threw the globe back to the first airport while it was turning to the
   // route just tapped (Oliver, 2 Jan 2027: "it zooms onto another part of the world and not the actual route")
   const [opens, setOpens] = useState<{ at: { coordinates: { latitude: number; longitude: number }; zoom: number } } | null>(null);
-  if (box.w && !opens) setOpens({ at: { coordinates: facing(pins.find((p) => p.code === (picked ?? hubs?.[0])) ?? first, pins, false, cap), zoom: fit(pins) } });
+  if (box.w && !opens) setOpens({ at: { coordinates: facing(pins.find((p) => p.code === (picked ?? hubs?.[0])) ?? first, pins, false, cap, lean), zoom: fit(pins) } });
   const [zoom, setZoom] = useState<number | null>(null);
   const near = (zoom ?? start.zoom) + far;
   const [face, setFace] = useState<{ lat: number; lng: number } | null>(null);
@@ -133,7 +134,7 @@ export default function WorldAirportsAtlas({ pins, picked, onPick, still, covere
     turned.current = key;
     const h = pins.find((p) => p.code === hub);
     if (!h) return;
-    const to = facing(h, pins, false, cap), z = fit(pins);
+    const to = facing(h, pins, false, cap, lean), z = fit(pins);
     aim.current = { t: Date.now(), coordinates: to, near: z + far };
     fly(to.latitude, to.longitude, z + far);
     // eslint-disable-next-line react-hooks/exhaustive-deps

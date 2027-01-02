@@ -1190,3 +1190,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2 Jan 2027 08:55 The airline globe is light and opens on the routes from your nearest airport; the longest flight shows its own route; a plane opens its own page
 2 Jan 2027 10:26 The globe glides to each airport and airline instead of jumping; 180 more plane photos; a daylight photo for The Sanya EDITION
 2 Jan 2027 11:08 New flight pages in our colours, day and night: airlines, airports, planes, live boards and your next flight; a page about every place; the busiest airports as a list; bolder routes; Airlines in the row at the top of Flights; 53 more plane photos
+2 Jan 11:30 the globe fills the screen on open folds and opens nearer, airport pages scroll in one piece, the page beside the globe on open Android folds

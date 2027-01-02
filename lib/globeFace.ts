@@ -8,9 +8,9 @@ export const apart = (a: { lat: number; lng: number }, b: { lat: number; lng: nu
 const APPLE = 45;
 
 /** where the globe faces: one route alone is seen whole, both its ends; else close to the airport */
-export function facing(p: Pin | undefined, pins: readonly Pin[], poles = false, cap = APPLE): { latitude: number; longitude: number } {
+export function facing(p: Pin | undefined, pins: readonly Pin[], poles = false, cap = APPLE, /** how far up towards the airport: seen from nearer, more */ lean = 0.6): { latitude: number; longitude: number } {
   if (!p) return { latitude: 24, longitude: 50 };
-  if (pins.length !== 2) return { latitude: p.lat * 0.6, longitude: p.lng };
+  if (pins.length !== 2) return { latitude: p.lat * lean, longitude: p.lng };
   const mid = alongGC(pins[0], pins[1], 0.5);
   if (poles || Math.abs(mid.lat) <= cap) return { latitude: mid.lat, longitude: mid.lng };
   // the way goes over the top (Singapore to New York): the place below the cap from where the farther end is nearest
@@ -21,6 +21,9 @@ export function facing(p: Pin | undefined, pins: readonly Pin[], poles = false, 
   }
   return best;
 }
+/** the globe opens this much nearer than whole, so it runs off the edges and you see there is more to turn to (Oliver, 2 Jan 2027: "way too zoomed out ... trying to show
+ *  all of the routes"). One route alone still shows both its ends */
+export const NEARER = 1.5;
 /** how many degrees of the map one route alone needs; null: the whole globe */
 export function spanOf(pins: readonly Pin[]): number | null {
   const d = pins.length === 2 ? apart(pins[0], pins[1]) : 99;

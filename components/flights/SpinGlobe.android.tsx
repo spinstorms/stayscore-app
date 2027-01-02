@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { airportCountry } from '../../lib/airports';
-import { bold, facing, OUTLINED } from '../../lib/globeFace';
+import { bold, facing, NEARER, OUTLINED } from '../../lib/globeFace';
 import { selectionTick } from '../../lib/haptics';
 import { flagEmoji } from '../../lib/regionFlags';
 import { globePage } from './globePage';
@@ -32,10 +32,10 @@ export default function SpinGlobe({ pins, ways, tell, picked, hubs, still, cover
     return { id: next(), pins: pins.map((p) => { const iso = airportCountry(p.code); return [p.code, p.lat, p.lng, iso ? flagEmoji(iso) : '', tell?.[p.code] ?? '']; }), ways: list, colors: colors.map((x) => rgb(list.length <= 400 ? bold(x, list.length > OUTLINED).core : x)) };
   }, [pins, ways, tell]);
   const face = useMemo(() => {
-    const p = pins.find((x) => x.code === (picked ?? hubs?.[0])), f = facing(p, pins, true);
-    return { lat: f.latitude, lng: f.longitude, keep: !!picked && pins.length !== 2, key: `${p?.code ?? ''}${pins.length === 2 ? pins[1].code : ''}` };
-  }, [pins, picked, hubs]);
-  const data = useMemo(() => JSON.stringify({ ...routes, picked: picked ?? null, still: !!still, face, pad: { l: beside, r: 0, t: still ? 78 : 0, b: covered } }), [routes, picked, still, face, covered, beside]);
+    const p = pins.find((x) => x.code === (picked ?? hubs?.[0])), near = !still && pins.length !== 2, f = facing(p, pins, true, undefined, near ? 0.8 : 0.6);
+    return { lat: f.latitude, lng: f.longitude, z: near ? NEARER : 1, keep: !!picked && pins.length !== 2, key: `${p?.code ?? ''}${pins.length === 2 ? pins[1].code : ''}` };
+  }, [pins, picked, hubs, still]);
+  const data = useMemo(() => JSON.stringify({ ...routes, picked: picked ?? null, still: !!still, face, pad: { l: beside, r: 0, t: still ? 78 : pins.length === 2 ? 76 : 0, b: covered } }), [routes, picked, still, face, covered, beside, pins.length]);
   useEffect(() => { if (up) web.current?.injectJavaScript(`window.G&&G(${data});true;`); }, [up, data]);
   // the system took the page away to save memory: once it is drawn again, after that Google's map
   const again = () => { setUp(false); if (round) cannot.current(); else setRound(1); };

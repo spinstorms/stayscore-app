@@ -135,7 +135,7 @@ export default function PlaceScreen() {
         {title(t('The airport'))}
         <Text style={{ marginTop: -8, fontSize: 16, lineHeight: 21, fontWeight: '600', color: c.soft }} maxFontSizeMultiplier={1.3}>{`${p.airport} · ${p.code}`}</Text>
         {row(<>
-          {people ? <NumberBlock tone="flights" grow={1.4} n={t('{n}m', { n: fmtNum(Number(people[1].toFixed(people[1] < 100 ? 1 : 0))) })} word={big < RANKED ? t('people a year, no. {n}', { n: big + 1 }) : t('people a year')} /> : null}
+          {people ? <NumberBlock tone="flights" grow={1.4} n={t('{n}m', { n: fmtNum(Number(people[1].toFixed(people[1] < 100 ? 1 : 0))) })} word={big < RANKED ? t('people a year, no. {n}', { n: big + 1 }).replace(/ (\d+)$/, '\u00a0$1') : t('people a year')} /> : null}
           {at?.places ? <NumberBlock tone={people ? 'plain' : 'flights'} n={fmtNum(at.places)} word={t('places nonstop')} /> : null}
           {at?.airlines ? <NumberBlock n={fmtNum(at.airlines)} word={t('big airlines')} /> : null}
         </>)}
