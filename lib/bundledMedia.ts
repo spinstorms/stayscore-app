@@ -503,6 +503,7 @@ export const CARD_PHOTO_ASSETS: Record<string, number> = {
   'the-peninsula-bangkok': require('../assets/card-photos/the-peninsula-bangkok.webp'),
   'the-peninsula-chicago': require('../assets/card-photos/the-peninsula-chicago.webp'),
   'the-pod-singapore': require('../assets/card-photos/the-pod-singapore.webp'),
+  'the-sanya-edition': require('../assets/card-photos/the-sanya-edition.webp'),
   'the-savoy-london': require('../assets/card-photos/the-savoy-london.webp'),
   'the-sira-lombok': require('../assets/card-photos/the-sira-lombok.webp'),
   'the-stanley-hotel-estes-park': require('../assets/card-photos/the-stanley-hotel-estes-park.webp'),
