@@ -122,7 +122,7 @@ export function RoutesCard({ height }: { /** left out, it fills its share of the
     <BoxIn style={{ ...(height ? { height } : { flex: 1 }), borderRadius: 24, overflow: 'hidden', backgroundColor: '#000000' }}>
       <PressableBounce scaleTo={0.98} wrapStyle={{ flex: 1 }} style={{ flex: 1 }} onPress={() => { lightImpact(); router.push({ pathname: '/airports', params: { airline: a.code } } as never); }} accessibilityRole="button" accessibilityLabel={`${t('Where they fly')}. ${a.name}, ${words}`}>
         {/* on a phone the globe stands below the name, so no airport's plate shows through the words */}
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: width < 600 ? 78 : 0 }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: width < 820 ? 78 : 0 }}>
           <WorldAirportsMap pins={m.pins} ways={m.ways} hubs={Object.keys(a.hubs)} still />
         </View>
         {/* the words at the top: the map's own name stands at the foot */}
