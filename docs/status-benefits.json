@@ -1,0 +1,4853 @@
+{
+ "marriott": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://www.marriott.com/loyalty/terms/default.mi",
+    "kind": "official",
+    "note": "Program Rules, last updated December 2026, 2.1.a and 4.3"
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 5,
+   "source": "https://www.headforpoints.com/2026/10/04/most-rewarding-hotel-loyalty-scheme/",
+   "date": "2026-10-04",
+   "kind": "secondary"
+  },
+  "basePoints": {
+   "perUnit": 10,
+   "currency": "USD",
+   "exceptions": [
+    {
+     "brands": [
+      "Element by Westin",
+      "Residence Inn",
+      "TownePlace Suites",
+      "Protea Hotels",
+      "City Express",
+      "Four Points Flex",
+      "Apartments by Marriott Bonvoy",
+      "Homes & Villas",
+      "Marriott Executive Apartments"
+     ],
+     "perUnit": 5
+    },
+    {
+     "brands": [
+      "StudioRes"
+     ],
+     "perUnit": 4
+    },
+    {
+     "brands": [
+      "Series by Marriott"
+     ],
+     "perUnit": 5,
+     "where": "outside US, Canada and Greater China"
+    }
+   ]
+  },
+  "tiers": {
+   "Member": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Silver Elite": {
+    "bonusPct": 10,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Gold Elite": {
+    "bonusPct": 25,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": false
+    },
+    "lounge": false,
+    "giftPoints": 500
+   },
+   "Platinum Elite": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Depends on the brand: see byBrand. Default is the 1,000-point gift only."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": true
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": true
+    },
+    "lounge": false,
+    "giftPoints": 1000
+   },
+   "Titanium Elite": {
+    "bonusPct": 75,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Depends on the brand: see byBrand. Default is the 1,000-point gift only."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": true
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": true
+    },
+    "lounge": false,
+    "giftPoints": 1000
+   },
+   "Ambassador Elite": {
+    "bonusPct": 75,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Depends on the brand: see byBrand. Default is the 1,000-point gift only."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": true
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": true
+    },
+    "lounge": false,
+    "giftPoints": 1000,
+    "bonusNote": "The rules state no figure for Ambassador; 75 is the Titanium figure it inherits."
+   }
+  },
+  "byBrand": [
+   {
+    "match": "The Luxury Collection",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Breakfast in the restaurant every night of the stay for the member and one guest, OR 1,000 points per stay, OR an amenity. Resorts included."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "St. Regis",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Breakfast in the restaurant every night of the stay for the member and one guest, OR 1,000 points per stay, OR an amenity. Resorts included."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "W Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Breakfast in the restaurant every night of the stay for the member and one guest, OR 1,000 points per stay, OR an amenity. Resorts included."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Westin",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Breakfast in the restaurant every night of the stay for the member and one guest, OR 1,000 points per stay, OR an amenity. Resorts included."
+     },
+     "giftPoints": 1000,
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Sheraton",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Breakfast in the restaurant every night of the stay for the member and one guest, OR 1,000 points per stay, OR an amenity. Resorts included."
+     },
+     "giftPoints": 1000,
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Le Méridien",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Breakfast in the restaurant every night of the stay for the member and one guest, OR 1,000 points per stay, OR an amenity. Resorts included."
+     },
+     "giftPoints": 1000,
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Tribute Portfolio",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Breakfast in the restaurant every night of the stay for the member and one guest, OR 1,000 points per stay, OR an amenity. Resorts included."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "JW Marriott",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": true,
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Resorts: breakfast in the restaurant every night for the member and one guest, OR 1,000 points per stay (outside US, Canada and Europe an F&B amenity is a third option)."
+     },
+     "giftPoints": 1000,
+     "lounge": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "JW Marriott",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": false,
+    "region": [
+     "US",
+     "Canada",
+     "Europe"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Not resorts. With an open lounge: lounge access for two, which \"may include\" continental breakfast. With no open lounge: restaurant breakfast for two or 750 points a night. Separate from the welcome gift."
+     },
+     "giftPoints": 1000,
+     "creditPerStay": {
+      "amount": 10,
+      "currency": "USD",
+      "note": "instead of the 1,000 points"
+     },
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "JW Marriott",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": false,
+    "region": [
+     "Asia",
+     "Australia",
+     "Pacific Islands",
+     "Caribbean",
+     "Mexico",
+     "Central America",
+     "South America",
+     "Middle East",
+     "Africa"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "Not resorts. Gift is 1,000 points or an F&B amenity. Lounge access where there is a lounge, which \"may include\" continental breakfast; no fallback when there is none."
+     },
+     "giftPoints": 1000,
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Autograph Collection",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": true,
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Resorts: breakfast in the restaurant every night for the member and one guest, OR 1,000 points per stay (outside US, Canada and Europe an F&B amenity is a third option)."
+     },
+     "giftPoints": 1000,
+     "lounge": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Autograph Collection",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": false,
+    "region": [
+     "US",
+     "Canada",
+     "Europe"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Not resorts. With an open lounge: lounge access for two, which \"may include\" continental breakfast. With no open lounge: restaurant breakfast for two or 750 points a night. Separate from the welcome gift."
+     },
+     "giftPoints": 1000,
+     "creditPerStay": {
+      "amount": 10,
+      "currency": "USD",
+      "note": "instead of the 1,000 points"
+     },
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Autograph Collection",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": false,
+    "region": [
+     "Asia",
+     "Australia",
+     "Pacific Islands",
+     "Caribbean",
+     "Mexico",
+     "Central America",
+     "South America",
+     "Middle East",
+     "Africa"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "Not resorts. Gift is 1,000 points or an F&B amenity. Lounge access where there is a lounge, which \"may include\" continental breakfast; no fallback when there is none."
+     },
+     "giftPoints": 1000,
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Marriott Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": true,
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Resorts: breakfast in the restaurant every night for the member and one guest, OR 1,000 points per stay (outside US, Canada and Europe an F&B amenity is a third option)."
+     },
+     "giftPoints": 1000,
+     "lounge": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Marriott Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": false,
+    "region": [
+     "US",
+     "Canada",
+     "Europe"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Not resorts. With an open lounge: lounge access for two, which \"may include\" continental breakfast. With no open lounge: restaurant breakfast for two or 750 points a night. Separate from the welcome gift."
+     },
+     "giftPoints": 1000,
+     "creditPerStay": {
+      "amount": 10,
+      "currency": "USD",
+      "note": "instead of the 1,000 points"
+     },
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Marriott Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": false,
+    "region": [
+     "Asia",
+     "Australia",
+     "Pacific Islands",
+     "Caribbean",
+     "Mexico",
+     "Central America",
+     "South America",
+     "Middle East",
+     "Africa"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "Not resorts. Gift is 1,000 points or an F&B amenity. Lounge access where there is a lounge, which \"may include\" continental breakfast; no fallback when there is none."
+     },
+     "giftPoints": 1000,
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Renaissance",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": true,
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Resorts: breakfast in the restaurant every night for the member and one guest, OR 1,000 points per stay (outside US, Canada and Europe an F&B amenity is a third option)."
+     },
+     "giftPoints": 1000,
+     "lounge": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Renaissance",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": false,
+    "region": [
+     "US",
+     "Canada",
+     "Europe"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Not resorts. With an open lounge: lounge access for two, which \"may include\" continental breakfast. With no open lounge: restaurant breakfast for two or 750 points a night. Separate from the welcome gift."
+     },
+     "giftPoints": 1000,
+     "creditPerStay": {
+      "amount": 10,
+      "currency": "USD",
+      "note": "instead of the 1,000 points"
+     },
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Renaissance",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": false,
+    "region": [
+     "Asia",
+     "Australia",
+     "Pacific Islands",
+     "Caribbean",
+     "Mexico",
+     "Central America",
+     "South America",
+     "Middle East",
+     "Africa"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "Not resorts. Gift is 1,000 points or an F&B amenity. Lounge access where there is a lounge, which \"may include\" continental breakfast; no fallback when there is none."
+     },
+     "giftPoints": 1000,
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Delta Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": true,
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Resorts: breakfast in the restaurant every night for the member and one guest, OR 1,000 points per stay (outside US, Canada and Europe an F&B amenity is a third option)."
+     },
+     "giftPoints": 1000,
+     "lounge": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Delta Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": false,
+    "region": [
+     "US",
+     "Canada",
+     "Europe"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Not resorts. With an open lounge: lounge access for two, which \"may include\" continental breakfast. With no open lounge: restaurant breakfast for two or 750 points a night. Separate from the welcome gift."
+     },
+     "giftPoints": 1000,
+     "creditPerStay": {
+      "amount": 10,
+      "currency": "USD",
+      "note": "instead of the 1,000 points"
+     },
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Delta Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": false,
+    "region": [
+     "Asia",
+     "Australia",
+     "Pacific Islands",
+     "Caribbean",
+     "Mexico",
+     "Central America",
+     "South America",
+     "Middle East",
+     "Africa"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "Not resorts. Gift is 1,000 points or an F&B amenity. Lounge access where there is a lounge, which \"may include\" continental breakfast; no fallback when there is none."
+     },
+     "giftPoints": 1000,
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "The Ritz-Carlton",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "No breakfast choice: 1,000 points per stay only."
+     },
+     "giftPoints": 1000,
+     "lounge": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Ritz-Carlton Reserve",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "No breakfast choice: 1,000 points per stay only."
+     },
+     "giftPoints": 1000,
+     "lounge": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "EDITION",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "No breakfast choice: 1,000 points per stay only."
+     },
+     "giftPoints": 1000,
+     "lounge": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Design Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "No breakfast choice: 1,000 points per stay only."
+     },
+     "giftPoints": 1000,
+     "lounge": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Ritz-Carlton Reserve",
+    "tiers": [
+     "Ambassador Elite"
+    ],
+    "change": {
+     "creditPerStay": {
+      "amount": 150,
+      "currency": "USD",
+      "note": "resort credit per stay per room"
+     },
+     "lateCheckout": null,
+     "upgrade": null
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Ritz-Carlton Reserve",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "lateCheckout": null,
+     "upgrade": null
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Design Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "lateCheckout": {
+      "time": "16:00",
+      "sure": false
+     }
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Courtyard by Marriott",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "region": [
+     "US",
+     "Canada",
+     "Europe"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "500 points per stay or a food credit of $10 a night each for the member and one guest."
+     },
+     "giftPoints": 500,
+     "creditPerNight": {
+      "amount": 10,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     },
+     "lounge": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Courtyard by Marriott",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "region": "outside US, Canada and Europe",
+    "onlyIf": "hotel has a lounge",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Only where there is a lounge: breakfast there, or in the restaurant if it is closed, plus 500 points. Without a lounge: 500 points, an amenity or the $10 a night each credit, no breakfast."
+     },
+     "giftPoints": null,
+     "lounge": true
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "AC Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "500 points per stay or the food credit."
+     },
+     "giftPoints": 500,
+     "creditPerNight": {
+      "amount": 10,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     }
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Moxy",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "500 points per stay or the food credit."
+     },
+     "giftPoints": 500,
+     "creditPerNight": {
+      "amount": 10,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     }
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "citizenM",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "500 points per stay or the food credit."
+     },
+     "giftPoints": 500,
+     "creditPerNight": {
+      "amount": 10,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     }
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Aloft Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Breakfast in the restaurant for two every night, or 500 points per stay (Aloft and Four Points: or an amenity)."
+     },
+     "giftPoints": 500
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Four Points by Sheraton",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Breakfast in the restaurant for two every night, or 500 points per stay (Aloft and Four Points: or an amenity)."
+     },
+     "giftPoints": 500
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Protea Hotels",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Breakfast in the restaurant for two every night, or 500 points per stay (Aloft and Four Points: or an amenity)."
+     },
+     "giftPoints": 500
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Element by Westin",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "500 points or an F&B amenity per stay. Some of these brands may serve breakfast to every guest; not checked."
+     },
+     "giftPoints": 500
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Fairfield by Marriott",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "500 points or an F&B amenity per stay. Some of these brands may serve breakfast to every guest; not checked."
+     },
+     "giftPoints": 500
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Residence Inn",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "500 points or an F&B amenity per stay. Some of these brands may serve breakfast to every guest; not checked."
+     },
+     "giftPoints": 500
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "SpringHill Suites",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "500 points or an F&B amenity per stay. Some of these brands may serve breakfast to every guest; not checked."
+     },
+     "giftPoints": 500
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "TownePlace Suites",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "500 points or an F&B amenity per stay. Some of these brands may serve breakfast to every guest; not checked."
+     },
+     "giftPoints": 500
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Gaylord",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null
+     },
+     "giftPoints": 1000,
+     "creditPerStay": {
+      "amount": 10,
+      "currency": "USD",
+      "note": "instead of the points"
+     }
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "AC Hotels",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Aloft Hotels",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Courtyard by Marriott",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Element by Westin",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Fairfield by Marriott",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Four Points by Sheraton",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Moxy",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "citizenM",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Protea Hotels",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Residence Inn",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "SpringHill Suites",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "TownePlace Suites",
+    "tiers": [
+     "Gold Elite"
+    ],
+    "change": {
+     "giftPoints": 250
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "*",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "resort": true,
+    "change": {
+     "lateCheckout": {
+      "time": "16:00",
+      "sure": false
+     }
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "*",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "convention": true,
+    "change": {
+     "lateCheckout": {
+      "time": "16:00",
+      "sure": false
+     }
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Bulgari Hotels",
+    "change": {
+     "participates": false
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   },
+   {
+    "match": "Atlantis, Paradise Island",
+    "tiers": [
+     "Platinum Elite",
+     "Titanium Elite",
+     "Ambassador Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "The breakfast choice is not available here."
+     }
+    },
+    "source": "https://www.marriott.com/loyalty/terms/default.mi"
+   }
+  ]
+ },
+ "hilton": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://frugalflyer.ca/blog/hilton-honors-breakfast-benefit-guide/",
+    "kind": "secondary",
+    "note": "updated 2026-12-09"
+   },
+   {
+    "url": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/",
+    "kind": "secondary",
+    "note": "2026-01-27"
+   },
+   {
+    "url": "https://awardwallet.com/hotels/hilton-honors/hilton-food-beverage-credit",
+    "kind": "secondary",
+    "note": "2026-06-12"
+   },
+   {
+    "url": "https://stories.hilton.com/releases/loyalty-upgraded-hilton-honors-introduces-faster-path-to-elite-status-and-reveals-new-premium-tier-diamond-reserve",
+    "kind": "official",
+    "note": "Hilton press release, 2025-11-18: bonus %, upgrades, Diamond Reserve late checkout"
+   },
+   {
+    "url": "https://thriftytraveler.com/news/hotels/hilton-diamond-reserve-benefits/",
+    "kind": "secondary",
+    "note": "2025-11-18"
+   },
+   {
+    "url": "https://www.hilton.com/en/help-center/hilton-honors-benefits/tiers-and-benefits/",
+    "kind": "official",
+    "note": "Refused reading on 2027-01-02. The bonus % match the app's own check of this page on 2026-12-11."
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 3.3,
+   "source": "https://www.headforpoints.com/2026/10/04/most-rewarding-hotel-loyalty-scheme/",
+   "date": "2026-10-04",
+   "kind": "secondary"
+  },
+  "basePoints": {
+   "perUnit": 10,
+   "currency": "USD",
+   "exceptions": [
+    {
+     "brands": [
+      "Homewood Suites",
+      "Spark by Hilton"
+     ],
+     "perUnit": 5
+    },
+    {
+     "brands": [
+      "LivSmart Studios"
+     ],
+     "perUnit": 3
+    }
+   ],
+   "alsoReducedButNotSourcedHere": [
+    "Home2 Suites",
+    "Tru by Hilton"
+   ]
+  },
+  "tiers": {
+   "Member": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Silver": {
+    "bonusPct": 20,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Gold": {
+    "bonusPct": 80,
+    "breakfast": {
+     "kind": "choice",
+     "people": 2,
+     "note": "Outside the US: at least a continental breakfast. In the US a daily food credit instead: see byBrand."
+    },
+    "creditPerStay": null,
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "lounge": false,
+    "giftPoints": 1000
+   },
+   "Diamond": {
+    "bonusPct": 100,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Outside the US: at least a continental breakfast. In the US a daily food credit instead: see byBrand."
+    },
+    "creditPerStay": null,
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "lounge": true,
+    "giftPoints": null,
+    "extraPointsPerStay": 1000
+   },
+   "Diamond Reserve": {
+    "bonusPct": 120,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Outside the US: at least a continental breakfast. In the US a daily food credit instead: see byBrand."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": true
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": true,
+     "note": "Plus one confirmable upgrade (up to a one-bedroom suite, up to 7 nights) on reaching the tier, a second at 120 nights, at select hotels."
+    },
+    "lounge": true,
+    "giftPoints": null,
+    "extraPointsPerStay": 1000
+   }
+  },
+  "byBrand": [
+   {
+    "match": "Waldorf Astoria",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 25,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Waldorf Astoria",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 25,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Waldorf Astoria",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Waldorf Astoria",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Conrad",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 25,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Conrad",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 25,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Conrad",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Conrad",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "LXR Hotels & Resorts",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 25,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "LXR Hotels & Resorts",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 25,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "LXR Hotels & Resorts",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "LXR Hotels & Resorts",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "NoMad",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 25,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "NoMad",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 25,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "NoMad",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "NoMad",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Hilton Honors",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Hilton Honors",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Hilton Honors",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Hilton Honors",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Curio Collection",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Curio Collection",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Curio Collection",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Curio Collection",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Tapestry Collection by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Tapestry Collection by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Tapestry Collection by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Tapestry Collection by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Signia by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Signia by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Signia by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Signia by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "DoubleTree by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "DoubleTree by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "DoubleTree by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "DoubleTree by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Graduate by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Graduate by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Canopy by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": 500
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Canopy by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Canopy by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 500
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Canopy by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 1000
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Tempo by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Gold picks the daily credit OR the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": 500
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Tempo by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Diamond gets the daily credit AND the points."
+     },
+     "creditPerNight": {
+      "amount": 15,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2,
+      "highCostCities": 18
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 500
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Tempo by Hilton",
+    "tiers": [
+     "Gold"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR the points."
+     },
+     "giftPoints": 500
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Tempo by Hilton",
+    "tiers": [
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental breakfast for two AND the points."
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 500
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Hilton Garden Inn",
+    "tiers": [
+     "Gold",
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "US",
+    "change": {
+     "breakfast": {
+      "kind": "credit",
+      "people": 2,
+      "note": "Credit OR 750 points. Not stated that Diamond gets both."
+     },
+     "creditPerNight": {
+      "amount": 10,
+      "currency": "USD",
+      "perPerson": true,
+      "people": 2
+     },
+     "giftPoints": 750
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Hilton Garden Inn",
+    "tiers": [
+     "Gold",
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "region": "outside US",
+    "change": {
+     "breakfast": {
+      "kind": "choice",
+      "people": 2,
+      "note": "Continental breakfast for two OR 750 points."
+     },
+     "giftPoints": 750
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Embassy Suites",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": null,
+      "note": "Free breakfast for every guest, with or without status.",
+      "freeForAllGuests": true
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": {
+      "Gold": 500,
+      "Diamond": 1000
+     }
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Hampton by Hilton",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": null,
+      "note": "Free breakfast for every guest, with or without status.",
+      "freeForAllGuests": true
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 250
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Tru by Hilton",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": null,
+      "note": "Free breakfast for every guest, with or without status.",
+      "freeForAllGuests": true
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 250
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Homewood Suites",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": null,
+      "note": "Free breakfast for every guest, with or without status.",
+      "freeForAllGuests": true
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 250
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Home2 Suites",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": null,
+      "note": "Free breakfast for every guest, with or without status.",
+      "freeForAllGuests": true
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 100
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Spark by Hilton",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": null,
+      "note": "Free breakfast for every guest, with or without status.",
+      "freeForAllGuests": true
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": 250
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Small Luxury Hotels",
+    "tiers": [
+     "Gold",
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "Continental, worldwide, when the SLH hotel is booked through Hilton. No points choice."
+     },
+     "giftPoints": null
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   },
+   {
+    "match": "Hilton Grand Vacations",
+    "tiers": [
+     "Gold",
+     "Diamond",
+     "Diamond Reserve"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null
+     },
+     "giftPoints": null,
+     "extraPointsPerStay": {
+      "Gold": 1000,
+      "Diamond": 2000
+     }
+    },
+    "source": "https://awardwallet.com/hotels/hilton-honors/hilton-myway-benefits/"
+   }
+  ]
+ },
+ "hyatt": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/",
+    "kind": "secondary",
+    "note": "2024-07-14, before the 2027 changes"
+   },
+   {
+    "url": "https://princeoftravel.com/uncategorized/world-of-hyatt-elite-status/",
+    "kind": "secondary",
+    "note": "2026-07-23"
+   },
+   {
+    "url": "https://upgradedpoints.com/news/world-of-hyatt-program-updates-2027/",
+    "kind": "secondary",
+    "note": "2026-11-18, the changes from 2027-01-01"
+   },
+   {
+    "url": "https://world.hyatt.com/content/gp/en/tiers-and-benefits.html",
+    "kind": "official",
+    "note": "Refused reading; nothing used"
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 11.5,
+   "source": "https://www.headforpoints.com/2026/10/04/most-rewarding-hotel-loyalty-scheme/",
+   "date": "2026-10-04",
+   "kind": "secondary"
+  },
+  "basePoints": {
+   "perUnit": 5,
+   "currency": "USD",
+   "exceptions": [
+    {
+     "brands": [
+      "Hyatt Studios"
+     ],
+     "perUnit": 2.5
+    }
+   ]
+  },
+  "tiers": {
+   "Member": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "not listed as a benefit"
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Discoverist": {
+    "bonusPct": 10,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "not listed as a benefit"
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": false,
+     "note": "Preferred room in the category booked"
+    },
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Explorist": {
+    "bonusPct": 20,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "not listed as a benefit"
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": false
+    },
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Globalist": {
+    "bonusPct": 30,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Full breakfast every day for up to 2 adults and 2 children in the room, or breakfast in the club lounge where one is open. Hotels with free breakfast for all give just that.",
+     "children": 2
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": true
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": true,
+     "note": "Up to a standard suite, if available"
+    },
+    "lounge": true,
+    "giftPoints": null
+   }
+  },
+  "byBrand": [
+   {
+    "match": "Hyatt Place",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "upgrade": null
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "Hyatt House",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "upgrade": null
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "Hyatt Studios",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "upgrade": null
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "Caption by Hyatt",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "upgrade": null
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "Caption by Hyatt",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": null,
+      "note": "One coffee and one small plate per guest, not a full breakfast."
+     }
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "Destination by Hyatt Residences",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "Most locations."
+     },
+     "upgrade": null,
+     "lateCheckout": {
+      "time": "16:00",
+      "sure": false
+     }
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "Hyatt Vacation Club",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null
+     },
+     "upgrade": null,
+     "lateCheckout": null
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "Hyatt Regency Madrid Residences",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null
+     }
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "Grand Hyatt Kuwait Residences",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null
+     }
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "The Laurel Inn",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null
+     }
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "Ventana Campground",
+    "tiers": [
+     "Globalist"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null
+     }
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "*",
+    "tiers": [
+     "Globalist"
+    ],
+    "resort": true,
+    "change": {
+     "lateCheckout": {
+      "time": "16:00",
+      "sure": false
+     }
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   },
+   {
+    "match": "*",
+    "tiers": [
+     "Globalist"
+    ],
+    "casino": true,
+    "change": {
+     "lateCheckout": {
+      "time": "16:00",
+      "sure": false
+     }
+    },
+    "source": "https://thepointsguy.com/loyalty-programs/hyatt-globalist-elite-status/"
+   }
+  ]
+ },
+ "ihg": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://thepointsguy.com/loyalty-programs/ihg-one-rewards/",
+    "kind": "secondary",
+    "note": "2026-10-09"
+   },
+   {
+    "url": "https://upgradedpoints.com/travel/hotels/ihg-rewards-elite-status-benefits",
+    "kind": "secondary",
+    "note": "updated 2026-12-20"
+   },
+   {
+    "url": "https://onemileatatime.com/guides/ihg-diamond-status",
+    "kind": "secondary",
+    "note": "2026-10-14"
+   },
+   {
+    "url": "https://thepointsguy.com/guide/what-is-ihg-elite-status-worth/",
+    "kind": "secondary",
+    "note": "2025-02-05"
+   },
+   {
+    "url": "https://thepointsguy.com/news/new-ihg-one-rewards",
+    "kind": "secondary",
+    "note": "2022-04-13, the only list of breakfast exclusions"
+   },
+   {
+    "url": "https://www.ihg.com/content/gb/en/customer-care/member-tc/2nd-page",
+    "kind": "official",
+    "note": "Refused reading on 2027-01-02. The bonus % match the app's own check of this page on 2026-12-11."
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 4,
+   "source": "https://www.headforpoints.com/2026/10/04/most-rewarding-hotel-loyalty-scheme/",
+   "date": "2026-10-04",
+   "kind": "secondary"
+  },
+  "basePoints": {
+   "perUnit": 10,
+   "currency": "USD",
+   "exceptions": [
+    {
+     "brands": [
+      "Staybridge Suites",
+      "Candlewood Suites"
+     ],
+     "perUnit": 5
+    }
+   ],
+   "notCertain": [
+    "Six Senses"
+   ]
+  },
+  "tiers": {
+   "Club": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Silver Elite": {
+    "bonusPct": 20,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Gold Elite": {
+    "bonusPct": 40,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Platinum Elite": {
+    "bonusPct": 60,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One source says suites are left out, another that the terms may include them"
+    },
+    "lounge": false,
+    "giftNote": "Gift is points or a drink and snack; the number of points is not in any page we could read."
+   },
+   "Diamond Elite": {
+    "bonusPct": 100,
+    "breakfast": {
+     "kind": "choice",
+     "people": 2,
+     "note": "One choice per stay: breakfast every night for the member and one guest, OR points, OR a drink and snack."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": true,
+     "note": "Up to a standard suite, at the hotel's discretion"
+    },
+    "lounge": false,
+    "giftNote": "Gift is points or a drink and snack; the number of points is not in any page we could read."
+   }
+  },
+  "byBrand": [
+   {
+    "match": "Six Senses",
+    "tiers": [
+     "Diamond Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "Left out of the Diamond breakfast in 2022; only some Six Senses take part at all."
+     }
+    },
+    "source": "https://thepointsguy.com/news/new-ihg-one-rewards"
+   },
+   {
+    "match": "InterContinental Alliance Resorts",
+    "tiers": [
+     "Diamond Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "2022 list"
+     }
+    },
+    "source": "https://thepointsguy.com/news/new-ihg-one-rewards"
+   },
+   {
+    "match": "Mr & Mrs Smith",
+    "tiers": [
+     "Diamond Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "2022 list"
+     }
+    },
+    "source": "https://thepointsguy.com/news/new-ihg-one-rewards"
+   },
+   {
+    "match": "Holiday Inn Club Vacations",
+    "tiers": [
+     "Diamond Elite"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "none",
+      "people": null,
+      "note": "Timeshare, 2022 list"
+     }
+    },
+    "source": "https://thepointsguy.com/news/new-ihg-one-rewards"
+   },
+   {
+    "match": "Holiday Inn Express",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": null,
+      "note": "Breakfast for every guest, with or without status.",
+      "freeForAllGuests": true
+     }
+    },
+    "source": "https://www.thepointsguy.com/loyalty-programs/booking-direct-ihg/"
+   },
+   {
+    "match": "Staybridge Suites",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": null,
+      "note": "Breakfast for every guest, with or without status.",
+      "freeForAllGuests": true
+     }
+    },
+    "source": "https://www.thepointsguy.com/loyalty-programs/booking-direct-ihg/"
+   },
+   {
+    "match": "Kimpton",
+    "tiers": [
+     "Diamond Elite"
+    ],
+    "change": {
+     "uncertain": true,
+     "note": "One source (2026-12-20) says some Kimptons are left out of breakfast; another says all take part. Say \"check with the hotel\"."
+    },
+    "source": "https://upgradedpoints.com/travel/hotels/ihg-rewards-elite-status-benefits"
+   }
+  ]
+ },
+ "accor": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://all.accor.com/loyalty-program/earn/stay/index.en.shtml",
+    "kind": "official"
+   },
+   {
+    "url": "https://all.accor.com/loyalty-program/cards-status-benefits-details/index.en.shtml",
+    "kind": "official"
+   },
+   {
+    "url": "https://all.accor.com/loyalty-program/legal/terms-and-conditions-en.pdf",
+    "kind": "official",
+    "note": "terms from 2026-12-07; part read through a summary"
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 17.2,
+   "source": "https://www.headforpoints.com/2026/10/04/most-rewarding-hotel-loyalty-scheme/",
+   "date": "2026-10-04",
+   "kind": "secondary",
+   "note": "Accor's own rate: 2,000 points = €40 off a booking, so €20 per 1,000 (official). Pound figure by Head for Points."
+  },
+  "basePoints": {
+   "perUnit": 2.5,
+   "currency": "EUR",
+   "exceptions": [
+    {
+     "brands": [
+      "Mama Shelter",
+      "ibis",
+      "ibis Styles"
+     ],
+     "perUnit": 1.25
+    },
+    {
+     "brands": [
+      "Mantra",
+      "Peppers",
+      "BreakFree",
+      "Art Series",
+      "Adagio"
+     ],
+     "perUnit": 1
+    },
+    {
+     "brands": [
+      "Adagio Access",
+      "Jo&Joe",
+      "greet",
+      "ibis budget"
+     ],
+     "perUnit": 0.5
+    }
+   ]
+  },
+  "tiers": {
+   "Classic": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Silver": {
+    "bonusPct": 24,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Gold": {
+    "bonusPct": 48,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": false,
+     "note": "Next category"
+    },
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Platinum": {
+    "bonusPct": 76,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "None outside Asia Pacific."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": false,
+     "note": "Plus guaranteed Suite Night Upgrades to use for one night each (two at 60 nights or 14,000 points)"
+    },
+    "lounge": true,
+    "giftPoints": null
+   },
+   "Diamond": {
+    "bonusPct": 100,
+    "breakfast": {
+     "kind": "always",
+     "people": null,
+     "note": "WEEKENDS ONLY outside Asia Pacific. For the member and guests in the same room.",
+     "days": "weekend"
+    },
+    "creditPerStay": null,
+    "creditPerYear": {
+     "amount": 100,
+     "currency": "EUR",
+     "note": "ten €10 dining or spa rewards, once 26,000 status points are reached in the year"
+    },
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": false,
+     "note": "Plus guaranteed Suite Night Upgrades to use for one night each (two at 60 nights or 14,000 points)"
+    },
+    "lounge": true,
+    "giftPoints": null
+   },
+   "Limitless": {
+    "bonusPct": 100,
+    "breakfast": {
+     "kind": "always",
+     "people": null,
+     "note": "WEEKENDS ONLY outside Asia Pacific. For the member and guests in the same room.",
+     "days": "weekend"
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": false,
+     "note": "Plus guaranteed Suite Night Upgrades to use for one night each (two at 60 nights or 14,000 points)"
+    },
+    "lounge": true,
+    "giftPoints": null
+   }
+  },
+  "byBrand": [
+   {
+    "match": "*",
+    "tiers": [
+     "Platinum",
+     "Diamond",
+     "Limitless"
+    ],
+    "region": "Asia Pacific (not Georgia or Kazakhstan)",
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": null,
+      "note": "Every day, for the member and guests in the same room. Not at hotels without a restaurant."
+     }
+    },
+    "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/index.en.shtml"
+   },
+   {
+    "match": "Raffles",
+    "tiers": [
+     "Gold",
+     "Platinum",
+     "Diamond",
+     "Limitless"
+    ],
+    "change": {
+     "upgrade": {
+      "sure": false,
+      "suites": true,
+      "note": "Up to a junior suite"
+     }
+    },
+    "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/index.en.shtml"
+   },
+   {
+    "match": "Fairmont",
+    "tiers": [
+     "Platinum"
+    ],
+    "change": {
+     "loungeNote": "Fairmont Gold lounge is listed from Diamond only"
+    },
+    "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/index.en.shtml"
+   },
+   {
+    "match": "Fairmont",
+    "tiers": [
+     "Diamond",
+     "Limitless"
+    ],
+    "change": {
+     "lounge": true,
+     "loungeNote": "Fairmont Gold lounge, up to 2 adults and 2 children"
+    },
+    "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/index.en.shtml"
+   },
+   {
+    "match": "ibis",
+    "change": {
+     "upgrade": null
+    },
+    "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/index.en.shtml"
+   },
+   {
+    "match": "ibis Styles",
+    "change": {
+     "upgrade": null
+    },
+    "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/index.en.shtml"
+   },
+   {
+    "match": "Adagio",
+    "change": {
+     "upgrade": null
+    },
+    "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/index.en.shtml"
+   },
+   {
+    "match": "Jo&Joe",
+    "change": {
+     "upgrade": null
+    },
+    "source": "https://all.accor.com/loyalty-program/cards-status-benefits-details/index.en.shtml"
+   },
+   {
+    "match": "Banyan Tree",
+    "change": {
+     "uncertain": true,
+     "note": "Not in the points chart or on the benefit pages read. Show no Accor benefits until the hotel confirms."
+    },
+    "source": "https://all.accor.com/loyalty-program/earn/stay/index.en.shtml"
+   }
+  ]
+ },
+ "gha": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://www.ghadiscovery.com/gha-discovery-benefits",
+    "kind": "official",
+    "note": "no figures on the page"
+   },
+   {
+    "url": "https://www.panpacific.com/en/panpacific-discovery/benefits.html",
+    "kind": "official",
+    "note": "Pan Pacific and Parkroyal only"
+   },
+   {
+    "url": "https://upgradedpoints.com/travel/hotels/gha-discovery-loyalty-program/",
+    "kind": "secondary",
+    "note": "2026-06-02"
+   },
+   {
+    "url": "https://www.pointhacks.com.au/gha-discovery/",
+    "kind": "secondary",
+    "note": "2022-08-30; the only source for Red"
+   },
+   {
+    "url": "https://milelion.com/?p=104737",
+    "kind": "secondary",
+    "note": "2021-12-07"
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 757.6,
+   "source": "https://upgradedpoints.com/travel/hotels/gha-discovery-loyalty-program/",
+   "date": "2026-06-02",
+   "kind": "secondary",
+   "note": "D$1 = US$1, so this is 1,000 D$, not 1,000 small points. converted at $1.32 = £1, the rate Head for Points used on 2026-10-04"
+  },
+  "basePoints": {
+   "perUnit": 0.04,
+   "currency": "USD",
+   "unit": "D$",
+   "perTier": {
+    "Silver": 0.04,
+    "Gold": 0.05,
+    "Platinum": 0.06,
+    "Titanium": 0.07
+   }
+  },
+  "tiers": {
+   "Silver": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "No programme-wide breakfast; some brands add their own."
+    },
+    "lateCheckout": null,
+    "upgrade": null,
+    "creditPerStay": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Gold": {
+    "bonusPct": 25,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "No programme-wide breakfast; some brands add their own."
+    },
+    "lateCheckout": null,
+    "upgrade": null,
+    "creditPerStay": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Platinum": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "No programme-wide breakfast; some brands add their own."
+    },
+    "lateCheckout": {
+     "time": "15:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category"
+    },
+    "creditPerStay": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Titanium": {
+    "bonusPct": 75,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "No programme-wide breakfast; some brands add their own."
+    },
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "Two categories"
+    },
+    "creditPerStay": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Red": {
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "No programme-wide breakfast; some brands add their own."
+    },
+    "creditPerStay": null,
+    "giftPoints": null,
+    "lateCheckout": {
+     "time": "18:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": true
+    },
+    "note": "By invitation. Keeps all Titanium benefits; its D$ rate is not stated. 2022 source."
+   }
+  },
+  "byBrand": [
+   {
+    "match": "Pan Pacific",
+    "tiers": [
+     "Titanium"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "When booked at member rates on the hotel's own site or app. Not at Pan Pacific Vancouver, Whistler Mountainside, Whistler Village Centre or Parkroyal Serviced Suites Singapore."
+     }
+    },
+    "source": "https://www.panpacific.com/en/panpacific-discovery/benefits.html"
+   },
+   {
+    "match": "Parkroyal",
+    "tiers": [
+     "Titanium"
+    ],
+    "change": {
+     "breakfast": {
+      "kind": "always",
+      "people": 2,
+      "note": "When booked at member rates on the hotel's own site or app. Not at Pan Pacific Vancouver, Whistler Mountainside, Whistler Village Centre or Parkroyal Serviced Suites Singapore."
+     }
+    },
+    "source": "https://www.panpacific.com/en/panpacific-discovery/benefits.html"
+   }
+  ]
+ },
+ "shangrila": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://www.pointhacks.com.au/shangri-la-circle/",
+    "kind": "secondary",
+    "note": "updated 2025-07-28"
+   },
+   {
+    "url": "https://www.headforpoints.com/2022/04/28/shangri-la-circle-launches-today/",
+    "kind": "secondary",
+    "note": "2022-04-28"
+   },
+   {
+    "url": "https://www.shangri-la.com/shangrilacircle/benefits",
+    "kind": "official",
+    "note": "Refused reading; nothing used"
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 50.5,
+   "source": "https://www.pointhacks.com.au/shangri-la-circle/",
+   "date": "2025-07-28",
+   "kind": "secondary",
+   "note": "15 points = US$1 off the bill, so about $66.67 per 1,000. converted at $1.32 = £1, the rate Head for Points used on 2026-10-04"
+  },
+  "basePoints": {
+   "perUnit": 1,
+   "currency": "USD"
+  },
+  "tiers": {
+   "Gold": {
+    "bonusPct": 0,
+    "creditPerStay": null,
+    "giftPoints": null,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Only children of six and under eat free; a one-off new-member breakfast for two on the first stay."
+    }
+   },
+   "Jade": {
+    "bonusPct": 25,
+    "breakfast": {
+     "kind": "always",
+     "people": null,
+     "note": "Daily at the café restaurant. The member's partner seems to be included; the number is not stated."
+    },
+    "creditPerStay": {
+     "amount": 10,
+     "currency": "USD",
+     "note": "one choice: dining credit, laundry credit or 100 points"
+    },
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "Next room type in the same category only"
+    },
+    "giftPoints": null
+   },
+   "Diamond": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "always",
+     "people": null,
+     "note": "Café restaurant or club lounge. Number of people not stated."
+    },
+    "creditPerStay": {
+     "amount": 12,
+     "currency": "USD",
+     "note": "one choice: dining credit, laundry credit or 150 points"
+    },
+    "lateCheckout": {
+     "time": "18:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "Next room type in the same category only (2022 source)"
+    },
+    "lounge": true,
+    "giftPoints": null
+   },
+   "Polaris": {
+    "lateCheckout": {
+     "time": "18:00",
+     "sure": false
+    },
+    "lounge": true
+   }
+  },
+  "byBrand": []
+ },
+ "mo": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://theshutterwhale.com/blog/2025/12/15/guide-to-fans-of-mo-unlocking-pearl-and-silk-status",
+    "kind": "secondary",
+    "note": "2025-12-15, one blog"
+   },
+   {
+    "url": "https://www.mandarinoriental.com/fans-of-mo/terms-conditions/benefits",
+    "kind": "official",
+    "note": "Would not open in full; a search extract confirms \"up to two benefits\", subject to availability, direct bookings"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "basePoints": null,
+  "pointsNote": "No points in this programme.",
+  "tiers": {
+   "Fan of M.O.": {
+    "bonusPct": null,
+    "breakfast": {
+     "kind": "choice",
+     "people": 1,
+     "note": "Two picks per stay. Breakfast for two uses both. Pick from a list: breakfast for ONE, one-category upgrade, dining or spa credit (the blog guesses about $50), 12:00 check-in, 16:00 checkout."
+    },
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category, only as one of the picks"
+    },
+    "giftPoints": null,
+    "picksPerStay": 2
+   },
+   "Silk": {
+    "bonusPct": null,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Every day when booked direct, plus two picks from the list."
+    },
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "Only as one of the picks"
+    },
+    "giftPoints": null,
+    "picksPerStay": 2
+   },
+   "Pearl": {
+    "bonusPct": null,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "By invitation; details are kept private."
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "giftPoints": null,
+    "picksPerStay": 2
+   }
+  },
+  "byBrand": []
+ },
+ "leaders": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://upgradedpoints.com/travel/hotels/leading-hotels-of-the-world-leaders-club-loyalty-program/",
+    "kind": "secondary",
+    "note": "2026-11-17"
+   },
+   {
+    "url": "https://awardwallet.com/hotels/leaders-club-sterling-status/",
+    "kind": "secondary",
+    "note": "2025-12-14"
+   },
+   {
+    "url": "https://www.insideflyer.com/posts/lhw-loyalty-program-offers-hotel-upgrades-and-perks/",
+    "kind": "secondary",
+    "note": "29 December, year not shown"
+   },
+   {
+    "url": "https://www.lhw.com/leaders-club/benefits",
+    "kind": "official",
+    "note": "Refused reading; nothing used"
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 53,
+   "source": "https://upgradedpoints.com/travel/hotels/leading-hotels-of-the-world-leaders-club-loyalty-program/",
+   "date": "2026-11-17",
+   "kind": "secondary",
+   "note": "7 to 8 US cents a point; the lower figure used. converted at $1.32 = £1, the rate Head for Points used on 2026-10-04"
+  },
+  "basePoints": {
+   "perUnit": 1,
+   "currency": "USD"
+  },
+  "tiers": {
+   "Club": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Continental, daily. Not on corporate or negotiated rates."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "If available on arrival; one request before arrival a year"
+    },
+    "giftPoints": null
+   },
+   "Sterling": {
+    "bonusPct": 5,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Continental, daily. Not on corporate or negotiated rates."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": false,
+     "note": "Five requests before arrival a year, one category"
+    },
+    "giftPoints": null
+   },
+   "Aurelian": {
+    "bonusPct": 8.8,
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "Unlimited requests before arrival"
+    },
+    "note": "By invitation. Breakfast and late checkout not stated."
+   }
+  },
+  "byBrand": []
+ },
+ "slh": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://slh.com/about-slh/slh-club-terms-and-conditions",
+    "kind": "official"
+   },
+   {
+    "url": "https://slh.com/about-slh/our-club",
+    "kind": "official"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "basePoints": null,
+  "pointsNote": "No points. Book at least 72 hours ahead through SLH's own channels.",
+  "tiers": {
+   "Club 01": {
+    "bonusPct": null,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Club 02": {
+    "bonusPct": null,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Continental, daily. The terms say all benefits are subject to availability."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category"
+    },
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Club 03": {
+    "bonusPct": null,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Continental, daily. The terms say all benefits are subject to availability."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category"
+    },
+    "lounge": false,
+    "giftPoints": null,
+    "note": "Also a $300 free-night voucher on entry and every further 13 nights or $6,000."
+   }
+  },
+  "byBrand": []
+ },
+ "iprefer": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://iprefer.com/membership",
+    "kind": "official"
+   },
+   {
+    "url": "https://frequentmiler.com/preferred-hotels-i-prefer-elite-status/",
+    "kind": "secondary",
+    "note": "2025-12-15"
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 3.79,
+   "source": "https://frequentmiler.com/preferred-hotels-i-prefer-elite-status/",
+   "date": "2025-12-15",
+   "kind": "secondary",
+   "note": "about half a US cent each. converted at $1.32 = £1, the rate Head for Points used on 2026-10-04"
+  },
+  "basePoints": {
+   "perUnit": 10,
+   "currency": "USD"
+  },
+  "tiers": {
+   "Silver": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "not listed as a benefit"
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "giftPoints": null
+   },
+   "Gold": {
+    "bonusPct": 20,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "not listed as a benefit"
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "giftPoints": null
+   },
+   "Titanium": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "not listed as a benefit"
+    },
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "giftPoints": null,
+    "note": "A complimentary food and drink offering that varies by hotel: one reviewer got $50 at one hotel and nothing at two others."
+   }
+  },
+  "byBrand": []
+ },
+ "jumeirah": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://www.headforpoints.com/2025/11/28/review-jumeirah-one-hotel-loyalty-scheme-2/",
+    "kind": "secondary",
+    "note": "2025-11-28"
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 15,
+   "source": "https://www.headforpoints.com/2025/11/28/review-jumeirah-one-hotel-loyalty-scheme-2/",
+   "date": "2025-11-28",
+   "kind": "secondary",
+   "note": "average; examples ran from 1.1p to 2.1p a point"
+  },
+  "basePoints": {
+   "perUnit": 2,
+   "currency": "USD"
+  },
+  "tiers": {
+   "Member": {
+    "bonusPct": 0,
+    "note": "No list of benefits at this level in the source."
+   },
+   "Silver": {
+    "bonusPct": 25,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Two people per room."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": null,
+    "giftPoints": null
+   },
+   "Gold": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Two people per room."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    },
+    "upgrade": null,
+    "giftPoints": null
+   },
+   "Platinum": {
+    "bonusPct": 100,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Two people per room."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category"
+    },
+    "giftPoints": null
+   }
+  },
+  "byBrand": []
+ },
+ "withbanyan": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://www.withbanyan.com/member-benefits",
+    "kind": "official",
+    "note": "which tier each tick belongs to could not be read"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "basePoints": null,
+  "pointsNote": "No points. Every tier: 10% off online rates, a drink per stay, 15% off spa and gallery. Late checkout and one, two or three upgrades exist at some tiers, but which tier could not be read.",
+  "tiers": {
+   "Wanderer": {
+    "bonusPct": null,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "No breakfast on the benefits page."
+    },
+    "creditPerStay": null,
+    "giftPoints": null
+   },
+   "Explorer": {
+    "bonusPct": null,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "No breakfast on the benefits page."
+    },
+    "creditPerStay": null,
+    "giftPoints": null
+   },
+   "Voyager": {
+    "bonusPct": null,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "No breakfast on the benefits page."
+    },
+    "creditPerStay": null,
+    "giftPoints": null
+   },
+   "Luminary": {
+    "bonusPct": null,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "No breakfast on the benefits page."
+    },
+    "creditPerStay": null,
+    "giftPoints": null
+   }
+  },
+  "byBrand": []
+ },
+ "dusit": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://www.dusit.com/loyalty/member-benefits",
+    "kind": "official",
+    "note": "tier columns worked out from the order of the icons"
+   },
+   {
+    "url": "https://www.dusit.com/loyalty/conditions/",
+    "kind": "official"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "basePoints": null,
+  "tiers": {
+   "Silver": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "not listed as a benefit"
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Gold": {
+    "bonusPct": 25,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "not listed as a benefit"
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": true
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Platinum": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "not listed as a benefit"
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "18:00",
+     "sure": true
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "lounge": true,
+    "giftPoints": null
+   }
+  },
+  "byBrand": [
+   {
+    "match": "Dusit Thani Bangkok",
+    "tiers": [
+     "Gold"
+    ],
+    "change": {
+     "lateCheckout": {
+      "time": "16:00",
+      "sure": false
+     }
+    },
+    "source": "https://www.dusit.com/loyalty/member-benefits"
+   },
+   {
+    "match": "Dusit Thani Bangkok",
+    "tiers": [
+     "Platinum"
+    ],
+    "change": {
+     "lateCheckout": {
+      "time": "18:00",
+      "sure": false
+     }
+    },
+    "source": "https://www.dusit.com/loyalty/member-benefits"
+   }
+  ]
+ },
+ "radisson": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://www.pointhacks.com.au/radisson-rewards/",
+    "kind": "secondary",
+    "note": "updated 2025-07-29"
+   },
+   {
+    "url": "https://www.headforpoints.com/2026/10/04/most-rewarding-hotel-loyalty-scheme/",
+    "kind": "secondary",
+    "note": "8 and 36 points per $, 2026-10-04"
+   },
+   {
+    "url": "https://www.radissonhotels.com/en-us/rewards",
+    "kind": "official",
+    "note": "Refused reading; nothing used"
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 1.4,
+   "source": "https://www.headforpoints.com/2026/10/04/most-rewarding-hotel-loyalty-scheme/",
+   "date": "2026-10-04",
+   "kind": "secondary"
+  },
+  "basePoints": {
+   "perUnit": 8,
+   "currency": "USD",
+   "perTier": {
+    "Club": 8,
+    "Premium": 27,
+    "VIP": 36
+   },
+   "note": "With the Discount Booster (up to 20% off) Premium earns 9 and VIP 12. bonusPct is worked out from these. Not for the Americas."
+  },
+  "tiers": {
+   "Club": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "giftPoints": null
+   },
+   "Premium": {
+    "bonusPct": 237.5,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category"
+    },
+    "giftPoints": null
+   },
+   "VIP": {
+    "bonusPct": 350,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "At participating hotel restaurants."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": true,
+     "note": "Suites only at selected hotels (search extract)"
+    },
+    "giftPoints": null
+   }
+  },
+  "byBrand": []
+ },
+ "wyndham": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://www.wyndhamhotels.com/en-uk/wyndham-rewards/member-levels",
+    "kind": "official",
+    "note": "page shows 15, 10, 20 with no tier names"
+   },
+   {
+    "url": "https://www.wyndhamhotels.com/en-uk/wyndham-rewards/faqs/member-levels",
+    "kind": "official",
+    "note": "seen as a search extract only: Gold 10, Platinum 15, Diamond 20"
+   },
+   {
+    "url": "https://www.wyndhamhotels.com/wyndham-rewards/terms",
+    "kind": "official",
+    "note": "from 2027-01-01"
+   },
+   {
+    "url": "https://hospitalitynet.org/news/4076033.html",
+    "kind": "secondary",
+    "note": "2016, tier order of the perks"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "basePoints": {
+   "perUnit": 10,
+   "currency": "USD",
+   "minimumPerStay": 1000
+  },
+  "tiers": {
+   "Blue": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Gold": {
+    "bonusPct": 10,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": false,
+     "note": "Preferred room, best effort"
+    },
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Platinum": {
+    "bonusPct": 15,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": false,
+     "note": "Preferred room, best effort"
+    },
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Diamond": {
+    "bonusPct": 20,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": true
+    },
+    "lounge": false,
+    "giftPoints": null
+   }
+  },
+  "byBrand": []
+ },
+ "melia": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://upgradedpoints.com/travel/hotels/meliarewards-loyalty-program/",
+    "kind": "secondary",
+    "note": "2026-05-19"
+   },
+   {
+    "url": "https://www.melia.com/en/meliarewards/levels",
+    "kind": "official",
+    "note": "refused reading; bonus % from a search extract"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "basePoints": {
+   "perUnit": 10,
+   "currency": "EUR"
+  },
+  "tiers": {
+   "White": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "giftPoints": null
+   },
+   "Silver": {
+    "bonusPct": 10,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not free, but on a room-only rate the companion's breakfast is free when the member buys their own.",
+     "companionFree": true
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "giftPoints": null
+   },
+   "Gold": {
+    "bonusPct": 30,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not free, but on a room-only rate the companion's breakfast is free when the member buys their own.",
+     "companionFree": true
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": null,
+    "giftPoints": null
+   },
+   "Platinum": {
+    "bonusPct": 40,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not free, but on a room-only rate the companion's breakfast is free when the member buys their own.",
+     "companionFree": true
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "giftPoints": null,
+    "note": "\"VIP areas\", not confirmed as lounges."
+   },
+   "Platinum for Life": {
+    "bonusPct": 50
+   }
+  },
+  "byBrand": []
+ },
+ "centara": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://centarathe1.centarahotelsresorts.com/benefit",
+    "kind": "official"
+   },
+   {
+    "url": "https://www.centarahotelsresorts.com/centarathe1/earn-points",
+    "kind": "official"
+   },
+   {
+    "url": "https://milelion.com/2026/11/26/mastercard-offering-instant-centarathe1-platinum-elite-status/",
+    "kind": "secondary",
+    "note": "2026-11-26"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "basePoints": {
+   "perUnit": 5,
+   "currency": "USD",
+   "note": "or per THB 30; 10 on public rates booked direct"
+  },
+  "pointsNative": "1,200 points = THB 100 voucher (secondary)",
+  "tiers": {
+   "Preferred": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not a benefit at any tier."
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Silver": {
+    "bonusPct": 10,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not a benefit at any tier."
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Gold": {
+    "bonusPct": 25,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not a benefit at any tier."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "+1h",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category"
+    },
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Platinum Elite": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not a benefit at any tier."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "+2h",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category"
+    },
+    "lounge": true,
+    "giftPoints": null
+   }
+  },
+  "byBrand": [
+   {
+    "match": "COSI",
+    "change": {
+     "participates": false,
+     "note": "None of these benefits apply"
+    },
+    "source": "https://milelion.com/2026/11/26/mastercard-offering-instant-centarathe1-platinum-elite-status/"
+   }
+  ]
+ },
+ "oneharmony": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://oneharmony.okura.com/benefits/",
+    "kind": "official"
+   },
+   {
+    "url": "https://oneharmony.okura.com/earn-points/hotel-stays-dining/",
+    "kind": "official"
+   },
+   {
+    "url": "https://theokuratokyo.jp/en/oneharmony/benefits/",
+    "kind": "official",
+    "note": "The Okura Tokyo only"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "basePoints": {
+   "perUnit": 3,
+   "currency": "USD",
+   "note": "3 per JPY 100, USD 1 or EUR 0.90"
+  },
+  "pointsNative": "1 point = ¥1 at The Okura Tokyo (official)",
+  "tiers": {
+   "Member": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "giftPoints": null
+   },
+   "Loyal": {
+    "bonusPct": 25,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category, up to 5 nights"
+    },
+    "giftPoints": null
+   },
+   "Exclusive": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "+3h",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category"
+    },
+    "giftPoints": null
+   },
+   "Exclusive Plus": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "always",
+     "people": 2,
+     "note": "Some hotels left out. The page says both \"up to two\" and \"up to three\" guests."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "+3h",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null,
+     "note": "One category"
+    },
+    "giftPoints": null
+   }
+  },
+  "byBrand": [
+   {
+    "match": "The Okura Tokyo",
+    "tiers": [
+     "Exclusive",
+     "Exclusive Plus"
+    ],
+    "change": {
+     "lateCheckout": {
+      "time": "15:00",
+      "sure": false
+     }
+    },
+    "source": "https://theokuratokyo.jp/en/oneharmony/benefits/"
+   }
+  ]
+ },
+ "lotte": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://app.lottehotel.com/global/en/membership/rewards",
+    "kind": "official"
+   },
+   {
+    "url": "https://app.lottehotel.com/global/en/membership/rewards/guide-to-using-rewards-points",
+    "kind": "official",
+    "note": "100 points = US$1"
+   }
+  ],
+  "pointsWorthGbpPer1000": {
+   "value": 7.58,
+   "source": "https://app.lottehotel.com/global/en/membership/rewards/guide-to-using-rewards-points",
+   "date": "2027-01-02",
+   "kind": "secondary",
+   "note": "100 points = US$1 (official). converted at $1.32 = £1, the rate Head for Points used on 2026-10-04"
+  },
+  "basePoints": {
+   "perUnit": 4,
+   "currency": "USD",
+   "perTier": {
+    "Member": 4,
+    "Silver": 6,
+    "Gold": 8,
+    "Platinum": 10,
+    "Diamond": 10
+   },
+   "note": "Published as 4/6/8/10/10% of room spend at 100 points per $1; bonusPct worked out from these. Lounge is for the member only."
+  },
+  "tiers": {
+   "Member": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Silver": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "none",
+     "people": null
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "upgrade": null,
+    "lounge": false,
+    "giftPoints": null
+   },
+   "Gold": {
+    "bonusPct": 100,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "2 breakfast coupons a year, one person each; not every stay."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "13:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "lounge": true,
+    "giftPoints": null
+   },
+   "Platinum": {
+    "bonusPct": 150,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "5 breakfast coupons a year, one person each; not every stay."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "lounge": true,
+    "giftPoints": null
+   },
+   "Diamond": {
+    "bonusPct": 150,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "5 breakfast coupons a year, one person each; not every stay."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "15:00",
+     "sure": false
+    },
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    },
+    "lounge": true,
+    "giftPoints": null
+   }
+  },
+  "byBrand": []
+ },
+ "langham": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://www.pointhacks.com.au/brilliant-by-langham/",
+    "kind": "secondary",
+    "note": "2025-04-04"
+   },
+   {
+    "url": "https://awardwallet.com/news/brilliant-by-langham-program-overhaul/",
+    "kind": "secondary",
+    "note": "2026-11-22, the 2027 change"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "validUntil": "2027-01-11",
+  "changeNote": "From 2027-01-12 no points are earned (so no bonus) and Topaz is retired; Topaz, Diamond and Sapphire members move up one level. The new benefits by tier could not be read.",
+  "basePoints": {
+   "perUnit": 30,
+   "currency": "USD",
+   "note": "150 per $5, until 2027-01-11"
+  },
+  "tiers": {
+   "Onyx": {
+    "bonusPct": 0,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not a benefit, even at the top."
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "giftPoints": null
+   },
+   "Topaz": {
+    "bonusPct": 10,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not a benefit, even at the top."
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "giftPoints": null
+   },
+   "Diamond": {
+    "bonusPct": 15,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not a benefit, even at the top."
+    },
+    "creditPerStay": null,
+    "lateCheckout": null,
+    "giftPoints": null
+   },
+   "Sapphire": {
+    "bonusPct": 25,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not a benefit, even at the top."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    },
+    "giftPoints": null
+   },
+   "Ruby": {
+    "bonusPct": 50,
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Not a benefit, even at the top."
+    },
+    "creditPerStay": null,
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    },
+    "giftPoints": null
+   }
+  },
+  "byBrand": []
+ },
+ "oberoi": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://reisetopia.de/guides/oberoi-one-treueprogramm/",
+    "kind": "secondary",
+    "note": "refused reading; search extract only"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "note": "Oberoi's own table has a daily breakfast row, but which tiers get it could not be read.",
+  "tiers": {
+   "Blue": {
+    "lateCheckout": {
+     "time": "14:00",
+     "sure": false
+    }
+   },
+   "Gold": {
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    }
+   },
+   "Platinum": {
+    "lateCheckout": {
+     "time": "16:00",
+     "sure": false
+    }
+   }
+  },
+  "byBrand": []
+ },
+ "strawberry": {
+  "checked": "2027-01-02",
+  "sources": [
+   {
+    "url": "https://www.strawberryhotels.com/membership/",
+    "kind": "official"
+   }
+  ],
+  "pointsWorthGbpPer1000": null,
+  "basePoints": {
+   "perUnit": 3,
+   "currency": "EUR",
+   "unit": "Spenn",
+   "perTier": {
+    "Blue": 3,
+    "Silver": 4,
+    "Gold": 5,
+    "Platinum": 6
+   }
+  },
+  "tiers": {
+   "Blue": {
+    "breakfast": {
+     "kind": "none",
+     "people": null,
+     "note": "Mondays only: two breakfasts for the price of one."
+    }
+   },
+   "Silver": {
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    }
+   },
+   "Gold": {
+    "upgrade": {
+     "sure": false,
+     "suites": null
+    }
+   },
+   "Platinum": {
+    "lateCheckout": {
+     "time": null,
+     "sure": false
+    }
+   }
+  },
+  "byBrand": []
+ }
+}

@@ -28,12 +28,12 @@ export function placeAt(code?: string | null): Place | null {
   const iso = airportCountry(a.code) ?? '';
   return { code: a.code, town: airportTown(a.code) || a.code, iso, country: iso ? countryName(iso) : '', airport: a.name, lat: a.lat, lng: a.lng, zone: airportTimeZone(a.code) };
 }
-export interface PlaceFacts { languages: string[]; hello: string | null; money: string[]; left: boolean }
+export interface PlaceFacts { languages: string[]; hello: string | null; money: string[]; /** its first money, as banks write it: THB */ coin: string; left: boolean }
 export function placeFacts(iso: string): PlaceFacts | null {
   const c = D.country[iso];
   if (!c) return null;
   const l = c[0].split(',');
-  return { languages: l.map((x) => nameIn(D.lang[x])).filter(Boolean), hello: D.hello[l[0]] ?? null, money: c[1].split(',').map((x) => nameIn(D.money[x])).filter(Boolean), left: LEFT.has(iso) };
+  return { languages: l.map((x) => nameIn(D.lang[x])).filter(Boolean), hello: D.hello[l[0]] ?? null, money: c[1].split(',').map((x) => nameIn(D.money[x])).filter(Boolean), coin: c[1].split(',')[0], left: LEFT.has(iso) };
 }
 
 /** each month as it usually is: the afternoon, the night, and the rain in the month */

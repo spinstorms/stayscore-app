@@ -28,6 +28,7 @@ import { thirdHotel } from '../../../lib/thirdHotel';
 import { useLaptop } from '../../../lib/laptop';
 import { LaptopTop } from '../../../components/LaptopTop';
 import { pickSlot } from '../../../lib/columns';
+import { CompareWorth } from '../../../components/CompareWorth';
 import { ComparePriceYear } from '../../../components/ComparePriceYear';
 import { CompareWeatherYear } from '../../../components/CompareWeatherYear';
 import { todayIso, useGuideMoney, usePriceYearFile } from '../../../lib/priceYear';
@@ -117,6 +118,8 @@ const COMPARE_TABS = [
   // first, so nobody misses it (Oliver, 28 Dec 2026: "I want people to see the map")
   { k: 'map', n: 'Map' },
   { k: 'verdict', n: 'Verdict' },
+  // what a night really costs with your status and what you paid (Oliver, 2 Jan 2027)
+  { k: 'worth', n: 'Worth it?' },
   // straight after the verdict (Oliver, 30 Dec 2026)
   { k: 'hotels', n: 'The hotels' },
   { k: 'prices', n: 'Prices' },
@@ -1064,6 +1067,7 @@ function CompareScreen() {
           const enough = priceHotels.length > 1;
           const body = {
             verdict: hotelA && hotelB ? <AICompareVerdict a={hotelA} b={hotelB} sc={sc} /> : null,
+            worth: enough ? <CompareWorth hotels={priceHotels} /> : null,
             prices: enough ? <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} /> : null,
             weather: enough ? <CompareWeatherYear hotels={priceHotels} sc={sc} isDark={isDark} /> : null,
             map,

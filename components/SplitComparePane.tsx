@@ -2,6 +2,7 @@ import { Ionicons } from '../lib/SystemIcon';
 import { AwardLink } from './AwardLink';
 import { awardShortLabel } from '../lib/awards';
 import { CompareBreakdown } from './CompareBreakdown';
+import { CompareWorth } from './CompareWorth';
 import { ComparePriceYear } from './ComparePriceYear';
 import { CompareWeatherYear } from './CompareWeatherYear';
 import { Image } from './SafeImage';
@@ -213,6 +214,7 @@ export function SplitComparePane({
         ) : null}
       </View>
 
+      <CompareWorth hotels={priceHotels} style={{ marginBottom: 2 }} />
       <Pressable onPress={openFull} accessible={false}>
         <ComparePriceYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginBottom: 14 }} />
         <CompareWeatherYear hotels={priceHotels} sc={sc} isDark={isDark} style={{ marginBottom: 14 }} />

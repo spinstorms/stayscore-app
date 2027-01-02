@@ -18,7 +18,7 @@ test('every place a big airline flies to has its language and its money', () => 
 test('Santiago: Spanish, Chilean pesos, on the right', () => {
   const p = g.placeAt('SCL'), f = g.placeFacts(p.iso);
   assert.equal(p.town, 'Santiago'); assert.equal(p.country, 'Chile');
-  assert.deepEqual(f, { languages: ['Spanish'], hello: 'Hola', money: ['Chilean Peso'], left: false });
+  assert.deepEqual(f, { languages: ['Spanish'], hello: 'Hola', money: ['Chilean Peso'], coin: 'CLP', left: false });
 });
 
 test('a year of days becomes twelve months, and a year with a hole in it is not shown', () => {

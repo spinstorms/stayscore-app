@@ -6,7 +6,7 @@
  */
 type Program = { p: string; campaign_id: string };
 
-const MARKER = '809581';
+export const MARKER = '809581';
 const TRS = '604747';
 
 const PROGRAMS: { host: RegExp; prog: Program }[] = [

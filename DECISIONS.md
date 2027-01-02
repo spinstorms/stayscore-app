@@ -65,6 +65,8 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 | 2 Jan, 10:45 | **"Airlines" stands in the row at the top of Flights**, for everyone, whatever they picked at the start | all |
 | 2 Jan, 11:20. The globe opens near (1.5 times whole, and as tall as its half on an open fold), running off the edges, with "Drag to turn" for four seconds the first three times. One route alone still shows both ends. On Android it goes up behind the back arrow, no black bar | "the globe is way too zoomed out as well, trying to show all of the routes ... I think we just need to show that it's scrollable" | every phone, fold, tablet, iPhone and Android |
 | 2 Jan, 11:20. An airport's, a plane's, an airline's and a route's page scroll as one piece, photo and name with the rest. Only the cross stays | "The airport cards scroll underneath the name of the airport, which doesn't look good" | every device |
+| 2 Jan, 11:20. **Flight prices** on a route and on a place: the lowest return fare, the one without stopping, twelve months to tap. Free prices people found lately (Aviasales, through our account), all asked again every morning, never older than four days. A month with no price says "No price yet". Never a guess | "make those add the flight information with prices" | every phone, fold, tablet, iPhone and Android |
+| 2 Jan, 11:20. **"Worth it?" on Compare**: the real price of a night with breakfast for two, your status and your points counted. Only what a programme promises is counted; "if available" is listed, never priced. Breakfast and the points gift are one choice, never both. What you paid stays on the phone. Sources: docs/status-benefits.json | "the comparison with what you get for your status" | every phone, fold, tablet, iPhone and Android |
 | 2 Jan, 06:58. Next version 1.9.7: once a flight is up, the line on the iPhone Lock Screen and the watch card moves by itself and the plane stands at the far end, so it is never left behind with no internet (20 Dec: "an icon at the end"); "Be at the airport" in words in made widgets; heights and speeds in your language's numbers; Android's largest text shows the landing time first; boats and trains say Arrived once | "I told you to fix those issues. And do new test flight builds" | being tested | being tested | being tested | being tested |
 
 ## Every widget change
@@ -78,11 +80,11 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 
 | Since | What |
 |---|---|
-| 2 Jan, 11:00 | Oliver's idea: on Compare, which hotel is worth the money, with what you paid, your status, what is included and what breakfast out would cost. Being looked into, to be drawn before anything is built | all |
 | 1 Jan, 21:45 | Photos and signs on the iPhone and Android phone widgets |
 | 1 Jan, 19:38 | Award logos on hotel photos |
 | 1 Jan, 23:10 | Store banner D with a real cloudy sky ("I want to see the sky, not just a plain blank blue background"): sent, a yes before it goes to a store |
 | 1 Jan, 23:04 | Loved it / Liked it / Let down bar on hotel pages, from a Reddit question: picture sent |
+| 2 Jan, 11:45 | Home, Trips and Flights as one set (drawings s1 and s2): every page opens like Trips, with a photo from edge to edge. Trips keeps its look; its flight box takes the same teal strip. It replaces the Home drawings of 10:38 | all |
 
 ## Asked for, not finished
 

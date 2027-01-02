@@ -8,7 +8,9 @@ import { BIG_AIRPORTS, RANKED } from '../../lib/bigAirports';
 import { FLAG_IMAGES } from '../../lib/flagImages';
 import { airportFacts } from '../../lib/flightInsights';
 import { fmtNum } from '../../lib/format';
+import { useFares } from '../../lib/flightPrices';
 import { lightImpact } from '../../lib/haptics';
+import { useHereAirport } from '../../lib/hereAirport';
 import { t } from '../../lib/i18n';
 import { useLaptop } from '../../lib/laptop';
 import { useSideInsetStyle } from '../../lib/layout';
@@ -33,6 +35,7 @@ import { SmoothShade } from '../SmoothShade';
 import { monthNames } from '../WeatherYearCard';
 import { AirportInside } from './AirportSheet';
 import { NumberBlock, PhotoTile, toneOf } from './Blocks';
+import { FareBlock } from './FareBlock';
 
 /** the year as twelve bars on the weather's own yellow: how warm each month is, the good ones dark, the month it is now named */
 function YearBlock({ p }: { p: Place }) {
@@ -67,6 +70,7 @@ export default function PlaceScreen() {
   const router = useRouter(), navigation = useNavigation(), { isDark } = useThemeColors(), c = isDark ? PAGE.dark : PAGE.light;
   const { width } = useWindowDimensions(), side = useSideInsetStyle(), lap = useLaptop(), room = Math.min(1100, width - side.paddingLeft - side.paddingRight - 32), wide = room >= 700;
   const now = usePlaceNow(p), sights = usePlaceSights(p), top = usePlacePhoto(p), { hotels } = useStayOdds();
+  const here = useHereAirport(), fares = useFares(here, p?.code);
   const at = useMemo(() => (p ? airportFacts(p.code) : null), [p]), facts = p ? placeFacts(p.iso) : null, arrive = p ? arrivalInfo(p.country, null) : null;
   const stays = useMemo(() => (p ? hotels.filter((h) => nearTo(p, h)).map((h) => ({ h, s: computeStayOdds(h).greatStayOdds ?? 0 })).sort((a, b) => b.s - a.s) : []), [hotels, p]);
   if (!p) return <View style={{ flex: 1, backgroundColor: c.page }} />;
@@ -114,6 +118,7 @@ export default function PlaceScreen() {
           {p.zone ? <NumberBlock big n={formatInZone(new Date(), p.zone).split(' ')[0]} word={t('the time there')} /> : null}
           {facts?.hello && !wide ? null : facts?.hello ? <NumberBlock big n={facts.hello} word={t('Hello')} /> : null}
         </>)}
+        {fares ? <>{title(t('Flights'))}<FareBlock fares={fares} home={airportTown(here!)} /></> : null}
         <YearBlock p={p} />
         {seen.length ? title(t('What to see'), { word: t('Map'), run: onMap }) : null}
         {lines(seen, per).map((l, i) => row(<>{l.map((x) => <PhotoTile key={x.id} photo={{ uri: x.photo }} name={x.name} sub={x.about ?? undefined} height={wide ? 170 : 132} onPress={() => void Linking.openURL(x.url).catch(() => undefined)} />)}</>, `s${i}`))}
