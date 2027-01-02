@@ -71,6 +71,7 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 | 1 Jan, 19:38 | Award logos on hotel photos |
 | 1 Jan, 23:10 | Store banner D with a real cloudy sky ("I want to see the sky, not just a plain blank blue background"): sent, a yes before it goes to a store |
 | 1 Jan, 23:04 | Loved it / Liked it / Let down bar on hotel pages, from a Reddit question: picture sent |
+| 2 Jan, 06:45. "Be at the airport" in a widget people make themselves still ticks as a clock in the last day and a half ("34:54" on the Apple Watch, "19 hrs, 23 min" on the iPhone). Time left in words, like the flight itself, needs before and after pictures, a yes and a new build | - |
 
 ## Asked for, not finished
 
