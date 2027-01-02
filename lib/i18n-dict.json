@@ -79637,19 +79637,6 @@
   "zh-Hans": "最短航班",
   "ko": "가장 짧은 비행"
  },
- "{name} flies to the most": {
-  "es": "{name} vuela a más que nadie",
-  "pt-BR": "{name} voa para mais que todas",
-  "fr": "{name} en dessert le plus",
-  "de": "{name} fliegt in die meisten",
-  "it": "{name} vola in più di tutti",
-  "ar": "{name} تطير إلى أكثرها",
-  "ja": "{name}が最多",
-  "id": "{name} terbang ke paling banyak",
-  "fa": "{name} به بیشترین آن‌ها می‌رود",
-  "zh-Hans": "{name} 飞往最多",
-  "ko": "{name}이(가) 가장 많음"
- },
  "Number {n} on our map": {
   "es": "Número {n} en nuestro mapa",
   "pt-BR": "Número {n} no nosso mapa",
@@ -79728,19 +79715,6 @@
   "zh-Hans": "家大型航司",
   "ko": "대형 항공사"
  },
- "{name} has the most": {
-  "es": "{name} tiene más que nadie",
-  "pt-BR": "{name} tem mais que todas",
-  "fr": "{name} en a le plus",
-  "de": "{name} hat die meisten",
-  "it": "{name} ne ha di più",
-  "ar": "{name} لديها الأكثر",
-  "ja": "{name}が最多",
-  "id": "{name} punya paling banyak",
-  "fa": "{name} بیشترین را دارد",
-  "zh-Hans": "{name} 最多",
-  "ko": "{name}이(가) 가장 많음"
- },
  "Farthest north": {
   "es": "Más al norte",
   "pt-BR": "Mais ao norte",
@@ -79766,19 +79740,6 @@
   "fa": "دورترین",
   "zh-Hans": "最远",
   "ko": "가장 먼 곳"
- },
- "flights on the board": {
-  "es": "vuelos en el panel",
-  "pt-BR": "voos no painel",
-  "fr": "vols au tableau",
-  "de": "Flüge auf der Tafel",
-  "it": "voli sul tabellone",
-  "ar": "رحلات على اللوحة",
-  "ja": "便が掲載中",
-  "id": "penerbangan di papan",
-  "fa": "پرواز روی تابلو",
-  "zh-Hans": "个航班在屏上",
-  "ko": "편이 안내판에"
  },
  "Busiest hour": {
   "es": "La hora con más vuelos",
@@ -79844,5 +79805,44 @@
   "fa": "سال تأسیس",
   "zh-Hans": "成立年份",
   "ko": "설립 연도"
+ },
+ "Most countries": {
+  "es": "Más países",
+  "pt-BR": "Mais países",
+  "fr": "Le plus de pays",
+  "de": "Die meisten Länder",
+  "it": "Più Paesi",
+  "ar": "أكثر عدد دول",
+  "ja": "最多の国",
+  "id": "Negara terbanyak",
+  "fa": "بیشترین کشورها",
+  "zh-Hans": "国家最多",
+  "ko": "최다 국가"
+ },
+ "Most planes": {
+  "es": "Más aviones",
+  "pt-BR": "Mais aviões",
+  "fr": "Le plus d'avions",
+  "de": "Die meisten Flugzeuge",
+  "it": "Più aerei",
+  "ar": "أكثر عدد طائرات",
+  "ja": "最多の機材",
+  "id": "Pesawat terbanyak",
+  "fa": "بیشترین هواپیما",
+  "zh-Hans": "飞机最多",
+  "ko": "최다 항공기"
+ },
+ "Most on order": {
+  "es": "Más pedidos",
+  "pt-BR": "Mais encomendas",
+  "fr": "Le plus de commandes",
+  "de": "Die meisten bestellt",
+  "it": "Più ordini",
+  "ar": "أكثر الطلبات",
+  "ja": "最多の発注",
+  "id": "Pesanan terbanyak",
+  "fa": "بیشترین سفارش",
+  "zh-Hans": "订购最多",
+  "ko": "최다 주문"
  }
 }

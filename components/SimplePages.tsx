@@ -55,6 +55,7 @@ import { SearchSuggestions } from './SearchSuggestions';
 import { FlightsRound, FullButton, FullPageBar, SimpleAgain, WatchPill } from './SimplePageBar';
 import { Modal } from './SheetModal';
 import { InsightBox } from './InsightBox';
+import { FlightFact } from './flights/FlightInsights';
 import { withBuiltIn } from './YearInsights';
 import { Choice as PhotoChoice } from './SimpleHome';
 import { askTripCover, queueTripsCommand } from './TripsBuilderScreen';
@@ -210,7 +211,7 @@ export function SimplePage({ page, question, back, own, pushed, noWatch, noFull,
   const free = (lap.on ? lap.room - 8 : height - top) - aboveH - belowH - under - 22;
   const factOver = fact && !wide && (page === 'explore' || free - factH >= 360);
   const room = factOver ? free - factH : free;
-  const factBox = fact ? <InsightBox page={`${page}${question}`} hotel={about} fill={wide} style={wide ? { flex: 1 } : undefined} /> : null;
+  const factBox = fact ? page === 'flights' ? <FlightFact fill={wide} style={wide ? { flex: 1 } : undefined} /> : <InsightBox page={`${page}${question}`} hotel={about} fill={wide} style={wide ? { flex: 1 } : undefined} /> : null;
   return (
     <View
       ref={pageRef}

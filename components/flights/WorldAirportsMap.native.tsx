@@ -6,10 +6,19 @@ import { selectionTick } from '../../lib/haptics';
 import { useLogoPinIcons } from '../LogoPinIcons';
 import ApplePinMap from '../map/ApplePinMap';
 import { GoogleMapView } from '../map/GoogleMap';
+import { alongGC } from '../../lib/flightPath';
+import type { Pin } from '../../lib/airportPins';
 import type { WorldAirportsMapProps } from './WorldAirportsMap';
 
 const IOS = Platform.OS === 'ios';
 const NAVY = '#0B3B5C', ORANGE = '#E8501A';
+
+/** where the globe faces: the middle of one route alone, so both its ends show, else close to the airport. Never near a pole: Apple's globe comes much closer there and breaks the line */
+function facing(p: Pin | undefined, pins: readonly Pin[]): { latitude: number; longitude: number } {
+  if (!p) return { latitude: 24, longitude: 50 };
+  const mid = pins.length === 2 ? alongGC(pins[0], pins[1], 0.5) : null;
+  return mid && Math.abs(mid.lat) < 50 ? { latitude: mid.lat * 0.75, longitude: mid.lng } : { latitude: p.lat * 0.6, longitude: p.lng };
+}
 
 /**
  * The world's airports on a live satellite globe (Oliver, 2 Jan 2027: "the map showing the biggest international airports on it").
@@ -20,10 +29,11 @@ export default function WorldAirportsMap({ pins, picked, onPick, still, covered 
   // the whole globe, Europe and Asia on its face, where most of them are
   const wide = box.w > box.h;
   const [first] = useState(() => pins.find((p) => p.code === (picked ?? hubs?.[0])));
+  const [face0] = useState(() => facing(first, pins));
   const start = useMemo(() => ({
-    coordinates: first ? { latitude: first.lat * 0.6, longitude: first.lng } : { latitude: 24, longitude: 50 },
+    coordinates: face0,
     zoom: IOS ? Math.log2(360 / (wide ? 104 : 100)) : Math.max(0, Math.log2((Math.max(box.w, box.h) * PixelRatio.get()) / 256)),
-  }), [wide, box.w, box.h, first]);
+  }), [wide, box.w, box.h, face0]);
   const [zoom, setZoom] = useState<number | null>(null);
   const near = zoom ?? start.zoom;
   const [face, setFace] = useState<{ lat: number; lng: number } | null>(null);
@@ -60,13 +70,13 @@ export default function WorldAirportsMap({ pins, picked, onPick, still, covered 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked]);
   // another airline: the globe turns to its first main airport
-  const hub = hubs?.[0], turned = useRef(hub);
+  const hub = hubs?.[0], key = `${hub ?? ''}${pins.length === 2 ? pins[1].code : ''}`, turned = useRef(key);
   useEffect(() => {
-    if (!hub || turned.current === hub) return;
-    turned.current = hub;
+    if (!hub || turned.current === key) return;
+    turned.current = key;
     const h = pins.find((p) => p.code === hub);
-    if (h) map.current?.setCameraPosition({ coordinates: { latitude: h.lat * 0.6, longitude: h.lng }, zoom: start.zoom, duration: 900 }).catch(() => undefined);
-  }, [hub, pins, start.zoom]);
+    if (h) map.current?.setCameraPosition({ coordinates: facing(h, pins), zoom: start.zoom, duration: 900 }).catch(() => undefined);
+  }, [hub, key, pins, start.zoom]);
   // half steps: the names change as you come closer, not on every move
   const moved = (e: { zoom?: number; coordinates?: { latitude?: number; longitude?: number } }) => {
     if (typeof e?.zoom === 'number') { const z = Math.round(e.zoom * 2) / 2; if (z !== zoom) setZoom(z); }

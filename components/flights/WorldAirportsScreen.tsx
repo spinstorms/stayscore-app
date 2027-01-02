@@ -9,6 +9,7 @@ import { AIRLINES, airlineNow, ALLIANCES, another, inAlliance, placesOf, routesO
 import { airportByCode } from '../../lib/airports';
 import { BIG_AIRPORTS, RANKED } from '../../lib/bigAirports';
 import { airlineInsights, airportFacts, worldInsights, type Insight } from '../../lib/flightInsights';
+import { distKm } from '../../lib/flightPath';
 import { floatBox } from '../../lib/floatBox';
 import { fmtNum } from '../../lib/format';
 import { lightImpact } from '../../lib/haptics';
@@ -59,7 +60,7 @@ export const placesWords = (a: BigAirline) => `${placesOf(a).length}${a.plus ? '
  * route on the map ... an interactive route map", "different color lines", and "just choosing one randomly" when it opens).
  */
 export default function WorldAirportsScreen() {
-  const { code, airline } = useLocalSearchParams<{ code?: string; airline?: string }>();
+  const { code, airline, way } = useLocalSearchParams<{ code?: string; airline?: string; /** one route alone, "SIN-JFK" */ way?: string }>();
   const router = useRouter();
   const { isDark } = useThemeColors();
   const c = isDark ? PAGE.dark : PAGE.light;
@@ -73,7 +74,7 @@ export default function WorldAirportsScreen() {
   // what the panel has open: the list of airlines, or this one's planes
   const [list, setList] = useState<'airlines' | 'planes' | 'facts' | null>(null);
   // one route alone, from an insight
-  const [only, setOnly] = useState<[string, string] | null>(null);
+  const [only, setOnly] = useState<[string, string] | null>(() => { const w = way?.toUpperCase().split('-') ?? []; return w.length === 2 && w.every((c) => airportByCode(c)) ? [w[0], w[1]] : null; });
   const [maps, setMaps] = useState<string[]>([]);
   useEffect(() => { let on = true; void airportMapList().then((l) => { if (on) setMaps(Object.keys(l)); }); return () => { on = false; }; }, []);
   const { pins, ways } = useMemo((): { pins: Pin[]; ways: Way[] } => {
@@ -242,7 +243,7 @@ export default function WorldAirportsScreen() {
   );
   const alone = only ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>{logo(line, 30)}{title(t('{from} to {to}', { from: airportTown(only[0]), to: airportTown(only[1]) }))}</View>
+      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>{logo(line, 30)}{title(t('{from} to {to}', { from: airportTown(only[0]), to: airportTown(only[1]) }))}{pins.length === 2 ? <Text style={{ fontSize: 17, fontWeight: '700', color: c.soft }} maxFontSizeMultiplier={1.25}>{t('{n} miles', { n: fmtNum(Math.round(distKm(pins[0], pins[1]) * 0.621371)) })}</Text> : null}</View>
       {close(() => setOnly(null))}
     </View>
   ) : null;
@@ -250,7 +251,8 @@ export default function WorldAirportsScreen() {
     <Text style={{ fontSize: 20, lineHeight: 26, fontWeight: '800', color: c.ink, textAlign: 'center' }} maxFontSizeMultiplier={1.3}>{t('Tap an airport')}</Text>
   )));
   const chips = <ChipRow inOrder items={[{ k: 'line' as Show, name: t('Airlines') }, { k: 'group' as Show, name: t('Alliances') }, { k: 'facts' as Show, name: t('Insights') }, { k: 'big' as Show, name: t('Busiest airports') }, { k: 'board' as Show, name: t('Live boards') }, { k: 'map' as Show, name: t('Airport maps') }]} value={show} onPick={(k) => { setShow(k); setPicked(null); setList(k === 'facts' ? 'facts' : null); setOnly(null); }} />;
-  const panel = <>{list ? null : chips}{body}</>;
+  // the lower half of a laptop fold has room for the insights as well
+  const panel = <>{list ? null : chips}{body}{lap.on && show === 'line' && !list && !picked && !only ? <InsightTiles list={airlineInsights(line)} airline={line.code} onPress={go} across={4} height={130} /> : null}</>;
   const left = Math.max(12, insets.left + 8), right = Math.max(12, insets.right + 8);
   const [foot, setFoot] = useState(200);
   return (

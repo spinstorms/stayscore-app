@@ -38,6 +38,7 @@ import type { Hotel } from '../lib/types';
 import { DemoLiveBanner } from './DemoLiveBanner';
 import { useFlightHold } from './FlightHold';
 import { InsightBox } from './InsightBox';
+import { FlightFact } from './flights/FlightInsights';
 import { PressableBounce, useCardOpening } from './Motion';
 import { Image } from './SafeImage';
 import { FullButton } from './SimplePageBar';
@@ -458,7 +459,7 @@ export function SimpleHome({ hotels, trips, width, height, lap }: { hotels: Hote
       {factOver ? <InsightBox page="home" style={{ marginTop: GAP }} /> : null}
       {/* the same columns as the cards above, so every edge lines up (Oliver's Duo, 29 Dec 2026) */}
       <View style={wide ? { marginTop: GAP, flexDirection: 'row', alignItems: 'stretch', gap: GAP } : { marginTop: 14, alignItems: 'center' }}>
-        {wide ? <View style={{ flexGrow: beside && !lap ? 1.35 : 1, flexShrink: 1, flexBasis: 0 }}><InsightBox page="home" fill style={{ flex: 1 }} /></View> : null}
+        {wide ? <View style={{ flexGrow: beside && !lap ? 1.35 : 1, flexShrink: 1, flexBasis: 0 }}>{flightsFirst ? <FlightFact fill style={{ flex: 1 }} /> : <InsightBox page="home" fill style={{ flex: 1 }} />}</View> : null}
         <View ref={walkRef('full')} collapsable={false} style={wide ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, justifyContent: 'center' } : undefined}><FullButton page="home" fill={wide} /></View>
       </View>
     </View>
