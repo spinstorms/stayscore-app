@@ -1177,3 +1177,4 @@ Flight board (tent): the plane's speed and height under the time left, instead o
 2 Jan 00:32 The flight colour follows how late it lands in Trips, on the map and on the board; the Weather button no longer covers the airport's letters
 2 Jan 01:45 A flight number that makes two flights in a day: the one heard in the air now is the one saved, not the day's first (UA 2202)
 2 Jan 01:50 New flight on Trips opens Add a flight every time: the press is kept until the window has really opened
+2 Jan 2027: Home puts flights first when you choose flights; new Passport pages (laps of the world, this year and last, home airport, longest and shortest, best hotels); with no news a flight says Due to land, never In the air; a changed landing time shows on the trip page too
