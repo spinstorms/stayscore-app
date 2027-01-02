@@ -76,7 +76,7 @@ decides something, in Oliver's own words, and fill in every device. `scripts/ver
 
 | Since | What |
 |---|---|
-| 2 Jan, 10:05 | The flight pages as one set in our colours (Flights, one flight, live board, airline, airport, plane), and the list of the busiest airports: ranking or photo cards. Drawn, waiting for a choice. Airline pages in the airline's own colour, flights teal, weather yellow, gates teal on a black board |
+| 2 Jan, 11:00 | Oliver's idea: on Compare, which hotel is worth the money, with what you paid, your status, what is included and what breakfast out would cost. Being looked into, to be drawn before anything is built | all |
 | 1 Jan, 21:45 | Photos and signs on the iPhone and Android phone widgets |
 | 1 Jan, 19:38 | Award logos on hotel photos |
 | 1 Jan, 23:10 | Store banner D with a real cloudy sky ("I want to see the sky, not just a plain blank blue background"): sent, a yes before it goes to a store |
